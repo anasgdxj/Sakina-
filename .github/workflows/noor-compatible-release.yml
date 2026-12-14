@@ -1,6 +1,10 @@
-name: Build Noor-compatible Android release
+name: Build Sakeenah hybrid Android release
 
 on:
+  push:
+    branches:
+      - release/google-ai-studio-audio-20261214
+      - release/sakeenah-hybrid-20261214
   workflow_dispatch:
 
 permissions:
@@ -17,16 +21,30 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - name: Check out Sakina integration source
+      - name: Check out exact release source
         uses: actions/checkout@v4
         with:
-          ref: integration/noor-update-identity
+          ref: ${{ github.sha }}
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Verify Java 21 runtime
+        run: |
+          set -euo pipefail
+          java -version
+          JAVA_MAJOR="$(java -XshowSettings:properties -version 2>&1 | awk -F'= ' '/java.specification.version/ {print $2; exit}')"
+          test "$JAVA_MAJOR" = "21"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -74,6 +92,19 @@ jobs:
           print("Firebase configuration contains the expected Android package.")
           PY
 
+      - name: Resolve Flutter dependencies
+        working-directory: flutter_app
+        run: flutter pub get
+
+      - name: Validate Flutter source
+        working-directory: flutter_app
+        run: |
+          flutter analyze --no-fatal-infos
+          flutter test --reporter expanded
+
+      - name: Generate Flutter add-to-app module
+        run: bash scripts/prepare_flutter_module.sh
+
       - name: Build release APK
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/noor-upload.jks
@@ -82,7 +113,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleRelease
+          ./gradlew --no-daemon --no-configuration-cache :app:testDebugUnitTest :app:assembleRelease
 
       - name: Verify package, version and signing certificate
         run: |
@@ -95,28 +126,31 @@ jobs:
             exit 1
           fi
           "$SDK_APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
-          EXPECTED="7DC15520EB45A143BDFAA2F2BC213770422E56ED5E8ADEC8AA91CB7D417E3AF1"
-          ACTUAL="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
-          SHA1="$(sed -n 's/.*certificate SHA-1 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr '[:lower:]' '[:upper:]')"
-          if [ -z "$SHA1" ]; then
-            echo "::error::Could not extract the APK signing certificate SHA-1 fingerprint."
+          EXPECTED_SHA256="7DC15520EB45A143BDFAA2F2BC213770422E56ED5E8ADEC8AA91CB7D417E3AF1"
+          ACTUAL_SHA256="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          EXPECTED_SHA1="67FDCFA6F45C047CAD84CC065AD60E09B2CACFC8"
+          ACTUAL_SHA1="$(sed -n 's/.*certificate SHA-1 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          if [ -z "$ACTUAL_SHA256" ] || [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "::error::APK signing SHA-256 does not match the published Noor certificate."
+            echo "::error::Expected SHA-256: $EXPECTED_SHA256"
+            echo "::error::Actual SHA-256: $ACTUAL_SHA256"
             exit 1
           fi
-          echo "::notice::APK signing certificate SHA-1: $SHA1"
-          if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::APK signing certificate does not match the published Noor certificate."
-            echo "::error::Expected SHA-256: $EXPECTED"
-            echo "::error::Actual SHA-256: $ACTUAL"
+          if [ -z "$ACTUAL_SHA1" ] || [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
+            echo "::error::APK signing SHA-1 does not match the published Noor certificate."
+            echo "::error::Expected SHA-1: $EXPECTED_SHA1"
+            echo "::error::Actual SHA-1: $ACTUAL_SHA1"
             exit 1
           fi
+          echo "::notice::Verified the original Noor signing certificate SHA-256 and SHA-1 fingerprints."
           "$ANDROID_HOME/build-tools/$(basename "$(dirname "$SDK_APKSIGNER")")/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='24'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='28' versionName='2.0.4'" "$RUNNER_TEMP/apk-badging.txt"
           echo "APK package, versionCode and signing certificate verified."
 
       - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
-          name: noor-alabad-release-v2.0.0-24
+          name: sakeenah-hybrid-release-v2.0.4-28
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

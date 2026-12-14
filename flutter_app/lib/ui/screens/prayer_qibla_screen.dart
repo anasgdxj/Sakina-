@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
@@ -24,6 +25,88 @@ class PrayerQiblaScreen extends StatefulWidget {
 
 class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
   int _selectedCityIdx = 0;
+  List<PrayerTimeSlot> _prayerSchedule = const [];
+  bool _isLoadingSchedule = true;
+  String? _scheduleError;
+
+  static const _prayerLabels = <String, (String, String)>{
+    'FAJR': ('الفجر', 'Fajr'),
+    'SUNRISE': ('الشروق', 'Sunrise'),
+    'DHUHR': ('الظهر', 'Dhuhr'),
+    'ASR': ('العصر', 'Asr'),
+    'MAGHRIB': ('المغرب', 'Maghrib'),
+    'ISHA': ('العشاء', 'Isha'),
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreCityAndLoadSchedule();
+  }
+
+  Future<void> _restoreCityAndLoadSchedule() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedIndex = prefs.getInt('prayer_city_index') ?? 0;
+    if (!mounted) return;
+    setState(() => _selectedCityIdx = savedIndex.clamp(0, _cities.length - 1).toInt());
+    final city = _cities[_selectedCityIdx];
+    await prefs.setDouble('prayer_latitude', city.lat);
+    await prefs.setDouble('prayer_longitude', city.lng);
+    await prefs.setString('prayer_method', city.method);
+    await _loadSchedule(city);
+  }
+
+  Future<void> _selectCity(int index) async {
+    setState(() {
+      _selectedCityIdx = index;
+      _isLoadingSchedule = true;
+      _scheduleError = null;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('prayer_city_index', index);
+    final city = _cities[index];
+    await prefs.setDouble('prayer_latitude', city.lat);
+    await prefs.setDouble('prayer_longitude', city.lng);
+    await prefs.setString('prayer_method', city.method);
+    await _loadSchedule(city);
+  }
+
+  Future<void> _loadSchedule(dynamic city) async {
+    try {
+      final raw = await AndroidNativeBridge.calculatePrayerTimes(
+        latitude: city.lat,
+        longitude: city.lng,
+        methodId: city.method,
+      );
+      final schedule = raw.entries.map((entry) {
+        final labels = _prayerLabels[entry.key]!;
+        final value = Map<String, dynamic>.from(entry.value);
+        return PrayerTimeSlot(
+          id: entry.key,
+          nameAr: labels.$1,
+          nameEn: labels.$2,
+          formattedTime: value['time'] as String,
+          minutesOfDay: (value['minutes'] as num).toInt(),
+        );
+      }).toList()
+        ..sort((a, b) => a.minutesOfDay.compareTo(b.minutesOfDay));
+      if (!mounted) return;
+      setState(() {
+        _prayerSchedule = schedule;
+        _isLoadingSchedule = false;
+        _scheduleError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _prayerSchedule = const [];
+        _isLoadingSchedule = false;
+        _scheduleError = widget.isArabic
+            ? 'تعذّر حساب المواقيت حالياً. تحقق من إعدادات الموقع.'
+            : 'Prayer times could not be calculated. Check location settings.';
+      });
+    }
+  }
 
   static const _cities = [
     (nameAr: 'مكة المكرمة', nameEn: 'Makkah', lat: 21.4225, lng: 39.8262, method: 'UMM_AL_QURA'),
@@ -40,7 +123,12 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     final qiblaBearing = SakeenahOfflineCorpus.qiblaBearing(city.lat, city.lng);
     final relativeAngle = ((qiblaBearing - widget.deviceAzimuth) + 360) % 360;
     final aligned = relativeAngle <= 6 || relativeAngle >= 354;
-    final nextPrayer = SakeenahOfflineCorpus.nextPrayerForNow(DateTime.now());
+    final nowMinutes = DateTime.now().hour * 60 + DateTime.now().minute;
+    final prayerOnly = _prayerSchedule.where((slot) => slot.id != 'SUNRISE').toList();
+    final upcomingPrayers = prayerOnly.where((slot) => slot.minutesOfDay > nowMinutes).toList();
+    final nextPrayer = upcomingPrayers.isNotEmpty
+        ? upcomingPrayers.first
+        : (prayerOnly.isNotEmpty ? prayerOnly.first : null);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
@@ -79,7 +167,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                     fontSize: 12.5,
                   ),
                 ),
-                onSelected: (_) => setState(() => _selectedCityIdx = idx),
+                onSelected: (_) => _selectCity(idx),
               );
             },
           ),
@@ -200,11 +288,22 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         ),
         const SizedBox(height: 20),
 
-        // جدول الصلوات السويسري الدقيق
-        ...SakeenahOfflineCorpus.defaultMakkahSchedule.asMap().entries.map((entry) {
+        // جدول الصلوات المحسوب من Kotlin للمدينة المختارة واليوم الحالي
+        if (_isLoadingSchedule)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_scheduleError != null)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(_scheduleError!, style: TextStyle(color: palette.carmine)),
+          )
+        else
+        ..._prayerSchedule.asMap().entries.map((entry) {
           final idx = entry.key;
           final slot = entry.value;
-          final isNext = slot.id == nextPrayer.id;
+          final isNext = nextPrayer != null && slot.id == nextPrayer.id;
           return Container(
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
             decoration: BoxDecoration(

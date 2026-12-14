@@ -142,17 +142,27 @@ class _SakeenahShellState extends State<SakeenahShell> {
       _notifPermGranted = granted;
       _notificationsEnabled = enable && granted;
     });
+    final prefs = await SharedPreferences.getInstance();
     try {
-      final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('notifications_enabled', _notificationsEnabled);
     } catch (_) {}
-    await AndroidNativeBridge.schedulePrayerReminders(
-      latitude: 21.4225,
-      longitude: 39.8262,
-      methodId: 'UMM_AL_QURA',
-      languageCode: widget.currentLocale.languageCode,
-      enabled: _notificationsEnabled,
-    );
+    final savedLatitude = prefs.getDouble('prayer_latitude');
+    final savedLongitude = prefs.getDouble('prayer_longitude');
+    final savedMethod = prefs.getString('prayer_method');
+    if (savedLatitude != null &&
+        savedLongitude != null &&
+        savedMethod != null) {
+      await AndroidNativeBridge.schedulePrayerReminders(
+        latitude: savedLatitude,
+        longitude: savedLongitude,
+        methodId: savedMethod,
+        languageCode: widget.currentLocale.languageCode,
+        enabled: _notificationsEnabled,
+      );
+    } else if (_notificationsEnabled) {
+      setState(() => _notificationsEnabled = false);
+      await prefs.setBool('notifications_enabled', false);
+    }
   }
 
   @override
