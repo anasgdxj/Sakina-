@@ -14,6 +14,21 @@ class AndroidNativeBridge {
 
   static bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  /// Read the current Hijri date and lunar phase from the native Android calendar engine.
+  static Future<Map<String, dynamic>> getHijriSnapshot() async {
+    if (!_isAndroid) {
+      throw UnsupportedError('Hijri calendar currently requires the native Android engine.');
+    }
+    final snapshot = await _method.invokeMapMethod<String, dynamic>('getHijriSnapshot');
+    if (snapshot == null) {
+      throw PlatformException(
+        code: 'EMPTY_HIJRI_SNAPSHOT',
+        message: 'Native Hijri calendar returned no data.',
+      );
+    }
+    return snapshot;
+  }
+
   /// حساب مواقيت اليوم في Kotlin باستخدام إحداثيات المدينة وطريقة الحساب المختارة.
   static Future<Map<String, Map<String, dynamic>>> calculatePrayerTimes({
     required double latitude,
