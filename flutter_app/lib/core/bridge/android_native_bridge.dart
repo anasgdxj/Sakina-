@@ -107,6 +107,13 @@ class AndroidNativeBridge {
     await _method.invokeMethod<void>('stopQuranAudio');
   }
 
+  /// فتح صفحة المصدر الرسمي لنص المصحف العثماني المضمّن.
+  static Future<bool> openTanzilSource() async {
+    if (!_isAndroid) return false;
+    final opened = await _method.invokeMethod<bool>('openTanzilSource');
+    return opened ?? false;
+  }
+
   /// فتح مساحة Kotlin الأصلية عند الحاجة إلى واجهات الحساب والوظائف التي بقيت في المضيف.
   static Future<void> openNativeDashboard() async {
     if (!_isAndroid) return;
