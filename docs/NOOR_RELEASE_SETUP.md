@@ -58,6 +58,13 @@ After adding all four secrets:
 
 The workflow refuses to publish an artifact if the APK package, version code, or signing certificate does not match the expected values.
 
-## Before installing over the existing app
+## Data continuity blockers identified in the current source
 
-A matching package and signing certificate are necessary, but not sufficient to guarantee a safe in-place upgrade. Audit Room database names and migrations, DataStore/SharedPreferences keys, Firebase project IDs, Firestore collection/document schemas, authentication behavior, and backup/restore behavior. Do not clear app data or uninstall the existing app as a migration workaround.
+Do not install this build over the published Noor app until these items are resolved and tested:
+
+- The Sakina source currently opens Room database `sakeenah_offline.db` (schema version 1). The existing Noor app's database name and schema have not yet been compared. Because the Android application ID is being preserved, the old app sandbox may remain after an update, but this new database name will not automatically read the old database.
+- The Sakina source currently uses DataStore file `sakeenah_ui_prefs`. Its preference keys are specific to this codebase. Noor's existing preferences have not yet been compared or migrated.
+- The Sakina source currently configures Firestore database ID `ai-studio-android-ce328597-4459-4147-becc-83c43e6d3e8a` in `app/src/main/res/values/firebase_applet_config.xml`. This must be checked against the intended Noor Firebase project/database. Do not assume that a new `google-services.json` changes this database ID; it does not.
+- The Sakina repository currently uses Firebase Auth and Firestore paths such as `users/{uid}`, `bookmarks`, `khatmahPlans`, `habitLogs`, and `customDhikrs`. Confirm that the original Noor project has the same Firebase project, authentication provider setup, UID population, database ID, collection paths, and compatible document fields before reusing it.
+
+A matching package and signing certificate are necessary, but not sufficient to guarantee a safe in-place upgrade. Compare the old Noor app's Room database name/schema, DataStore and SharedPreferences keys, Firebase project and Firestore database IDs, collection/document schemas, authentication behavior, and backup/restore behavior. Implement explicit Room/DataStore migrations or one-time import logic where required. Do not clear app data or uninstall the existing app as a migration workaround.
