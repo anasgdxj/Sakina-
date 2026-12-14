@@ -43,21 +43,25 @@ private val REMINDER_PRAYERS = listOf(
     PrayerKey.ISHA
 )
 
+private fun hasNotificationPermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+
 class PrayerReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY)
             ?.let { raw -> runCatching { PrayerKey.valueOf(raw) }.getOrNull() }
 
-        // Keep the daily schedule alive even when notification permission has been revoked.
-        prayerKey?.let { PrayerReminderScheduler.scheduleNextOccurrence(context, it) }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return
+        if (!hasNotificationPermission(context)) {
+            PrayerReminderScheduler.cancelAllReminders(context)
+            return
         }
+
+        // Each prayer alarm is one-shot; schedule the next occurrence before posting the alert.
+        prayerKey?.let { PrayerReminderScheduler.scheduleNextOccurrence(context, it) }
 
         ensureNotificationChannel(context)
         val title = intent.getStringExtra(EXTRA_TITLE) ?: context.getString(R.string.app_name)
@@ -122,7 +126,7 @@ object PrayerReminderScheduler {
             .apply()
 
         ensureNotificationChannel(appContext)
-        if (!enabled) {
+        if (!enabled || !hasNotificationPermission(appContext)) {
             cancelAllReminders(appContext)
             return
         }
@@ -135,7 +139,7 @@ object PrayerReminderScheduler {
     fun restoreFromSaved(context: Context) {
         val appContext = context.applicationContext
         val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(PREF_ENABLED, false)) {
+        if (!prefs.getBoolean(PREF_ENABLED, false) || !hasNotificationPermission(appContext)) {
             cancelAllReminders(appContext)
             return
         }
@@ -222,7 +226,7 @@ object PrayerReminderScheduler {
         )
     }
 
-    private fun cancelAllReminders(context: Context) {
+    fun cancelAllReminders(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         REMINDER_PRAYERS.forEach { prayer ->
             val pendingIntent = createPrayerPendingIntent(context, prayer, AppLanguage.ARABIC)

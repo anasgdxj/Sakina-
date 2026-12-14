@@ -1,7 +1,5 @@
 package com.example
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -66,7 +64,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -128,6 +125,11 @@ private data class NavDestinationItem(
 )
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        PrayerReminderScheduler.restoreFromSaved(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configureAppCheck(this, intent)
@@ -252,26 +254,16 @@ private fun SakeenahMainShell(
         activeLanguage
     ) {
         val profile = activeProfile ?: return@LaunchedEffect
-        val hasNotifPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
-        if (profile.notificationsEnabled && hasNotifPerm) {
-            val schedule = viewModel.computeSchedule(profile)
-            PrayerReminderScheduler.scheduleDailyReminders(
-                context = context,
-                schedule = schedule,
-                language = activeLanguage,
-                enabled = true,
-                latitude = profile.latitude,
-                longitude = profile.longitude,
-                calculationMethodId = profile.calculationMethod
-            )
-        }
+        val schedule = viewModel.computeSchedule(profile)
+        PrayerReminderScheduler.scheduleDailyReminders(
+            context = context,
+            schedule = schedule,
+            language = activeLanguage,
+            enabled = profile.notificationsEnabled,
+            latitude = profile.latitude,
+            longitude = profile.longitude,
+            calculationMethodId = profile.calculationMethod
+        )
     }
 
     val primaryNavItems = remember(strings) {
