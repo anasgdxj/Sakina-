@@ -3,7 +3,7 @@ name: Validate Sakeenah Flutter source
 on:
   push:
     branches:
-      - integration/flutter-validation-20261214
+      - integration/flutter-add-to-app-20261214
   workflow_dispatch:
 
 permissions:
@@ -18,9 +18,6 @@ jobs:
     name: Analyze and test Flutter source
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: flutter_app
     steps:
       - name: Check out exact source
         uses: actions/checkout@v4
@@ -33,11 +30,37 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Resolve Flutter dependencies
+      - name: Set up Java 21 for Android host
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Resolve standalone Flutter app dependencies
+        working-directory: flutter_app
         run: flutter pub get
 
-      - name: Analyze Dart source
-        run: flutter analyze
+      - name: Analyze standalone Dart source
+        working-directory: flutter_app
+        run: flutter analyze --fatal-infos
 
-      - name: Run Flutter tests
+      - name: Run standalone Flutter tests
+        working-directory: flutter_app
         run: flutter test --reporter expanded
+
+      - name: Resolve embedded Flutter module dependencies
+        working-directory: flutter_module
+        run: flutter pub get
+
+      - name: Analyze embedded Flutter module
+        working-directory: flutter_module
+        run: flutter analyze --fatal-infos
+
+      - name: Run embedded Flutter module tests
+        working-directory: flutter_module
+        run: flutter test --reporter expanded
+
+      - name: Build Kotlin Android host with embedded Flutter module
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug

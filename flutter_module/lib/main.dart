@@ -1,0 +1,121 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'core/theme/sakeenah_theme.dart';
+import 'ui/screens/sakeenah_shell.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const SakeenahFlutterApp());
+}
+
+class SakeenahFlutterApp extends StatefulWidget {
+  const SakeenahFlutterApp({super.key});
+
+  @override
+  State<SakeenahFlutterApp> createState() => _SakeenahFlutterAppState();
+}
+
+class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
+  Locale _locale = const Locale('ar');
+  SakeenahThemeMode _themeMode = SakeenahThemeMode.clayLight;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreUserPreferences();
+  }
+
+  Future<void> _restoreUserPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedLang = prefs.getString('app_locale');
+      final savedTheme = prefs.getString('app_theme_mode');
+      if (!mounted) return;
+      setState(() {
+        if (savedLang != null && ['ar', 'en', 'tr'].contains(savedLang)) {
+          _locale = Locale(savedLang);
+        }
+        if (savedTheme != null) {
+          _themeMode = SakeenahThemeMode.fromId(savedTheme);
+        }
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _updateLocale(Locale locale) async {
+    setState(() => _locale = locale);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('app_locale', locale.languageCode);
+    } catch (_) {}
+  }
+
+  Future<void> _updateThemeMode(SakeenahThemeMode mode) async {
+    setState(() => _themeMode = mode);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('app_theme_mode', mode.id);
+    } catch (_) {}
+  }
+
+  ThemeData _buildMaterialTheme(Brightness brightness) {
+    final palette = SakeenahSanctuaryPalette.resolve(
+      mode: brightness == Brightness.dark
+          ? SakeenahThemeMode.obsidianNight
+          : SakeenahThemeMode.clayLight,
+      platformBrightness: brightness,
+    );
+
+    final scheme = ColorScheme.fromSeed(
+      seedColor: palette.terracotta,
+      brightness: brightness,
+    ).copyWith(
+      primary: palette.celestial,
+      secondary: palette.terracotta,
+      tertiary: palette.carmine,
+      surface: palette.surface,
+      onSurface: palette.ink,
+      outline: palette.hairline,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: palette.canvas,
+      dividerColor: palette.hairline,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isRtl = _locale.languageCode == 'ar';
+
+    return MaterialApp(
+      title: 'سَكِينَة — Sakeenah',
+      debugShowCheckedModeBanner: false,
+      locale: _locale,
+      supportedLocales: const [Locale('ar'), Locale('en'), Locale('tr')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      themeMode: switch (_themeMode) {
+        SakeenahThemeMode.clayLight => ThemeMode.light,
+        SakeenahThemeMode.obsidianNight => ThemeMode.dark,
+        SakeenahThemeMode.system => ThemeMode.system,
+      },
+      theme: _buildMaterialTheme(Brightness.light),
+      darkTheme: _buildMaterialTheme(Brightness.dark),
+      builder: (context, child) {
+        return Directionality(
+          textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+      home: SakeenahShell(
+        currentLocale: _locale,
+        themeMode: _themeMode,
+        onLocaleChanged: _updateLocale,
+        onThemeModeChanged: _updateThemeMode,
+      ),
+    );
+  }
+}

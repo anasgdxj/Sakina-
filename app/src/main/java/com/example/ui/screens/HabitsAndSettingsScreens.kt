@@ -446,7 +446,8 @@ fun HabitsScreen(
 @Composable
 fun SettingsScreen(
     viewModel: SakeenahViewModel,
-    onSignedOut: () -> Unit
+    onSignedOut: () -> Unit,
+    onOpenFlutterExperience: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -476,6 +477,49 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { BentoSectionHeader(title = strings.settingsTitle) }
+
+        item {
+            LiquidGlassCard(
+                isGoldAccented = true,
+                modifier = Modifier.testTag("settings_flutter_ui_card")
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = when (currentLanguage) {
+                            AppLanguage.ARABIC -> "واجهة سكينة الحديثة"
+                            AppLanguage.ENGLISH -> "Sakeenah Flutter Experience"
+                            AppLanguage.TURKISH -> "Sakeenah Flutter Deneyimi"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = glass.textPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = when (currentLanguage) {
+                            AppLanguage.ARABIC -> "افتح واجهة Flutter المدمجة مع خدمات Android الأصلية المكتوبة بـ Kotlin."
+                            AppLanguage.ENGLISH -> "Open the Flutter interface connected to native Android services written in Kotlin."
+                            AppLanguage.TURKISH -> "Kotlin ile yazılmış yerel Android hizmetlerine bağlı Flutter arayüzünü açın."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = glass.textSecondary
+                    )
+                    Button(
+                        onClick = onOpenFlutterExperience,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = when (currentLanguage) {
+                                AppLanguage.ARABIC -> "فتح واجهة Flutter"
+                                AppLanguage.ENGLISH -> "Open Flutter UI"
+                                AppLanguage.TURKISH -> "Flutter arayüzünü aç"
+                            }
+                        )
+                    }
+                }
+            }
+        }
 
         // Optional Cloud Account Sync Card (Local-First Guest Mode + Optional Google Sign-In)
         item {

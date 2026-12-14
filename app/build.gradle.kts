@@ -15,6 +15,7 @@ android {
   defaultConfig {
     applicationId = "com.aistudio.nooralabad.qmrkzt"
     minSdk = 24
+    ndk { abiFilters += setOf("armeabi-v7a", "arm64-v8a", "x86_64") }
     targetSdk = 36
     versionCode = 27
     versionName = "2.0.3"
@@ -94,6 +95,7 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
+  implementation(project(":flutter"))
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)

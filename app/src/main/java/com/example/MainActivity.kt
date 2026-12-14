@@ -1,6 +1,7 @@
 package com.example
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -465,7 +466,10 @@ private fun SakeenahMainShell(
                             composable(SakeenahRoutes.SETTINGS) {
                                 SettingsScreen(
                                     viewModel = viewModel,
-                                    onSignedOut = onSignedOut
+                                    onSignedOut = onSignedOut,
+                                    onOpenFlutterExperience = {
+                                        context.startActivity(Intent(context, SakeenahFlutterActivity::class.java))
+                                    }
                                 )
                             }
                         }

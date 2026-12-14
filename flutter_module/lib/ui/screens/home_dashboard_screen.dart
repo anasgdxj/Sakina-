@@ -1,0 +1,310 @@
+import 'package:material_ui/material_ui.dart';
+import '../../core/bridge/android_native_bridge.dart';
+import '../../core/theme/sakeenah_theme.dart';
+import '../../data/offline_corpus.dart';
+import '../widgets/solar_arc_dial.dart';
+
+class HomeDashboardScreen extends StatelessWidget {
+  final SakeenahSanctuaryPalette palette;
+  final bool isArabic;
+  final bool isAudioPlaying;
+  final int playingSurah;
+  final int playingAyah;
+  final int lastSurahNumber;
+  final int tasbihCount;
+  final ValueChanged<int> onNavigateTab;
+  final ValueChanged<int> onOpenSurah;
+
+  const HomeDashboardScreen({
+    super.key,
+    required this.palette,
+    required this.isArabic,
+    required this.isAudioPlaying,
+    required this.playingSurah,
+    required this.playingAyah,
+    required this.lastSurahNumber,
+    required this.tasbihCount,
+    required this.onNavigateTab,
+    required this.onOpenSurah,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final nextPrayer = SakeenahOfflineCorpus.nextPrayerForNow(now);
+    final verseOfDay = SakeenahOfflineCorpus.coreSurahs[3].ayahs.first; // الشرح 94:5
+    final featuredDhikr = SakeenahOfflineCorpus.verifiedAdhkar.first;
+    final lastSurah = SakeenahOfflineCorpus.coreSurahs.firstWhere(
+      (s) => s.number == lastSurahNumber,
+      orElse: () => SakeenahOfflineCorpus.coreSurahs.first,
+    );
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
+      children: [
+        // 1. رأس سويسري تحريري واضح مع زر التخصيص
+        SwissSectionBar(
+          palette: palette,
+          indexCode: '01',
+          title: isArabic ? 'سَكِينَة • مِحراب اليوم' : 'Sakeenah • Daily Sanctuary',
+          subtitle: isArabic
+              ? 'المرصد الزمني، القرآن والأذكار دون اتصال بالإنترنت'
+              : 'Chrono-Editorial Worship & Offline Quran',
+          trailing: IconButton(
+            onPressed: () => onNavigateTab(4),
+            icon: Icon(Icons.tune_rounded, color: palette.ink),
+            tooltip: isArabic ? 'الإعدادات والمظهر' : 'Preferences',
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // 2. القوس الفلكي التفاعلي للصلوات الخمس (من المرصد الفلكي + الأرقام السويسرية)
+        SolarArcDial(
+          palette: palette,
+          isArabic: isArabic,
+          schedule: SakeenahOfflineCorpus.defaultMakkahSchedule,
+          nextPrayer: nextPrayer,
+          onOpenPrayerTab: () => onNavigateTab(2),
+        ),
+        const SizedBox(height: 22),
+
+        // 3. اللوحة الطباعية الطينية لآية اليوم (مساحة رحبة مع إضاءة شعاعية وخط عقيقي جانبي)
+        Container(
+          decoration: BoxDecoration(
+            border: BorderDirectional(
+              start: BorderSide(color: palette.carmine, width: 3.5),
+            ),
+            gradient: RadialGradient(
+              center: AlignmentDirectional.centerStart,
+              radius: 1.4,
+              colors: [palette.glowCenter, Colors.transparent],
+            ),
+          ),
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 8, 8, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  SanctuaryPill(
+                    palette: palette,
+                    label: isArabic ? 'آية وتأمّل • الشرح ٩٤:٥' : 'Verse of the Day • 94:5',
+                    icon: Icons.auto_stories_outlined,
+                  ),
+                  IconButton(
+                    onPressed: () => AndroidNativeBridge.shareLocalNoteOrFile(
+                      title: isArabic ? 'سَكِينَة — آية اليوم' : 'Sakeenah — Verse',
+                      content: '${verseOfDay.uthmaniText}\n\n${verseOfDay.tafsirAr}',
+                      fileName: 'verse_of_the_day.txt',
+                    ),
+                    icon: Icon(Icons.ios_share_rounded, size: 19, color: palette.inkMuted),
+                    tooltip: isArabic ? 'مشاركة' : 'Share',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                verseOfDay.uthmaniText,
+                style: TextStyle(
+                  color: palette.ink,
+                  fontSize: 27,
+                  height: 1.85,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                isArabic ? verseOfDay.tafsirAr : verseOfDay.translationEn,
+                style: TextStyle(
+                  color: palette.inkMuted,
+                  fontSize: 14.5,
+                  height: 1.55,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () {
+                      if (playingSurah == verseOfDay.surahNumber &&
+                          playingAyah == verseOfDay.ayahNumber) {
+                        AndroidNativeBridge.toggleQuranAudio();
+                      } else {
+                        AndroidNativeBridge.playQuranAudio(
+                          surahNumber: verseOfDay.surahNumber,
+                          ayahNumber: verseOfDay.ayahNumber,
+                          audioUrl:
+                              'https://cdn.islamic.network/quran/audio/128/ar.alafasy/${verseOfDay.globalNumber}.mp3',
+                          reciterArabicName: 'مشاري راشد العفاسي',
+                        );
+                      }
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: palette.celestial,
+                      foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                    ),
+                    icon: Icon(
+                      isAudioPlaying && playingSurah == verseOfDay.surahNumber
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                    ),
+                    label: Text(isArabic ? 'استماع للتلاوة' : 'Listen'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => onOpenSurah(lastSurah.number),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: palette.ink,
+                      side: BorderSide(color: palette.hairline),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                    ),
+                    icon: Icon(Icons.bookmark_border_rounded, size: 18, color: palette.terracotta),
+                    label: Text(
+                      isArabic ? 'متابعة ${lastSurah.nameAr}' : 'Resume ${lastSurah.nameEn}',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        SwissHairline(palette: palette),
+        const SizedBox(height: 18),
+
+        // 4. تقسيم سويسري لا متناظر: التسبيح + آخر ورد قرآني
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: 5,
+                child: SanctuaryCanvasBlock(
+                  palette: palette,
+                  elevated: true,
+                  onTap: () => onNavigateTab(3),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        isArabic ? 'التسبيح اللمسي' : 'Tactile Tasbih',
+                        style: TextStyle(color: palette.inkMuted, fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        '$tasbihCount',
+                        style: TextStyle(
+                          color: palette.carmine,
+                          fontSize: 40,
+                          height: 1.0,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        isArabic ? 'افتح الرواق اللمسي ←' : 'Open Sanctuary →',
+                        style: TextStyle(color: palette.terracotta, fontSize: 11.5, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 6,
+                child: SanctuaryCanvasBlock(
+                  palette: palette,
+                  onTap: () => onOpenSurah(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '018',
+                            style: TextStyle(
+                              color: palette.terracotta,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          Icon(Icons.menu_book_rounded, color: palette.inkMuted, size: 20),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        isArabic ? 'سورة الكهف' : 'Surah Al-Kahf',
+                        style: TextStyle(
+                          color: palette.ink,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        isArabic ? 'قراءة صامتة دون إنترنت' : 'Zen Offline Reading',
+                        style: TextStyle(color: palette.inkMuted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // 5. الذكر المختار بأسلوب تحريري صامت
+        SanctuaryCanvasBlock(
+          palette: palette,
+          elevated: true,
+          onTap: () => onNavigateTab(3),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  SanctuaryPill(
+                    palette: palette,
+                    label: isArabic ? featuredDhikr.titleAr : featuredDhikr.titleEn,
+                    icon: Icons.spa_outlined,
+                  ),
+                  Text(
+                    '${featuredDhikr.recommendedCount}x',
+                    style: TextStyle(
+                      color: palette.inkSubtle,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                featuredDhikr.arabicText,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: palette.ink, fontSize: 17.5, height: 1.75),
+              ),
+              const SizedBox(height: 8),
+              SwissHairline(palette: palette),
+              const SizedBox(height: 8),
+              Text(
+                featuredDhikr.sourceCitation,
+                style: TextStyle(color: palette.inkSubtle, fontSize: 11.5),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
