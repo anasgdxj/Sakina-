@@ -183,4 +183,34 @@ void main() {
     expect(calls.first.arguments, {'surahNumber': 18, 'reciterId': 'ar.minshawi'});
   });
 
+
+  test('exports backup JSON through Android document picker', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return true;
+    });
+
+    final saved = await AndroidNativeBridge.exportBackupJson('{"app":"NoorAlAbad"}');
+
+    expect(saved, isTrue);
+    expect(receivedCall?.method, 'exportBackup');
+    expect(receivedCall?.arguments, {'json': '{"app":"NoorAlAbad"}'});
+  });
+
+  test('imports selected backup JSON through Android document picker', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return '{"app":"NoorAlAbad","schemaVersion":1}';
+    });
+
+    final raw = await AndroidNativeBridge.importBackupJson();
+
+    expect(receivedCall?.method, 'importBackup');
+    expect(raw, contains('NoorAlAbad'));
+  });
+
 }
