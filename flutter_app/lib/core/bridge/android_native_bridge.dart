@@ -114,6 +114,70 @@ class AndroidNativeBridge {
     });
   }
 
+  /// Stream download progress from the Android app-private Quran audio cache.
+  static Stream<Map<String, dynamic>> observeQuranAudioDownloadProgress() {
+    if (!_isAndroid) return const Stream.empty();
+    return const EventChannel('com.aistudio.sakeenah/audio_download')
+        .receiveBroadcastStream()
+        .map((event) => Map<String, dynamic>.from(event as Map));
+  }
+
+  static Future<Map<String, dynamic>> getQuranAudioDownloadStatus({
+    required int surahNumber,
+    required String reciterId,
+  }) async {
+    if (!_isAndroid) {
+      return <String, dynamic>{
+        'status': 'unsupported',
+        'downloadedAyahs': 0,
+        'totalAyahs': 0,
+        'downloadedBytes': 0,
+      };
+    }
+    final status = await _method.invokeMapMethod<String, dynamic>(
+      'getQuranAudioDownloadStatus',
+      {'surahNumber': surahNumber, 'reciterId': reciterId},
+    );
+    if (status == null) {
+      throw PlatformException(
+        code: 'EMPTY_AUDIO_DOWNLOAD_STATUS',
+        message: 'Native audio download manager returned no status.',
+      );
+    }
+    return status;
+  }
+
+  static Future<bool> downloadQuranSurah({
+    required int surahNumber,
+    required String reciterId,
+  }) async {
+    if (!_isAndroid) {
+      throw UnsupportedError('Offline Quran audio downloads require Android storage services.');
+    }
+    return await _method.invokeMethod<bool>('downloadQuranSurah', {
+          'surahNumber': surahNumber,
+          'reciterId': reciterId,
+        }) ??
+        false;
+  }
+
+  static Future<bool> cancelQuranSurahDownload() async {
+    if (!_isAndroid) return false;
+    return await _method.invokeMethod<bool>('cancelQuranSurahDownload') ?? false;
+  }
+
+  static Future<bool> deleteQuranSurahAudio({
+    required int surahNumber,
+    required String reciterId,
+  }) async {
+    if (!_isAndroid) return false;
+    return await _method.invokeMethod<bool>('deleteQuranSurahAudio', {
+          'surahNumber': surahNumber,
+          'reciterId': reciterId,
+        }) ??
+        false;
+  }
+
   static Future<void> toggleQuranAudio() async {
     if (!_isAndroid) return;
     await _method.invokeMethod<void>('toggleQuranAudio');
