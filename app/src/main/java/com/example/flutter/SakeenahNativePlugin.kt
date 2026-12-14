@@ -17,6 +17,7 @@ import androidx.core.content.FileProvider
 import com.example.audio.QuranAudioPlayer
 import com.example.audio.ReciterOption
 import com.example.core.astro.CalculationMethod
+import com.example.core.astro.HijriLunarEngine
 import com.example.core.astro.PrayerCalculator
 import com.example.core.i18n.AppLanguage
 import com.example.notifications.PrayerReminderScheduler
@@ -125,6 +126,41 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "getHijriSnapshot" -> {
+                try {
+                    val snapshot = HijriLunarEngine.computeSnapshot()
+                    result.success(
+                        mapOf(
+                            "hijriDay" to snapshot.hijriDay,
+                            "hijriMonthIndex" to snapshot.hijriMonthIndex,
+                            "hijriMonthNameArabic" to snapshot.hijriMonthNameArabic,
+                            "hijriYear" to snapshot.hijriYear,
+                            "formattedHijriArabic" to snapshot.formattedHijriArabic,
+                            "phaseFraction" to snapshot.phaseFraction.toDouble(),
+                            "illuminationPercent" to snapshot.illuminationPercent,
+                            "phaseKind" to snapshot.phaseKind.name,
+                            "phaseLabelArabic" to snapshot.phaseKind.labelArabic,
+                            "phaseReflectionArabic" to snapshot.phaseKind.reflectionArabic,
+                            "isWhiteDayToday" to snapshot.isWhiteDayToday,
+                            "isMondayOrThursday" to snapshot.isMondayOrThursday,
+                            "upcomingHighlights" to snapshot.upcomingVirtuousHighlights,
+                            "monthGrid" to snapshot.monthGrid.map { day ->
+                                mapOf(
+                                    "hijriDay" to day.hijriDay,
+                                    "dayOfWeekCalendar" to day.dayOfWeekCalendar,
+                                    "isToday" to day.isToday,
+                                    "isWhiteDay" to day.isWhiteDay,
+                                    "isSunnahFastingDay" to day.isSunnahFastingDay,
+                                    "specialOccasionArabic" to day.specialOccasionArabic
+                                )
+                            }
+                        )
+                    )
+                } catch (error: Exception) {
+                    result.error("HIJRI_CALENDAR_UNAVAILABLE", "Unable to calculate the Hijri calendar.", null)
+                }
+            }
+
             "calculatePrayerTimes" -> {
                 val latitude = call.argument<Double>("latitude")
                 val longitude = call.argument<Double>("longitude")
