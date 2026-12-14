@@ -9,6 +9,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -20,6 +22,8 @@ private const val STATE_PREFS = "legacy_noor_archive_state"
 private const val STATE_VERSION_KEY = "archive_version"
 private const val ARCHIVE_DIR_NAME = "noor-legacy-archive"
 private const val DATABASE_FILE_NAME = "noor_al_abad.db"
+
+private val archiveMutex = Mutex()
 
 private val Context.legacyNoorPreferences by preferencesDataStore(name = "noor_preferences")
 
@@ -34,7 +38,8 @@ data class LegacyNoorArchiveResult(
 object LegacyNoorArchive {
     suspend fun archiveIfNeeded(context: Context): Result<LegacyNoorArchiveResult> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            archiveMutex.withLock {
+                runCatching {
                 val appContext = context.applicationContext
                 val archiveDirectory = File(appContext.noBackupFilesDir, ARCHIVE_DIR_NAME)
                 val state = appContext.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
@@ -99,8 +104,9 @@ object LegacyNoorArchive {
                     temporaryDirectory.deleteRecursively()
                     throw error
                 }
-            }.onFailure { error ->
-                Log.e(TAG, "Legacy data archive failed; original data was not intentionally modified", error)
+                }.onFailure { error ->
+                    Log.e(TAG, "Legacy data archive failed; original data was not intentionally modified", error)
+                }
             }
         }
 
