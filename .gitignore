@@ -18,3 +18,6 @@ local.properties
 debug.keystore
 .android-preview/
 *-debug.log
+
+# Generated from flutter_app by scripts/prepare_flutter_module.sh
+/flutter_module/
