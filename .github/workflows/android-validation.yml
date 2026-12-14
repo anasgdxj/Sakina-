@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace --info :app:testDebugUnitTest
+          ./gradlew --no-daemon --stacktrace --info :app:assembleDebug :app:testDebugUnitTest
 
       - name: Upload unit test reports
         if: always()
@@ -49,4 +49,12 @@ jobs:
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
           if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload debug APK for device smoke testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakeena-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
           retention-days: 7
