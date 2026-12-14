@@ -49,7 +49,11 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     final savedIndex = prefs.getInt('prayer_city_index') ?? 0;
     if (!mounted) return;
     setState(() => _selectedCityIdx = savedIndex.clamp(0, _cities.length - 1).toInt());
-    await _loadSchedule(_cities[_selectedCityIdx]);
+    final city = _cities[_selectedCityIdx];
+    await prefs.setDouble('prayer_latitude', city.lat);
+    await prefs.setDouble('prayer_longitude', city.lng);
+    await prefs.setString('prayer_method', city.method);
+    await _loadSchedule(city);
   }
 
   Future<void> _selectCity(int index) async {
@@ -60,7 +64,11 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('prayer_city_index', index);
-    await _loadSchedule(_cities[index]);
+    final city = _cities[index];
+    await prefs.setDouble('prayer_latitude', city.lat);
+    await prefs.setDouble('prayer_longitude', city.lng);
+    await prefs.setString('prayer_method', city.method);
+    await _loadSchedule(city);
   }
 
   Future<void> _loadSchedule(dynamic city) async {
