@@ -90,3 +90,7 @@ val SemanticSuccess = Color(0xFF60A5FA)
 val SemanticWarning = Color(0xFFF59E0B)
 val SemanticError = Color(0xFFEF4444)
 val SemanticInfo = Color(0xFF818CF8)
+
+// Compatibility aliases for legacy screens, mapped to the current blue palette.
+val EmeraldVoid = SapphireVoid
+val EmeraldBright = CelestialSky

@@ -467,7 +467,7 @@ fun SettingsScreen(
     ) { granted ->
         viewModel.updateNotificationsEnabled(granted)
         val schedule = viewModel.computeSchedule(profile)
-        PrayerReminderScheduler.scheduleDailyReminders(context, schedule, currentLanguage, granted)
+        PrayerReminderScheduler.scheduleDailyReminders(context, schedule, currentLanguage, granted, profile.latitude, profile.longitude, profile.calculationMethod)
     }
 
     LazyColumn(
@@ -886,7 +886,7 @@ fun SettingsScreen(
                             }
                             viewModel.updateNotificationsEnabled(enable)
                             val schedule = viewModel.computeSchedule(profile)
-                            PrayerReminderScheduler.scheduleDailyReminders(context, schedule, currentLanguage, enable)
+                            PrayerReminderScheduler.scheduleDailyReminders(context, schedule, currentLanguage, enable, profile.latitude, profile.longitude, profile.calculationMethod)
                         },
                         colors = SwitchDefaults.colors(checkedThumbColor = GoldLuminous)
                     )

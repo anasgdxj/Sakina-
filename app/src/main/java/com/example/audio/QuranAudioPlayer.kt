@@ -302,6 +302,16 @@ class QuranAudioPlayer(context: Context) {
         hasAudioFocus = false
     }
 
+    fun reportError(message: String) {
+        publish(
+            _state.value.copy(
+                isPlaying = false,
+                isBuffering = false,
+                errorMessage = message.take(300)
+            )
+        )
+    }
+
     private fun publish(next: AudioPlaybackState) {
         _state.value = next
         QuranAudioPlaybackBridge.publish(appContext, next)
