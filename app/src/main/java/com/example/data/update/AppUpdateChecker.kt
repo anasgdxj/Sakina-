@@ -63,7 +63,7 @@ object AppUpdateChecker {
     private const val EXPECTED_DOWNLOAD_PATH = "/downloads/app-release.apk"
     private const val UPDATES_DIR_NAME = "updates"
     private const val MAX_MANIFEST_BYTES = 64 * 1024
-    private const val MAX_APK_BYTES = 25L * 1024L * 1024L
+    private const val MAX_APK_BYTES = 64L * 1024L * 1024L
 
     suspend fun check(
         currentVersionName: String,
