@@ -29,6 +29,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.PluginRegistry.ActivityResultListener
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +38,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.util.Calendar
 
 /**
@@ -50,7 +54,8 @@ import java.util.Calendar
 class SakeenahNativePlugin :
     FlutterPlugin,
     ActivityAware,
-    MethodChannel.MethodCallHandler {
+    MethodChannel.MethodCallHandler,
+    ActivityResultListener {
 
     private lateinit var appContext: Context
     private lateinit var methodChannel: MethodChannel
@@ -66,6 +71,10 @@ class SakeenahNativePlugin :
     private var audioStreamJob: Job? = null
     private var audioDownloadJob: Job? = null
     private var audioDownloadSink: EventChannel.EventSink? = null
+    private var activityBinding: ActivityPluginBinding? = null
+    private var pendingDocumentResult: MethodChannel.Result? = null
+    private var pendingDocumentOperation: String? = null
+    private var pendingBackupExportJson: String? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         appContext = binding.applicationContext
@@ -392,6 +401,19 @@ class SakeenahNativePlugin :
                 }
             }
 
+            "exportBackup" -> {
+                val json = call.argument<String>("json")
+                if (json.isNullOrBlank() || json.toByteArray(Charsets.UTF_8).size > MAX_BACKUP_BYTES) {
+                    result.error("INVALID_BACKUP_SIZE", "The backup file is empty or larger than the allowed size.", null)
+                    return
+                }
+                launchBackupDocumentPicker("export", json, result)
+            }
+
+            "importBackup" -> {
+                launchBackupDocumentPicker("import", null, result)
+            }
+
             "shareContent" -> {
                 val title = call.argument<String>("title") ?: "Sakeenah"
                 val content = call.argument<String>("content").orEmpty()
@@ -402,6 +424,130 @@ class SakeenahNativePlugin :
 
             else -> result.notImplemented()
         }
+    }
+
+    private fun launchBackupDocumentPicker(
+        operation: String,
+        json: String?,
+        result: MethodChannel.Result
+    ) {
+        val act = activity
+        if (act == null) {
+            result.error("BACKUP_ACTIVITY_UNAVAILABLE", "The document picker is not available right now.", null)
+            return
+        }
+        if (pendingDocumentResult != null) {
+            result.error("BACKUP_PICKER_BUSY", "Another backup file operation is already open.", null)
+            return
+        }
+
+        val intent = when (operation) {
+            "export" -> Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/json"
+                putExtra(Intent.EXTRA_TITLE, "sakeenah-backup.json")
+            }
+            "import" -> Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain"))
+            }
+            else -> {
+                result.error("BACKUP_OPERATION_UNKNOWN", "Unknown backup document operation.", null)
+                return
+            }
+        }
+
+        pendingDocumentResult = result
+        pendingDocumentOperation = operation
+        pendingBackupExportJson = json
+        try {
+            act.startActivityForResult(intent, REQ_BACKUP_DOCUMENT)
+        } catch (error: Exception) {
+            pendingDocumentResult = null
+            pendingDocumentOperation = null
+            pendingBackupExportJson = null
+            result.error(
+                "BACKUP_PICKER_UNAVAILABLE",
+                error.localizedMessage ?: "Unable to open the document picker.",
+                null
+            )
+        }
+    }
+
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ): Boolean {
+        if (requestCode != REQ_BACKUP_DOCUMENT) return false
+
+        val result = pendingDocumentResult
+        val operation = pendingDocumentOperation
+        val json = pendingBackupExportJson
+        pendingDocumentResult = null
+        pendingDocumentOperation = null
+        pendingBackupExportJson = null
+
+        if (result == null || operation == null) return true
+        if (resultCode != Activity.RESULT_OK) {
+            if (operation == "export") result.success(false) else result.success(null)
+            return true
+        }
+
+        val uri = data?.data
+        if (uri == null) {
+            result.error("BACKUP_URI_MISSING", "The selected backup file could not be opened.", null)
+            return true
+        }
+
+        pluginScope.launch {
+            try {
+                when (operation) {
+                    "export" -> {
+                        val content = json ?: throw IOException("Backup content is missing.")
+                        withContext(Dispatchers.IO) {
+                            val output = appContext.contentResolver.openOutputStream(uri, "wt")
+                                ?: throw IOException("Unable to open the destination file.")
+                            output.use { stream ->
+                                stream.write(content.toByteArray(Charsets.UTF_8))
+                                stream.flush()
+                            }
+                        }
+                        result.success(true)
+                    }
+                    "import" -> {
+                        val raw = withContext(Dispatchers.IO) {
+                            val input = appContext.contentResolver.openInputStream(uri)
+                                ?: throw IOException("Unable to open the selected backup file.")
+                            input.use { stream ->
+                                val output = ByteArrayOutputStream()
+                                val buffer = ByteArray(8 * 1024)
+                                var total = 0
+                                while (true) {
+                                    val count = stream.read(buffer)
+                                    if (count < 0) break
+                                    total += count
+                                    if (total > MAX_BACKUP_BYTES) {
+                                        throw IOException("The selected backup exceeds the 5 MB size limit.")
+                                    }
+                                    output.write(buffer, 0, count)
+                                }
+                                String(output.toByteArray(), Charsets.UTF_8)
+                            }
+                        }
+                        result.success(raw)
+                    }
+                }
+            } catch (error: Exception) {
+                result.error(
+                    "BACKUP_FILE_OPERATION_FAILED",
+                    error.localizedMessage ?: "Unable to complete the backup file operation.",
+                    null
+                )
+            }
+        }
+        return true
     }
 
     private fun downloadProgressMap(
@@ -476,26 +622,44 @@ class SakeenahNativePlugin :
         audioStateChannel.setStreamHandler(null)
         audioDownloadChannel.setStreamHandler(null)
         audioDownloadSink = null
+        pendingDocumentResult?.error(
+            "BACKUP_ENGINE_DETACHED",
+            "The Android document service was closed.",
+            null
+        )
+        pendingDocumentResult = null
+        pendingDocumentOperation = null
+        pendingBackupExportJson = null
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding.activity
+        activityBinding = binding
+        binding.addActivityResultListener(this)
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
+        activityBinding?.removeActivityResultListener(this)
+        activityBinding = null
         activity = null
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
         activity = binding.activity
+        activityBinding = binding
+        binding.addActivityResultListener(this)
     }
 
     override fun onDetachedFromActivity() {
+        activityBinding?.removeActivityResultListener(this)
+        activityBinding = null
         activity = null
     }
 
     companion object {
         private const val REQ_PERMISSIONS = 7041
+        private const val REQ_BACKUP_DOCUMENT = 7042
+        private const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
         private const val TANZIL_SOURCE_URL = "https://tanzil.net"
     }
 }
