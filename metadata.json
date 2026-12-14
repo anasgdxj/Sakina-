@@ -1,6 +1,0 @@
-{
-  "name": "Sakeenah",
-  "description": "منصة إسلامية متكاملة تجمع القرآن الكريم ومواقيت الصلاة والأذكار والمعرفة الإسلامية والمساعد الذكي ومتابعة العبادات.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
