@@ -14,6 +14,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.audio.QuranAudioPlayer
+import com.example.audio.QuranAudioPlayerRegistry
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.audio.ReciterOption
 import com.example.core.astro.CalculationMethod
@@ -65,7 +66,7 @@ class SakeenahNativePlugin :
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         appContext = binding.applicationContext
-        audioPlayer = QuranAudioPlayer(appContext)
+        audioPlayer = QuranAudioPlayerRegistry.get(appContext)
 
         methodChannel = MethodChannel(binding.binaryMessenger, "com.aistudio.sakeenah/native")
         methodChannel.setMethodCallHandler(this)
@@ -333,7 +334,6 @@ class SakeenahNativePlugin :
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        audioPlayer.stop()
         pluginScope.cancel()
         methodChannel.setMethodCallHandler(null)
         qiblaChannel.setStreamHandler(null)
