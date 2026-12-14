@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - release/google-ai-studio-audio-20261214
+      - integration/flutter-kotlin-hybrid-20261214
   workflow_dispatch:
 
 permissions:
@@ -38,6 +39,18 @@ jobs:
           JAVA_MAJOR="$(java -XshowSettings:properties -version 2>&1 | awk -F'= ' '/java.specification.version/ {print $2; exit}')"
           test "$JAVA_MAJOR" = "21"
 
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Verify Flutter toolchain and prepare add-to-app module
+        run: |
+          set -euo pipefail
+          flutter --version
+          bash scripts/prepare_flutter_module.sh
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
