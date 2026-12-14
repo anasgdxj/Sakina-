@@ -94,3 +94,18 @@ Noor's legacy store contains additional values such as Quran reading position, b
 ## Decision
 
 No Room/DataStore migration code is committed in this revision. A speculative importer would risk writing user history into the wrong model and creating a false migration-complete marker. The next implementation must first add Sakina-owned data models or a lossless legacy archive for the currently unsupported personal records, then build an idempotent importer with automated tests.
+
+## Implemented: non-destructive legacy archive layer
+
+The Sakina integration branch now contains `LegacyNoorArchive`, invoked asynchronously from `MainActivity` at startup.
+
+- Reads the legacy `noor_al_abad.db` database in read-only mode and serializes all user tables, column names, row values, and SQLite value types.
+- Reads the legacy `noor_preferences` DataStore and serializes every preference key with its original value type, including string sets.
+- Stores the archive only under the app-private `files/noor-legacy-archive/` directory. No journal text, coordinates, or other personal values are written to logs.
+- Writes a manifest with SHA-256 checksums for both snapshots, verifies the temporary archive, then finalizes it and records a version marker.
+- Repeated startup is idempotent. If an existing archive fails checksum verification, the process stops and preserves both the original database and the failed archive for investigation.
+- The legacy Room database is opened read-only and is never migrated, renamed, deleted, or overwritten.
+
+A Robolectric test covers row preservation, source-file retention, repeated execution, and detection of a corrupted archive.
+
+This is a preservation layer, not yet a transformation into Sakina's active domain models. Unsupported journal, daily-wird, bookmark, and tafsir records remain in the lossless archive until explicit Sakina models and user-facing restore paths are implemented.
