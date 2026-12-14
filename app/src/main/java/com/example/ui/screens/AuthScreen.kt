@@ -194,6 +194,7 @@ fun AuthScreen(
                                     scope = scope,
                                     onAuthCancelled = {
                                         isLoading = false
+                                        errorMessage = "تم إلغاء تسجيل الدخول أو لم تُعِد Google بيانات الحساب. حاول مرة أخرى، وإذا تكرر الأمر أرسل هذه الرسالة."
                                     }
                                 )
                             },
