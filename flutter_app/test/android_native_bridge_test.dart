@@ -48,7 +48,6 @@ void main() {
     expect(schedule['FAJR']?['time'], '05:12');
     expect(schedule['ISHA']?['minutes'], 1254);
   });
-}
 
   test('requests Hijri calendar snapshot from the Kotlin bridge', () async {
     MethodCall? receivedCall;
@@ -97,3 +96,5 @@ void main() {
     expect(snapshot['illuminationPercent'], 100);
     expect(snapshot['monthGrid'], hasLength(2));
   });
+
+}
