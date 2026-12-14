@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.SakeenahFlutterActivity
 import com.example.core.astro.PrayerKey
 import com.example.core.firebase.onGoogleSignInClicked
 import com.example.core.firebase.signOutUser
@@ -476,6 +478,59 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { BentoSectionHeader(title = strings.settingsTitle) }
+
+        // Progressive Flutter migration: open the Flutter UI inside this same Android app.
+        item {
+            LiquidGlassCard(
+                isGoldAccented = true,
+                modifier = Modifier.testTag("flutter_experience_card")
+            ) {
+                Text(
+                    text = when (currentLanguage) {
+                        AppLanguage.ARABIC -> "واجهة سكينة الجديدة (Flutter)"
+                        AppLanguage.ENGLISH -> "Sakeenah Flutter experience"
+                        AppLanguage.TURKISH -> "Sakeenah Flutter deneyimi"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = glass.textPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = when (currentLanguage) {
+                        AppLanguage.ARABIC -> "واجهة Flutter تعمل داخل التطبيق نفسه، وتتصل بخدمات Android الأصلية المكتوبة بـ Kotlin. تبقى بقية وظائف التطبيق الحالية متاحة."
+                        AppLanguage.ENGLISH -> "The Flutter UI runs inside this app and connects to native Android services written in Kotlin. Existing app features remain available."
+                        AppLanguage.TURKISH -> "Flutter arayüzü aynı uygulama içinde çalışır ve Kotlin ile yazılmış yerel Android hizmetlerine bağlanır. Mevcut özellikler korunur."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = glass.textSecondary
+                )
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = {
+                        context.startActivity(Intent(context, SakeenahFlutterActivity::class.java))
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = GoldLuminous,
+                        contentColor = SapphireVoid
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("flutter_experience_button")
+                ) {
+                    Text(
+                        text = when (currentLanguage) {
+                            AppLanguage.ARABIC -> "فتح واجهة Flutter"
+                            AppLanguage.ENGLISH -> "Open Flutter UI"
+                            AppLanguage.TURKISH -> "Flutter arayüzünü aç"
+                        },
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
 
         // Optional Cloud Account Sync Card (Local-First Guest Mode + Optional Google Sign-In)
         item {
