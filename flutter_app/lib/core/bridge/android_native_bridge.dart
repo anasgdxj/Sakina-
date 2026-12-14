@@ -188,6 +188,20 @@ class AndroidNativeBridge {
     await _method.invokeMethod<void>('stopQuranAudio');
   }
 
+  static Future<bool> exportBackupJson(String json) async {
+    if (!_isAndroid) {
+      throw UnsupportedError('Backup export currently requires Android document storage.');
+    }
+    return await _method.invokeMethod<bool>('exportBackup', {'json': json}) ?? false;
+  }
+
+  static Future<String?> importBackupJson() async {
+    if (!_isAndroid) {
+      throw UnsupportedError('Backup import currently requires Android document storage.');
+    }
+    return _method.invokeMethod<String>('importBackup');
+  }
+
   /// فتح صفحة المصدر الرسمي لنص المصحف العثماني المضمّن.
   static Future<bool> openTanzilSource() async {
     if (!_isAndroid) return false;
