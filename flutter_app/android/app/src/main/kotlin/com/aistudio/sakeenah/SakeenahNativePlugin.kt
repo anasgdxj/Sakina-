@@ -159,11 +159,19 @@ class SakeenahNativePlugin :
             }
 
             "schedulePrayerReminders" -> {
-                val lat = call.argument<Double>("latitude") ?: 21.4225
-                val lng = call.argument<Double>("longitude") ?: 39.8262
-                val methodId = call.argument<String>("methodId") ?: "UMM_AL_QURA"
+                val lat = call.argument<Double>("latitude")
+                val lng = call.argument<Double>("longitude")
+                val methodId = call.argument<String>("methodId")
                 val langCode = call.argument<String>("languageCode") ?: "ar"
                 val enabled = call.argument<Boolean>("enabled") ?: true
+                if (lat == null || lng == null || methodId.isNullOrBlank()) {
+                    result.error("INVALID_ARGUMENTS", "latitude, longitude and methodId are required", null)
+                    return
+                }
+                if (lat !in -90.0..90.0 || lng !in -180.0..180.0) {
+                    result.error("INVALID_COORDINATES", "Coordinates are outside valid ranges", null)
+                    return
+                }
 
                 if (enabled && !hasNotificationPermission()) {
                     result.success(false)
