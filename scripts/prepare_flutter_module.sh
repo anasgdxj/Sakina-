@@ -32,6 +32,12 @@ rm -rf -- "$MODULE_DIR/lib"
 mkdir -p "$MODULE_DIR/lib"
 cp -R "$SOURCE_DIR/lib/." "$MODULE_DIR/lib/"
 cp "$SOURCE_DIR/pubspec.yaml" "$MODULE_DIR/pubspec.yaml"
+cat >> "$MODULE_DIR/pubspec.yaml" <<'YAML'
+  module:
+    androidX: true
+    androidPackage: com.aistudio.sakeenah.flutter
+    iosBundleIdentifier: com.aistudio.sakeenahFlutter
+YAML
 
 (
   cd "$MODULE_DIR"
