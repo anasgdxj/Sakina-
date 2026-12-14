@@ -14,6 +14,8 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.example.audio.QuranAudioDownloadManager
+import com.example.audio.QuranAudioDownloadProgress
 import com.example.audio.QuranAudioPlayer
 import com.example.audio.ReciterOption
 import com.example.core.astro.CalculationMethod
@@ -27,6 +29,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -53,16 +56,21 @@ class SakeenahNativePlugin :
     private lateinit var methodChannel: MethodChannel
     private lateinit var qiblaChannel: EventChannel
     private lateinit var audioStateChannel: EventChannel
+    private lateinit var audioDownloadChannel: EventChannel
     private lateinit var audioPlayer: QuranAudioPlayer
+    private lateinit var audioDownloadManager: QuranAudioDownloadManager
 
     private var activity: Activity? = null
     private var pendingPermResult: MethodChannel.Result? = null
     private val pluginScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var audioStreamJob: Job? = null
+    private var audioDownloadJob: Job? = null
+    private var audioDownloadSink: EventChannel.EventSink? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         appContext = binding.applicationContext
         audioPlayer = QuranAudioPlayer(appContext)
+        audioDownloadManager = QuranAudioDownloadManager(appContext)
 
         methodChannel = MethodChannel(binding.binaryMessenger, "com.aistudio.sakeenah/native")
         methodChannel.setMethodCallHandler(this)
@@ -123,6 +131,17 @@ class SakeenahNativePlugin :
             }
         })
     }
+
+        audioDownloadChannel = EventChannel(binding.binaryMessenger, "com.aistudio.sakeenah/audio_download")
+        audioDownloadChannel.setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                audioDownloadSink = events
+            }
+
+            override fun onCancel(arguments: Any?) {
+                audioDownloadSink = null
+            }
+        })
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -267,8 +286,89 @@ class SakeenahNativePlugin :
                 val repeatTarget = call.argument<Int>("repeatTarget") ?: 1
                 audioPlayer.setReciter(reciter)
                 audioPlayer.setRepeatTarget(repeatTarget)
-                audioPlayer.playAyah(surahNumber, ayahNumber, audioUrl)
+                val playableSource = audioDownloadManager
+                    .findCachedAyahFile(reciter, surahNumber, ayahNumber)
+                    ?.absolutePath ?: audioUrl
+                audioPlayer.playAyah(surahNumber, ayahNumber, playableSource)
                 result.success(null)
+            }
+
+            "getQuranAudioDownloadStatus" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 0
+                val reciterId = call.argument<String>("reciterId") ?: ReciterOption.ALAFASY.id
+                val reciter = ReciterOption.values().firstOrNull { it.id == reciterId }
+                if (reciter == null || surahNumber !in 1..114) {
+                    result.error("INVALID_DOWNLOAD_REQUEST", "A supported reciter and surah are required.", null)
+                    return
+                }
+                try {
+                    result.success(downloadProgressMap(audioDownloadManager.getProgress(reciter, surahNumber), "idle"))
+                } catch (error: Exception) {
+                    result.error("DOWNLOAD_STATUS_FAILED", error.localizedMessage ?: "Unable to read audio download status.", null)
+                }
+            }
+
+            "downloadQuranSurah" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 0
+                val reciterId = call.argument<String>("reciterId") ?: ReciterOption.ALAFASY.id
+                val reciter = ReciterOption.values().firstOrNull { it.id == reciterId }
+                if (reciter == null || surahNumber !in 1..114) {
+                    result.error("INVALID_DOWNLOAD_REQUEST", "A supported reciter and surah are required.", null)
+                    return
+                }
+                if (audioDownloadJob?.isActive == true) {
+                    result.error("DOWNLOAD_BUSY", "Another Quran audio download is already running.", null)
+                    return
+                }
+                audioDownloadJob = pluginScope.launch {
+                    try {
+                        val progress = audioDownloadManager.downloadSurah(reciter, surahNumber) { update ->
+                            val payload = downloadProgressMap(update, "downloading")
+                            pluginScope.launch { audioDownloadSink?.success(payload) }
+                        }
+                        audioDownloadSink?.success(downloadProgressMap(progress, "complete"))
+                    } catch (_: CancellationException) {
+                        audioDownloadSink?.success(
+                            mapOf(
+                                "status" to "cancelled",
+                                "reciterId" to reciter.id,
+                                "surahNumber" to surahNumber
+                            )
+                        )
+                    } catch (error: Exception) {
+                        audioDownloadSink?.success(
+                            mapOf(
+                                "status" to "error",
+                                "reciterId" to reciter.id,
+                                "surahNumber" to surahNumber,
+                                "errorMessage" to (error.localizedMessage ?: "Audio download failed.")
+                            )
+                        )
+                    }
+                }
+                result.success(true)
+            }
+
+            "cancelQuranSurahDownload" -> {
+                audioDownloadJob?.cancel()
+                audioDownloadJob = null
+                result.success(true)
+            }
+
+            "deleteQuranSurahAudio" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 0
+                val reciterId = call.argument<String>("reciterId") ?: ReciterOption.ALAFASY.id
+                val reciter = ReciterOption.values().firstOrNull { it.id == reciterId }
+                if (reciter == null || surahNumber !in 1..114) {
+                    result.error("INVALID_DOWNLOAD_REQUEST", "A supported reciter and surah are required.", null)
+                    return
+                }
+                try {
+                    audioDownloadManager.deleteSurah(reciter, surahNumber)
+                    result.success(true)
+                } catch (error: Exception) {
+                    result.error("DOWNLOAD_DELETE_FAILED", error.localizedMessage ?: "Unable to delete downloaded audio.", null)
+                }
             }
 
             "toggleQuranAudio" -> {
@@ -303,6 +403,19 @@ class SakeenahNativePlugin :
             else -> result.notImplemented()
         }
     }
+
+    private fun downloadProgressMap(
+        progress: QuranAudioDownloadProgress,
+        status: String
+    ): Map<String, Any> = mapOf(
+        "status" to status,
+        "reciterId" to progress.reciterId,
+        "surahNumber" to progress.surahNumber,
+        "downloadedAyahs" to progress.downloadedAyahs,
+        "totalAyahs" to progress.totalAyahs,
+        "downloadedBytes" to progress.downloadedBytes,
+        "isComplete" to progress.isComplete
+    )
 
     private fun shareTextOrLocalFile(title: String, content: String, fileName: String?) {
         val act = activity ?: return
@@ -355,11 +468,14 @@ class SakeenahNativePlugin :
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        audioDownloadJob?.cancel()
         audioPlayer.stop()
         pluginScope.cancel()
         methodChannel.setMethodCallHandler(null)
         qiblaChannel.setStreamHandler(null)
         audioStateChannel.setStreamHandler(null)
+        audioDownloadChannel.setStreamHandler(null)
+        audioDownloadSink = null
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
