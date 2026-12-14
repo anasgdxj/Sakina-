@@ -138,12 +138,33 @@ class IslamicKnowledgeEntry {
   }
 }
 
+class DailyWirdTemplate {
+  final String id;
+  final String titleArabic;
+  final String descriptionArabic;
+
+  const DailyWirdTemplate({
+    required this.id,
+    required this.titleArabic,
+    required this.descriptionArabic,
+  });
+
+  factory DailyWirdTemplate.fromJson(Map<String, dynamic> json) {
+    return DailyWirdTemplate(
+      id: json['id'] as String,
+      titleArabic: json['titleArabic'] as String,
+      descriptionArabic: json['descriptionArabic'] as String,
+    );
+  }
+}
+
 class IslamicLibraryCatalog {
   final List<AsmaAllahEntry> names;
   final List<KhatmahPlanOption> khatmahPlans;
   final List<KhatmahJuz> juz;
   final List<CuratedDhikrEntry> adhkar;
   final List<IslamicKnowledgeEntry> knowledge;
+  final List<DailyWirdTemplate> dailyWird;
   final int totalMushafPages;
 
   const IslamicLibraryCatalog({
@@ -152,6 +173,7 @@ class IslamicLibraryCatalog {
     required this.juz,
     required this.adhkar,
     required this.knowledge,
+    required this.dailyWird,
     required this.totalMushafPages,
   });
 
@@ -169,6 +191,9 @@ class IslamicLibraryCatalog {
     final knowledgeJson = jsonDecode(
       await assets.loadString('assets/catalog/knowledge_entries.json'),
     );
+    final wirdJson = jsonDecode(
+      await assets.loadString('assets/catalog/daily_wird_presets.json'),
+    );
 
     if (namesJson is! Map<String, dynamic> ||
         namesJson['entries'] is! List ||
@@ -178,7 +203,9 @@ class IslamicLibraryCatalog {
         dhikrJson is! Map<String, dynamic> ||
         dhikrJson['entries'] is! List ||
         knowledgeJson is! Map<String, dynamic> ||
-        knowledgeJson['entries'] is! List) {
+        knowledgeJson['entries'] is! List ||
+        wirdJson is! Map<String, dynamic> ||
+        wirdJson['entries'] is! List) {
       throw const FormatException('Islamic library catalogue has an invalid shape.');
     }
 
@@ -197,13 +224,18 @@ class IslamicLibraryCatalog {
     final knowledge = (knowledgeJson['entries'] as List<dynamic>)
         .map((entry) => IslamicKnowledgeEntry.fromJson(entry as Map<String, dynamic>))
         .toList(growable: false);
+    final dailyWird = (wirdJson['entries'] as List<dynamic>)
+        .map((entry) => DailyWirdTemplate.fromJson(entry as Map<String, dynamic>))
+        .toList(growable: false);
     final totalPages = khatmahJson['totalPages'] as int;
 
     _validate(names, plans, juz, totalPages);
     if (adhkar.length != 44 ||
         adhkar.any((entry) => entry.id.isEmpty || entry.textArabic.isEmpty || entry.sourceArabic.isEmpty) ||
         knowledge.length != 8 ||
-        knowledge.any((entry) => entry.id.isEmpty || entry.bodyArabic.isEmpty || entry.sourceArabic.isEmpty)) {
+        knowledge.any((entry) => entry.id.isEmpty || entry.bodyArabic.isEmpty || entry.sourceArabic.isEmpty) ||
+        dailyWird.length != 6 ||
+        dailyWird.any((entry) => entry.id.isEmpty || entry.titleArabic.isEmpty)) {
       throw const FormatException('Adhkar or Islamic knowledge catalogue failed validation.');
     }
     return IslamicLibraryCatalog(
@@ -212,6 +244,7 @@ class IslamicLibraryCatalog {
       juz: juz,
       adhkar: adhkar,
       knowledge: knowledge,
+      dailyWird: dailyWird,
       totalMushafPages: totalPages,
     );
   }
