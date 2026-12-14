@@ -53,6 +53,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     await prefs.setDouble('prayer_latitude', city.lat);
     await prefs.setDouble('prayer_longitude', city.lng);
     await prefs.setString('prayer_method', city.method);
+    await prefs.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
     await _loadSchedule(city);
   }
 
@@ -68,6 +69,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     await prefs.setDouble('prayer_latitude', city.lat);
     await prefs.setDouble('prayer_longitude', city.lng);
     await prefs.setString('prayer_method', city.method);
+    await prefs.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
     await _loadSchedule(city);
   }
 
@@ -258,6 +260,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                     longitude: city.lng,
                     methodId: city.method,
                     languageCode: widget.isArabic ? 'ar' : 'en',
+                    cityName: widget.isArabic ? city.nameAr : city.nameEn,
                     enabled: widget.notificationsEnabled,
                   );
                   if (!context.mounted) return;
