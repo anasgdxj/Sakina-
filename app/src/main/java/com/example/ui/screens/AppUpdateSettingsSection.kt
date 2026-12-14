@@ -234,7 +234,7 @@ fun AppUpdateSettingsSection(language: com.example.core.i18n.AppLanguage) {
                         Text(copy.downloading, color = glass.textSecondary)
                     }
                     LinearProgressIndicator(
-                        progress = { downloadProgress.coerceIn(0f, 1f) },
+                        progress = downloadProgress.coerceIn(0f, 1f),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
