@@ -105,6 +105,7 @@ void main() {
 
     expect(bookmarks, containsAll(['1:1', '2:255', '18:10']));
     expect(bookmarks, isNot(contains('115:1')));
+    expect(bookmarks, isNot(contains('1:999')));
     expect(favorites, containsAll(['1', '2', '99']));
     expect(completed, containsAll(['1', '30']));
     expect(restoredPrefs.getInt('last_surah'), 18);
