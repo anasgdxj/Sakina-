@@ -16,6 +16,10 @@ android {
     applicationId = "com.aistudio.nooralabad.qmrkzt"
     minSdk = 24
     targetSdk = 36
+    ndk {
+      // Flutter AOT supports these Android ABIs.
+      abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+    }
     versionCode = 27
     versionName = "2.0.3"
 
@@ -56,8 +60,8 @@ android {
     }
   }
   compileOptions {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
   }
   buildFeatures {
     compose = true
@@ -94,6 +98,8 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
+  // Flutter UI module; Kotlin remains the Android host and native-services layer.
+  implementation(project(":flutter"))
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
