@@ -15,9 +15,16 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
+import com.example.core.astro.CalculationMethod
 import com.example.core.astro.DailyPrayerSchedule
+import com.example.core.astro.PrayerCalculator
 import com.example.core.astro.PrayerKey
 import com.example.core.i18n.AppLanguage
+import com.example.data.local.LocalPreferencesDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.util.Calendar
 
 private const val CHANNEL_ID = "sakeenah_worship_reminders"
@@ -54,12 +61,53 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(contentPending)
             .build()
 
         NotificationManagerCompat.from(context).notify(notifId, notification)
+    }
+}
+
+class BootRescheduleReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val action = intent.action ?: return
+        if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) {
+            return
+        }
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val prefs = LocalPreferencesDataStore(context.applicationContext).prefsFlow.first()
+                val hasNotifPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
+                } else {
+                    true
+                }
+                if (prefs.guestNotificationsEnabled && hasNotifPerm) {
+                    val schedule = PrayerCalculator.calculateToday(
+                        latitude = prefs.guestLatitude,
+                        longitude = prefs.guestLongitude,
+                        method = CalculationMethod.fromId(prefs.guestCalculationMethod),
+                        calendar = Calendar.getInstance()
+                    )
+                    PrayerReminderScheduler.scheduleDailyReminders(
+                        context = context.applicationContext,
+                        schedule = schedule,
+                        language = AppLanguage.fromCode(prefs.localLanguageFallback),
+                        enabled = true
+                    )
+                }
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
 }
 

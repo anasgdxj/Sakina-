@@ -10,9 +10,15 @@ import androidx.room.RoomDatabase
         SurahEntity::class,
         AyahEntity::class,
         DhikrEntity::class,
-        KnowledgeArticleEntity::class
+        KnowledgeArticleEntity::class,
+        LocalBookmarkEntity::class,
+        LocalKhatmahPlanEntity::class,
+        LocalHabitLogEntity::class,
+        LocalCustomDhikrEntity::class,
+        LocalHifzProgressEntity::class,
+        LocalResearchNoteEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class SakeenahDatabase : RoomDatabase() {
@@ -22,9 +28,11 @@ abstract class SakeenahDatabase : RoomDatabase() {
         val dao = sakeenahDao()
         if (dao.getSurahCount() < 114) {
             dao.insertSurahs(SakeenahSeedSurahs.all114Surahs)
-            dao.insertAyahs(SakeenahSeedCorpus.coreVerifiedAyahs)
             dao.insertAdhkar(SakeenahSeedCorpus.verifiedAdhkar)
             dao.insertKnowledgeArticles(SakeenahSeedCorpus.knowledgeArticles)
+        }
+        if (dao.getAyahCountForSurah(1) < 7 || dao.getAyahCountForSurah(18) == 0 || dao.getAyahCountForSurah(67) == 0) {
+            dao.insertAyahs(SakeenahSeedCorpus.coreVerifiedAyahs)
         }
     }
 
@@ -38,7 +46,10 @@ abstract class SakeenahDatabase : RoomDatabase() {
                     context.applicationContext,
                     SakeenahDatabase::class.java,
                     "sakeenah_offline.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { INSTANCE = it }
             }
     }
 }

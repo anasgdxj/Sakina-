@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Search
@@ -42,7 +45,7 @@ import com.example.ui.components.BentoSectionHeader
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.StatusBadge
-import com.example.ui.theme.EmeraldBright
+import com.example.ui.theme.CelestialSky
 import com.example.ui.theme.LocalSakeenahGlass
 import com.example.ui.theme.SemanticWarning
 import com.example.ui.viewmodel.ResourceState
@@ -125,12 +128,14 @@ fun KnowledgeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 StatusBadge(
                     label = if (isAgreed) strings.agreedUpon else strings.scholarlyDifference,
-                    accentColor = if (isAgreed) EmeraldBright else SemanticWarning
+                    accentColor = if (isAgreed) CelestialSky else SemanticWarning
                 )
                 Text(
                     text = localizedTitle(art, language),
@@ -147,7 +152,7 @@ fun KnowledgeScreen(
                 Text(
                     text = localizedScholarlyNote(art, language),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (isAgreed) EmeraldBright else SemanticWarning
+                    color = if (isAgreed) CelestialSky else SemanticWarning
                 )
                 Text(
                     text = "${strings.sourcesLabel}: ${art.sources}",
@@ -212,7 +217,7 @@ fun KnowledgeScreen(
                 ) {
                     StatusBadge(
                         label = if (isAgreed) strings.agreedUpon else strings.scholarlyDifference,
-                        accentColor = if (isAgreed) EmeraldBright else SemanticWarning
+                        accentColor = if (isAgreed) CelestialSky else SemanticWarning
                     )
                     IconButton(
                         onClick = {

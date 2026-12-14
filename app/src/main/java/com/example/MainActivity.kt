@@ -20,20 +20,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -53,7 +54,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,18 +82,20 @@ import com.example.core.firebase.configureAppCheck
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalStrings
 import com.example.core.i18n.stringsFor
+import com.example.core.network.NetworkConnectivityObserver
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.data.local.LocalUiPrefs
 import com.example.data.local.SakeenahDatabase
 import com.example.data.model.UserProfile
+import com.example.data.repository.GuestLocalRepository
 import com.example.data.repository.IslamicAssistantRepository
 import com.example.data.repository.QuranRepository
 import com.example.data.repository.UserSyncRepository
 import com.example.notifications.PrayerReminderScheduler
+import com.example.ui.components.CelestialPhase
 import com.example.ui.components.LiquidGlassBackground
 import com.example.ui.screens.AdhkarTasbihScreen
 import com.example.ui.screens.AssistantScreen
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.HabitsScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.KnowledgeScreen
@@ -106,7 +108,6 @@ import com.example.ui.viewmodel.ResourceState
 import com.example.ui.viewmodel.SakeenahViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
-import kotlinx.coroutines.launch
 
 private object SakeenahRoutes {
     const val HOME = "home"
@@ -137,73 +138,54 @@ class MainActivity : ComponentActivity() {
             val localPrefs by localPrefsStore.prefsFlow.collectAsStateWithLifecycle(initialValue = LocalUiPrefs())
             val authUser by remember { Firebase.auth.authStateFlow() }
                 .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
-            val scope = rememberCoroutineScope()
 
-            val currentUser = authUser
-            if (currentUser == null) {
-                val preAuthLang = AppLanguage.fromCode(localPrefs.localLanguageFallback)
-                SakeenahTheme(themeMode = localPrefs.localThemeFallback) {
-                    CompositionLocalProvider(
-                        LocalLayoutDirection provides preAuthLang.layoutDirection,
-                        LocalStrings provides stringsFor(preAuthLang)
-                    ) {
-                        AuthScreen(
-                            selectedLanguage = preAuthLang,
-                            onLanguageSelected = { lang ->
-                                scope.launch {
-                                    localPrefsStore.setLocalLanguageAndTheme(
-                                        language = lang.code,
-                                        themeMode = localPrefs.localThemeFallback
-                                    )
-                                }
-                            },
-                            onAuthSuccess = {
-                                // AuthStateListener updates authUser automatically
-                            }
-                        )
-                    }
-                }
-            } else {
-                key(currentUser.uid) {
-                    val vm: SakeenahViewModel = viewModel(
-                        key = currentUser.uid,
-                        factory = viewModelFactory {
-                            initializer {
-                                val db = SakeenahDatabase.getInstance(appContext)
-                                SakeenahViewModel(
-                                    currentUserId = currentUser.uid,
-                                    displayName = currentUser.displayName.orEmpty(),
-                                    quranRepository = QuranRepository(db),
-                                    userSyncRepository = UserSyncRepository(appContext),
-                                    assistantRepository = IslamicAssistantRepository(),
-                                    localPrefs = localPrefsStore,
-                                    audioPlayer = QuranAudioPlayer()
-                                )
-                            }
-                        }
-                    )
-
-                    val profileState by vm.profileState.collectAsStateWithLifecycle()
-                    val profile = (profileState as? ResourceState.Success)?.data
-                    val activeLanguage = AppLanguage.fromCode(
-                        profile?.language ?: localPrefs.localLanguageFallback
-                    )
-                    val activeTheme = profile?.themeMode ?: localPrefs.localThemeFallback
-
-                    SakeenahTheme(themeMode = activeTheme) {
-                        CompositionLocalProvider(
-                            LocalLayoutDirection provides activeLanguage.layoutDirection,
-                            LocalStrings provides stringsFor(activeLanguage)
-                        ) {
-                            SakeenahMainShell(
-                                viewModel = vm,
-                                activeProfile = profile,
-                                activeLanguage = activeLanguage,
-                                onSignedOut = {
-                                    // AuthStateListener switches back to AuthScreen
-                                }
+            val sessionKey = authUser?.uid ?: "guest"
+            key(sessionKey) {
+                val vm: SakeenahViewModel = viewModel(
+                    key = sessionKey,
+                    factory = viewModelFactory {
+                        initializer {
+                            val db = SakeenahDatabase.getInstance(appContext)
+                            val signedInUid = authUser?.uid
+                            SakeenahViewModel(
+                                currentUserId = signedInUid,
+                                displayName = authUser?.displayName.orEmpty(),
+                                quranRepository = QuranRepository(db),
+                                guestLocalRepository = GuestLocalRepository(db),
+                                userSyncRepository = if (signedInUid != null) UserSyncRepository(appContext) else null,
+                                assistantRepository = IslamicAssistantRepository(),
+                                localPrefs = localPrefsStore,
+                                audioPlayer = QuranAudioPlayer(appContext),
+                                connectivityObserver = NetworkConnectivityObserver(appContext)
                             )
                         }
+                    }
+                )
+
+                val profileState by vm.profileState.collectAsStateWithLifecycle()
+                val profile = (profileState as? ResourceState.Success)?.data
+                val activeLanguage = AppLanguage.fromCode(
+                    profile?.language ?: localPrefs.localLanguageFallback
+                )
+                val activeTheme = localPrefs.localThemeFallback.ifBlank { profile?.themeMode ?: "dark" }
+
+                SakeenahTheme(
+                    themeMode = activeTheme,
+                    palette = localPrefs.colorPalette,
+                    designStyle = localPrefs.designStyle
+                ) {
+                    CompositionLocalProvider(
+                        LocalLayoutDirection provides activeLanguage.layoutDirection,
+                        LocalStrings provides stringsFor(activeLanguage)
+                    ) {
+                        SakeenahMainShell(
+                            viewModel = vm,
+                            activeProfile = profile,
+                            activeLanguage = activeLanguage,
+                            onSignedOut = {
+                                // AuthStateListener transitions sessionKey back to "guest" seamlessly
+                            }
+                        )
                     }
                 }
             }
@@ -263,7 +245,7 @@ private fun SakeenahMainShell(
     val primaryNavItems = remember(strings) {
         listOf(
             NavDestinationItem(SakeenahRoutes.HOME, strings.navHome, Icons.Rounded.Home),
-            NavDestinationItem(SakeenahRoutes.QURAN, strings.navQuran, Icons.Rounded.MenuBook),
+            NavDestinationItem(SakeenahRoutes.QURAN, strings.navQuran, Icons.AutoMirrored.Rounded.MenuBook),
             NavDestinationItem(SakeenahRoutes.PRAYER, strings.navPrayer, Icons.Rounded.Explore),
             NavDestinationItem(SakeenahRoutes.ADHKAR, strings.navAdhkar, Icons.Rounded.SelfImprovement),
             NavDestinationItem(SakeenahRoutes.ASSISTANT, strings.navAssistant, Icons.Rounded.AutoAwesome)
@@ -291,7 +273,21 @@ private fun SakeenahMainShell(
         }
     }
 
-    LiquidGlassBackground {
+    fun openSurahInReader(surahNum: Int) {
+        val expectedCount = surahs.firstOrNull {
+            it.number == surahNum
+        }?.ayahCount ?: 7
+        viewModel.selectSurah(surahNum, expectedCount)
+        openReaderOnQuranTab = true
+        navController.navigate(SakeenahRoutes.QURAN) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+        }
+    }
+
+    LiquidGlassBackground(phase = CelestialPhase.fromHour()) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 680.dp
 
@@ -377,6 +373,7 @@ private fun SakeenahMainShell(
                         ) {
                             NavigationRail(
                                 containerColor = Color.Transparent,
+                                modifier = Modifier.verticalScroll(rememberScrollState()),
                                 header = {
                                     Spacer(Modifier.height(10.dp))
                                     Icon(
@@ -429,25 +426,15 @@ private fun SakeenahMainShell(
                         NavHost(
                             navController = navController,
                             startDestination = SakeenahRoutes.HOME,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .widthIn(max = 880.dp)
+                                .fillMaxSize()
                         ) {
                             composable(SakeenahRoutes.HOME) {
                                 HomeDashboardScreen(
                                     viewModel = viewModel,
                                     onNavigateRoute = { route -> navigateTo(route) },
-                                    onOpenSurah = { surahNum ->
-                                        val expectedCount = surahs.firstOrNull {
-                                            it.number == surahNum
-                                        }?.ayahCount ?: 7
-                                        viewModel.selectSurah(surahNum, expectedCount)
-                                        openReaderOnQuranTab = true
-                                        navController.navigate(SakeenahRoutes.QURAN) {
-                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                saveState = true
-                                            }
-                                            launchSingleTop = true
-                                        }
-                                    }
+                                    onOpenSurah = { surahNum -> openSurahInReader(surahNum) }
                                 )
                             }
                             composable(SakeenahRoutes.QURAN) {
@@ -466,7 +453,11 @@ private fun SakeenahMainShell(
                                 KnowledgeScreen(viewModel = viewModel)
                             }
                             composable(SakeenahRoutes.ASSISTANT) {
-                                AssistantScreen(viewModel = viewModel)
+                                AssistantScreen(
+                                    viewModel = viewModel,
+                                    onOpenSurah = { surahNum -> openSurahInReader(surahNum) },
+                                    onOpenKnowledge = { navigateTo(SakeenahRoutes.KNOWLEDGE) }
+                                )
                             }
                             composable(SakeenahRoutes.HABITS) {
                                 HabitsScreen(viewModel = viewModel)

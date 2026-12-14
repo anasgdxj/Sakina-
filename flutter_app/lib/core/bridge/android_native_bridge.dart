@@ -1,0 +1,116 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+/// الجسر الأساسي بين Flutter (Dart) والوظائف الأصلية في أندرويد (Kotlin):
+/// 1. قنوات الإشعارات والمنبهات المجدولة للصلوات (+ إعادة الجدولة بعد إعادة التشغيل).
+/// 2. خدمة التلاوة الصوتية بالخلفية مع إدارة AudioFocusRequest وإشعار الوسائط.
+/// 3. مستشعر اتجاه القبلة عبر EventChannel (TYPE_ROTATION_VECTOR).
+/// 4. أذونات نظام أندرويد ومشاركة الملفات المحلية عبر FileProvider.
+class AndroidNativeBridge {
+  static const MethodChannel _method = MethodChannel('com.aistudio.sakeenah/native');
+  static const EventChannel _qiblaEvents = EventChannel('com.aistudio.sakeenah/qibla_azimuth');
+  static const EventChannel _audioEvents = EventChannel('com.aistudio.sakeenah/audio_state');
+
+  static bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// جدولة منبهات الصلوات الخمس على أندرويد عبر AlarmManager + BootRescheduleReceiver
+  static Future<bool> schedulePrayerReminders({
+    required double latitude,
+    required double longitude,
+    required String methodId,
+    required String languageCode,
+    required bool enabled,
+  }) async {
+    if (!_isAndroid) return true; // على iOS تُدار عبر UNUserNotificationCenter
+    try {
+      final result = await _method.invokeMethod<bool>('schedulePrayerReminders', {
+        'latitude': latitude,
+        'longitude': longitude,
+        'methodId': methodId,
+        'languageCode': languageCode,
+        'enabled': enabled,
+      });
+      return result ?? false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// التحقق من إذن الإشعارات (Android 13+ POST_NOTIFICATIONS) والموقع التقريبي (ACCESS_COARSE_LOCATION)
+  static Future<Map<String, bool>> checkAndRequestPermissions({
+    bool requestNotifications = false,
+    bool requestLocation = false,
+  }) async {
+    if (!_isAndroid) {
+      return {'notifications': true, 'location': true};
+    }
+    try {
+      final raw = await _method.invokeMapMethod<String, bool>('checkPermissions', {
+        'requestNotifications': requestNotifications,
+        'requestLocation': requestLocation,
+      });
+      return raw ?? {'notifications': false, 'location': false};
+    } on PlatformException {
+      return {'notifications': false, 'location': false};
+    }
+  }
+
+  /// تشغيل التلاوة في خدمة الخلفية (QuranPlaybackService) مع AudioFocusRequest
+  static Future<void> playQuranAudio({
+    required int surahNumber,
+    required int ayahNumber,
+    required String audioUrl,
+    required String reciterArabicName,
+    int repeatTarget = 1,
+  }) async {
+    if (!_isAndroid) return;
+    await _method.invokeMethod<void>('playQuranAudio', {
+      'surahNumber': surahNumber,
+      'ayahNumber': ayahNumber,
+      'audioUrl': audioUrl,
+      'reciterArabicName': reciterArabicName,
+      'repeatTarget': repeatTarget,
+    });
+  }
+
+  static Future<void> toggleQuranAudio() async {
+    if (!_isAndroid) return;
+    await _method.invokeMethod<void>('toggleQuranAudio');
+  }
+
+  static Future<void> stopQuranAudio() async {
+    if (!_isAndroid) return;
+    await _method.invokeMethod<void>('stopQuranAudio');
+  }
+
+  /// مشاركة نص أو ملف محلي آمن عبر FileProvider في أندرويد
+  static Future<void> shareLocalNoteOrFile({
+    required String title,
+    required String content,
+    String? fileName,
+  }) async {
+    if (!_isAndroid) return;
+    await _method.invokeMethod<void>('shareContent', {
+      'title': title,
+      'content': content,
+      'fileName': fileName,
+    });
+  }
+
+  /// بث اتجاه البوصلة الفوري بالدرجات من مستشعرات أندرويد الأصلية
+  static Stream<double> observeQiblaAzimuth() {
+    if (!_isAndroid) return const Stream.empty();
+    return _qiblaEvents
+        .receiveBroadcastStream()
+        .map((event) => (event as num).toDouble());
+  }
+
+  /// بث حالة مشغل القرآن بالخلفية لحظياً للواجهة
+  static Stream<Map<String, dynamic>> observeAudioState() {
+    if (!_isAndroid) return const Stream.empty();
+    return _audioEvents
+        .receiveBroadcastStream()
+        .map((event) => Map<String, dynamic>.from(event as Map));
+  }
+}

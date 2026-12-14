@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sakeenah/core/theme/sakeenah_theme.dart';
+import 'package:sakeenah/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('Fused Chrono-Swiss Clay UI renders RTL Home, Zen Quran, Observatory Qibla & Tactile Tasbih', (tester) async {
+    await tester.pumpWidget(const SakeenahFlutterApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('سَكِينَة • مِحراب اليوم'), findsOneWidget);
+    expect(find.text('القرآن'), findsOneWidget);
+
+    await tester.tap(find.text('القرآن'));
+    await tester.pumpAndSettle();
+    expect(find.text('السِفْرُ القرآني'), findsOneWidget);
+
+    await tester.tap(find.text('الأذكار'));
+    await tester.pumpAndSettle();
+    expect(find.text('0'), findsOneWidget);
+
+    await tester.tap(find.text('0'));
+    await tester.pump();
+    expect(find.text('1'), findsOneWidget);
+
+    await tester.tap(find.text('الإعدادات'));
+    await tester.pumpAndSettle();
+    expect(find.text('الهوية البصرية المدمجة'), findsOneWidget);
+  });
+
+  test('SakeenahSanctuaryPalette supports clayLight and obsidianNight without green', () {
+    final light = SakeenahSanctuaryPalette.resolve(
+      mode: SakeenahThemeMode.clayLight,
+      platformBrightness: Brightness.light,
+    );
+    final dark = SakeenahSanctuaryPalette.resolve(
+      mode: SakeenahThemeMode.obsidianNight,
+      platformBrightness: Brightness.dark,
+    );
+
+    expect(light.isDark, isFalse);
+    expect(dark.isDark, isTrue);
+    expect(light.canvas, const Color(0xFFF4EFE6));
+    expect(dark.canvas, const Color(0xFF0A0D14));
+  });
+}

@@ -23,6 +23,12 @@ interface SakeenahDao {
     @Query("SELECT COUNT(*) FROM ayahs WHERE surahNumber = :surahNumber")
     suspend fun getAyahCountForSurah(surahNumber: Int): Int
 
+    @Query("SELECT COUNT(DISTINCT surahNumber) FROM ayahs")
+    fun observeCachedSurahCount(): Flow<Int>
+
+    @Query("SELECT DISTINCT surahNumber FROM ayahs")
+    fun observeCachedSurahNumbers(): Flow<List<Int>>
+
     @Query("SELECT * FROM ayahs WHERE uthmaniText LIKE '%' || :query || '%' OR translationEn LIKE '%' || :query || '%' OR translationTr LIKE '%' || :query || '%' OR tafsirAr LIKE '%' || :query || '%' LIMIT 40")
     suspend fun searchAyahs(query: String): List<AyahEntity>
 
@@ -46,4 +52,64 @@ interface SakeenahDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertKnowledgeArticles(articles: List<KnowledgeArticleEntity>)
+
+    // Local Guest Bookmarks
+    @Query("SELECT * FROM local_bookmarks ORDER BY createdAtMs DESC")
+    fun observeLocalBookmarks(): Flow<List<LocalBookmarkEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLocalBookmark(item: LocalBookmarkEntity)
+
+    @Query("DELETE FROM local_bookmarks WHERE id = :id")
+    suspend fun deleteLocalBookmark(id: String)
+
+    // Local Guest Khatmah Plans
+    @Query("SELECT * FROM local_khatmah_plans ORDER BY createdAtMs DESC")
+    fun observeLocalKhatmahPlans(): Flow<List<LocalKhatmahPlanEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLocalKhatmahPlan(plan: LocalKhatmahPlanEntity)
+
+    @Query("UPDATE local_khatmah_plans SET completedPages = :completedPages, status = :status WHERE id = :id")
+    suspend fun updateLocalKhatmahProgress(id: String, completedPages: Int, status: String)
+
+    @Query("DELETE FROM local_khatmah_plans WHERE id = :id")
+    suspend fun deleteLocalKhatmahPlan(id: String)
+
+    // Local Guest Habit Logs
+    @Query("SELECT * FROM local_habit_logs ORDER BY dateKey DESC LIMIT 365")
+    fun observeLocalHabitLogs(): Flow<List<LocalHabitLogEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLocalHabitLog(log: LocalHabitLogEntity)
+
+    // Local Guest Custom Dhikrs
+    @Query("SELECT * FROM local_custom_dhikrs ORDER BY id DESC")
+    fun observeLocalCustomDhikrs(): Flow<List<LocalCustomDhikrEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLocalCustomDhikr(item: LocalCustomDhikrEntity)
+
+    @Query("UPDATE local_custom_dhikrs SET currentCount = :count WHERE id = :id")
+    suspend fun updateLocalCustomDhikrCount(id: String, count: Long)
+
+    @Query("DELETE FROM local_custom_dhikrs WHERE id = :id")
+    suspend fun deleteLocalCustomDhikr(id: String)
+
+    // Hifz Spaced Repetition
+    @Query("SELECT * FROM local_hifz_progress ORDER BY nextReviewAtMs ASC")
+    fun observeAllHifzProgress(): Flow<List<LocalHifzProgressEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertHifzProgress(progress: LocalHifzProgressEntity)
+
+    // Saved AI Research Notes
+    @Query("SELECT * FROM local_research_notes ORDER BY createdAtMs DESC")
+    fun observeResearchNotes(): Flow<List<LocalResearchNoteEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertResearchNote(note: LocalResearchNoteEntity)
+
+    @Query("DELETE FROM local_research_notes WHERE id = :id")
+    suspend fun deleteResearchNote(id: String)
 }

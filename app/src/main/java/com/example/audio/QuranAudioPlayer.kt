@@ -1,7 +1,14 @@
 package com.example.audio
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,7 +36,9 @@ data class AudioPlaybackState(
     val errorMessage: String? = null
 )
 
-class QuranAudioPlayer {
+class QuranAudioPlayer(
+    private val appContext: Context? = null
+) {
     private var mediaPlayer: MediaPlayer? = null
 
     private val _state = MutableStateFlow(AudioPlaybackState())
@@ -37,6 +46,52 @@ class QuranAudioPlayer {
 
     private var currentQueue: List<Pair<Int, String>> = emptyList() // (ayahNumber, url)
     private var currentIndex: Int = 0
+    private var pausedByTransientFocus: Boolean = false
+    private var audioFocusRequest: AudioFocusRequest? = null
+    private var noisyReceiverRegistered: Boolean = false
+
+    private val audioManager: AudioManager?
+        get() = appContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+
+    private val noisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                pauseIfPlaying()
+            }
+        }
+    }
+
+    private val focusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        when (focusChange) {
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                pausedByTransientFocus = false
+                pauseIfPlaying()
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                if (mediaPlayer?.isPlaying == true) {
+                    pausedByTransientFocus = true
+                    pauseIfPlaying()
+                }
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                runCatching { mediaPlayer?.setVolume(0.30f, 0.30f) }
+            }
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                runCatching { mediaPlayer?.setVolume(1.0f, 1.0f) }
+                if (pausedByTransientFocus) {
+                    pausedByTransientFocus = false
+                    resumeIfPrepared()
+                }
+            }
+        }
+    }
+
+    init {
+        if (appContext != null) {
+            QuranPlaybackService.activeToggleHandler = { togglePlayPause() }
+            QuranPlaybackService.activeStopHandler = { stop() }
+        }
+    }
 
     fun setReciter(reciter: ReciterOption) {
         _state.value = _state.value.copy(reciter = reciter)
@@ -44,6 +99,14 @@ class QuranAudioPlayer {
 
     fun setRepeatTarget(repeatCount: Int) {
         _state.value = _state.value.copy(repeatTarget = repeatCount.coerceIn(1, 20))
+    }
+
+    fun reportError(message: String) {
+        _state.value = _state.value.copy(
+            isPlaying = false,
+            isBuffering = false,
+            errorMessage = message
+        )
     }
 
     fun playAyah(surahNumber: Int, ayahNumber: Int, audioUrl: String) {
@@ -61,7 +124,21 @@ class QuranAudioPlayer {
     }
 
     private fun startItem(surahNumber: Int, ayahNumber: Int, audioUrl: String, repeatIteration: Int) {
-        releasePlayer()
+        releasePlayer(abandonFocus = false)
+        pausedByTransientFocus = false
+
+        if (!requestAudioFocus()) {
+            _state.value = _state.value.copy(
+                activeSurahNumber = surahNumber,
+                activeAyahNumber = ayahNumber,
+                isPlaying = false,
+                isBuffering = false,
+                errorMessage = "Audio focus is busy with another app"
+            )
+            return
+        }
+
+        registerNoisyReceiver()
         _state.value = _state.value.copy(
             activeSurahNumber = surahNumber,
             activeAyahNumber = ayahNumber,
@@ -83,6 +160,7 @@ class QuranAudioPlayer {
                 setOnPreparedListener { player ->
                     _state.value = _state.value.copy(isBuffering = false, isPlaying = true)
                     player.start()
+                    syncForegroundService(isPlaying = true)
                 }
                 setOnCompletionListener {
                     val s = _state.value
@@ -94,6 +172,9 @@ class QuranAudioPlayer {
                         startItem(surahNumber, nextAyah, nextUrl, repeatIteration = 1)
                     } else {
                         _state.value = _state.value.copy(isPlaying = false, isBuffering = false)
+                        abandonAudioFocus()
+                        unregisterNoisyReceiver()
+                        appContext?.let { QuranPlaybackService.stopService(it) }
                     }
                 }
                 setOnErrorListener { _, what, extra ->
@@ -102,6 +183,9 @@ class QuranAudioPlayer {
                         isBuffering = false,
                         errorMessage = "Audio playback unavailable ($what/$extra)"
                     )
+                    abandonAudioFocus()
+                    unregisterNoisyReceiver()
+                    appContext?.let { QuranPlaybackService.stopService(it) }
                     true
                 }
                 prepareAsync()
@@ -113,22 +197,44 @@ class QuranAudioPlayer {
                 isBuffering = false,
                 errorMessage = e.localizedMessage ?: "Audio error"
             )
+            abandonAudioFocus()
+            unregisterNoisyReceiver()
         }
     }
 
     fun togglePlayPause() {
         val mp = mediaPlayer ?: return
         if (mp.isPlaying) {
-            mp.pause()
-            _state.value = _state.value.copy(isPlaying = false)
+            pauseIfPlaying()
         } else {
+            if (requestAudioFocus()) {
+                resumeIfPrepared()
+            }
+        }
+    }
+
+    private fun pauseIfPlaying() {
+        val mp = mediaPlayer ?: return
+        if (runCatching { mp.isPlaying }.getOrDefault(false)) {
+            runCatching { mp.pause() }
+            _state.value = _state.value.copy(isPlaying = false)
+            syncForegroundService(isPlaying = false)
+        }
+    }
+
+    private fun resumeIfPrepared() {
+        val mp = mediaPlayer ?: return
+        runCatching {
             mp.start()
             _state.value = _state.value.copy(isPlaying = true)
+            syncForegroundService(isPlaying = true)
         }
     }
 
     fun stop() {
-        releasePlayer()
+        pausedByTransientFocus = false
+        releasePlayer(abandonFocus = true)
+        appContext?.let { QuranPlaybackService.stopService(it) }
         _state.value = _state.value.copy(
             activeSurahNumber = 0,
             activeAyahNumber = 0,
@@ -139,7 +245,73 @@ class QuranAudioPlayer {
         )
     }
 
-    private fun releasePlayer() {
+    private fun syncForegroundService(isPlaying: Boolean) {
+        val ctx = appContext ?: return
+        val s = _state.value
+        if (s.activeSurahNumber == 0) return
+        val title = "سورة ${s.activeSurahNumber} • آية ${s.activeAyahNumber}"
+        val subtitle = "${s.reciter.arabicName} (${s.currentRepeatIteration}/${s.repeatTarget})"
+        QuranPlaybackService.syncNotification(ctx, title, subtitle, isPlaying)
+    }
+
+    private fun requestAudioFocus(): Boolean {
+        val am = audioManager ?: return true
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .build()
+                )
+                .setAcceptsDelayedFocusGain(true)
+                .setOnAudioFocusChangeListener(focusChangeListener)
+                .build()
+            audioFocusRequest = req
+            am.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        } else {
+            @Suppress("DEPRECATION")
+            am.requestAudioFocus(
+                focusChangeListener,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN
+            ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        }
+    }
+
+    private fun abandonAudioFocus() {
+        val am = audioManager ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            audioFocusRequest?.let { runCatching { am.abandonAudioFocusRequest(it) } }
+            audioFocusRequest = null
+        } else {
+            @Suppress("DEPRECATION")
+            runCatching { am.abandonAudioFocus(focusChangeListener) }
+        }
+    }
+
+    private fun registerNoisyReceiver() {
+        val ctx = appContext ?: return
+        if (noisyReceiverRegistered) return
+        runCatching {
+            val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ctx.registerReceiver(noisyReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                ctx.registerReceiver(noisyReceiver, filter)
+            }
+            noisyReceiverRegistered = true
+        }
+    }
+
+    private fun unregisterNoisyReceiver() {
+        val ctx = appContext ?: return
+        if (!noisyReceiverRegistered) return
+        runCatching { ctx.unregisterReceiver(noisyReceiver) }
+        noisyReceiverRegistered = false
+    }
+
+    private fun releasePlayer(abandonFocus: Boolean = true) {
         try {
             mediaPlayer?.stop()
         } catch (_: Exception) {
@@ -149,5 +321,9 @@ class QuranAudioPlayer {
         } catch (_: Exception) {
         }
         mediaPlayer = null
+        if (abandonFocus) {
+            abandonAudioFocus()
+            unregisterNoisyReceiver()
+        }
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -52,16 +53,17 @@ import com.example.core.i18n.LocalStrings
 import com.example.ui.components.LiquidGlassBackground
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassPill
-import com.example.ui.theme.EmeraldVoid
 import com.example.ui.theme.GoldLuminous
 import com.example.ui.theme.LocalSakeenahGlass
+import com.example.ui.theme.SapphireVoid
 import com.example.ui.theme.SemanticError
 
 @Composable
 fun AuthScreen(
     selectedLanguage: AppLanguage,
     onLanguageSelected: (AppLanguage) -> Unit,
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onContinueAsGuest: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -200,19 +202,19 @@ fun AuthScreen(
                             enabled = !isLoading && !isAutoChecking,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = GoldLuminous,
-                                contentColor = EmeraldVoid
+                                contentColor = SapphireVoid
                             ),
                             shape = RoundedCornerShape(18.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(56.dp)
+                                .height(54.dp)
                                 .minimumInteractiveComponentSize()
                                 .testTag("google_sign_in_button")
                         ) {
                             if (isLoading || isAutoChecking) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(22.dp),
-                                    color = EmeraldVoid,
+                                    color = SapphireVoid,
                                     strokeWidth = 2.5.dp
                                 )
                             } else {
@@ -226,6 +228,29 @@ fun AuthScreen(
                                     text = strings.signInWithGoogle,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        if (onContinueAsGuest != null) {
+                            val guestLabel = when (selectedLanguage) {
+                                AppLanguage.ARABIC -> "المتابعة بدون تسجيل دخول"
+                                AppLanguage.ENGLISH -> "Continue Without Signing In"
+                                AppLanguage.TURKISH -> "Giriş Yapmadan Devam Et"
+                            }
+                            OutlinedButton(
+                                onClick = onContinueAsGuest,
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("continue_guest_button")
+                            ) {
+                                Text(
+                                    text = guestLabel,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = glass.textPrimary
                                 )
                             }
                         }
