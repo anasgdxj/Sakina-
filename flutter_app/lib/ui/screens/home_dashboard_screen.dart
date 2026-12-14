@@ -132,7 +132,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               ? 'المرصد الزمني، القرآن والأذكار دون اتصال بالإنترنت'
               : 'Chrono-Editorial Worship & Offline Quran',
           trailing: IconButton(
-            onPressed: () => onNavigateTab(4),
+            onPressed: () => onNavigateTab(5),
             icon: Icon(Icons.tune_rounded, color: palette.ink),
             tooltip: isArabic ? 'الإعدادات والمظهر' : 'Preferences',
           ),
