@@ -100,6 +100,7 @@ class AndroidNativeBridge {
     required int ayahNumber,
     required String audioUrl,
     required String reciterArabicName,
+    required String reciterId,
     int repeatTarget = 1,
   }) async {
     if (!_isAndroid) return;
@@ -108,6 +109,7 @@ class AndroidNativeBridge {
       'ayahNumber': ayahNumber,
       'audioUrl': audioUrl,
       'reciterArabicName': reciterArabicName,
+      'reciterId': reciterId,
       'repeatTarget': repeatTarget,
     });
   }
