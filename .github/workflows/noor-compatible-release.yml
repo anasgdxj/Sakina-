@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - release/google-ai-studio-audio-20261214
+      - integration/flutter-kotlin-add-to-app-20261214
   workflow_dispatch:
 
 permissions:
@@ -30,6 +31,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Flutter add-to-app module and run Dart tests
+        run: |
+          set -euo pipefail
+          bash scripts/prepare_flutter_module.sh
+          cd flutter_app
+          flutter analyze --no-pub
+          flutter test --no-pub
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
