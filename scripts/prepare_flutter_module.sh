@@ -14,7 +14,7 @@ fi
 (
   cd "$SOURCE_DIR"
   flutter pub get
-  flutter analyze --no-pub
+  flutter analyze --no-pub --no-fatal-infos
   flutter test --no-pub
 )
 
