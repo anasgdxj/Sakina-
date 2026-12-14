@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/flutter-validation-20261214
+      - feature/offline-quran-reader-20261215
   workflow_dispatch:
 
 permissions:
@@ -69,7 +70,7 @@ jobs:
           fi
 
       - name: Build Kotlin host with embedded Flutter
-        run: ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
+        run: ./gradlew --no-daemon --no-configuration-cache :app:assembleDebug :app:testDebugUnitTest
 
       - name: Upload hybrid debug APK
         uses: actions/upload-artifact@v4

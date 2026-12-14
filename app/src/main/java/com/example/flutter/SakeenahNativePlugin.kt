@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -238,6 +239,17 @@ class SakeenahNativePlugin :
                 result.success(null)
             }
 
+            "openTanzilSource" -> {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(TANZIL_SOURCE_URL))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                try {
+                    appContext.startActivity(intent)
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.error("SOURCE_LINK_UNAVAILABLE", "Unable to open the official Tanzil source page", null)
+                }
+            }
+
             "openNativeDashboard" -> {
                 val act = activity
                 if (act == null) {
@@ -336,5 +348,6 @@ class SakeenahNativePlugin :
 
     companion object {
         private const val REQ_PERMISSIONS = 7041
+        private const val TANZIL_SOURCE_URL = "https://tanzil.net"
     }
 }
