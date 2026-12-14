@@ -1,0 +1,111 @@
+name: Build Noor-compatible Android release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noor-compatible-release
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    name: Build and verify signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate required secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NOOR_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NOOR_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.NOOR_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Required GitHub Actions secret is missing: ${name}"
+              exit 1
+            fi
+          done
+
+      - name: Restore original Noor signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NOOR_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/noor-upload.jks"
+          test -s "$RUNNER_TEMP/noor-upload.jks"
+
+      - name: Validate committed Firebase Android configuration
+        run: |
+          set -euo pipefail
+          test -s app/google-services.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("app/google-services.json").read_text())
+          expected = "com.aistudio.nooralabad.qmrkzt"
+          clients = config.get("client", [])
+          packages = {
+              item.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for item in clients
+          }
+          if expected not in packages:
+              raise SystemExit(
+                  f"google-services.json has no Android client for {expected}; found: {sorted(str(x) for x in packages)}"
+              )
+          print("Firebase configuration contains the expected Android package.")
+          PY
+
+      - name: Build release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/noor-upload.jks
+          STORE_PASSWORD: ${{ secrets.NOOR_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.NOOR_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Verify package, version and signing certificate
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          SDK_APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$SDK_APKSIGNER" ]; then
+            echo "::error::Android apksigner was not found."
+            exit 1
+          fi
+          "$SDK_APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
+          EXPECTED="7D:C1:55:20:EB:45:A1:43:BD:FA:A2:F2:BC:21:37:70:42:2E:56:ED:5E:8A:DE:C8:AA:91:CB:7D:41:7E:3A:F1"
+          grep -Fqi "$EXPECTED" "$RUNNER_TEMP/apk-signature.txt" || {
+            echo "::error::APK signing certificate does not match the published Noor certificate."
+            exit 1
+          }
+          "$ANDROID_HOME/build-tools/$(basename "$(dirname "$SDK_APKSIGNER")")/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='24'" "$RUNNER_TEMP/apk-badging.txt"
+          echo "APK package, versionCode and signing certificate verified."
+
+      - name: Upload verified APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: noor-alabad-release-v2.0.0-24
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14

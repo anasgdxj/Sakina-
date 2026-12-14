@@ -1,6 +1,10 @@
 package com.example.data.local
 
 import android.content.Context
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import org.json.JSONObject
+import java.io.File
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -39,6 +43,7 @@ class LocalPreferencesDataStore(private val context: Context) {
         val FRIDAY_REMINDER = booleanPreferencesKey("friday_reminder")
         val LOCAL_LANGUAGE = stringPreferencesKey("local_language")
         val LOCAL_THEME = stringPreferencesKey("local_theme")
+        val LEGACY_NOOR_IMPORTED = booleanPreferencesKey("legacy_noor_imported_v1")
     }
 
     val prefsFlow: Flow<LocalUiPrefs> = context.sakeenahDataStore.data.map { prefs ->
@@ -98,4 +103,81 @@ class LocalPreferencesDataStore(private val context: Context) {
             it[Keys.LOCAL_THEME] = themeMode
         }
     }
+
+    suspend fun importCompatibleLegacyPreferences(preferencesFile: File): Result<LegacyNoorPreferenceImportResult> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                require(preferencesFile.isFile) { "Legacy preference archive is missing" }
+                val root = JSONObject(preferencesFile.readText(Charsets.UTF_8))
+                require(root.optString("storeName") == "noor_preferences") {
+                    "Legacy preference archive has an unexpected store name"
+                }
+
+                val entries = root.optJSONArray("entries")
+                    ?: throw IllegalArgumentException("Legacy preference entries are missing")
+                val legacy = buildMap<String, String> {
+                    for (index in 0 until entries.length()) {
+                        val entry = entries.optJSONObject(index) ?: continue
+                        if (entry.optString("type") != "string" || entry.isNull("value")) continue
+                        val key = entry.optString("key").takeIf { it.isNotBlank() } ?: continue
+                        val value = entry.optString("value").takeIf { it.isNotBlank() } ?: continue
+                        put(key, value)
+                    }
+                }
+
+                val legacyLanguage = normalizeLegacyNoorLanguage(legacy["app_language"])
+                val legacyReciter = mapLegacyNoorReciter(legacy["reciter_id"])
+
+                var alreadyImported = false
+                var importedLanguage = false
+                var importedReciter = false
+
+                context.sakeenahDataStore.edit { current ->
+                    if (current[Keys.LEGACY_NOOR_IMPORTED] == true) {
+                        alreadyImported = true
+                        return@edit
+                    }
+
+                    if (current[Keys.LOCAL_LANGUAGE] == null && legacyLanguage != null) {
+                        current[Keys.LOCAL_LANGUAGE] = legacyLanguage
+                        importedLanguage = true
+                    }
+                    if (current[Keys.RECITER] == null && legacyReciter != null) {
+                        current[Keys.RECITER] = legacyReciter
+                        importedReciter = true
+                    }
+
+                    current[Keys.LEGACY_NOOR_IMPORTED] = true
+                }
+
+                LegacyNoorPreferenceImportResult(
+                    importedLanguage = importedLanguage,
+                    importedReciter = importedReciter,
+                    alreadyImported = alreadyImported
+                )
+            }
+        }
 }
+
+data class LegacyNoorPreferenceImportResult(
+    val importedLanguage: Boolean,
+    val importedReciter: Boolean,
+    val alreadyImported: Boolean
+)
+
+internal fun normalizeLegacyNoorLanguage(value: String?): String? =
+    when (value?.trim()?.lowercase()) {
+        "ar", "arabic" -> "ar"
+        "en", "english" -> "en"
+        "tr", "turkish" -> "tr"
+        else -> null
+    }
+
+internal fun mapLegacyNoorReciter(value: String?): String? =
+    when (value?.trim()?.lowercase()) {
+        "alafasy", "ar.alafasy" -> ReciterOption.ALAFASY.id
+        "husary", "ar.husary" -> ReciterOption.HUSARY.id
+        "abdulbasit", "abdul_basit", "ar.abdulbasitmurattal" -> ReciterOption.ABDUL_BASIT.id
+        "minshawi", "ar.minshawi" -> ReciterOption.MINSHAWI.id
+        else -> null
+    }

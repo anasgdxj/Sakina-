@@ -241,3 +241,63 @@ test("Habit logs enforce dateKey format and custom dhikrs enforce limits", async
     })
   );
 });
+
+
+test("Noor installation records remain self-owned and administrator-readable", async () => {
+  const alice = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bob = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauth = testEnv.unauthenticatedContext().firestore();
+  const now = new Date(Date.now() - 2000);
+  const installation = {
+    installId: ALICE_UID,
+    platform: "android",
+    lastSeenAt: now,
+    appVersionName: "1.2.8",
+    appVersionCode: 22,
+    androidSdk: 35,
+    deviceModel: "test-device",
+    manufacturer: "test",
+    status: "active",
+  };
+
+  await assertSucceeds(alice.collection("installations").doc(ALICE_UID).set(installation));
+  await assertFails(bob.collection("installations").doc(ALICE_UID).get());
+  await assertFails(alice.collection("installations").doc(BOB_UID).set({
+    ...installation,
+    installId: BOB_UID,
+  }));
+  await assertFails(unauth.collection("installations").doc(ALICE_UID).get());
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("admins").doc(ALICE_UID).set({ enabled: true });
+  });
+  await assertSucceeds(alice.collection("installations").get());
+  await assertSucceeds(alice.collection("admins").doc(ALICE_UID).get());
+});
+
+test("Noor usage events are self-created and not readable by ordinary users", async () => {
+  const alice = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bob = testEnv.authenticatedContext(BOB_UID).firestore();
+  const event = {
+    installId: ALICE_UID,
+    eventName: "feature_opened",
+    feature: "quran",
+    createdAt: new Date(Date.now() - 2000),
+  };
+
+  await assertSucceeds(alice.collection("usage_events").doc("event_1").set(event));
+  await assertFails(bob.collection("usage_events").doc("event_1").get());
+  await assertFails(alice.collection("usage_events").doc("event_1").get());
+  await assertFails(alice.collection("usage_events").doc("event_2").set({
+    ...event,
+    installId: BOB_UID,
+  }));
+});
+
+test("Membership and payment collections remain denied to Android clients", async () => {
+  const alice = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await assertFails(alice.collection("memberships").doc("member_1").get());
+  await assertFails(alice.collection("app_users").doc(ALICE_UID).get());
+  await assertFails(alice.collection("membership_audit_logs").doc("audit_1").get());
+  await assertFails(alice.collection("payment_transactions").doc("payment_1").get());
+});

@@ -1,7 +1,5 @@
 package com.example
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -66,8 +64,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import java.io.File
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -82,6 +81,7 @@ import com.example.core.firebase.configureAppCheck
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalStrings
 import com.example.core.i18n.stringsFor
+import com.example.data.local.LegacyNoorArchive
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.data.local.LocalUiPrefs
 import com.example.data.local.SakeenahDatabase
@@ -126,10 +126,24 @@ private data class NavDestinationItem(
 )
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        PrayerReminderScheduler.restoreFromSaved(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configureAppCheck(this, intent)
         enableEdgeToEdge()
+
+        lifecycleScope.launch {
+            val archived = LegacyNoorArchive.archiveIfNeeded(this@MainActivity).getOrNull()
+            if (archived != null) {
+                LocalPreferencesDataStore(applicationContext).importCompatibleLegacyPreferences(
+                    File(archived.archiveDirectory, "preferences.json")
+                )
+            }
+        }
 
         setContent {
             val appContext = applicationContext
@@ -140,7 +154,7 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
 
             val currentUser = authUser
-            if (currentUser == null) {
+            if (currentUser == null || currentUser.isAnonymous) {
                 val preAuthLang = AppLanguage.fromCode(localPrefs.localLanguageFallback)
                 SakeenahTheme(themeMode = localPrefs.localThemeFallback) {
                     CompositionLocalProvider(
@@ -177,7 +191,7 @@ class MainActivity : ComponentActivity() {
                                     userSyncRepository = UserSyncRepository(appContext),
                                     assistantRepository = IslamicAssistantRepository(),
                                     localPrefs = localPrefsStore,
-                                    audioPlayer = QuranAudioPlayer()
+                                    audioPlayer = QuranAudioPlayer(appContext)
                                 )
                             }
                         }
@@ -246,18 +260,16 @@ private fun SakeenahMainShell(
         activeLanguage
     ) {
         val profile = activeProfile ?: return@LaunchedEffect
-        val hasNotifPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
-        if (profile.notificationsEnabled && hasNotifPerm) {
-            val schedule = viewModel.computeSchedule(profile)
-            PrayerReminderScheduler.scheduleDailyReminders(context, schedule, activeLanguage, true)
-        }
+        val schedule = viewModel.computeSchedule(profile)
+        PrayerReminderScheduler.scheduleDailyReminders(
+            context = context,
+            schedule = schedule,
+            language = activeLanguage,
+            enabled = profile.notificationsEnabled,
+            latitude = profile.latitude,
+            longitude = profile.longitude,
+            calculationMethodId = profile.calculationMethod
+        )
     }
 
     val primaryNavItems = remember(strings) {
