@@ -20,8 +20,8 @@ Audit target: `integration/flutter-validation-20261214`
 
 ## Required work before production integration
 
-- Implement prayer-time calculation from selected or permission-approved device coordinates and the selected calculation method; remove fixed Makkah clock times from user-facing live schedule and next-prayer calculations.
-- Use one persisted location source for the prayer display and notification scheduler. Never silently substitute Makkah when a user's location is unknown.
+- Validate the new Kotlin prayer-time MethodChannel and Flutter UI changes with `flutter analyze`, `flutter test`, Android compilation, and device tests.
+- Replace the current city presets with permission-approved device location and a clear manual city-selection workflow before production; the present default preset is Makkah until a city is selected.
 - Complete Flutter add-to-app Gradle integration using the Flutter SDK's generated module configuration; register the native plugin once and keep the existing Kotlin audio, notification, database, and authentication services.
 - Add bridge contract tests and Android instrumentation tests for permission results, qibla sensor lifecycle, audio state, background playback, notification scheduling, and process recreation.
 - Validate data migration and backup/rollback before importing Noor al-Abad user data.
