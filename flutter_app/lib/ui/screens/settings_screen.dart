@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -175,29 +174,6 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
 
-        const SizedBox(height: 16),
-        SanctuaryCanvasBlock(
-          palette: palette,
-          elevated: true,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.android_rounded, color: palette.celestial, size: 28),
-            title: Text(
-              _isAr ? 'مساحة Kotlin الأصلية' : 'Native Kotlin workspace',
-              style: TextStyle(color: palette.ink, fontWeight: FontWeight.w800),
-            ),
-            subtitle: Text(
-              _isAr
-                  ? 'فتح الواجهة الأصلية المحفوظة للحساب والوظائف المدمجة'
-                  : 'Open the preserved native workspace for account and host features',
-              style: TextStyle(color: palette.inkMuted, fontSize: 12),
-            ),
-            trailing: Icon(Icons.open_in_new_rounded, color: palette.inkSubtle),
-            onTap: () async {
-              await AndroidNativeBridge.openNativeDashboard();
-            },
-          ),
-        ),
       ],
     );
   }
