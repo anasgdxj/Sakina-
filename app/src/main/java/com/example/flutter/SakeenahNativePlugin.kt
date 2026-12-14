@@ -22,6 +22,7 @@ import com.example.core.astro.CalculationMethod
 import com.example.core.astro.HijriLunarEngine
 import com.example.core.astro.PrayerCalculator
 import com.example.core.i18n.AppLanguage
+import com.example.data.local.LocalPreferencesDataStore
 import com.example.notifications.PrayerReminderScheduler
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -234,6 +235,7 @@ class SakeenahNativePlugin :
                 val lng = call.argument<Double>("longitude")
                 val methodId = call.argument<String>("methodId")
                 val langCode = call.argument<String>("languageCode") ?: "ar"
+                val cityName = call.argument<String>("cityName")?.take(80) ?: "Saved location"
                 val enabled = call.argument<Boolean>("enabled") ?: true
                 if (lat == null || lng == null || methodId.isNullOrBlank()) {
                     result.error("INVALID_ARGUMENTS", "latitude, longitude and methodId are required", null)
@@ -248,19 +250,38 @@ class SakeenahNativePlugin :
                     result.success(false)
                     return
                 }
-                val schedule = PrayerCalculator.calculateToday(
-                    latitude = lat,
-                    longitude = lng,
-                    method = CalculationMethod.fromId(methodId),
-                    calendar = Calendar.getInstance()
-                )
-                PrayerReminderScheduler.scheduleDailyReminders(
-                    context = appContext,
-                    schedule = schedule,
-                    language = AppLanguage.fromCode(langCode),
-                    enabled = enabled
-                )
-                result.success(true)
+                pluginScope.launch {
+                    try {
+                        val localPrefs = LocalPreferencesDataStore(appContext)
+                        localPrefs.updateGuestProfileFields(
+                            cityName = cityName,
+                            latitude = lat,
+                            longitude = lng,
+                            calculationMethod = methodId,
+                            notificationsEnabled = enabled
+                        )
+                        localPrefs.setLocalLanguage(langCode)
+                        val schedule = PrayerCalculator.calculateToday(
+                            latitude = lat,
+                            longitude = lng,
+                            method = CalculationMethod.fromId(methodId),
+                            calendar = Calendar.getInstance()
+                        )
+                        PrayerReminderScheduler.scheduleDailyReminders(
+                            context = appContext,
+                            schedule = schedule,
+                            language = AppLanguage.fromCode(langCode),
+                            enabled = enabled
+                        )
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error(
+                            "PRAYER_REMINDER_SYNC_FAILED",
+                            error.localizedMessage ?: "Unable to save prayer reminder settings.",
+                            null
+                        )
+                    }
+                }
             }
 
             "checkPermissions" -> {
