@@ -12,7 +12,7 @@ The current Kotlin/Compose screens remain available while Flutter screens are te
 
 ## Prepare and build
 
-Install Flutter 3.27 or newer and Android/JDK 17 or newer. From the repository root run:
+Install Flutter 3.50 or newer and Android/JDK 17 or newer. From the repository root run:
 
 ```bash
 bash scripts/prepare_flutter_module.sh
