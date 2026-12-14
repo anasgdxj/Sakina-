@@ -112,7 +112,7 @@ class AppUpdateCheckerTest {
         }
         val oversized = runCatching {
             AppUpdateChecker.parseManifestJson(
-                jsonText = manifest(sizeBytes = 26L * 1024L * 1024L),
+                jsonText = manifest(sizeBytes = 65L * 1024L * 1024L),
                 currentVersionName = "2.0.0",
                 currentVersionCode = 24,
                 expectedPackage = packageName
