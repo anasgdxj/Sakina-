@@ -303,7 +303,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         ..._prayerSchedule.asMap().entries.map((entry) {
           final idx = entry.key;
           final slot = entry.value;
-          final isNext = slot.id == nextPrayer.id;
+          final isNext = nextPrayer != null && slot.id == nextPrayer.id;
           return Container(
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
             decoration: BoxDecoration(
