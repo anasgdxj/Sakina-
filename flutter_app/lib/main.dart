@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/theme/sakeenah_theme.dart';
 import 'ui/screens/sakeenah_shell.dart';
@@ -97,11 +96,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       debugShowCheckedModeBanner: false,
       locale: _locale,
       supportedLocales: const [Locale('ar'), Locale('en'), Locale('tr')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       themeMode: switch (_themeMode) {
         SakeenahThemeMode.clayLight => ThemeMode.light,
         SakeenahThemeMode.obsidianNight => ThemeMode.dark,
