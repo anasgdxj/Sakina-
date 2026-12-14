@@ -507,7 +507,7 @@ class SakeenahNativePlugin :
                     "export" -> {
                         val content = json ?: throw IOException("Backup content is missing.")
                         withContext(Dispatchers.IO) {
-                            val output = appContext.contentResolver.openOutputStream(uri, "wt")
+                            val output = appContext.contentResolver.openOutputStream(uri, "w")
                                 ?: throw IOException("Unable to open the destination file.")
                             output.use { stream ->
                                 stream.write(content.toByteArray(Charsets.UTF_8))
