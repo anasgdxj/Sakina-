@@ -97,6 +97,12 @@ jobs:
           "$SDK_APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
           EXPECTED="7DC15520EB45A143BDFAA2F2BC213770422E56ED5E8ADEC8AA91CB7D417E3AF1"
           ACTUAL="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          SHA1="$(sed -n 's/.*certificate SHA-1 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr '[:lower:]' '[:upper:]')"
+          if [ -z "$SHA1" ]; then
+            echo "::error::Could not extract the APK signing certificate SHA-1 fingerprint."
+            exit 1
+          fi
+          echo "::notice::APK signing certificate SHA-1: $SHA1"
           if [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "::error::APK signing certificate does not match the published Noor certificate."
             echo "::error::Expected SHA-256: $EXPECTED"
