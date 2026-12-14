@@ -19,6 +19,11 @@ class FlutterHostActivity : FlutterActivity() {
         }
     }
 
+    override fun onPause() {
+        sakeenahNativePlugin?.onHostPaused()
+        super.onPause()
+    }
+
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
