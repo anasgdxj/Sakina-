@@ -64,7 +64,9 @@ class SakeenahNativePlugin :
     private lateinit var qiblaChannel: EventChannel
     private lateinit var audioStateChannel: EventChannel
     private lateinit var audioDownloadChannel: EventChannel
+    private lateinit var ambientSoundChannel: EventChannel
     private lateinit var audioPlayer: QuranAudioPlayer
+    private lateinit var ambientSoundEngine: AmbientSoundEngine
     private lateinit var audioDownloadManager: QuranAudioDownloadManager
 
     private var activity: Activity? = null
@@ -81,6 +83,7 @@ class SakeenahNativePlugin :
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         appContext = binding.applicationContext
         audioPlayer = QuranAudioPlayer(appContext)
+        ambientSoundEngine = AmbientSoundEngine(pluginScope)
         audioDownloadManager = QuranAudioDownloadManager(appContext)
 
         methodChannel = MethodChannel(binding.binaryMessenger, "com.aistudio.sakeenah/native")
@@ -140,6 +143,25 @@ class SakeenahNativePlugin :
                 audioStreamJob?.cancel()
                 audioStreamJob = null
             }
+        })
+
+        ambientSoundChannel = EventChannel(binding.binaryMessenger, "com.aistudio.sakeenah/ambient_sound")
+        ambientSoundChannel.setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                pluginScope.launch {
+                    ambientSoundEngine.state.collectLatest { state ->
+                        events.success(
+                            mapOf(
+                                "isMuted" to state.isMuted,
+                                "isPlaying" to state.isPlaying,
+                                "soundscape" to state.soundscape.name
+                            )
+                        )
+                    }
+                }
+            }
+
+            override fun onCancel(arguments: Any?) = Unit
         })
 
         registerAudioDownloadChannel(binding.binaryMessenger)
@@ -307,6 +329,38 @@ class SakeenahNativePlugin :
                         )
                     )
                 }
+            }
+
+            "getAmbientSoundState" -> {
+                val state = ambientSoundEngine.state.value
+                result.success(
+                    mapOf(
+                        "isMuted" to state.isMuted,
+                        "isPlaying" to state.isPlaying,
+                        "soundscape" to state.soundscape.name
+                    )
+                )
+            }
+
+            "toggleAmbientSound" -> {
+                ambientSoundEngine.toggleMute()
+                result.success(null)
+            }
+
+            "setAmbientSoundscape" -> {
+                val selected = call.argument<String>("soundscape")
+                    ?.let { id -> AmbientSoundscape.entries.firstOrNull { it.name == id } }
+                if (selected == null) {
+                    result.error("INVALID_SOUNDSCAPE", "Choose a supported ambient soundscape.", null)
+                    return
+                }
+                ambientSoundEngine.setSoundscape(selected)
+                result.success(null)
+            }
+
+            "playSoftDhikrPulse" -> {
+                ambientSoundEngine.playSoftDhikrPulse()
+                result.success(null)
             }
 
             "playQuranAudio" -> {
@@ -643,11 +697,13 @@ class SakeenahNativePlugin :
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         audioDownloadJob?.cancel()
         audioPlayer.stop()
+        ambientSoundEngine.release()
         pluginScope.cancel()
         methodChannel.setMethodCallHandler(null)
         qiblaChannel.setStreamHandler(null)
         audioStateChannel.setStreamHandler(null)
         audioDownloadChannel.setStreamHandler(null)
+        ambientSoundChannel.setStreamHandler(null)
         audioDownloadSink = null
         pendingDocumentResult?.error(
             "BACKUP_ENGINE_DETACHED",
@@ -657,6 +713,10 @@ class SakeenahNativePlugin :
         pendingDocumentResult = null
         pendingDocumentOperation = null
         pendingBackupExportJson = null
+    }
+
+    fun onHostPaused() {
+        if (::ambientSoundEngine.isInitialized) ambientSoundEngine.stopForBackground()
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
