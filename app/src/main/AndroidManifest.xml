@@ -32,6 +32,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name="com.aistudio.sakeenah.FlutterExperienceActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Sakeenah" />
+
         <service
             android:name=".audio.QuranPlaybackService"
             android:exported="false"
