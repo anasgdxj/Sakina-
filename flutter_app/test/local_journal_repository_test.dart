@@ -38,15 +38,15 @@ void main() {
     final repository = LocalJournalRepository();
 
     expect(
-      () => repository.addEntry(title: ' ', body: 'محتوى', moodKey: 'dua'),
+      repository.addEntry(title: ' ', body: 'محتوى', moodKey: 'dua'),
       throwsArgumentError,
     );
     expect(
-      () => repository.addEntry(title: 'عنوان', body: 'محتوى', moodKey: 'unknown'),
+      repository.addEntry(title: 'عنوان', body: 'محتوى', moodKey: 'unknown'),
       throwsArgumentError,
     );
     expect(
-      () => repository.addEntry(title: 'عنوان', body: 'x' * 12001, moodKey: 'dua'),
+      repository.addEntry(title: 'عنوان', body: List.filled(12001, 'x').join(), moodKey: 'dua'),
       throwsArgumentError,
     );
   });
