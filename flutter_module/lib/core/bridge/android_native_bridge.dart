@@ -56,6 +56,28 @@ class AndroidNativeBridge {
     }
   }
 
+  /// Reads the device's current approximate location through native Android APIs.
+  /// Returns null when permission is missing or the location is unavailable.
+  static Future<Map<String, double>?> getCurrentLocation() async {
+    if (!_isAndroid) return null;
+    try {
+      final raw = await _method.invokeMapMethod<String, Object?>('getCurrentLocation');
+      final latitude = raw?['latitude'];
+      final longitude = raw?['longitude'];
+      if (latitude is! num || longitude is! num) return null;
+      final lat = latitude.toDouble();
+      final lng = longitude.toDouble();
+      if (!lat.isFinite || !lng.isFinite || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        return null;
+      }
+      return {'latitude': lat, 'longitude': lng};
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// تشغيل التلاوة في خدمة الخلفية (QuranPlaybackService) مع AudioFocusRequest
   static Future<void> playQuranAudio({
     required int surahNumber,

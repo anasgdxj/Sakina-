@@ -14,11 +14,15 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.audio.QuranAudioPlayer
+import com.example.data.local.LocalPreferencesDataStore
 import com.example.audio.ReciterOption
 import com.example.core.astro.CalculationMethod
 import com.example.core.astro.PrayerCalculator
 import com.example.core.i18n.AppLanguage
 import com.example.notifications.PrayerReminderScheduler
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -31,6 +35,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Calendar
@@ -124,30 +129,69 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "schedulePrayerReminders" -> {
-                val lat = call.argument<Double>("latitude") ?: 21.4225
-                val lng = call.argument<Double>("longitude") ?: 39.8262
-                val methodId = call.argument<String>("methodId") ?: "UMM_AL_QURA"
-                val langCode = call.argument<String>("languageCode") ?: "ar"
-                val enabled = call.argument<Boolean>("enabled") ?: true
+            "getCurrentLocation" -> {
+                requestCurrentLocation(result)
+            }
 
-                if (enabled && !hasNotificationPermission()) {
+            "schedulePrayerReminders" -> {
+                val requestedLatitude = call.argument<Double>("latitude")
+                val requestedLongitude = call.argument<Double>("longitude")
+                val enabled = call.argument<Boolean>("enabled") ?: false
+
+                if (enabled && (!hasNotificationPermission() || !hasLocationPermission())) {
                     result.success(false)
                     return
                 }
-                val schedule = PrayerCalculator.calculateToday(
-                    latitude = lat,
-                    longitude = lng,
-                    method = CalculationMethod.fromId(methodId),
-                    calendar = Calendar.getInstance()
-                )
-                PrayerReminderScheduler.scheduleDailyReminders(
-                    context = appContext,
-                    schedule = schedule,
-                    language = AppLanguage.fromCode(langCode),
-                    enabled = enabled
-                )
-                result.success(true)
+
+                pluginScope.launch {
+                    try {
+                        val preferences = LocalPreferencesDataStore(appContext)
+                        val saved = preferences.prefsFlow.first()
+                        val latitude = if (enabled) requestedLatitude else saved.guestLatitude
+                        val longitude = if (enabled) requestedLongitude else saved.guestLongitude
+                        val methodId = call.argument<String>("methodId") ?: saved.guestCalculationMethod
+                        val languageCode = call.argument<String>("languageCode") ?: saved.localLanguageFallback
+
+                        if (
+                            enabled &&
+                            (latitude == null || longitude == null ||
+                                !latitude.isFinite() || !longitude.isFinite() ||
+                                latitude !in -90.0..90.0 || longitude !in -180.0..180.0)
+                        ) {
+                            result.success(false)
+                            return@launch
+                        }
+
+                        val safeLatitude = latitude ?: saved.guestLatitude
+                        val safeLongitude = longitude ?: saved.guestLongitude
+
+                        // Persist the selected location and opt-in state so BootRescheduleReceiver
+                        // can restore the same prayer alarms after the device restarts.
+                        preferences.updateGuestProfileFields(
+                            latitude = safeLatitude,
+                            longitude = safeLongitude,
+                            calculationMethod = methodId,
+                            notificationsEnabled = enabled
+                        )
+                        preferences.setLocalLanguageAndTheme(languageCode, saved.localThemeFallback)
+
+                        val schedule = PrayerCalculator.calculateToday(
+                            latitude = safeLatitude,
+                            longitude = safeLongitude,
+                            method = CalculationMethod.fromId(methodId),
+                            calendar = Calendar.getInstance()
+                        )
+                        PrayerReminderScheduler.scheduleDailyReminders(
+                            context = appContext,
+                            schedule = schedule,
+                            language = AppLanguage.fromCode(languageCode),
+                            enabled = enabled
+                        )
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error("PRAYER_SCHEDULE_FAILED", error.message, null)
+                    }
+                }
             }
 
             "checkPermissions" -> {
@@ -240,6 +284,36 @@ class SakeenahNativePlugin :
                 )
             )
             pendingPermResult = null
+        }
+    }
+
+    private fun requestCurrentLocation(result: MethodChannel.Result) {
+        if (!hasLocationPermission()) {
+            result.error("LOCATION_PERMISSION_REQUIRED", "Location permission is required.", null)
+            return
+        }
+
+        try {
+            val cancellation = CancellationTokenSource()
+            LocationServices.getFusedLocationProviderClient(appContext)
+                .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cancellation.token)
+                .addOnSuccessListener { location ->
+                    if (location == null) {
+                        result.error("LOCATION_UNAVAILABLE", "The device could not determine a location.", null)
+                    } else {
+                        result.success(
+                            mapOf(
+                                "latitude" to location.latitude,
+                                "longitude" to location.longitude
+                            )
+                        )
+                    }
+                }
+                .addOnFailureListener { error ->
+                    result.error("LOCATION_ERROR", error.message, null)
+                }
+        } catch (error: Exception) {
+            result.error("LOCATION_ERROR", error.message, null)
         }
     }
 

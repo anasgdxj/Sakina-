@@ -34,7 +34,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
   int _selectedSurahNumber = 1;
   int _tasbihCount = 0;
   double _qiblaAzimuth = 0;
-  bool _notificationsEnabled = true;
+  bool _notificationsEnabled = false;
   bool _notifPermGranted = false;
   bool _locPermGranted = false;
   bool _isAudioPlaying = false;
@@ -58,10 +58,21 @@ class _SakeenahShellState extends State<SakeenahShell> {
       setState(() {
         _tasbihCount = prefs.getInt('tasbih_count') ?? 0;
         _selectedSurahNumber = prefs.getInt('last_surah') ?? 1;
-        _notificationsEnabled = prefs.getBool('notifications_enabled') ?? true;
+        _notificationsEnabled = prefs.getBool('notifications_enabled') ?? false;
       });
     } catch (_) {}
     await _refreshPermissions(requestNotifications: false);
+    // Refresh previously enabled reminders with a fresh device location without prompting again.
+    if (!mounted || !_notificationsEnabled || !_notifPermGranted || !_locPermGranted) return;
+    final location = await AndroidNativeBridge.getCurrentLocation();
+    if (!mounted || location == null) return;
+    await AndroidNativeBridge.schedulePrayerReminders(
+      latitude: location['latitude']!,
+      longitude: location['longitude']!,
+      methodId: 'UMM_AL_QURA',
+      languageCode: widget.currentLocale.languageCode,
+      enabled: true,
+    );
   }
 
   Future<void> _refreshPermissions({
@@ -132,27 +143,91 @@ class _SakeenahShellState extends State<SakeenahShell> {
     } catch (_) {}
   }
 
-  Future<void> _toggleNotifications(bool enable) async {
-    final perms = await AndroidNativeBridge.checkAndRequestPermissions(
-      requestNotifications: enable,
-    );
-    if (!mounted) return;
-    final granted = perms['notifications'] ?? false;
-    setState(() {
-      _notifPermGranted = granted;
-      _notificationsEnabled = enable && granted;
-    });
+  Future<void> _persistNotificationToggle(bool enabled) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('notifications_enabled', _notificationsEnabled);
+      await prefs.setBool('notifications_enabled', enabled);
     } catch (_) {}
-    await AndroidNativeBridge.schedulePrayerReminders(
-      latitude: 21.4225,
-      longitude: 39.8262,
+  }
+
+  void _showSettingsMessage(BuildContext context, String message) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _toggleNotifications(BuildContext context, bool enable) async {
+    if (!enable) {
+      final cancelled = await AndroidNativeBridge.schedulePrayerReminders(
+        latitude: 0,
+        longitude: 0,
+        methodId: 'UMM_AL_QURA',
+        languageCode: widget.currentLocale.languageCode,
+        enabled: false,
+      );
+      if (!mounted) return;
+      setState(() => _notificationsEnabled = false);
+      await _persistNotificationToggle(false);
+      if (!cancelled) {
+        _showSettingsMessage(
+          context,
+          _isArabic ? 'تعذّر إيقاف التنبيهات. حاول مرة أخرى.' : 'Could not disable reminders. Please try again.',
+        );
+      }
+      return;
+    }
+
+    final perms = await AndroidNativeBridge.checkAndRequestPermissions(
+      requestNotifications: true,
+      requestLocation: true,
+    );
+    if (!mounted) return;
+    final notificationsGranted = perms['notifications'] ?? false;
+    final locationGranted = perms['location'] ?? false;
+    setState(() {
+      _notifPermGranted = notificationsGranted;
+      _locPermGranted = locationGranted;
+      _notificationsEnabled = false;
+    });
+
+    if (!notificationsGranted || !locationGranted) {
+      await _persistNotificationToggle(false);
+      final message = !notificationsGranted
+          ? (_isArabic ? 'اسمح بالإشعارات أولاً لتفعيل تنبيهات الصلاة.' : 'Allow notifications to enable prayer reminders.')
+          : (_isArabic ? 'إذن الموقع مطلوب لحساب مواقيت الصلاة في مدينتك.' : 'Location permission is required to calculate prayer times for your area.');
+      _showSettingsMessage(context, message);
+      return;
+    }
+
+    final location = await AndroidNativeBridge.getCurrentLocation();
+    if (!mounted) return;
+    if (location == null) {
+      await _persistNotificationToggle(false);
+      _showSettingsMessage(
+        context,
+        _isArabic
+            ? 'تعذّر تحديد موقعك. تحقق من إعدادات الموقع ثم حاول مجدداً.'
+            : 'Could not determine your location. Check location settings and try again.',
+      );
+      return;
+    }
+
+    final scheduled = await AndroidNativeBridge.schedulePrayerReminders(
+      latitude: location['latitude']!,
+      longitude: location['longitude']!,
       methodId: 'UMM_AL_QURA',
       languageCode: widget.currentLocale.languageCode,
-      enabled: _notificationsEnabled,
+      enabled: true,
     );
+    if (!mounted) return;
+    setState(() => _notificationsEnabled = scheduled);
+    await _persistNotificationToggle(scheduled);
+    if (!scheduled) {
+      _showSettingsMessage(
+        context,
+        _isArabic ? 'تعذّر جدولة التنبيهات. تحقق من الأذونات وحاول مجدداً.' : 'Could not schedule reminders. Check permissions and try again.',
+      );
+    }
   }
 
   @override
@@ -237,7 +312,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
                               duration: const Duration(milliseconds: 240),
                               child: KeyedSubtree(
                                 key: ValueKey(_tabIndex),
-                                child: _buildActiveScreen(palette),
+                                child: _buildActiveScreen(context, palette),
                               ),
                             ),
                           ),
@@ -305,7 +380,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
     );
   }
 
-  Widget _buildActiveScreen(SakeenahSanctuaryPalette palette) {
+  Widget _buildActiveScreen(BuildContext context, SakeenahSanctuaryPalette palette) {
     return switch (_tabIndex) {
       0 => HomeDashboardScreen(
           palette: palette,
@@ -349,7 +424,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
           locPermGranted: _locPermGranted,
           onLocaleChanged: widget.onLocaleChanged,
           onThemeModeChanged: widget.onThemeModeChanged,
-          onToggleNotifications: _toggleNotifications,
+          onToggleNotifications: (enable) => _toggleNotifications(context, enable),
           onRefreshPermissions: () => _refreshPermissions(
             requestNotifications: true,
             requestLocation: true,
