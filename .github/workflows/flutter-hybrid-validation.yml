@@ -5,6 +5,7 @@ on:
     branches:
       - integration/flutter-validation-20261214
       - feature/offline-quran-reader-20261215
+      - release/sakeenah-hybrid-20261214
   workflow_dispatch:
 
 permissions:
