@@ -150,6 +150,10 @@ class LocalPreferencesDataStore(private val context: Context) {
         context.sakeenahDataStore.edit { it[Keys.FRIDAY_REMINDER] = enabled }
     }
 
+    suspend fun setLocalLanguage(language: String) {
+        context.sakeenahDataStore.edit { it[Keys.LOCAL_LANGUAGE] = language }
+    }
+
     suspend fun setLocalLanguageAndTheme(language: String, themeMode: String) {
         context.sakeenahDataStore.edit {
             it[Keys.LOCAL_LANGUAGE] = language
