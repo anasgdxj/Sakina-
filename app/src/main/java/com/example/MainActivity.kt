@@ -185,7 +185,7 @@ class MainActivity : ComponentActivity() {
                                     userSyncRepository = UserSyncRepository(appContext),
                                     assistantRepository = IslamicAssistantRepository(),
                                     localPrefs = localPrefsStore,
-                                    audioPlayer = QuranAudioPlayer()
+                                    audioPlayer = QuranAudioPlayer(appContext)
                                 )
                             }
                         }

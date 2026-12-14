@@ -1,5 +1,6 @@
 package com.example.audio
 
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,21 +30,32 @@ data class AudioPlaybackState(
     val errorMessage: String? = null
 )
 
-class QuranAudioPlayer {
+class QuranAudioPlayer(context: Context) {
+    private val appContext = context.applicationContext
     private var mediaPlayer: MediaPlayer? = null
 
     private val _state = MutableStateFlow(AudioPlaybackState())
     val state: StateFlow<AudioPlaybackState> = _state.asStateFlow()
 
-    private var currentQueue: List<Pair<Int, String>> = emptyList() // (ayahNumber, url)
+    private var currentQueue: List<Pair<Int, String>> = emptyList()
     private var currentIndex: Int = 0
 
+    init {
+        QuranAudioPlaybackBridge.transport = object : QuranAudioTransport {
+            override fun togglePlayPause() = this@QuranAudioPlayer.togglePlayPause()
+            override fun pause() = this@QuranAudioPlayer.pause()
+            override fun next() = this@QuranAudioPlayer.skipToNext()
+            override fun previous() = this@QuranAudioPlayer.skipToPrevious()
+            override fun stop() = this@QuranAudioPlayer.stop()
+        }
+    }
+
     fun setReciter(reciter: ReciterOption) {
-        _state.value = _state.value.copy(reciter = reciter)
+        publish(_state.value.copy(reciter = reciter))
     }
 
     fun setRepeatTarget(repeatCount: Int) {
-        _state.value = _state.value.copy(repeatTarget = repeatCount.coerceIn(1, 20))
+        publish(_state.value.copy(repeatTarget = repeatCount.coerceIn(1, 20)))
     }
 
     fun playAyah(surahNumber: Int, ayahNumber: Int, audioUrl: String) {
@@ -60,15 +72,22 @@ class QuranAudioPlayer {
         startItem(surahNumber, ayahNum, url, repeatIteration = 1)
     }
 
-    private fun startItem(surahNumber: Int, ayahNumber: Int, audioUrl: String, repeatIteration: Int) {
+    private fun startItem(
+        surahNumber: Int,
+        ayahNumber: Int,
+        audioUrl: String,
+        repeatIteration: Int
+    ) {
         releasePlayer()
-        _state.value = _state.value.copy(
-            activeSurahNumber = surahNumber,
-            activeAyahNumber = ayahNumber,
-            isPlaying = false,
-            isBuffering = true,
-            currentRepeatIteration = repeatIteration,
-            errorMessage = null
+        publish(
+            _state.value.copy(
+                activeSurahNumber = surahNumber,
+                activeAyahNumber = ayahNumber,
+                isPlaying = false,
+                isBuffering = true,
+                currentRepeatIteration = repeatIteration,
+                errorMessage = null
+            )
         )
 
         try {
@@ -81,26 +100,35 @@ class QuranAudioPlayer {
                 )
                 setDataSource(audioUrl)
                 setOnPreparedListener { player ->
-                    _state.value = _state.value.copy(isBuffering = false, isPlaying = true)
+                    publish(_state.value.copy(isBuffering = false, isPlaying = true))
                     player.start()
                 }
                 setOnCompletionListener {
-                    val s = _state.value
-                    if (s.currentRepeatIteration < s.repeatTarget) {
-                        startItem(surahNumber, ayahNumber, audioUrl, s.currentRepeatIteration + 1)
+                    val current = _state.value
+                    if (current.currentRepeatIteration < current.repeatTarget) {
+                        startItem(surahNumber, ayahNumber, audioUrl, current.currentRepeatIteration + 1)
                     } else if (currentIndex + 1 < currentQueue.size) {
                         currentIndex += 1
                         val (nextAyah, nextUrl) = currentQueue[currentIndex]
                         startItem(surahNumber, nextAyah, nextUrl, repeatIteration = 1)
                     } else {
-                        _state.value = _state.value.copy(isPlaying = false, isBuffering = false)
+                        currentQueue = emptyList()
+                        currentIndex = 0
+                        publish(
+                            AudioPlaybackState(
+                                reciter = current.reciter,
+                                repeatTarget = current.repeatTarget
+                            )
+                        )
                     }
                 }
                 setOnErrorListener { _, what, extra ->
-                    _state.value = _state.value.copy(
-                        isPlaying = false,
-                        isBuffering = false,
-                        errorMessage = "Audio playback unavailable ($what/$extra)"
+                    publish(
+                        _state.value.copy(
+                            isPlaying = false,
+                            isBuffering = false,
+                            errorMessage = "Audio playback unavailable ($what/$extra)"
+                        )
                     )
                     true
                 }
@@ -108,46 +136,81 @@ class QuranAudioPlayer {
             }
             mediaPlayer = mp
         } catch (e: Exception) {
-            _state.value = _state.value.copy(
-                isPlaying = false,
-                isBuffering = false,
-                errorMessage = e.localizedMessage ?: "Audio error"
+            publish(
+                _state.value.copy(
+                    isPlaying = false,
+                    isBuffering = false,
+                    errorMessage = e.localizedMessage ?: "Audio error"
+                )
             )
         }
     }
 
     fun togglePlayPause() {
-        val mp = mediaPlayer ?: return
-        if (mp.isPlaying) {
-            mp.pause()
-            _state.value = _state.value.copy(isPlaying = false)
-        } else {
-            mp.start()
-            _state.value = _state.value.copy(isPlaying = true)
+        val player = mediaPlayer ?: return
+        try {
+            if (player.isPlaying) {
+                player.pause()
+                publish(_state.value.copy(isPlaying = false, isBuffering = false))
+            } else {
+                if (_state.value.isBuffering) return
+                player.start()
+                publish(_state.value.copy(isPlaying = true, isBuffering = false))
+            }
+        } catch (e: Exception) {
+            publish(_state.value.copy(errorMessage = e.localizedMessage ?: "Audio control error"))
         }
+    }
+
+    fun pause() {
+        val player = mediaPlayer ?: return
+        try {
+            if (player.isPlaying) {
+                player.pause()
+                publish(_state.value.copy(isPlaying = false, isBuffering = false))
+            }
+        } catch (e: Exception) {
+            publish(_state.value.copy(errorMessage = e.localizedMessage ?: "Audio pause failed"))
+        }
+    }
+
+    fun skipToNext() {
+        if (currentIndex + 1 !in currentQueue.indices) return
+        currentIndex += 1
+        val current = _state.value
+        val (nextAyah, nextUrl) = currentQueue[currentIndex]
+        startItem(current.activeSurahNumber, nextAyah, nextUrl, repeatIteration = 1)
+    }
+
+    fun skipToPrevious() {
+        if (currentQueue.isEmpty()) return
+        if (currentIndex > 0) currentIndex -= 1
+        val current = _state.value
+        val (previousAyah, previousUrl) = currentQueue[currentIndex]
+        startItem(current.activeSurahNumber, previousAyah, previousUrl, repeatIteration = 1)
     }
 
     fun stop() {
         releasePlayer()
-        _state.value = _state.value.copy(
-            activeSurahNumber = 0,
-            activeAyahNumber = 0,
-            isPlaying = false,
-            isBuffering = false,
-            currentRepeatIteration = 1,
-            errorMessage = null
-        )
+        currentQueue = emptyList()
+        currentIndex = 0
+        publish(AudioPlaybackState(reciter = _state.value.reciter))
+    }
+
+    private fun publish(next: AudioPlaybackState) {
+        _state.value = next
+        QuranAudioPlaybackBridge.publish(appContext, next)
     }
 
     private fun releasePlayer() {
-        try {
-            mediaPlayer?.stop()
-        } catch (_: Exception) {
-        }
-        try {
-            mediaPlayer?.release()
-        } catch (_: Exception) {
-        }
+        val oldPlayer = mediaPlayer ?: return
         mediaPlayer = null
+        runCatching {
+            oldPlayer.setOnPreparedListener(null)
+            oldPlayer.setOnCompletionListener(null)
+            oldPlayer.setOnErrorListener(null)
+            if (oldPlayer.isPlaying) oldPlayer.stop()
+        }
+        runCatching { oldPlayer.release() }
     }
 }
