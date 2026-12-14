@@ -229,6 +229,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                           audioUrl:
                               'https://cdn.islamic.network/quran/audio/128/ar.alafasy/${verseOfDay.globalNumber}.mp3',
                           reciterArabicName: 'مشاري راشد العفاسي',
+                          reciterId: 'ar.alafasy',
                         );
                       }
                     },
