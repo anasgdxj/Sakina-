@@ -22,6 +22,7 @@ void main() {
     expect(catalog.adhkar, hasLength(44));
     expect(catalog.adhkar.first.sourceArabic, isNotEmpty);
     expect(catalog.knowledge, hasLength(8));
+    expect(catalog.dailyWird, hasLength(6));
     expect(catalog.knowledge.every((entry) => entry.sourceArabic.isNotEmpty), isTrue);
   });
 }
