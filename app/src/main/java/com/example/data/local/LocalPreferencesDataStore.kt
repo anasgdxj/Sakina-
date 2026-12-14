@@ -6,11 +6,16 @@ import kotlinx.coroutines.Dispatchers
 import org.json.JSONObject
 import java.io.File
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.audio.ReciterOption
+import com.example.data.model.UserProfile
 import com.example.ui.theme.QuranFontChoice
+import com.example.ui.theme.SakeenahDesignStyle
+import com.example.ui.theme.SakeenahPalette
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -27,8 +32,39 @@ data class LocalUiPrefs(
     val showHomeHabitsCard: Boolean = true,
     val fridayReminderEnabled: Boolean = true,
     val localLanguageFallback: String = "ar",
-    val localThemeFallback: String = "dark"
-)
+    val localThemeFallback: String = "dark",
+    val colorPalette: SakeenahPalette = SakeenahPalette.SAPPHIRE_GOLD,
+    val designStyle: SakeenahDesignStyle = SakeenahDesignStyle.LIQUID_GLASS,
+    val guestCityName: String = "Makkah",
+    val guestLatitude: Double = 21.4225,
+    val guestLongitude: Double = 39.8262,
+    val guestCalculationMethod: String = "UMM_AL_QURA",
+    val guestDailyQuranGoalPages: Long = 4L,
+    val guestLastReadSurah: Long = 1L,
+    val guestLastReadAyah: Long = 1L,
+    val guestTasbihTotalCount: Long = 0L,
+    val guestNotificationsEnabled: Boolean = true
+) {
+    fun toGuestUserProfile(): UserProfile = UserProfile(
+        userId = "guest_local",
+        displayName = when (localLanguageFallback) {
+            "en" -> "Guest"
+            "tr" -> "Misafir"
+            else -> "ضيف سَكِينَة"
+        },
+        language = localLanguageFallback,
+        themeMode = localThemeFallback,
+        calculationMethod = guestCalculationMethod,
+        cityName = guestCityName,
+        latitude = guestLatitude,
+        longitude = guestLongitude,
+        dailyQuranGoalPages = guestDailyQuranGoalPages,
+        lastReadSurah = guestLastReadSurah,
+        lastReadAyah = guestLastReadAyah,
+        tasbihTotalCount = guestTasbihTotalCount,
+        notificationsEnabled = guestNotificationsEnabled
+    )
+}
 
 class LocalPreferencesDataStore(private val context: Context) {
     private object Keys {
@@ -44,6 +80,17 @@ class LocalPreferencesDataStore(private val context: Context) {
         val LOCAL_LANGUAGE = stringPreferencesKey("local_language")
         val LOCAL_THEME = stringPreferencesKey("local_theme")
         val LEGACY_NOOR_IMPORTED = booleanPreferencesKey("legacy_noor_imported_v1")
+        val COLOR_PALETTE = stringPreferencesKey("color_palette")
+        val DESIGN_STYLE = stringPreferencesKey("design_style")
+        val GUEST_CITY = stringPreferencesKey("guest_city")
+        val GUEST_LAT = doublePreferencesKey("guest_lat")
+        val GUEST_LNG = doublePreferencesKey("guest_lng")
+        val GUEST_METHOD = stringPreferencesKey("guest_method")
+        val GUEST_GOAL = longPreferencesKey("guest_goal")
+        val GUEST_SURAH = longPreferencesKey("guest_surah")
+        val GUEST_AYAH = longPreferencesKey("guest_ayah")
+        val GUEST_TASBIH = longPreferencesKey("guest_tasbih")
+        val GUEST_NOTIFS = booleanPreferencesKey("guest_notifs")
     }
 
     val prefsFlow: Flow<LocalUiPrefs> = context.sakeenahDataStore.data.map { prefs ->
@@ -62,7 +109,18 @@ class LocalPreferencesDataStore(private val context: Context) {
             showHomeHabitsCard = prefs[Keys.HOME_HABITS] ?: true,
             fridayReminderEnabled = prefs[Keys.FRIDAY_REMINDER] ?: true,
             localLanguageFallback = prefs[Keys.LOCAL_LANGUAGE] ?: "ar",
-            localThemeFallback = prefs[Keys.LOCAL_THEME] ?: "dark"
+            localThemeFallback = prefs[Keys.LOCAL_THEME] ?: "dark",
+            colorPalette = SakeenahPalette.fromId(prefs[Keys.COLOR_PALETTE]),
+            designStyle = SakeenahDesignStyle.fromId(prefs[Keys.DESIGN_STYLE]),
+            guestCityName = prefs[Keys.GUEST_CITY] ?: "Makkah",
+            guestLatitude = prefs[Keys.GUEST_LAT] ?: 21.4225,
+            guestLongitude = prefs[Keys.GUEST_LNG] ?: 39.8262,
+            guestCalculationMethod = prefs[Keys.GUEST_METHOD] ?: "UMM_AL_QURA",
+            guestDailyQuranGoalPages = prefs[Keys.GUEST_GOAL] ?: 4L,
+            guestLastReadSurah = prefs[Keys.GUEST_SURAH] ?: 1L,
+            guestLastReadAyah = prefs[Keys.GUEST_AYAH] ?: 1L,
+            guestTasbihTotalCount = prefs[Keys.GUEST_TASBIH] ?: 0L,
+            guestNotificationsEnabled = prefs[Keys.GUEST_NOTIFS] ?: true
         )
     }
 
@@ -101,6 +159,38 @@ class LocalPreferencesDataStore(private val context: Context) {
         context.sakeenahDataStore.edit {
             it[Keys.LOCAL_LANGUAGE] = language
             it[Keys.LOCAL_THEME] = themeMode
+        }
+    }
+
+    suspend fun setColorPalette(palette: SakeenahPalette) {
+        context.sakeenahDataStore.edit { it[Keys.COLOR_PALETTE] = palette.id }
+    }
+
+    suspend fun setDesignStyle(style: SakeenahDesignStyle) {
+        context.sakeenahDataStore.edit { it[Keys.DESIGN_STYLE] = style.id }
+    }
+
+    suspend fun updateGuestProfileFields(
+        cityName: String? = null,
+        latitude: Double? = null,
+        longitude: Double? = null,
+        calculationMethod: String? = null,
+        dailyQuranGoalPages: Long? = null,
+        lastReadSurah: Long? = null,
+        lastReadAyah: Long? = null,
+        tasbihTotalCount: Long? = null,
+        notificationsEnabled: Boolean? = null
+    ) {
+        context.sakeenahDataStore.edit { prefs ->
+            cityName?.let { prefs[Keys.GUEST_CITY] = it }
+            latitude?.let { prefs[Keys.GUEST_LAT] = it }
+            longitude?.let { prefs[Keys.GUEST_LNG] = it }
+            calculationMethod?.let { prefs[Keys.GUEST_METHOD] = it }
+            dailyQuranGoalPages?.let { prefs[Keys.GUEST_GOAL] = it }
+            lastReadSurah?.let { prefs[Keys.GUEST_SURAH] = it }
+            lastReadAyah?.let { prefs[Keys.GUEST_AYAH] = it }
+            tasbihTotalCount?.let { prefs[Keys.GUEST_TASBIH] = it }
+            notificationsEnabled?.let { prefs[Keys.GUEST_NOTIFS] = it }
         }
     }
 
@@ -157,7 +247,9 @@ class LocalPreferencesDataStore(private val context: Context) {
                 )
             }
         }
+
 }
+
 
 data class LegacyNoorPreferenceImportResult(
     val importedLanguage: Boolean,

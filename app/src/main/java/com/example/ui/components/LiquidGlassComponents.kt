@@ -37,21 +37,46 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.EmeraldBright
-import com.example.ui.theme.GoldLuminous
+import com.example.ui.theme.DawnViolet
 import com.example.ui.theme.LocalSakeenahGlass
+import com.example.ui.theme.SunsetAmber
+import java.util.Calendar
+
+enum class CelestialPhase {
+    DAWN, DAY, SUNSET, NIGHT;
+
+    companion object {
+        fun fromHour(hour: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)): CelestialPhase = when (hour) {
+            in 4..6 -> DAWN
+            in 7..16 -> DAY
+            in 17..19 -> SUNSET
+            else -> NIGHT
+        }
+    }
+}
 
 @Composable
 fun LiquidGlassBackground(
     modifier: Modifier = Modifier,
+    phase: CelestialPhase = CelestialPhase.fromHour(),
     content: @Composable BoxScope.() -> Unit
 ) {
     val glass = LocalSakeenahGlass.current
     val orbModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.blur(72.dp)
+        Modifier.blur(76.dp)
     } else {
         Modifier
     }
+
+    val primaryOrb = when {
+        glass.isQuietNight -> glass.accentCelestial
+        phase == CelestialPhase.DAWN -> DawnViolet
+        phase == CelestialPhase.DAY -> glass.accentCelestial
+        phase == CelestialPhase.SUNSET -> SunsetAmber
+        else -> glass.accentCelestial
+    }
+    val secondaryOrb = glass.accentGold
+    val orbMult = glass.orbOpacityMultiplier
 
     Box(
         modifier = modifier
@@ -66,52 +91,52 @@ fun LiquidGlassBackground(
                 )
             )
     ) {
-        // Ambient luminous emerald orb (top-start)
-        Box(
-            modifier = Modifier
-                .size(280.dp)
-                .offset(x = (-60).dp, y = (-40).dp)
-                .then(orbModifier)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            glass.accentEmerald.copy(alpha = if (glass.isDark) 0.24f else 0.14f),
-                            Color.Transparent
-                        )
-                    ),
-                    shape = CircleShape
-                )
-        )
-
-        // Ambient warm champagne gold orb (top-end)
-        Box(
-            modifier = Modifier
-                .size(240.dp)
-                .align(Alignment.TopEnd)
-                .offset(x = 70.dp, y = 90.dp)
-                .then(orbModifier)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            glass.accentGold.copy(alpha = if (glass.isDark) 0.18f else 0.12f),
-                            Color.Transparent
-                        )
-                    ),
-                    shape = CircleShape
-                )
-        )
-
-        // Subtle lower-center emerald glow
+        // Time-aware celestial primary orb (top-start)
         Box(
             modifier = Modifier
                 .size(300.dp)
-                .align(Alignment.BottomCenter)
-                .offset(y = 110.dp)
+                .offset(x = (-70).dp, y = (-50).dp)
                 .then(orbModifier)
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            EmeraldBright.copy(alpha = if (glass.isDark) 0.12f else 0.08f),
+                            primaryOrb.copy(alpha = ((if (glass.isDark) 0.26f else 0.16f) * orbMult).coerceIn(0f, 0.5f)),
+                            Color.Transparent
+                        )
+                    ),
+                    shape = CircleShape
+                )
+        )
+
+        // Warm champagne gold / twilight secondary orb (top-end)
+        Box(
+            modifier = Modifier
+                .size(250.dp)
+                .align(Alignment.TopEnd)
+                .offset(x = 75.dp, y = 85.dp)
+                .then(orbModifier)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            secondaryOrb.copy(alpha = ((if (glass.isDark) 0.20f else 0.14f) * orbMult).coerceIn(0f, 0.5f)),
+                            Color.Transparent
+                        )
+                    ),
+                    shape = CircleShape
+                )
+        )
+
+        // Lower celestial aura
+        Box(
+            modifier = Modifier
+                .size(320.dp)
+                .align(Alignment.BottomCenter)
+                .offset(y = 120.dp)
+                .then(orbModifier)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            glass.accentCelestial.copy(alpha = ((if (glass.isDark) 0.14f else 0.09f) * orbMult).coerceIn(0f, 0.4f)),
                             Color.Transparent
                         )
                     ),
@@ -126,24 +151,37 @@ fun LiquidGlassBackground(
 @Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape? = null,
     isGoldAccented: Boolean = false,
     onClick: (() -> Unit)? = null,
     contentPadding: Dp = 18.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val glass = LocalSakeenahGlass.current
+    val resolvedShape = shape ?: RoundedCornerShape(glass.cardCornerDp)
+
+    val fillAlphaStart = when {
+        glass.isQuietNight -> 0.86f
+        glass.isDark -> 0.74f
+        else -> 0.90f
+    }
+    val fillAlphaEnd = when {
+        glass.isQuietNight -> 0.74f
+        glass.isDark -> 0.58f
+        else -> 0.78f
+    }
+
     val fillBrush = Brush.linearGradient(
         colors = listOf(
-            glass.glassSurface.copy(alpha = if (glass.isDark) 0.72f else 0.88f),
-            glass.glassElevated.copy(alpha = if (glass.isDark) 0.56f else 0.76f)
+            glass.glassSurface.copy(alpha = fillAlphaStart),
+            glass.glassElevated.copy(alpha = fillAlphaEnd)
         ),
         start = Offset.Zero,
         end = Offset(600f, 600f)
     )
     val specularBrush = Brush.linearGradient(
         colors = listOf(
-            glass.glassHighlight.copy(alpha = if (glass.isDark) 0.16f else 0.55f),
+            glass.glassHighlight.copy(alpha = glass.specularAlpha),
             Color.Transparent
         ),
         start = Offset.Zero,
@@ -152,13 +190,13 @@ fun LiquidGlassCard(
     val borderBrush = Brush.linearGradient(
         colors = if (isGoldAccented) {
             listOf(
-                GoldLuminous.copy(alpha = 0.75f),
+                glass.accentGold.copy(alpha = if (glass.isQuietNight) 0.52f else 0.78f),
                 glass.glassBorder,
-                GoldLuminous.copy(alpha = 0.35f)
+                glass.accentGold.copy(alpha = if (glass.isQuietNight) 0.25f else 0.38f)
             )
         } else {
             listOf(
-                glass.glassHighlight.copy(alpha = if (glass.isDark) 0.35f else 0.85f),
+                glass.glassHighlight.copy(alpha = if (glass.isDark) (if (glass.isQuietNight) 0.14f else 0.36f) else 0.86f),
                 glass.glassBorder
             )
         }
@@ -174,10 +212,10 @@ fun LiquidGlassCard(
 
     Box(
         modifier = modifier
-            .clip(shape)
+            .clip(resolvedShape)
             .background(fillBrush)
             .background(specularBrush)
-            .border(BorderStroke(1.dp, borderBrush), shape)
+            .border(BorderStroke(glass.cardBorderWidthDp, borderBrush), resolvedShape)
             .then(interactiveModifier)
     ) {
         Column(
@@ -200,7 +238,7 @@ fun LiquidGlassPill(
     val glass = LocalSakeenahGlass.current
     val bgColor = when {
         selected -> glass.accentGold.copy(alpha = if (glass.isDark) 0.22f else 0.18f)
-        else -> glass.glassSurface.copy(alpha = if (glass.isDark) 0.58f else 0.72f)
+        else -> glass.glassSurface.copy(alpha = if (glass.isDark) 0.58f else 0.74f)
     }
     val borderColor = if (selected) glass.accentGold else glass.glassBorder
     val contentColor = if (selected) glass.accentGold else glass.textSecondary
@@ -217,7 +255,7 @@ fun LiquidGlassPill(
             ),
         shape = RoundedCornerShape(50),
         color = bgColor,
-        border = BorderStroke(1.dp, borderColor)
+        border = BorderStroke(glass.cardBorderWidthDp, borderColor)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),

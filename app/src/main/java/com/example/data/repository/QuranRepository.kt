@@ -40,6 +40,21 @@ class QuranRepository(
 
     fun observeAllKnowledge(): Flow<List<KnowledgeArticleEntity>> = dao.observeAllKnowledge()
 
+    fun observeCachedSurahCount(): Flow<Int> = dao.observeCachedSurahCount()
+
+    fun observeCachedSurahNumbers(): Flow<List<Int>> = dao.observeCachedSurahNumbers()
+
+    suspend fun prefetchEssentialOfflineSurahs(surahTargets: List<Pair<Int, Int>>): Int {
+        var newlyCached = 0
+        for ((surahNumber, expectedCount) in surahTargets) {
+            val cached = dao.getAyahCountForSurah(surahNumber)
+            if (cached >= expectedCount && expectedCount > 0) continue
+            val res = ensureSurahCached(surahNumber, expectedCount)
+            if (res.isSuccess) newlyCached += 1
+        }
+        return newlyCached
+    }
+
     suspend fun searchAyahs(query: String): List<AyahEntity> {
         if (query.isBlank()) return emptyList()
         return dao.searchAyahs(query.trim())
@@ -51,14 +66,15 @@ class QuranRepository(
     }
 
     suspend fun ensureSurahCached(surahNumber: Int, expectedAyahCount: Int): Result<Unit> {
+        val cachedCount = dao.getAyahCountForSurah(surahNumber)
+        if (cachedCount >= expectedAyahCount && expectedAyahCount > 0) {
+            return Result.success(Unit)
+        }
         return try {
-            val cachedCount = dao.getAyahCountForSurah(surahNumber)
-            if (cachedCount >= expectedAyahCount && expectedAyahCount > 0) {
-                return Result.success(Unit)
-            }
             val response = apiService.getSurahWithEditions(surahNumber)
             if (response.data.size < 4) {
-                return Result.failure(IllegalStateException("Incomplete Surah editions received"))
+                return if (cachedCount > 0) Result.success(Unit)
+                else Result.failure(IllegalStateException("Incomplete Surah editions received"))
             }
             val uthmani = response.data[0].ayahs
             val tafsir = response.data[1].ayahs
@@ -85,8 +101,8 @@ class QuranRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to fetch Surah $surahNumber online; using offline cache if present", e)
-            Result.failure(e)
+            Log.w(TAG, "Failed to fetch Surah $surahNumber online; cachedCount=$cachedCount", e)
+            if (cachedCount > 0) Result.success(Unit) else Result.failure(e)
         }
     }
 

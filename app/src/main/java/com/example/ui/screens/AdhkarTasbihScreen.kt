@@ -5,6 +5,8 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -39,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +48,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -62,10 +67,12 @@ import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.StatusBadge
 import com.example.ui.theme.AmiriFontFamily
-import com.example.ui.theme.EmeraldBright
+import com.example.ui.theme.CelestialIndigo
+import com.example.ui.theme.CelestialSky
 import com.example.ui.theme.LocalSakeenahGlass
 import com.example.ui.viewmodel.ResourceState
 import com.example.ui.viewmodel.SakeenahViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun AdhkarTasbihScreen(
@@ -86,6 +93,20 @@ fun AdhkarTasbihScreen(
 
     var selectedCategory by remember { mutableStateOf("ALL") }
     var showAddDhikrDialog by remember { mutableStateOf(false) }
+    var pulseTrigger by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pulseTrigger) {
+        if (pulseTrigger) {
+            delay(130L)
+            pulseTrigger = false
+        }
+    }
+
+    val scaleAnim by animateFloatAsState(
+        targetValue = if (pulseTrigger) 0.95f else 1f,
+        animationSpec = spring(stiffness = 480f),
+        label = "orbital_tasbih_pulse"
+    )
 
     val categories = remember(language) {
         listOf(
@@ -157,7 +178,7 @@ fun AdhkarTasbihScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Electronic Tasbih Hero Card
+        // 1. Orbital Haptic Tasbih Hero Card
         item {
             LiquidGlassCard(isGoldAccented = true) {
                 Row(
@@ -173,7 +194,13 @@ fun AdhkarTasbihScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Total: ${profile.tasbihTotalCount}",
+                            text = "${
+                                when (language) {
+                                    AppLanguage.ARABIC -> "المجموع"
+                                    AppLanguage.ENGLISH -> "Total"
+                                    AppLanguage.TURKISH -> "Toplam"
+                                }
+                            }: ${profile.tasbihTotalCount}",
                             style = MaterialTheme.typography.labelMedium,
                             color = glass.accentGold
                         )
@@ -185,41 +212,90 @@ fun AdhkarTasbihScreen(
                         Icon(Icons.Rounded.Refresh, contentDescription = strings.resetCounter, tint = glass.textSecondary)
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    val progress = ((sessionCount % targetCount).toFloat() / targetCount.toFloat())
+                    val outerProgress = ((sessionCount % targetCount).toFloat() / targetCount.toFloat())
                         .let { if (sessionCount > 0 && sessionCount % targetCount == 0) 1f else it }
+                    val middleProgress = ((sessionCount % 33).toFloat() / 33f)
+                        .let { if (sessionCount > 0 && sessionCount % 33 == 0) 1f else it }
+                    val animatedOuter by animateFloatAsState(targetValue = outerProgress, label = "outer_orbit")
+                    val animatedMiddle by animateFloatAsState(targetValue = middleProgress, label = "middle_orbit")
+
                     Box(
                         modifier = Modifier
-                            .size(164.dp)
+                            .size(196.dp)
+                            .scale(scaleAnim)
                             .clip(CircleShape)
                             .clickable {
-                                triggerSubtleHaptic(context)
+                                pulseTrigger = true
+                                val nextVal = sessionCount + 1
+                                triggerOrbitalHaptic(context, isMilestone = (nextVal % 33 == 0 || nextVal % targetCount == 0))
                                 viewModel.incrementTasbih()
                             }
                             .testTag("tasbih_tap_button"),
                         contentAlignment = Alignment.Center
                     ) {
-                        val accent = glass.accentGold
+                        val gold = glass.accentGold
+                        val sky = CelestialSky
+                        val indigo = CelestialIndigo
                         val track = glass.glassBorder
                         Canvas(modifier = Modifier.fillMaxSize()) {
+                            val padOuter = 10f
+                            val padMid = 28f
+                            val padInner = 46f
+
+                            // Outer orbital track + Champagne Gold arc (session target)
                             drawArc(
                                 color = track,
                                 startAngle = 0f,
                                 sweepAngle = 360f,
                                 useCenter = false,
-                                style = Stroke(width = 14f)
+                                topLeft = Offset(padOuter, padOuter),
+                                size = Size(size.width - padOuter * 2, size.height - padOuter * 2),
+                                style = Stroke(width = 11f)
                             )
                             drawArc(
-                                color = accent,
+                                color = gold,
                                 startAngle = -90f,
-                                sweepAngle = 360f * progress,
+                                sweepAngle = 360f * animatedOuter,
                                 useCenter = false,
-                                style = Stroke(width = 14f, cap = StrokeCap.Round)
+                                topLeft = Offset(padOuter, padOuter),
+                                size = Size(size.width - padOuter * 2, size.height - padOuter * 2),
+                                style = Stroke(width = 11f, cap = StrokeCap.Round)
+                            )
+
+                            // Middle orbital track + Celestial Sky arc (33-bead sub-cycle)
+                            drawArc(
+                                color = track.copy(alpha = 0.65f),
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                topLeft = Offset(padMid, padMid),
+                                size = Size(size.width - padMid * 2, size.height - padMid * 2),
+                                style = Stroke(width = 7f)
+                            )
+                            drawArc(
+                                color = sky,
+                                startAngle = -90f,
+                                sweepAngle = 360f * animatedMiddle,
+                                useCenter = false,
+                                topLeft = Offset(padMid, padMid),
+                                size = Size(size.width - padMid * 2, size.height - padMid * 2),
+                                style = Stroke(width = 7f, cap = StrokeCap.Round)
+                            )
+
+                            // Inner luminous indigo halo
+                            drawCircle(
+                                color = indigo.copy(alpha = if (pulseTrigger) 0.34f else 0.14f),
+                                radius = (size.minDimension / 2f) - padInner
+                            )
+                            drawCircle(
+                                color = indigo.copy(alpha = 0.45f),
+                                radius = (size.minDimension / 2f) - padInner,
+                                style = Stroke(width = 2f)
                             )
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -272,7 +348,7 @@ fun AdhkarTasbihScreen(
         items(customDhikrs, key = { it.id }) { cd ->
             LiquidGlassCard(
                 onClick = {
-                    triggerSubtleHaptic(context)
+                    triggerOrbitalHaptic(context, isMilestone = ((cd.currentCount + 1) % cd.targetCount == 0L))
                     viewModel.incrementCustomDhikr(cd)
                 }
             ) {
@@ -371,11 +447,11 @@ fun AdhkarTasbihScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.Verified, contentDescription = null, tint = EmeraldBright, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Verified, contentDescription = null, tint = CelestialSky, modifier = Modifier.size(16.dp))
                     Text(
                         text = "${item.sourceCitation} (${item.authenticityGrade}) • ${item.recommendedCount}x",
                         style = MaterialTheme.typography.labelMedium,
-                        color = EmeraldBright
+                        color = CelestialSky
                     )
                 }
             }
@@ -433,7 +509,7 @@ private fun AddCustomDhikrDialog(
 }
 
 @Suppress("DEPRECATION")
-private fun triggerSubtleHaptic(context: Context) {
+private fun triggerOrbitalHaptic(context: Context, isMilestone: Boolean) {
     try {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
@@ -443,9 +519,13 @@ private fun triggerSubtleHaptic(context: Context) {
         }
         if (vibrator?.hasVibrator() == true) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createOneShot(18L, VibrationEffect.DEFAULT_AMPLITUDE))
+                if (isMilestone) {
+                    vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0L, 28L, 45L, 42L), -1))
+                } else {
+                    vibrator.vibrate(VibrationEffect.createOneShot(18L, VibrationEffect.DEFAULT_AMPLITUDE))
+                }
             } else {
-                vibrator.vibrate(18L)
+                vibrator.vibrate(if (isMilestone) 50L else 18L)
             }
         }
     } catch (_: Exception) {

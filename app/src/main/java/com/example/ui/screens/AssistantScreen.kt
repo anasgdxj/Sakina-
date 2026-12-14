@@ -1,7 +1,10 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,10 +19,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,21 +50,35 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalStrings
+import com.example.data.local.SurahEntity
 import com.example.data.model.UserProfile
 import com.example.ui.components.BentoSectionHeader
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.StatusBadge
+import com.example.ui.theme.CelestialSky
 import com.example.ui.theme.GoldLuminous
 import com.example.ui.theme.LocalSakeenahGlass
 import com.example.ui.theme.SemanticError
 import com.example.ui.viewmodel.AssistantStreamState
 import com.example.ui.viewmodel.ResourceState
 import com.example.ui.viewmodel.SakeenahViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
+private data class DetectedInAppLink(
+    val label: String,
+    val surahNumber: Int? = null,
+    val openKnowledge: Boolean = false
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AssistantScreen(
-    viewModel: SakeenahViewModel
+    viewModel: SakeenahViewModel,
+    onOpenSurah: (Int) -> Unit = {},
+    onOpenKnowledge: () -> Unit = {}
 ) {
     val strings = LocalStrings.current
     val glass = LocalSakeenahGlass.current
@@ -65,11 +87,14 @@ fun AssistantScreen(
     val messages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val assistantState by viewModel.assistantState.collectAsStateWithLifecycle()
     val deepThinkingEnabled by viewModel.deepThinkingEnabled.collectAsStateWithLifecycle()
+    val researchNotes by viewModel.researchNotesState.collectAsStateWithLifecycle()
+    val surahs by viewModel.surahsState.collectAsStateWithLifecycle()
 
     val profile = (profileState as? ResourceState.Success)?.data ?: UserProfile()
     val language = AppLanguage.fromCode(profile.language)
 
     var input by remember { mutableStateOf("") }
+    var showArchiveTab by remember { mutableStateOf(false) }
 
     val starterPrompts = remember(language) {
         when (language) {
@@ -101,6 +126,102 @@ fun AssistantScreen(
     ) {
         BentoSectionHeader(title = strings.assistantTitle)
         Spacer(Modifier.height(8.dp))
+
+        // Segmented Pills: Conversation vs Saved Research Archive
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LiquidGlassPill(
+                text = when (language) {
+                    AppLanguage.ARABIC -> "المحادثة البحثية"
+                    AppLanguage.ENGLISH -> "Research Chat"
+                    AppLanguage.TURKISH -> "Araştırma Sohbeti"
+                },
+                icon = Icons.Rounded.AutoAwesome,
+                selected = !showArchiveTab,
+                onClick = { showArchiveTab = false },
+                modifier = Modifier.testTag("assistant_chat_tab")
+            )
+            LiquidGlassPill(
+                text = when (language) {
+                    AppLanguage.ARABIC -> "أرشيف الأبحاث (${researchNotes.size})"
+                    AppLanguage.ENGLISH -> "Archive (${researchNotes.size})"
+                    AppLanguage.TURKISH -> "Arşiv (${researchNotes.size})"
+                },
+                icon = Icons.Rounded.Bookmarks,
+                selected = showArchiveTab,
+                onClick = { showArchiveTab = true },
+                modifier = Modifier.testTag("assistant_archive_tab")
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        if (showArchiveTab) {
+            if (researchNotes.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LiquidGlassCard {
+                        Text(
+                            text = when (language) {
+                                AppLanguage.ARABIC -> "لا توجد أبحاث محفوظة بعد. اضغط على أيقونة الحفظ أسفل أي إجابة للاحتفاظ بها محلياً."
+                                AppLanguage.ENGLISH -> "No saved research notes yet. Tap Save on any reply to store it locally."
+                                AppLanguage.TURKISH -> "Henüz kayıtlı araştırma yok. Yerel olarak saklamak için yanıtın altındaki kaydet simgesine dokunun."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = glass.textSecondary
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 84.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(researchNotes, key = { it.id }) { note ->
+                        val dateText = remember(note.createdAtMs) {
+                            SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                                .format(Date(note.createdAtMs))
+                        }
+                        LiquidGlassCard(isGoldAccented = note.usedDeepThinking) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StatusBadge(
+                                    label = if (note.usedDeepThinking) strings.deepThinkingMode else dateText,
+                                    accentColor = if (note.usedDeepThinking) glass.accentGold else CelestialSky
+                                )
+                                IconButton(
+                                    onClick = { viewModel.deleteResearchNote(note.id) },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Icon(Icons.Rounded.Delete, contentDescription = "Delete note", tint = glass.textMuted)
+                                }
+                            }
+                            if (note.prompt.isNotBlank()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = note.prompt,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = glass.accentGold,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = note.answer,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = glass.textPrimary
+                            )
+                        }
+                    }
+                }
+            }
+            return@Column
+        }
 
         // Scholarly Guardrail + Deep Thinking Mode Switch
         LiquidGlassCard(isGoldAccented = deepThinkingEnabled, contentPadding = 12.dp) {
@@ -172,22 +293,77 @@ fun AssistantScreen(
         ) {
             items(messages, key = { it.id }) { msg ->
                 val isUser = msg.role == "user"
+                val smartLinks = remember(msg.text, msg.promptContext, surahs, language) {
+                    if (isUser) emptyList()
+                    else extractSmartInAppLinks("${msg.promptContext}\n${msg.text}", surahs, language)
+                }
+
                 LiquidGlassCard(
                     isGoldAccented = isUser,
                     contentPadding = 14.dp
                 ) {
-                    if (msg.usedDeepThinking && !isUser) {
-                        StatusBadge(
-                            label = strings.deepThinkingMode,
-                            accentColor = glass.accentGold
-                        )
-                        Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (msg.usedDeepThinking && !isUser) {
+                            StatusBadge(
+                                label = strings.deepThinkingMode,
+                                accentColor = glass.accentGold
+                            )
+                        } else {
+                            Spacer(Modifier.width(1.dp))
+                        }
+                        if (!isUser) {
+                            IconButton(
+                                onClick = {
+                                    viewModel.saveResearchNote(
+                                        prompt = msg.promptContext,
+                                        answer = msg.text,
+                                        usedDeepThinking = msg.usedDeepThinking
+                                    )
+                                },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("save_research_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.BookmarkAdd,
+                                    contentDescription = "Save to archive",
+                                    tint = glass.accentGold
+                                )
+                            }
+                        }
                     }
                     Text(
                         text = msg.text,
                         style = MaterialTheme.typography.bodyLarge,
                         color = glass.textPrimary
                     )
+                    if (smartLinks.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            smartLinks.forEach { link ->
+                                LiquidGlassPill(
+                                    text = link.label,
+                                    icon = if (link.surahNumber != null) {
+                                        Icons.AutoMirrored.Rounded.MenuBook
+                                    } else {
+                                        Icons.Rounded.School
+                                    },
+                                    selected = true,
+                                    onClick = {
+                                        if (link.surahNumber != null) onOpenSurah(link.surahNumber)
+                                        else if (link.openKnowledge) onOpenKnowledge()
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -275,4 +451,74 @@ fun AssistantScreen(
             }
         }
     }
+}
+
+private fun extractSmartInAppLinks(
+    combinedText: String,
+    surahs: List<SurahEntity>,
+    language: AppLanguage
+): List<DetectedInAppLink> {
+    val links = mutableListOf<DetectedInAppLink>()
+    val seenSurahs = mutableSetOf<Int>()
+
+    // Detect numeric Surah:Ayah citations like (2:255) or 103:1
+    Regex("""\b(\d{1,3}):\d{1,3}\b""").findAll(combinedText).forEach { match ->
+        val num = match.groupValues[1].toIntOrNull()
+        if (num != null && num in 1..114 && seenSurahs.add(num)) {
+            val s = surahs.firstOrNull { it.number == num }
+            val name = s?.let {
+                when (language) {
+                    AppLanguage.ARABIC -> it.nameAr
+                    AppLanguage.ENGLISH, AppLanguage.TURKISH -> it.nameEn
+                }
+            } ?: "#$num"
+            links += DetectedInAppLink(
+                label = when (language) {
+                    AppLanguage.ARABIC -> "افتح $name في المصحف"
+                    AppLanguage.ENGLISH -> "Open $name"
+                    AppLanguage.TURKISH -> "$name Suresini Aç"
+                },
+                surahNumber = num
+            )
+        }
+    }
+
+    // Detect Arabic or English Surah name mentions
+    if (seenSurahs.size < 2) {
+        for (s in surahs) {
+            if (links.size >= 3) break
+            if (seenSurahs.contains(s.number)) continue
+            val arMatched = s.nameAr.length > 3 && combinedText.contains(s.nameAr)
+            val enMatched = combinedText.contains("Surah ${s.nameEn}", ignoreCase = true)
+            if (arMatched || enMatched) {
+                seenSurahs.add(s.number)
+                links += DetectedInAppLink(
+                    label = when (language) {
+                        AppLanguage.ARABIC -> "افتح ${s.nameAr}"
+                        AppLanguage.ENGLISH -> "Open ${s.nameEn}"
+                        AppLanguage.TURKISH -> "${s.nameEn} Aç"
+                    },
+                    surahNumber = s.number
+                )
+            }
+        }
+    }
+
+    // Suggest Knowledge Library if Fiqh/Hadith/Seerah/Aqeedah topics appear
+    val knowledgeKeywords = listOf(
+        "الفقه", "حديث", "الحديث", "السيرة", "العقيدة", "التفسير", "فقه",
+        "hadith", "fiqh", "seerah", "aqeedah", "tafsir", "tefsir", "hadis", "fıkıh"
+    )
+    if (knowledgeKeywords.any { combinedText.contains(it, ignoreCase = true) }) {
+        links += DetectedInAppLink(
+            label = when (language) {
+                AppLanguage.ARABIC -> "تصفح مكتبة المعرفة"
+                AppLanguage.ENGLISH -> "Browse Knowledge"
+                AppLanguage.TURKISH -> "İlim Kütüphanesi"
+            },
+            openKnowledge = true
+        )
+    }
+
+    return links.take(3)
 }

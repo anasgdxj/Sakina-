@@ -2,7 +2,10 @@ package com.example.audio
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,13 +35,44 @@ data class AudioPlaybackState(
 
 class QuranAudioPlayer(context: Context) {
     private val appContext = context.applicationContext
+    private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private var mediaPlayer: MediaPlayer? = null
+    private var audioFocusRequest: AudioFocusRequest? = null
+    private var hasAudioFocus = false
+    private var pausedByTransientFocus = false
 
     private val _state = MutableStateFlow(AudioPlaybackState())
     val state: StateFlow<AudioPlaybackState> = _state.asStateFlow()
 
     private var currentQueue: List<Pair<Int, String>> = emptyList()
     private var currentIndex: Int = 0
+
+    private val focusChangeListener = AudioManager.OnAudioFocusChangeListener { change ->
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                pausedByTransientFocus = false
+                hasAudioFocus = false
+                pausePlayerInternally()
+                abandonAudioFocus()
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                pausedByTransientFocus = _state.value.isPlaying || _state.value.isBuffering
+                hasAudioFocus = false
+                pausePlayerInternally()
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                runCatching { mediaPlayer?.setVolume(0.25f, 0.25f) }
+            }
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                hasAudioFocus = true
+                runCatching { mediaPlayer?.setVolume(1.0f, 1.0f) }
+                if (pausedByTransientFocus) {
+                    pausedByTransientFocus = false
+                    resumePlayerInternally()
+                }
+            }
+        }
+    }
 
     init {
         QuranAudioPlaybackBridge.transport = object : QuranAudioTransport {
@@ -72,13 +106,22 @@ class QuranAudioPlayer(context: Context) {
         startItem(surahNumber, ayahNum, url, repeatIteration = 1)
     }
 
-    private fun startItem(
-        surahNumber: Int,
-        ayahNumber: Int,
-        audioUrl: String,
-        repeatIteration: Int
-    ) {
-        releasePlayer()
+    private fun startItem(surahNumber: Int, ayahNumber: Int, audioUrl: String, repeatIteration: Int) {
+        releasePlayer(abandonFocus = false)
+        if (!requestAudioFocus()) {
+            publish(
+                _state.value.copy(
+                    activeSurahNumber = surahNumber,
+                    activeAyahNumber = ayahNumber,
+                    isPlaying = false,
+                    isBuffering = false,
+                    errorMessage = "Audio focus is currently unavailable."
+                )
+            )
+            return
+        }
+
+        pausedByTransientFocus = false
         publish(
             _state.value.copy(
                 activeSurahNumber = surahNumber,
@@ -100,8 +143,13 @@ class QuranAudioPlayer(context: Context) {
                 )
                 setDataSource(audioUrl)
                 setOnPreparedListener { player ->
-                    publish(_state.value.copy(isBuffering = false, isPlaying = true))
-                    player.start()
+                    if (audioManager != null && !hasAudioFocus) {
+                        pausedByTransientFocus = true
+                        publish(_state.value.copy(isBuffering = false, isPlaying = false))
+                    } else {
+                        player.start()
+                        publish(_state.value.copy(isBuffering = false, isPlaying = true))
+                    }
                 }
                 setOnCompletionListener {
                     val current = _state.value
@@ -114,6 +162,7 @@ class QuranAudioPlayer(context: Context) {
                     } else {
                         currentQueue = emptyList()
                         currentIndex = 0
+                        abandonAudioFocus()
                         publish(
                             AudioPlaybackState(
                                 reciter = current.reciter,
@@ -130,6 +179,7 @@ class QuranAudioPlayer(context: Context) {
                             errorMessage = "Audio playback unavailable ($what/$extra)"
                         )
                     )
+                    abandonAudioFocus()
                     true
                 }
                 prepareAsync()
@@ -143,34 +193,46 @@ class QuranAudioPlayer(context: Context) {
                     errorMessage = e.localizedMessage ?: "Audio error"
                 )
             )
+            abandonAudioFocus()
         }
     }
 
     fun togglePlayPause() {
         val player = mediaPlayer ?: return
-        try {
-            if (player.isPlaying) {
-                player.pause()
-                publish(_state.value.copy(isPlaying = false, isBuffering = false))
-            } else {
-                if (_state.value.isBuffering) return
-                player.start()
-                publish(_state.value.copy(isPlaying = true, isBuffering = false))
-            }
-        } catch (e: Exception) {
-            publish(_state.value.copy(errorMessage = e.localizedMessage ?: "Audio control error"))
+        if (_state.value.isBuffering) return
+        if (runCatching { player.isPlaying }.getOrDefault(false)) {
+            pause()
+        } else if (requestAudioFocus()) {
+            pausedByTransientFocus = false
+            resumePlayerInternally()
+        } else {
+            publish(_state.value.copy(errorMessage = "Audio focus is currently unavailable."))
         }
     }
 
     fun pause() {
+        pausedByTransientFocus = false
+        pausePlayerInternally()
+        abandonAudioFocus()
+    }
+
+    private fun pausePlayerInternally() {
         val player = mediaPlayer ?: return
-        try {
-            if (player.isPlaying) {
-                player.pause()
-                publish(_state.value.copy(isPlaying = false, isBuffering = false))
-            }
-        } catch (e: Exception) {
-            publish(_state.value.copy(errorMessage = e.localizedMessage ?: "Audio pause failed"))
+        if (runCatching { player.isPlaying }.getOrDefault(false)) {
+            runCatching { player.pause() }
+            publish(_state.value.copy(isPlaying = false, isBuffering = false))
+        }
+    }
+
+    private fun resumePlayerInternally() {
+        val player = mediaPlayer ?: return
+        if (_state.value.isBuffering) return
+        runCatching {
+            if (!player.isPlaying) player.start()
+            publish(_state.value.copy(isPlaying = true, isBuffering = false, errorMessage = null))
+        }.onFailure { error ->
+            publish(_state.value.copy(isPlaying = false, isBuffering = false, errorMessage = error.localizedMessage ?: "Audio resume failed"))
+            abandonAudioFocus()
         }
     }
 
@@ -191,10 +253,53 @@ class QuranAudioPlayer(context: Context) {
     }
 
     fun stop() {
+        pausedByTransientFocus = false
         releasePlayer()
         currentQueue = emptyList()
         currentIndex = 0
         publish(AudioPlaybackState(reciter = _state.value.reciter))
+    }
+
+    private fun requestAudioFocus(): Boolean {
+        val manager = audioManager ?: return true
+        if (hasAudioFocus) return true
+        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val request = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .build()
+                )
+                .setAcceptsDelayedFocusGain(false)
+                .setOnAudioFocusChangeListener(focusChangeListener)
+                .build()
+                .also { audioFocusRequest = it }
+            manager.requestAudioFocus(request)
+        } else {
+            @Suppress("DEPRECATION")
+            manager.requestAudioFocus(
+                focusChangeListener,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN
+            )
+        }
+        hasAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        return hasAudioFocus
+    }
+
+    private fun abandonAudioFocus() {
+        val manager = audioManager ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            audioFocusRequest?.let { request ->
+                runCatching { manager.abandonAudioFocusRequest(request) }
+            }
+            audioFocusRequest = null
+        } else {
+            @Suppress("DEPRECATION")
+            runCatching { manager.abandonAudioFocus(focusChangeListener) }
+        }
+        hasAudioFocus = false
     }
 
     private fun publish(next: AudioPlaybackState) {
@@ -202,15 +307,18 @@ class QuranAudioPlayer(context: Context) {
         QuranAudioPlaybackBridge.publish(appContext, next)
     }
 
-    private fun releasePlayer() {
-        val oldPlayer = mediaPlayer ?: return
+    private fun releasePlayer(abandonFocus: Boolean = true) {
+        val oldPlayer = mediaPlayer
         mediaPlayer = null
-        runCatching {
-            oldPlayer.setOnPreparedListener(null)
-            oldPlayer.setOnCompletionListener(null)
-            oldPlayer.setOnErrorListener(null)
-            if (oldPlayer.isPlaying) oldPlayer.stop()
+        if (oldPlayer != null) {
+            runCatching {
+                oldPlayer.setOnPreparedListener(null)
+                oldPlayer.setOnCompletionListener(null)
+                oldPlayer.setOnErrorListener(null)
+                if (oldPlayer.isPlaying) oldPlayer.stop()
+            }
+            runCatching { oldPlayer.release() }
         }
-        runCatching { oldPlayer.release() }
+        if (abandonFocus) abandonAudioFocus()
     }
 }

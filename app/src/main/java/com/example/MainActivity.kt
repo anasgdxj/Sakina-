@@ -19,8 +19,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
@@ -81,15 +85,18 @@ import com.example.core.firebase.configureAppCheck
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalStrings
 import com.example.core.i18n.stringsFor
+import com.example.core.network.NetworkConnectivityObserver
 import com.example.data.local.LegacyNoorArchive
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.data.local.LocalUiPrefs
 import com.example.data.local.SakeenahDatabase
 import com.example.data.model.UserProfile
+import com.example.data.repository.GuestLocalRepository
 import com.example.data.repository.IslamicAssistantRepository
 import com.example.data.repository.QuranRepository
 import com.example.data.repository.UserSyncRepository
 import com.example.notifications.PrayerReminderScheduler
+import com.example.ui.components.CelestialPhase
 import com.example.ui.components.LiquidGlassBackground
 import com.example.ui.screens.AdhkarTasbihScreen
 import com.example.ui.screens.AssistantScreen
@@ -156,7 +163,7 @@ class MainActivity : ComponentActivity() {
             val currentUser = authUser
             if (currentUser == null || currentUser.isAnonymous) {
                 val preAuthLang = AppLanguage.fromCode(localPrefs.localLanguageFallback)
-                SakeenahTheme(themeMode = localPrefs.localThemeFallback) {
+                SakeenahTheme(themeMode = localPrefs.localThemeFallback, palette = localPrefs.colorPalette, designStyle = localPrefs.designStyle) {
                     CompositionLocalProvider(
                         LocalLayoutDirection provides preAuthLang.layoutDirection,
                         LocalStrings provides stringsFor(preAuthLang)
@@ -188,10 +195,12 @@ class MainActivity : ComponentActivity() {
                                     currentUserId = currentUser.uid,
                                     displayName = currentUser.displayName.orEmpty(),
                                     quranRepository = QuranRepository(db),
+                                    guestLocalRepository = GuestLocalRepository(db),
                                     userSyncRepository = UserSyncRepository(appContext),
                                     assistantRepository = IslamicAssistantRepository(),
                                     localPrefs = localPrefsStore,
-                                    audioPlayer = QuranAudioPlayer(appContext)
+                                    audioPlayer = QuranAudioPlayer(appContext),
+                                    connectivityObserver = NetworkConnectivityObserver(appContext)
                                 )
                             }
                         }
@@ -204,7 +213,7 @@ class MainActivity : ComponentActivity() {
                     )
                     val activeTheme = profile?.themeMode ?: localPrefs.localThemeFallback
 
-                    SakeenahTheme(themeMode = activeTheme) {
+                    SakeenahTheme(themeMode = activeTheme, palette = localPrefs.colorPalette, designStyle = localPrefs.designStyle) {
                         CompositionLocalProvider(
                             LocalLayoutDirection provides activeLanguage.layoutDirection,
                             LocalStrings provides stringsFor(activeLanguage)
@@ -275,7 +284,7 @@ private fun SakeenahMainShell(
     val primaryNavItems = remember(strings) {
         listOf(
             NavDestinationItem(SakeenahRoutes.HOME, strings.navHome, Icons.Rounded.Home),
-            NavDestinationItem(SakeenahRoutes.QURAN, strings.navQuran, Icons.Rounded.MenuBook),
+            NavDestinationItem(SakeenahRoutes.QURAN, strings.navQuran, Icons.AutoMirrored.Rounded.MenuBook),
             NavDestinationItem(SakeenahRoutes.PRAYER, strings.navPrayer, Icons.Rounded.Explore),
             NavDestinationItem(SakeenahRoutes.ADHKAR, strings.navAdhkar, Icons.Rounded.SelfImprovement),
             NavDestinationItem(SakeenahRoutes.ASSISTANT, strings.navAssistant, Icons.Rounded.AutoAwesome)
@@ -303,7 +312,7 @@ private fun SakeenahMainShell(
         }
     }
 
-    LiquidGlassBackground {
+    LiquidGlassBackground(phase = CelestialPhase.fromHour()) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 680.dp
 
@@ -388,6 +397,7 @@ private fun SakeenahMainShell(
                             border = BorderStroke(1.dp, glass.glassBorder)
                         ) {
                             NavigationRail(
+                                modifier = Modifier.verticalScroll(rememberScrollState()),
                                 containerColor = Color.Transparent,
                                 header = {
                                     Spacer(Modifier.height(10.dp))
@@ -441,7 +451,7 @@ private fun SakeenahMainShell(
                         NavHost(
                             navController = navController,
                             startDestination = SakeenahRoutes.HOME,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.widthIn(max = 880.dp).fillMaxSize()
                         ) {
                             composable(SakeenahRoutes.HOME) {
                                 HomeDashboardScreen(

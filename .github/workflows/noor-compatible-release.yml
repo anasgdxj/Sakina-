@@ -1,6 +1,9 @@
 name: Build Noor-compatible Android release
 
 on:
+  push:
+    branches:
+      - release/ai-studio-audio-update
   workflow_dispatch:
 
 permissions:
@@ -17,8 +20,10 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - name: Check out source
+      - name: Check out exact release source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -80,7 +85,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleRelease
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
 
       - name: Verify package, version and signing certificate
         run: |
@@ -99,13 +104,13 @@ jobs:
             exit 1
           }
           "$ANDROID_HOME/build-tools/$(basename "$(dirname "$SDK_APKSIGNER")")/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='24'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='25' versionName='2.0.1'" "$RUNNER_TEMP/apk-badging.txt"
           echo "APK package, versionCode and signing certificate verified."
 
       - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
-          name: noor-alabad-release-v2.0.0-24
+          name: noor-alabad-release-v2.0.1-25
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

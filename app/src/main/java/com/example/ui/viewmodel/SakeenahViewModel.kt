@@ -13,10 +13,13 @@ import com.example.core.astro.NextPrayerInfo
 import com.example.core.astro.PrayerCalculator
 import com.example.core.astro.PrayerKey
 import com.example.core.i18n.AppLanguage
+import com.example.core.network.NetworkConnectivityObserver
 import com.example.data.local.AyahEntity
 import com.example.data.local.DhikrEntity
 import com.example.data.local.KnowledgeArticleEntity
+import com.example.data.local.LocalHifzProgressEntity
 import com.example.data.local.LocalPreferencesDataStore
+import com.example.data.local.LocalResearchNoteEntity
 import com.example.data.local.LocalUiPrefs
 import com.example.data.local.SurahEntity
 import com.example.data.model.BookmarkItem
@@ -24,10 +27,13 @@ import com.example.data.model.CustomDhikr
 import com.example.data.model.HabitLog
 import com.example.data.model.KhatmahPlan
 import com.example.data.model.UserProfile
+import com.example.data.repository.GuestLocalRepository
 import com.example.data.repository.IslamicAssistantRepository
 import com.example.data.repository.QuranRepository
 import com.example.data.repository.UserSyncRepository
 import com.example.ui.theme.QuranFontChoice
+import com.example.ui.theme.SakeenahDesignStyle
+import com.example.ui.theme.SakeenahPalette
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -68,59 +74,108 @@ data class ChatMessage(
     val id: String,
     val role: String, // "user" or "model"
     val text: String,
+    val promptContext: String = "",
     val usedDeepThinking: Boolean = false
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SakeenahViewModel(
-    val currentUserId: String,
+    val currentUserId: String?,
     private val displayName: String,
     private val quranRepository: QuranRepository,
-    private val userSyncRepository: UserSyncRepository,
+    private val guestLocalRepository: GuestLocalRepository,
+    private val userSyncRepository: UserSyncRepository?,
     private val assistantRepository: IslamicAssistantRepository,
     private val localPrefs: LocalPreferencesDataStore,
-    private val audioPlayer: QuranAudioPlayer
+    private val audioPlayer: QuranAudioPlayer,
+    private val connectivityObserver: NetworkConnectivityObserver? = null
 ) : ViewModel() {
+
+    val isSignedIn: Boolean = !currentUserId.isNullOrBlank() && userSyncRepository != null
 
     val localUiPrefs: StateFlow<LocalUiPrefs> = localPrefs.prefsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LocalUiPrefs())
 
     val profileState: StateFlow<ResourceState<UserProfile>> =
-        userSyncRepository.observeProfile(currentUserId)
-            .map<UserProfile?, ResourceState<UserProfile>> { profile ->
-                ResourceState.Success(
-                    profile ?: UserProfile(
-                        userId = currentUserId,
-                        displayName = displayName.ifBlank { "Muslim" }
+        if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+            userSyncRepository.observeProfile(currentUserId)
+                .map<UserProfile?, ResourceState<UserProfile>> { profile ->
+                    ResourceState.Success(
+                        profile ?: UserProfile(
+                            userId = currentUserId,
+                            displayName = displayName.ifBlank { "Muslim" }
+                        )
                     )
+                }
+                .unwrapFirestoreErrors("Failed to load profile")
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        } else {
+            localPrefs.prefsFlow
+                .map<LocalUiPrefs, ResourceState<UserProfile>> { prefs ->
+                    ResourceState.Success(prefs.toGuestUserProfile())
+                }
+                .stateIn(
+                    viewModelScope,
+                    SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                    ResourceState.Success(LocalUiPrefs().toGuestUserProfile())
                 )
-            }
-            .unwrapFirestoreErrors("Failed to load profile")
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        }
 
     val bookmarksState: StateFlow<ResourceState<List<BookmarkItem>>> =
-        userSyncRepository.observeBookmarks(currentUserId)
-            .map<List<BookmarkItem>, ResourceState<List<BookmarkItem>>> { ResourceState.Success(it) }
-            .unwrapFirestoreErrors("Failed to load bookmarks")
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+            userSyncRepository.observeBookmarks(currentUserId)
+                .map<List<BookmarkItem>, ResourceState<List<BookmarkItem>>> { ResourceState.Success(it) }
+                .unwrapFirestoreErrors("Failed to load bookmarks")
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        } else {
+            guestLocalRepository.observeBookmarks()
+                .map<List<BookmarkItem>, ResourceState<List<BookmarkItem>>> { ResourceState.Success(it) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        }
 
     val khatmahPlansState: StateFlow<ResourceState<List<KhatmahPlan>>> =
-        userSyncRepository.observeKhatmahPlans(currentUserId)
-            .map<List<KhatmahPlan>, ResourceState<List<KhatmahPlan>>> { ResourceState.Success(it) }
-            .unwrapFirestoreErrors("Failed to load Khatmah plans")
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+            userSyncRepository.observeKhatmahPlans(currentUserId)
+                .map<List<KhatmahPlan>, ResourceState<List<KhatmahPlan>>> { ResourceState.Success(it) }
+                .unwrapFirestoreErrors("Failed to load Khatmah plans")
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        } else {
+            guestLocalRepository.observeKhatmahPlans()
+                .map<List<KhatmahPlan>, ResourceState<List<KhatmahPlan>>> { ResourceState.Success(it) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        }
 
     val habitLogsState: StateFlow<ResourceState<List<HabitLog>>> =
-        userSyncRepository.observeHabitLogs(currentUserId)
-            .map<List<HabitLog>, ResourceState<List<HabitLog>>> { ResourceState.Success(it) }
-            .unwrapFirestoreErrors("Failed to load habit logs")
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+            userSyncRepository.observeHabitLogs(currentUserId)
+                .map<List<HabitLog>, ResourceState<List<HabitLog>>> { ResourceState.Success(it) }
+                .unwrapFirestoreErrors("Failed to load habit logs")
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        } else {
+            guestLocalRepository.observeHabitLogs()
+                .map<List<HabitLog>, ResourceState<List<HabitLog>>> { ResourceState.Success(it) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        }
 
     val customDhikrsState: StateFlow<ResourceState<List<CustomDhikr>>> =
-        userSyncRepository.observeCustomDhikrs(currentUserId)
-            .map<List<CustomDhikr>, ResourceState<List<CustomDhikr>>> { ResourceState.Success(it) }
-            .unwrapFirestoreErrors("Failed to load custom adhkar")
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+            userSyncRepository.observeCustomDhikrs(currentUserId)
+                .map<List<CustomDhikr>, ResourceState<List<CustomDhikr>>> { ResourceState.Success(it) }
+                .unwrapFirestoreErrors("Failed to load custom adhkar")
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        } else {
+            guestLocalRepository.observeCustomDhikrs()
+                .map<List<CustomDhikr>, ResourceState<List<CustomDhikr>>> { ResourceState.Success(it) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ResourceState.Loading)
+        }
+
+    val hifzProgressState: StateFlow<Map<String, LocalHifzProgressEntity>> =
+        guestLocalRepository.observeAllHifzProgress()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
+
+    val researchNotesState: StateFlow<List<LocalResearchNoteEntity>> =
+        guestLocalRepository.observeResearchNotes()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     val surahsState: StateFlow<List<SurahEntity>> =
         quranRepository.observeAllSurahs()
@@ -170,6 +225,27 @@ class SakeenahViewModel(
     private val _currentTickMinutes = MutableStateFlow(PrayerCalculator.currentMinutesOfDay())
     val currentTickMinutes: StateFlow<Int> = _currentTickMinutes.asStateFlow()
 
+    val isOnline: StateFlow<Boolean> =
+        connectivityObserver?.observeOnline()
+            ?.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                connectivityObserver.isCurrentlyOnline()
+            )
+            ?: MutableStateFlow(true).asStateFlow()
+
+    val cachedSurahCount: StateFlow<Int> =
+        quranRepository.observeCachedSurahCount()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
+
+    val cachedSurahNumbers: StateFlow<Set<Int>> =
+        quranRepository.observeCachedSurahNumbers()
+            .map { it.toSet() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptySet())
+
+    private val _isPrefetchingOfflinePack = MutableStateFlow(false)
+    val isPrefetchingOfflinePack: StateFlow<Boolean> = _isPrefetchingOfflinePack.asStateFlow()
+
     private val _statusBanner = MutableStateFlow<String?>(null)
     val statusBanner: StateFlow<String?> = _statusBanner.asStateFlow()
 
@@ -177,10 +253,12 @@ class SakeenahViewModel(
         viewModelScope.launch {
             quranRepository.initializeOfflineCorpus()
         }
-        viewModelScope.launch {
-            val res = userSyncRepository.ensureUserProfileInitialized(currentUserId, displayName)
-            res.onFailure { e ->
-                _statusBanner.value = e.localizedMessage ?: "Cloud sync warning"
+        if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+            viewModelScope.launch {
+                val res = userSyncRepository.ensureUserProfileInitialized(currentUserId, displayName)
+                res.onFailure { e ->
+                    _statusBanner.value = e.localizedMessage ?: "Cloud sync warning"
+                }
             }
         }
         viewModelScope.launch {
@@ -200,6 +278,10 @@ class SakeenahViewModel(
         _statusBanner.value = null
     }
 
+    fun showStatusMessage(message: String) {
+        _statusBanner.value = message
+    }
+
     fun currentLanguage(): AppLanguage {
         val p = (profileState.value as? ResourceState.Success)?.data
         return AppLanguage.fromCode(p?.language ?: localUiPrefs.value.localLanguageFallback)
@@ -217,19 +299,30 @@ class SakeenahViewModel(
             _isSurahLoading.value = false
         }
         viewModelScope.launch {
-            userSyncRepository.updateProfileFields(
-                currentUserId,
-                mapOf("lastReadSurah" to surahNumber)
-            )
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.updateProfileFields(
+                    currentUserId,
+                    mapOf("lastReadSurah" to surahNumber)
+                )
+            } else {
+                localPrefs.updateGuestProfileFields(lastReadSurah = surahNumber.toLong())
+            }
         }
     }
 
     fun updateLastReadAyah(surahNumber: Int, ayahNumber: Int) {
         viewModelScope.launch {
-            userSyncRepository.updateProfileFields(
-                currentUserId,
-                mapOf("lastReadSurah" to surahNumber, "lastReadAyah" to ayahNumber)
-            )
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.updateProfileFields(
+                    currentUserId,
+                    mapOf("lastReadSurah" to surahNumber, "lastReadAyah" to ayahNumber)
+                )
+            } else {
+                localPrefs.updateGuestProfileFields(
+                    lastReadSurah = surahNumber.toLong(),
+                    lastReadAyah = ayahNumber.toLong()
+                )
+            }
         }
     }
 
@@ -239,16 +332,70 @@ class SakeenahViewModel(
         }
     }
 
+    fun updateAyahHifzMastery(surahNumber: Int, ayahNumber: Int, level: String) {
+        viewModelScope.launch {
+            guestLocalRepository.updateHifzMastery(surahNumber, ayahNumber, level)
+        }
+    }
+
+    fun downloadEssentialOfflinePack() {
+        if (_isPrefetchingOfflinePack.value) return
+        if (!isOnline.value) {
+            _statusBanner.value = when (currentLanguage()) {
+                AppLanguage.ARABIC -> "الاتصال بالإنترنت مطلوب لتحميل السور الإضافية؛ السور المحفوظة متاحة حالياً."
+                AppLanguage.ENGLISH -> "Internet connection required to download additional Surahs; cached content remains available offline."
+                AppLanguage.TURKISH -> "Ek sureleri indirmek için internet bağlantısı gerekir; kayıtlı içerikler çevrimdışı kullanılabilir."
+            }
+            return
+        }
+        viewModelScope.launch {
+            _isPrefetchingOfflinePack.value = true
+            try {
+                val allSurahs = surahsState.value
+                val targetNumbers = (listOf(1, 18, 36, 55, 56, 67) + (78..114).toList()).distinct()
+                val targets = targetNumbers.mapNotNull { num ->
+                    allSurahs.firstOrNull { it.number == num }?.let { it.number to it.ayahCount }
+                }
+                val newlyCached = quranRepository.prefetchEssentialOfflineSurahs(targets)
+                _statusBanner.value = when (currentLanguage()) {
+                    AppLanguage.ARABIC -> if (newlyCached > 0) "تم تجهيز $newlyCached سورة إضافية للقراءة والتفسير دون إنترنت" else "الحزمة الأساسية جاهزة بالكامل للقراءة دون إنترنت"
+                    AppLanguage.ENGLISH -> if (newlyCached > 0) "Downloaded $newlyCached essential Surahs for offline reading" else "Essential offline Quran pack is already up to date"
+                    AppLanguage.TURKISH -> if (newlyCached > 0) "$newlyCached temel sure çevrimdışı okuma için indirildi" else "Temel çevrimdışı Kur'an paketi zaten güncel"
+                }
+            } finally {
+                _isPrefetchingOfflinePack.value = false
+            }
+        }
+    }
+
     fun playAyah(surahNumber: Int, ayah: AyahEntity) {
+        if (!isOnline.value) {
+            val msg = offlineAudioNotice()
+            audioPlayer.reportError(msg)
+            _statusBanner.value = msg
+            return
+        }
         val reciter = localUiPrefs.value.reciter
         val url = quranRepository.audioUrlForAyah(ayah.globalNumber, reciter)
         audioPlayer.playAyah(surahNumber, ayah.ayahNumber, url)
     }
 
     fun playSurahFrom(surahNumber: Int, ayahs: List<AyahEntity>, startIndex: Int) {
+        if (!isOnline.value) {
+            val msg = offlineAudioNotice()
+            audioPlayer.reportError(msg)
+            _statusBanner.value = msg
+            return
+        }
         val reciter = localUiPrefs.value.reciter
         val queue = ayahs.map { it.ayahNumber to quranRepository.audioUrlForAyah(it.globalNumber, reciter) }
         audioPlayer.playQueueFrom(surahNumber, queue, startIndex)
+    }
+
+    private fun offlineAudioNotice(): String = when (currentLanguage()) {
+        AppLanguage.ARABIC -> "التلاوة الصوتية تتطلب اتصالاً بالإنترنت؛ المصحف والأذكار متاحان دون إنترنت."
+        AppLanguage.ENGLISH -> "Audio streaming requires internet; Quran script & Adhkar remain available offline."
+        AppLanguage.TURKISH -> "Sesli tilavet internet gerektirir; Mushaf ve zikirler çevrimdışı erişilebilir."
     }
 
     fun toggleAudioPlayPause() = audioPlayer.togglePlayPause()
@@ -282,10 +429,12 @@ class SakeenahViewModel(
 
     fun updateLanguage(language: AppLanguage) {
         viewModelScope.launch {
-            val theme = (profileState.value as? ResourceState.Success)?.data?.themeMode ?: "dark"
+            val theme = localUiPrefs.value.localThemeFallback
             localPrefs.setLocalLanguageAndTheme(language.code, theme)
-            userSyncRepository.updateProfileFields(currentUserId, mapOf("language" to language.code))
-                .onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.updateProfileFields(currentUserId, mapOf("language" to language.code))
+                    .onFailure { _statusBanner.value = it.localizedMessage }
+            }
         }
     }
 
@@ -293,60 +442,104 @@ class SakeenahViewModel(
         viewModelScope.launch {
             val lang = currentLanguage().code
             localPrefs.setLocalLanguageAndTheme(lang, mode)
-            userSyncRepository.updateProfileFields(currentUserId, mapOf("themeMode" to mode))
-                .onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                val cloudSafeMode = if (mode == "quiet_night") "dark" else mode
+                userSyncRepository.updateProfileFields(currentUserId, mapOf("themeMode" to cloudSafeMode))
+                    .onFailure { _statusBanner.value = it.localizedMessage }
+            }
         }
+    }
+
+    fun setColorPalette(palette: SakeenahPalette) {
+        viewModelScope.launch { localPrefs.setColorPalette(palette) }
+    }
+
+    fun setDesignStyle(style: SakeenahDesignStyle) {
+        viewModelScope.launch { localPrefs.setDesignStyle(style) }
     }
 
     fun updateCalculationMethod(method: CalculationMethod) {
         viewModelScope.launch {
-            userSyncRepository.updateProfileFields(currentUserId, mapOf("calculationMethod" to method.id))
-                .onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.updateProfileFields(currentUserId, mapOf("calculationMethod" to method.id))
+                    .onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                localPrefs.updateGuestProfileFields(calculationMethod = method.id)
+            }
         }
     }
 
     fun updateCityPreset(city: CityPreset) {
         viewModelScope.launch {
-            userSyncRepository.updateProfileFields(
-                currentUserId,
-                mapOf(
-                    "cityName" to city.nameEn,
-                    "latitude" to city.latitude,
-                    "longitude" to city.longitude,
-                    "calculationMethod" to city.defaultMethod.id
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.updateProfileFields(
+                    currentUserId,
+                    mapOf(
+                        "cityName" to city.nameEn,
+                        "latitude" to city.latitude,
+                        "longitude" to city.longitude,
+                        "calculationMethod" to city.defaultMethod.id
+                    )
+                ).onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                localPrefs.updateGuestProfileFields(
+                    cityName = city.nameEn,
+                    latitude = city.latitude,
+                    longitude = city.longitude,
+                    calculationMethod = city.defaultMethod.id
                 )
-            ).onFailure { _statusBanner.value = it.localizedMessage }
+            }
         }
     }
 
     fun updateCoordinates(cityName: String, latitude: Double, longitude: Double) {
+        val safeCity = cityName.take(100).ifBlank { "Current Location" }
+        val safeLat = latitude.coerceIn(-90.0, 90.0)
+        val safeLng = longitude.coerceIn(-180.0, 180.0)
         viewModelScope.launch {
-            userSyncRepository.updateProfileFields(
-                currentUserId,
-                mapOf(
-                    "cityName" to cityName.take(100).ifBlank { "Current Location" },
-                    "latitude" to latitude.coerceIn(-90.0, 90.0),
-                    "longitude" to longitude.coerceIn(-180.0, 180.0)
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.updateProfileFields(
+                    currentUserId,
+                    mapOf(
+                        "cityName" to safeCity,
+                        "latitude" to safeLat,
+                        "longitude" to safeLng
+                    )
+                ).onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                localPrefs.updateGuestProfileFields(
+                    cityName = safeCity,
+                    latitude = safeLat,
+                    longitude = safeLng
                 )
-            ).onFailure { _statusBanner.value = it.localizedMessage }
+            }
         }
     }
 
     fun updateNotificationsEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            userSyncRepository.updateProfileFields(
-                currentUserId,
-                mapOf("notificationsEnabled" to enabled)
-            ).onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.updateProfileFields(
+                    currentUserId,
+                    mapOf("notificationsEnabled" to enabled)
+                ).onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                localPrefs.updateGuestProfileFields(notificationsEnabled = enabled)
+            }
         }
     }
 
     fun updateDailyQuranGoal(pages: Int) {
+        val safePages = pages.coerceIn(1, 100)
         viewModelScope.launch {
-            userSyncRepository.updateProfileFields(
-                currentUserId,
-                mapOf("dailyQuranGoalPages" to pages.coerceIn(1, 100))
-            ).onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.updateProfileFields(
+                    currentUserId,
+                    mapOf("dailyQuranGoalPages" to safePages)
+                ).onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                localPrefs.updateGuestProfileFields(dailyQuranGoalPages = safePages.toLong())
+            }
         }
     }
 
@@ -360,37 +553,59 @@ class SakeenahViewModel(
         note: String? = null
     ) {
         viewModelScope.launch {
-            userSyncRepository.addBookmark(
-                currentUserId, itemType, title, subtitle, surahNumber, ayahNumber, referenceId, note
-            ).onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.addBookmark(
+                    currentUserId, itemType, title, subtitle, surahNumber, ayahNumber, referenceId, note
+                ).onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                guestLocalRepository.addBookmark(
+                    itemType, title, subtitle, surahNumber, ayahNumber, referenceId, note
+                )
+            }
         }
     }
 
     fun deleteBookmark(bookmarkId: String) {
         viewModelScope.launch {
-            userSyncRepository.deleteBookmark(currentUserId, bookmarkId)
-                .onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.deleteBookmark(currentUserId, bookmarkId)
+                    .onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                guestLocalRepository.deleteBookmark(bookmarkId)
+            }
         }
     }
 
     fun createKhatmahPlan(title: String, planType: String, targetDays: Int, totalPages: Int = 604) {
         viewModelScope.launch {
-            userSyncRepository.createKhatmahPlan(currentUserId, title, planType, targetDays, totalPages)
-                .onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.createKhatmahPlan(currentUserId, title, planType, targetDays, totalPages)
+                    .onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                guestLocalRepository.createKhatmahPlan(title, planType, targetDays, totalPages)
+            }
         }
     }
 
     fun advanceKhatmahPlan(plan: KhatmahPlan, addPages: Int) {
         viewModelScope.launch {
-            userSyncRepository.advanceKhatmahPlan(currentUserId, plan, addPages)
-                .onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.advanceKhatmahPlan(currentUserId, plan, addPages)
+                    .onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                guestLocalRepository.advanceKhatmahPlan(plan, addPages)
+            }
         }
     }
 
     fun deleteKhatmahPlan(planId: String) {
         viewModelScope.launch {
-            userSyncRepository.deleteKhatmahPlan(currentUserId, planId)
-                .onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.deleteKhatmahPlan(currentUserId, planId)
+                    .onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                guestLocalRepository.deleteKhatmahPlan(planId)
+            }
         }
     }
 
@@ -435,10 +650,14 @@ class SakeenahViewModel(
         val profile = (profileState.value as? ResourceState.Success)?.data
         val total = (profile?.tasbihTotalCount ?: 0L) + 1L
         viewModelScope.launch {
-            userSyncRepository.updateProfileFields(
-                currentUserId,
-                mapOf("tasbihTotalCount" to total)
-            )
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.updateProfileFields(
+                    currentUserId,
+                    mapOf("tasbihTotalCount" to total)
+                )
+            } else {
+                localPrefs.updateGuestProfileFields(tasbihTotalCount = total)
+            }
         }
     }
 
@@ -453,27 +672,56 @@ class SakeenahViewModel(
     fun addCustomDhikr(arabicText: String, sourceNote: String, targetCount: Int) {
         if (arabicText.isBlank()) return
         viewModelScope.launch {
-            userSyncRepository.addCustomDhikr(currentUserId, arabicText, sourceNote, targetCount)
-                .onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.addCustomDhikr(currentUserId, arabicText, sourceNote, targetCount)
+                    .onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                guestLocalRepository.addCustomDhikr(arabicText, sourceNote, targetCount)
+            }
         }
     }
 
     fun incrementCustomDhikr(dhikr: CustomDhikr) {
         viewModelScope.launch {
-            userSyncRepository.updateCustomDhikrCount(currentUserId, dhikr.id, dhikr.currentCount + 1L)
-                .onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.updateCustomDhikrCount(currentUserId, dhikr.id, dhikr.currentCount + 1L)
+                    .onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                guestLocalRepository.updateCustomDhikrCount(dhikr.id, dhikr.currentCount + 1L)
+            }
         }
     }
 
     fun deleteCustomDhikr(dhikrId: String) {
         viewModelScope.launch {
-            userSyncRepository.deleteCustomDhikr(currentUserId, dhikrId)
-                .onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.deleteCustomDhikr(currentUserId, dhikrId)
+                    .onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                guestLocalRepository.deleteCustomDhikr(dhikrId)
+            }
         }
     }
 
     fun setDeepThinkingEnabled(enabled: Boolean) {
         _deepThinkingEnabled.value = enabled
+    }
+
+    fun saveResearchNote(prompt: String, answer: String, usedDeepThinking: Boolean) {
+        viewModelScope.launch {
+            guestLocalRepository.saveResearchNote(prompt, answer, usedDeepThinking)
+            _statusBanner.value = when (currentLanguage()) {
+                AppLanguage.ARABIC -> "تم حفظ البحث في الأرشيف المحلي"
+                AppLanguage.ENGLISH -> "Saved to Research Archive"
+                AppLanguage.TURKISH -> "Araştırma arşivine kaydedildi"
+            }
+        }
+    }
+
+    fun deleteResearchNote(id: String) {
+        viewModelScope.launch {
+            guestLocalRepository.deleteResearchNote(id)
+        }
     }
 
     fun sendAssistantMessage(prompt: String) {
@@ -522,6 +770,7 @@ class SakeenahViewModel(
                         id = "m_${System.currentTimeMillis()}",
                         role = "model",
                         text = latestReply,
+                        promptContext = trimmed,
                         usedDeepThinking = useThinking
                     )
                     _assistantState.value = AssistantStreamState.Idle
@@ -562,15 +811,19 @@ class SakeenahViewModel(
         val list = (habitLogsState.value as? ResourceState.Success)?.data.orEmpty()
         return list.firstOrNull { it.dateKey == key } ?: HabitLog(
             id = key,
-            userId = currentUserId,
+            userId = currentUserId ?: "guest_local",
             dateKey = key
         )
     }
 
     private fun saveTodayHabit(log: HabitLog) {
         viewModelScope.launch {
-            userSyncRepository.upsertHabitLog(currentUserId, log)
-                .onFailure { _statusBanner.value = it.localizedMessage }
+            if (isSignedIn && currentUserId != null && userSyncRepository != null) {
+                userSyncRepository.upsertHabitLog(currentUserId, log)
+                    .onFailure { _statusBanner.value = it.localizedMessage }
+            } else {
+                guestLocalRepository.upsertHabitLog(log)
+            }
         }
     }
 
