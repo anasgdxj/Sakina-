@@ -49,3 +49,51 @@ void main() {
     expect(schedule['ISHA']?['minutes'], 1254);
   });
 }
+
+  test('requests Hijri calendar snapshot from the Kotlin bridge', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return <String, dynamic>{
+        'hijriDay': 15,
+        'hijriMonthIndex': 8,
+        'hijriMonthNameArabic': 'رمضان',
+        'hijriYear': 1448,
+        'formattedHijriArabic': '15 رمضان 1448 هـ',
+        'phaseFraction': 0.5,
+        'illuminationPercent': 100,
+        'phaseKind': 'FULL_MOON',
+        'phaseLabelArabic': 'بدر مكتمل',
+        'phaseReflectionArabic': 'تأمل',
+        'isWhiteDayToday': true,
+        'isMondayOrThursday': false,
+        'upcomingHighlights': <String>['اليوم من الأيام البيض'],
+        'monthGrid': <Map<String, dynamic>>[
+          {
+            'hijriDay': 1,
+            'dayOfWeekCalendar': 1,
+            'isToday': false,
+            'isWhiteDay': false,
+            'isSunnahFastingDay': false,
+            'specialOccasionArabic': null,
+          },
+          {
+            'hijriDay': 15,
+            'dayOfWeekCalendar': 1,
+            'isToday': true,
+            'isWhiteDay': true,
+            'isSunnahFastingDay': false,
+            'specialOccasionArabic': 'أيام بيض',
+          },
+        ],
+      };
+    });
+
+    final snapshot = await AndroidNativeBridge.getHijriSnapshot();
+
+    expect(receivedCall?.method, 'getHijriSnapshot');
+    expect(snapshot['formattedHijriArabic'], '15 رمضان 1448 هـ');
+    expect(snapshot['illuminationPercent'], 100);
+    expect(snapshot['monthGrid'], hasLength(2));
+  });
