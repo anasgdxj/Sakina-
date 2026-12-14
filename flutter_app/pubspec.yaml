@@ -30,3 +30,4 @@ flutter:
     - assets/catalog/khatmah_catalog.json
     - assets/catalog/dhikr_presets.json
     - assets/catalog/knowledge_entries.json
+    - assets/catalog/daily_wird_presets.json
