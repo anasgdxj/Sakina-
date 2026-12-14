@@ -271,6 +271,7 @@ class QuranAudioPlayer(context: Context) {
                         .setUsage(AudioAttributes.USAGE_MEDIA)
                         .build()
                 )
+                // Do not accept delayed focus: start playback only after an immediate grant.
                 .setAcceptsDelayedFocusGain(false)
                 .setOnAudioFocusChangeListener(focusChangeListener)
                 .build()
