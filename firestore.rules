@@ -1,0 +1,275 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.language in ['ar', 'en', 'tr'] &&
+             data.themeMode in ['dark', 'light', 'system'] &&
+             data.calculationMethod in ['UMM_AL_QURA', 'MWL', 'ISNA', 'EGYPT', 'DIYANET', 'KARACHI'] &&
+             data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 100 &&
+             (data.latitude is int || data.latitude is float) && data.latitude >= -90 && data.latitude <= 90 &&
+             (data.longitude is int || data.longitude is float) && data.longitude >= -180 && data.longitude <= 180 &&
+             data.dailyQuranGoalPages is int && data.dailyQuranGoalPages >= 1 && data.dailyQuranGoalPages <= 100 &&
+             data.lastReadSurah is int && data.lastReadSurah >= 1 && data.lastReadSurah <= 114 &&
+             data.lastReadAyah is int && data.lastReadAyah >= 1 && data.lastReadAyah <= 286 &&
+             data.tasbihTotalCount is int && data.tasbihTotalCount >= 0 && data.tasbihTotalCount <= 10000000 &&
+             data.notificationsEnabled is bool;
+    }
+
+    function isValidBookmark(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.itemType in ['QURAN_AYAH', 'DHIKR', 'KNOWLEDGE'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.subtitle is string && data.subtitle.size() <= 300 &&
+             data.surahNumber is int && data.surahNumber >= 0 && data.surahNumber <= 114 &&
+             data.ayahNumber is int && data.ayahNumber >= 0 && data.ayahNumber <= 286 &&
+             data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 128 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500));
+    }
+
+    function isValidKhatmahPlan(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.planType in ['KHATMAH', 'MEMORIZATION'] &&
+             data.targetDays is int && data.targetDays >= 1 && data.targetDays <= 3650 &&
+             data.completedPages is int && data.completedPages >= 0 && data.completedPages <= 604 &&
+             data.totalPages is int && data.totalPages >= 1 && data.totalPages <= 604 &&
+             data.completedPages <= data.totalPages &&
+             data.dailyTargetPages is int && data.dailyTargetPages >= 1 && data.dailyTargetPages <= 100 &&
+             data.status in ['ACTIVE', 'PAUSED', 'COMPLETED'];
+    }
+
+    function isValidHabitLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidDateKey(data.dateKey) &&
+             data.fajrDone is bool &&
+             data.dhuhrDone is bool &&
+             data.asrDone is bool &&
+             data.maghribDone is bool &&
+             data.ishaDone is bool &&
+             data.quranPagesRead is int && data.quranPagesRead >= 0 && data.quranPagesRead <= 604 &&
+             data.morningAdhkarDone is bool &&
+             data.eveningAdhkarDone is bool &&
+             data.tasbihCount is int && data.tasbihCount >= 0 && data.tasbihCount <= 100000 &&
+             data.charityOrGoodDeed is bool;
+    }
+
+    function isValidCustomDhikr(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.arabicText is string && data.arabicText.size() >= 1 && data.arabicText.size() <= 500 &&
+             data.sourceNote is string && data.sourceNote.size() <= 200 &&
+             data.targetCount is int && data.targetCount >= 1 && data.targetCount <= 10000 &&
+             data.currentCount is int && data.currentCount >= 0 && data.currentCount <= 100000;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'language', 'themeMode', 'calculationMethod',
+                         'cityName', 'latitude', 'longitude', 'dailyQuranGoalPages',
+                         'lastReadSurah', 'lastReadAyah', 'tasbihTotalCount', 'notificationsEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'language', 'themeMode', 'calculationMethod',
+                         'cityName', 'latitude', 'longitude', 'dailyQuranGoalPages',
+                         'lastReadSurah', 'lastReadAyah', 'tasbihTotalCount', 'notificationsEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'language', 'themeMode', 'calculationMethod',
+                         'cityName', 'latitude', 'longitude', 'dailyQuranGoalPages',
+                         'lastReadSurah', 'lastReadAyah', 'tasbihTotalCount',
+                         'notificationsEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /bookmarks/{bookmarkId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(bookmarkId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'itemType', 'title', 'subtitle',
+                           'surahNumber', 'ayahNumber', 'referenceId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'itemType', 'title', 'subtitle',
+                           'surahNumber', 'ayahNumber', 'referenceId', 'note', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidBookmark(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         isValidBookmark(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['note', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(bookmarkId);
+      }
+
+      match /khatmahPlans/{planId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(planId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'planType', 'targetDays',
+                           'completedPages', 'totalPages', 'dailyTargetPages',
+                           'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'planType', 'targetDays',
+                           'completedPages', 'totalPages', 'dailyTargetPages',
+                           'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidKhatmahPlan(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         isValidKhatmahPlan(incoming()) &&
+                         existing().status != 'COMPLETED' &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'targetDays', 'completedPages', 'dailyTargetPages', 'status', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(planId);
+      }
+
+      match /habitLogs/{dateKey} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidDateKey(dateKey);
+
+        allow create: if isOwner(userId) &&
+                         isValidDateKey(dateKey) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().dateKey == dateKey &&
+                         incoming().keys().hasAll([
+                           'userId', 'dateKey', 'fajrDone', 'dhuhrDone', 'asrDone',
+                           'maghribDone', 'ishaDone', 'quranPagesRead',
+                           'morningAdhkarDone', 'eveningAdhkarDone',
+                           'tasbihCount', 'charityOrGoodDeed', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dateKey', 'fajrDone', 'dhuhrDone', 'asrDone',
+                           'maghribDone', 'ishaDone', 'quranPagesRead',
+                           'morningAdhkarDone', 'eveningAdhkarDone',
+                           'tasbihCount', 'charityOrGoodDeed', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidHabitLog(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidDateKey(dateKey) &&
+                         isValidHabitLog(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fajrDone', 'dhuhrDone', 'asrDone', 'maghribDone', 'ishaDone',
+                           'quranPagesRead', 'morningAdhkarDone', 'eveningAdhkarDone',
+                           'tasbihCount', 'charityOrGoodDeed', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidDateKey(dateKey);
+      }
+
+      match /customDhikrs/{dhikrId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(dhikrId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(dhikrId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'arabicText', 'sourceNote', 'targetCount',
+                           'currentCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'arabicText', 'sourceNote', 'targetCount',
+                           'currentCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidCustomDhikr(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(dhikrId) &&
+                         isValidCustomDhikr(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'arabicText', 'sourceNote', 'targetCount', 'currentCount', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(dhikrId);
+      }
+    }
+  }
+}
