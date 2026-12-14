@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.audio.isValidMp3File
 import com.example.core.astro.CalculationMethod
 import com.example.core.astro.PrayerCalculator
 import com.example.core.astro.PrayerKey
@@ -111,4 +112,33 @@ class ExampleUnitTest {
             }
         )
     }
+
+    @Test
+    fun `MP3 cache validation accepts audio headers and rejects HTML responses`() {
+        val audioFile = java.io.File.createTempFile("sakeenah-audio-valid", ".mp3")
+        val htmlFile = java.io.File.createTempFile("sakeenah-audio-invalid", ".mp3")
+        try {
+            audioFile.writeBytes(byteArrayOf(0x49, 0x44, 0x33) + ByteArray(1_200))
+            htmlFile.writeBytes("<html>".toByteArray() + ByteArray(1_200))
+            assertTrue(isValidMp3File(audioFile))
+            assertFalse(isValidMp3File(htmlFile))
+        } finally {
+            audioFile.delete()
+            htmlFile.delete()
+        }
+    }
+
+    @Test
+    fun `surah ayah counts produce the complete global Quran audio range`() {
+        val surahs = SakeenahSeedSurahs.all114Surahs
+        var firstGlobalAyah = 1
+        surahs.forEach { surah ->
+            val lastGlobalAyah = firstGlobalAyah + surah.ayahCount - 1
+            assertTrue(firstGlobalAyah in 1..6236)
+            assertTrue(lastGlobalAyah in 1..6236)
+            firstGlobalAyah = lastGlobalAyah + 1
+        }
+        assertEquals(6237, firstGlobalAyah)
+    }
+
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
@@ -48,6 +50,10 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     'ar.minshawi': 'Al-Minshawi',
   };
   String _selectedReciterId = 'ar.alafasy';
+  String _audioDownloadStatus = 'idle';
+  int _downloadedAyahs = 0;
+  int _totalDownloadAyahs = 0;
+  StreamSubscription<Map<String, dynamic>>? _downloadProgressSubscription;
   List<OfflineSurah> _surahs = const [];
   bool _isLoadingQuran = true;
   bool _quranLoadFailed = false;
@@ -61,6 +67,16 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     super.initState();
     _loadQuran();
     _loadPreferredReciter();
+    _downloadProgressSubscription =
+        AndroidNativeBridge.observeQuranAudioDownloadProgress().listen(_handleDownloadEvent);
+  }
+
+  @override
+  void didUpdateWidget(covariant QuranReaderScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedSurahNumber != widget.selectedSurahNumber) {
+      _refreshAudioDownloadStatus();
+    }
   }
 
   Future<void> _loadPreferredReciter() async {
@@ -77,11 +93,17 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
   Future<void> _selectReciter(String? reciterId) async {
     if (reciterId == null || !_reciterNamesArabic.containsKey(reciterId)) return;
-    setState(() => _selectedReciterId = reciterId);
+    setState(() {
+      _selectedReciterId = reciterId;
+      _audioDownloadStatus = 'idle';
+      _downloadedAyahs = 0;
+      _totalDownloadAyahs = 0;
+    });
     try {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString('quran_reciter_id', reciterId);
     } catch (_) {}
+    _refreshAudioDownloadStatus();
   }
 
   String _reciterName(String reciterId) {
@@ -93,6 +115,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _downloadProgressSubscription?.cancel();
     super.dispose();
   }
 
@@ -115,12 +138,99 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         _bookmarkedAyahKeys = bookmarks;
         _isLoadingQuran = false;
       });
+      _refreshAudioDownloadStatus();
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _quranLoadFailed = true;
         _isLoadingQuran = false;
       });
+    }
+  }
+
+  void _handleDownloadEvent(Map<String, dynamic> event) {
+    final surahNumber = (event['surahNumber'] as num?)?.toInt();
+    final reciterId = event['reciterId'] as String?;
+    if (surahNumber != widget.selectedSurahNumber ||
+        reciterId != _selectedReciterId) {
+      return;
+    }
+    final status = event['status'] as String? ?? 'idle';
+    setState(() {
+      _audioDownloadStatus = status;
+      _downloadedAyahs = (event['downloadedAyahs'] as num?)?.toInt() ?? _downloadedAyahs;
+      _totalDownloadAyahs = (event['totalAyahs'] as num?)?.toInt() ?? _totalDownloadAyahs;
+    });
+    if (status == 'error') {
+      final message = event['errorMessage'] as String? ??
+          (widget.isArabic ? 'تعذّر تنزيل التلاوة.' : 'Audio download failed.');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _refreshAudioDownloadStatus() async {
+    if (_surahs.isEmpty || !mounted) return;
+    try {
+      final status = await AndroidNativeBridge.getQuranAudioDownloadStatus(
+        surahNumber: widget.selectedSurahNumber,
+        reciterId: _selectedReciterId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _audioDownloadStatus = status['isComplete'] == true ? 'complete' : 'idle';
+        _downloadedAyahs = (status['downloadedAyahs'] as num?)?.toInt() ?? 0;
+        _totalDownloadAyahs = (status['totalAyahs'] as num?)?.toInt() ?? 0;
+      });
+    } catch (_) {
+      // Online playback remains available if local audio status cannot be read.
+    }
+  }
+
+  Future<void> _startCurrentSurahDownload(OfflineSurah surah) async {
+    setState(() {
+      _audioDownloadStatus = 'downloading';
+      _totalDownloadAyahs = surah.ayahCount;
+    });
+    try {
+      final started = await AndroidNativeBridge.downloadQuranSurah(
+        surahNumber: surah.number,
+        reciterId: _selectedReciterId,
+      );
+      if (!started && mounted) {
+        setState(() => _audioDownloadStatus = 'idle');
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _audioDownloadStatus = 'error');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString())),
+      );
+    }
+  }
+
+  Future<void> _cancelCurrentSurahDownload() async {
+    await AndroidNativeBridge.cancelQuranSurahDownload();
+    if (mounted) setState(() => _audioDownloadStatus = 'cancelled');
+    _refreshAudioDownloadStatus();
+  }
+
+  Future<void> _deleteCurrentSurahDownload(OfflineSurah surah) async {
+    try {
+      await AndroidNativeBridge.deleteQuranSurahAudio(
+        surahNumber: surah.number,
+        reciterId: _selectedReciterId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _audioDownloadStatus = 'idle';
+        _downloadedAyahs = 0;
+        _totalDownloadAyahs = surah.ayahCount;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString())),
+      );
     }
   }
 
@@ -368,6 +478,83 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   onChanged: _selectReciter,
                 ),
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 9),
+        Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 10, 8),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: palette.hairline, width: 0.8),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    _audioDownloadStatus == 'complete'
+                        ? Icons.download_done_rounded
+                        : Icons.download_for_offline_outlined,
+                    color: palette.terracotta,
+                    size: 19,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      _audioDownloadStatus == 'complete'
+                          ? (widget.isArabic ? 'التلاوة محفوظة دون إنترنت' : 'Audio saved for offline use')
+                          : _audioDownloadStatus == 'downloading'
+                              ? (widget.isArabic ? 'جارٍ تنزيل السورة…' : 'Downloading surah…')
+                              : (widget.isArabic ? 'تنزيل تلاوة السورة' : 'Download surah audio'),
+                      style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (_audioDownloadStatus == 'downloading')
+                    IconButton(
+                      tooltip: widget.isArabic ? 'إلغاء التنزيل' : 'Cancel download',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _cancelCurrentSurahDownload,
+                      icon: Icon(Icons.close_rounded, color: palette.inkMuted),
+                    )
+                  else if (_audioDownloadStatus == 'complete')
+                    IconButton(
+                      tooltip: widget.isArabic ? 'حذف التنزيل' : 'Delete download',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _deleteCurrentSurahDownload(surah),
+                      icon: Icon(Icons.delete_outline_rounded, color: palette.inkMuted),
+                    )
+                  else
+                    IconButton(
+                      tooltip: widget.isArabic ? 'تنزيل السورة' : 'Download surah',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _startCurrentSurahDownload(surah),
+                      icon: Icon(Icons.download_rounded, color: palette.terracotta),
+                    ),
+                ],
+              ),
+              if (_audioDownloadStatus == 'downloading' ||
+                  _audioDownloadStatus == 'complete' ||
+                  _downloadedAyahs > 0) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: _totalDownloadAyahs <= 0
+                        ? null
+                        : _downloadedAyahs / _totalDownloadAyahs,
+                    minHeight: 5,
+                    backgroundColor: palette.hairline,
+                    color: palette.carmine,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '$_downloadedAyahs / ${_totalDownloadAyahs == 0 ? surah.ayahCount : _totalDownloadAyahs} ${widget.isArabic ? 'آية' : 'ayahs'}',
+                  style: TextStyle(color: palette.inkSubtle, fontSize: 10.5),
+                ),
+              ],
             ],
           ),
         ),
