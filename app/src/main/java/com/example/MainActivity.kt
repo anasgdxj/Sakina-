@@ -262,7 +262,15 @@ private fun SakeenahMainShell(
         }
         if (profile.notificationsEnabled && hasNotifPerm) {
             val schedule = viewModel.computeSchedule(profile)
-            PrayerReminderScheduler.scheduleDailyReminders(context, schedule, activeLanguage, true)
+            PrayerReminderScheduler.scheduleDailyReminders(
+                context = context,
+                schedule = schedule,
+                language = activeLanguage,
+                enabled = true,
+                latitude = profile.latitude,
+                longitude = profile.longitude,
+                calculationMethodId = profile.calculationMethod
+            )
         }
     }
 

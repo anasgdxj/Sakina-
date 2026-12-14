@@ -15,18 +15,42 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
+import com.example.core.astro.CalculationMethod
 import com.example.core.astro.DailyPrayerSchedule
+import com.example.core.astro.PrayerCalculator
 import com.example.core.astro.PrayerKey
 import com.example.core.i18n.AppLanguage
 import java.util.Calendar
 
 private const val CHANNEL_ID = "sakeenah_worship_reminders"
+private const val PREFS_NAME = "sakeenah_prayer_reminders"
+private const val PREF_ENABLED = "enabled"
+private const val PREF_LANGUAGE = "language"
+private const val PREF_LATITUDE = "latitude"
+private const val PREF_LONGITUDE = "longitude"
+private const val PREF_METHOD = "calculation_method"
+
 private const val EXTRA_TITLE = "extra_title"
 private const val EXTRA_BODY = "extra_body"
 private const val EXTRA_ID = "extra_id"
+private const val EXTRA_PRAYER_KEY = "extra_prayer_key"
+
+private val REMINDER_PRAYERS = listOf(
+    PrayerKey.FAJR,
+    PrayerKey.DHUHR,
+    PrayerKey.ASR,
+    PrayerKey.MAGHRIB,
+    PrayerKey.ISHA
+)
 
 class PrayerReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY)
+            ?.let { raw -> runCatching { PrayerKey.valueOf(raw) }.getOrNull() }
+
+        // Keep the daily schedule alive even when notification permission has been revoked.
+        prayerKey?.let { PrayerReminderScheduler.scheduleNextOccurrence(context, it) }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 context,
@@ -82,55 +106,167 @@ object PrayerReminderScheduler {
         context: Context,
         schedule: DailyPrayerSchedule,
         language: AppLanguage,
-        enabled: Boolean
+        enabled: Boolean,
+        latitude: Double,
+        longitude: Double,
+        calculationMethodId: String
     ) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val prayers = listOf(
-            PrayerKey.FAJR to schedule.fajrMinutes,
-            PrayerKey.DHUHR to schedule.dhuhrMinutes,
-            PrayerKey.ASR to schedule.asrMinutes,
-            PrayerKey.MAGHRIB to schedule.maghribMinutes,
-            PrayerKey.ISHA to schedule.ishaMinutes
-        )
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putBoolean(PREF_ENABLED, enabled)
+            .putString(PREF_LANGUAGE, language.code)
+            .putString(PREF_LATITUDE, latitude.toString())
+            .putString(PREF_LONGITUDE, longitude.toString())
+            .putString(PREF_METHOD, calculationMethodId)
+            .apply()
 
-        ensureNotificationChannel(context)
-
-        prayers.forEachIndexed { index, (key, minutes) ->
-            val reqCode = 3000 + index
-            val title = prayerReminderTitle(key, language)
-            val body = prayerReminderBody(key, language)
-            val intent = Intent(context, PrayerReminderReceiver::class.java).apply {
-                putExtra(EXTRA_TITLE, title)
-                putExtra(EXTRA_BODY, body)
-                putExtra(EXTRA_ID, reqCode)
-            }
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                reqCode,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-
-            if (!enabled) {
-                alarmManager.cancel(pendingIntent)
-                return@forEachIndexed
-            }
-
-            val targetCal = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, minutes / 60)
-                set(Calendar.MINUTE, minutes % 60)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-                if (timeInMillis <= System.currentTimeMillis()) {
-                    add(Calendar.DAY_OF_YEAR, 1)
-                }
-            }
-            alarmManager.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                targetCal.timeInMillis,
-                pendingIntent
-            )
+        ensureNotificationChannel(appContext)
+        if (!enabled) {
+            cancelAllReminders(appContext)
+            return
         }
+
+        REMINDER_PRAYERS.forEach { prayer ->
+            scheduleNextOccurrence(appContext, prayer, language, schedule)
+        }
+    }
+
+    fun restoreFromSaved(context: Context) {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(PREF_ENABLED, false)) {
+            cancelAllReminders(appContext)
+            return
+        }
+
+        val latitude = prefs.getString(PREF_LATITUDE, null)?.toDoubleOrNull() ?: return
+        val longitude = prefs.getString(PREF_LONGITUDE, null)?.toDoubleOrNull() ?: return
+        val methodId = prefs.getString(PREF_METHOD, CalculationMethod.UMM_AL_QURA.id)
+            ?: CalculationMethod.UMM_AL_QURA.id
+        val method = CalculationMethod.fromId(methodId)
+        val language = AppLanguage.fromCode(prefs.getString(PREF_LANGUAGE, "ar") ?: "ar")
+        val today = Calendar.getInstance()
+        val schedule = PrayerCalculator.calculateToday(latitude, longitude, method, today)
+
+        scheduleDailyReminders(
+            context = appContext,
+            schedule = schedule,
+            language = language,
+            enabled = true,
+            latitude = latitude,
+            longitude = longitude,
+            calculationMethodId = method.id
+        )
+    }
+
+    fun scheduleNextOccurrence(context: Context, prayer: PrayerKey) {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(PREF_ENABLED, false)) return
+
+        val latitude = prefs.getString(PREF_LATITUDE, null)?.toDoubleOrNull() ?: return
+        val longitude = prefs.getString(PREF_LONGITUDE, null)?.toDoubleOrNull() ?: return
+        val method = CalculationMethod.fromId(
+            prefs.getString(PREF_METHOD, CalculationMethod.UMM_AL_QURA.id)
+        )
+        val language = AppLanguage.fromCode(prefs.getString(PREF_LANGUAGE, "ar") ?: "ar")
+        val today = Calendar.getInstance()
+        val schedule = PrayerCalculator.calculateToday(latitude, longitude, method, today)
+        scheduleNextOccurrence(appContext, prayer, language, schedule)
+    }
+
+    private fun scheduleNextOccurrence(
+        context: Context,
+        prayer: PrayerKey,
+        language: AppLanguage,
+        todaySchedule: DailyPrayerSchedule
+    ) {
+        val now = Calendar.getInstance()
+        val target = now.clone() as Calendar
+        var minutes = normalizedMinutes(todaySchedule.minutesFor(prayer))
+        setTime(target, minutes)
+
+        if (target.timeInMillis <= now.timeInMillis) {
+            target.add(Calendar.DAY_OF_YEAR, 1)
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val latitude = prefs.getString(PREF_LATITUDE, null)?.toDoubleOrNull() ?: return
+            val longitude = prefs.getString(PREF_LONGITUDE, null)?.toDoubleOrNull() ?: return
+            val method = CalculationMethod.fromId(
+                prefs.getString(PREF_METHOD, CalculationMethod.UMM_AL_QURA.id)
+            )
+            val nextDaySchedule = PrayerCalculator.calculateToday(latitude, longitude, method, target)
+            minutes = normalizedMinutes(nextDaySchedule.minutesFor(prayer))
+            setTime(target, minutes)
+        }
+
+        if (target.timeInMillis <= now.timeInMillis) {
+            // A defensive fallback for unusual clock/time-zone transitions.
+            target.add(Calendar.DAY_OF_YEAR, 1)
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val latitude = prefs.getString(PREF_LATITUDE, null)?.toDoubleOrNull() ?: return
+            val longitude = prefs.getString(PREF_LONGITUDE, null)?.toDoubleOrNull() ?: return
+            val method = CalculationMethod.fromId(
+                prefs.getString(PREF_METHOD, CalculationMethod.UMM_AL_QURA.id)
+            )
+            val fallbackSchedule = PrayerCalculator.calculateToday(latitude, longitude, method, target)
+            setTime(target, normalizedMinutes(fallbackSchedule.minutesFor(prayer)))
+        }
+
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pendingIntent = createPrayerPendingIntent(context, prayer, language)
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            target.timeInMillis,
+            pendingIntent
+        )
+    }
+
+    private fun cancelAllReminders(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        REMINDER_PRAYERS.forEach { prayer ->
+            val pendingIntent = createPrayerPendingIntent(context, prayer, AppLanguage.ARABIC)
+            alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel()
+        }
+    }
+
+    private fun createPrayerPendingIntent(
+        context: Context,
+        prayer: PrayerKey,
+        language: AppLanguage
+    ): PendingIntent {
+        val requestCode = requestCodeFor(prayer)
+        val intent = Intent(context, PrayerReminderReceiver::class.java).apply {
+            putExtra(EXTRA_TITLE, prayerReminderTitle(prayer, language))
+            putExtra(EXTRA_BODY, prayerReminderBody(language))
+            putExtra(EXTRA_ID, requestCode)
+            putExtra(EXTRA_PRAYER_KEY, prayer.name)
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun requestCodeFor(prayer: PrayerKey): Int = when (prayer) {
+        PrayerKey.FAJR -> 3000
+        PrayerKey.DHUHR -> 3001
+        PrayerKey.ASR -> 3002
+        PrayerKey.MAGHRIB -> 3003
+        PrayerKey.ISHA -> 3004
+        PrayerKey.SUNRISE -> 3005
+    }
+
+    private fun normalizedMinutes(minutes: Int): Int = ((minutes % 1440) + 1440) % 1440
+
+    private fun setTime(calendar: Calendar, minutes: Int) {
+        calendar.set(Calendar.HOUR_OF_DAY, minutes / 60)
+        calendar.set(Calendar.MINUTE, minutes % 60)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
     }
 
     private fun prayerReminderTitle(key: PrayerKey, language: AppLanguage): String = when (language) {
@@ -146,7 +282,7 @@ object PrayerReminderScheduler {
         AppLanguage.TURKISH -> "${key.name.lowercase().replaceFirstChar { it.uppercase() }} vakti girdi"
     }
 
-    private fun prayerReminderBody(key: PrayerKey, language: AppLanguage): String = when (language) {
+    private fun prayerReminderBody(language: AppLanguage): String = when (language) {
         AppLanguage.ARABIC -> "حيّ على الصلاة — افتح سَكِينَة لأذكار الصلاة والورد اليومي"
         AppLanguage.ENGLISH -> "Open Sakeenah for post-prayer Adhkar and your daily reflection"
         AppLanguage.TURKISH -> "Namaz sonrası tesbihat ve günlük virdiniz için Sekîne'yi açın"
