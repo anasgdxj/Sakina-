@@ -27,6 +27,7 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CancellationException
@@ -131,8 +132,13 @@ class SakeenahNativePlugin :
             }
         })
 
-        audioDownloadChannel = EventChannel(binding.binaryMessenger, "com.aistudio.sakeenah/audio_download")
-        audioDownloadChannel.setStreamHandler(object : EventChannel.StreamHandler {
+        registerAudioDownloadChannel(binding.binaryMessenger)
+    }
+
+    private fun registerAudioDownloadChannel(binaryMessenger: BinaryMessenger) {
+        val channel = EventChannel(binaryMessenger, "com.aistudio.sakeenah/audio_download")
+        audioDownloadChannel = channel
+        channel.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
                 audioDownloadSink = events
             }
