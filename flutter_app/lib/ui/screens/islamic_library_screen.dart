@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/islamic_library_catalog.dart';
+import '../../data/local_journal_repository.dart';
 
 class IslamicLibraryScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -138,7 +139,7 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
 
         final catalog = snapshot.data!;
         return DefaultTabController(
-          length: 5,
+          length: 6,
           child: Column(
             children: [
               Padding(
@@ -219,6 +220,10 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
                     icon: const Icon(Icons.checklist_rounded, size: 18),
                     text: isArabic ? 'الورد اليومي' : 'Daily Wird',
                   ),
+                  Tab(
+                    icon: const Icon(Icons.edit_note_rounded, size: 18),
+                    text: isArabic ? 'يومياتي' : 'Journal',
+                  ),
                 ],
               ),
               Expanded(
@@ -256,6 +261,10 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
                     ),
                     _DailyWirdView(
                       entries: catalog.dailyWird,
+                      palette: palette,
+                      isArabic: isArabic,
+                    ),
+                    _JournalView(
                       palette: palette,
                       isArabic: isArabic,
                     ),
@@ -1337,6 +1346,315 @@ class _DailyWirdViewState extends State<_DailyWirdView> {
               ? 'يُحفظ إنجاز اليوم على هذا الجهاز، ويبدأ سجل يوم جديد تلقائياً مع تغيّر التاريخ.'
               : 'Today’s progress is saved on this device. A new daily checklist starts when the date changes.',
           style: TextStyle(color: palette.inkSubtle, fontSize: 11.5, height: 1.5),
+        ),
+      ],
+    );
+  }
+}
+
+
+class _JournalView extends StatefulWidget {
+  final SakeenahSanctuaryPalette palette;
+  final bool isArabic;
+
+  const _JournalView({
+    required this.palette,
+    required this.isArabic,
+  });
+
+  @override
+  State<_JournalView> createState() => _JournalViewState();
+}
+
+class _JournalViewState extends State<_JournalView> {
+  final LocalJournalRepository _repository = LocalJournalRepository();
+  List<JournalEntry> _entries = const <JournalEntry>[];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final entries = await _repository.loadEntries();
+      if (!mounted) return;
+      setState(() {
+        _entries = entries;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  String _moodLabel(String key) {
+    if (!widget.isArabic) {
+      return switch (key) {
+        'gratitude' => 'Gratitude',
+        'dua' => 'Dua',
+        'goal' => 'Intention',
+        _ => 'Reflection',
+      };
+    }
+    return switch (key) {
+      'gratitude' => 'امتنان',
+      'dua' => 'دعاء',
+      'goal' => 'نية وعزم',
+      _ => 'تأمل',
+    };
+  }
+
+  Future<void> _addEntry() async {
+    final titleController = TextEditingController();
+    final bodyController = TextEditingController();
+    var moodKey = 'reflection';
+
+    try {
+      final result = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            backgroundColor: widget.palette.surface,
+            title: Text(
+              widget.isArabic ? 'تدوينة جديدة' : 'New journal entry',
+              style: TextStyle(color: widget.palette.ink),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: titleController,
+                    maxLength: 120,
+                    decoration: InputDecoration(
+                      labelText: widget.isArabic ? 'العنوان' : 'Title',
+                      labelStyle: TextStyle(color: widget.palette.inkMuted),
+                    ),
+                    style: TextStyle(color: widget.palette.ink),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: bodyController,
+                    minLines: 4,
+                    maxLines: 7,
+                    maxLength: 12000,
+                    decoration: InputDecoration(
+                      labelText: widget.isArabic ? 'اكتب يومياتك' : 'Write your entry',
+                      alignLabelWithHint: true,
+                      labelStyle: TextStyle(color: widget.palette.inkMuted),
+                    ),
+                    style: TextStyle(color: widget.palette.ink),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    value: moodKey,
+                    dropdownColor: widget.palette.surface,
+                    decoration: InputDecoration(
+                      labelText: widget.isArabic ? 'نوع التدوينة' : 'Entry type',
+                      labelStyle: TextStyle(color: widget.palette.inkMuted),
+                    ),
+                    items: const ['gratitude', 'reflection', 'dua', 'goal']
+                        .map((value) => DropdownMenuItem(
+                              value: value,
+                              child: Text(_moodLabel(value)),
+                            ))
+                        .toList(),
+                    onChanged: (value) => setDialogState(() {
+                      moodKey = value ?? 'reflection';
+                    }),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(widget.isArabic ? 'إلغاء' : 'Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext, {
+                    'title': titleController.text,
+                    'body': bodyController.text,
+                    'mood': moodKey,
+                  });
+                },
+                child: Text(widget.isArabic ? 'حفظ' : 'Save'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      if (result == null) return;
+      final saved = await _repository.addEntry(
+        title: result['title'] ?? '',
+        body: result['body'] ?? '',
+        moodKey: result['mood'] ?? 'reflection',
+      );
+      if (!mounted) return;
+      setState(() => _entries = [saved, ..._entries]);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(widget.isArabic ? 'تم حفظ التدوينة على هذا الجهاز.' : 'Entry saved on this device.')),
+      );
+    } on ArgumentError catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.isArabic ? 'أدخل عنواناً ومحتوى صالحين.' : 'Enter a valid title and body.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(widget.isArabic ? 'تعذّر حفظ التدوينة.' : 'Could not save the entry.')),
+      );
+    } finally {
+      titleController.dispose();
+      bodyController.dispose();
+    }
+  }
+
+  Future<void> _deleteEntry(JournalEntry entry) async {
+    await _repository.deleteEntry(entry.id);
+    if (!mounted) return;
+    setState(() => _entries.removeWhere((item) => item.id == entry.id));
+  }
+
+  String _formatDate(int millis) {
+    final date = DateTime.fromMillisecondsSinceEpoch(millis).toLocal();
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day/$month/${date.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = widget.palette;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.isArabic ? 'مساحة خاصة بك' : 'Your private space',
+                      style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w900),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      widget.isArabic ? 'تُحفظ التدوينات محلياً على جهازك.' : 'Entries are stored locally on this device.',
+                      style: TextStyle(color: palette.inkMuted, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: _addEntry,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(widget.isArabic ? 'تدوينة' : 'Entry'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: palette.celestial,
+                  foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _loading
+              ? Center(child: CircularProgressIndicator(color: palette.terracotta))
+              : _entries.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.edit_note_rounded, color: palette.terracotta, size: 42),
+                            const SizedBox(height: 10),
+                            Text(
+                              widget.isArabic ? 'لا توجد تدوينات بعد.' : 'No journal entries yet.',
+                              style: TextStyle(color: palette.ink, fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              widget.isArabic ? 'أضف تدوينتك الأولى لتوثيق خواطرك ووردك.' : 'Add your first note to record your thoughts.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: palette.inkMuted, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+                      itemCount: _entries.length,
+                      itemBuilder: (context, index) {
+                        final entry = _entries[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 9),
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: palette.surface,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: palette.hairline),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        entry.title,
+                                        style: TextStyle(color: palette.ink, fontWeight: FontWeight.w900),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      tooltip: widget.isArabic ? 'حذف' : 'Delete',
+                                      onPressed: () => _deleteEntry(entry),
+                                      icon: Icon(Icons.delete_outline_rounded, color: palette.inkSubtle, size: 19),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  entry.body,
+                                  maxLines: 4,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: palette.inkMuted, fontSize: 13, height: 1.55),
+                                ),
+                                const SizedBox(height: 9),
+                                Row(
+                                  children: [
+                                    Text(
+                                      _moodLabel(entry.moodKey),
+                                      style: TextStyle(color: palette.terracotta, fontSize: 11, fontWeight: FontWeight.w800),
+                                    ),
+                                    const Spacer(),
+                                    Text(
+                                      _formatDate(entry.createdAtMillis),
+                                      style: TextStyle(color: palette.inkSubtle, fontSize: 10.5),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
         ),
       ],
     );
