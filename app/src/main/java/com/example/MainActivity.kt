@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.io.File
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -136,7 +137,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         lifecycleScope.launch {
-            LegacyNoorArchive.archiveIfNeeded(this@MainActivity)
+            val archived = LegacyNoorArchive.archiveIfNeeded(this@MainActivity).getOrNull()
+            if (archived != null) {
+                LocalPreferencesDataStore(applicationContext).importCompatibleLegacyPreferences(
+                    File(archived.archiveDirectory, "preferences.json")
+                )
+            }
         }
 
         setContent {
