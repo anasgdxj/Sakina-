@@ -100,7 +100,7 @@ class SakeenahBackupRepository {
         'body': entry.body,
         'moodKey': _legacyMood(entry.moodKey),
         'sakeenahMoodKey': entry.moodKey,
-        'hijriDate': '',
+        'hijriDate': entry.hijriDate,
         'createdAtMillis': entry.createdAtMillis,
       };
     }).toList(growable: false);
@@ -304,6 +304,10 @@ class SakeenahBackupRepository {
       final moodKey = _normalizeMood(
         value['sakeenahMoodKey'] ?? value['moodKey'],
       );
+      final rawHijriDate = value['hijriDate'];
+      final hijriDate = rawHijriDate is String
+          ? rawHijriDate.trim().substring(0, rawHijriDate.trim().length.clamp(0, 48))
+          : '';
       if (title.isEmpty || title.length > 120 || body.isEmpty || body.length > 12000) {
         throw const FormatException('توجد تدوينة تتجاوز حدود النص المسموح.');
       }
@@ -316,6 +320,7 @@ class SakeenahBackupRepository {
         title: title,
         body: body,
         moodKey: moodKey,
+        hijriDate: hijriDate,
         createdAtMillis: createdAt,
       );
     }, growable: false);
