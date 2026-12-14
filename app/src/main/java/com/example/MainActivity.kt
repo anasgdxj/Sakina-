@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -82,6 +83,7 @@ import com.example.core.firebase.configureAppCheck
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalStrings
 import com.example.core.i18n.stringsFor
+import com.example.data.local.LegacyNoorArchive
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.data.local.LocalUiPrefs
 import com.example.data.local.SakeenahDatabase
@@ -130,6 +132,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         configureAppCheck(this, intent)
         enableEdgeToEdge()
+
+        lifecycleScope.launch {
+            LegacyNoorArchive.archiveIfNeeded(this@MainActivity)
+        }
 
         setContent {
             val appContext = applicationContext
