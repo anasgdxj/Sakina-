@@ -48,7 +48,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     final prefs = await SharedPreferences.getInstance();
     final savedIndex = prefs.getInt('prayer_city_index') ?? 0;
     if (!mounted) return;
-    setState(() => _selectedCityIdx = savedIndex.clamp(0, _cities.length - 1));
+    setState(() => _selectedCityIdx = savedIndex.clamp(0, _cities.length - 1).toInt());
     await _loadSchedule(_cities[_selectedCityIdx]);
   }
 
@@ -117,8 +117,10 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     final aligned = relativeAngle <= 6 || relativeAngle >= 354;
     final nowMinutes = DateTime.now().hour * 60 + DateTime.now().minute;
     final prayerOnly = _prayerSchedule.where((slot) => slot.id != 'SUNRISE').toList();
-    final nextPrayer = prayerOnly.where((slot) => slot.minutesOfDay > nowMinutes).firstOrNull
-        ?? (prayerOnly.isNotEmpty ? prayerOnly.first : null);
+    final upcomingPrayers = prayerOnly.where((slot) => slot.minutesOfDay > nowMinutes).toList();
+    final nextPrayer = upcomingPrayers.isNotEmpty
+        ? upcomingPrayers.first
+        : (prayerOnly.isNotEmpty ? prayerOnly.first : null);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
