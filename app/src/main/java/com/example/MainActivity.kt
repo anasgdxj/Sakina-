@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
 
             val currentUser = authUser
-            if (currentUser == null) {
+            if (currentUser == null || currentUser.isAnonymous) {
                 val preAuthLang = AppLanguage.fromCode(localPrefs.localLanguageFallback)
                 SakeenahTheme(themeMode = localPrefs.localThemeFallback) {
                     CompositionLocalProvider(
