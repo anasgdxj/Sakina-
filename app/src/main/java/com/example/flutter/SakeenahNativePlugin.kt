@@ -156,7 +156,7 @@ class SakeenahNativePlugin :
                             }
                         )
                     )
-                } catch (error: Exception) {
+                } catch (_: Exception) {
                     result.error("HIJRI_CALENDAR_UNAVAILABLE", "Unable to calculate the Hijri calendar.", null)
                 }
             }
