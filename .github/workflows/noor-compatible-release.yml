@@ -34,25 +34,26 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.NOOR_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.NOOR_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.NOOR_KEY_PASSWORD }}
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           set -euo pipefail
-          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_PASSWORD GOOGLE_SERVICES_JSON_BASE64; do
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_PASSWORD; do
             if [ -z "${!name}" ]; then
               echo "::error::Required GitHub Actions secret is missing: ${name}"
               exit 1
             fi
           done
 
-      - name: Restore signing key and Firebase configuration
+      - name: Restore original Noor signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.NOOR_KEYSTORE_BASE64 }}
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           set -euo pipefail
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/noor-upload.jks"
-          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
           test -s "$RUNNER_TEMP/noor-upload.jks"
+
+      - name: Validate committed Firebase Android configuration
+        run: |
+          set -euo pipefail
           test -s app/google-services.json
           python3 - <<'PY'
           import json
