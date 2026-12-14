@@ -96,7 +96,7 @@ class LocalJournalRepository {
       moodKey: moodKey,
       createdAtMillis: now.millisecondsSinceEpoch,
     );
-    final entries = await loadEntries();
+    final entries = (await loadEntries()).toList();
     entries.insert(0, entry);
     final prefs = await _preferences();
     await prefs.setString(
@@ -108,7 +108,7 @@ class LocalJournalRepository {
 
   Future<void> deleteEntry(String id) async {
     if (id.isEmpty) return;
-    final entries = await loadEntries();
+    final entries = (await loadEntries()).toList();
     entries.removeWhere((entry) => entry.id == id);
     final prefs = await _preferences();
     await prefs.setString(
