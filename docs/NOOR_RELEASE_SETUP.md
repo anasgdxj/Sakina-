@@ -60,6 +60,20 @@ Enable the required authentication providers in that same Firebase project. For 
 
 The workflow validates that the JSON includes the expected Android package before building. It does not migrate Firestore data, Authentication users, Storage objects, or security rules.
 
+## Additional Noor deployment secrets (only when those services are migrated)
+
+The old Noor repository references these additional Actions secrets. They are not required by the Android APK build workflow in this branch:
+
+| Secret | Used for |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Deploying the website, Functions/API, or private admin dashboard to Cloudflare |
+| `CLOUDFLARE_ACCOUNT_ID` | Selecting the Cloudflare account for those deployments |
+| `TELEGRAM_BOT_TOKEN` | Publishing release announcements to the Noor Telegram channel |
+
+Add these to Sakina only when the corresponding deployment workflows and targets have been migrated and reviewed. The Telegram channel target in the legacy workflow is `@Lightforever0`; confirm whether Sakina should continue using it before enabling automated posts. Do not copy any secret value into source control.
+
+The legacy workflows also use GitHub's automatically provided `GITHUB_TOKEN`; do not create or copy a personal token for that variable.
+
 ## Run the build
 
 After adding the three signing secrets:
