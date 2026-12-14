@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../data/offline_corpus.dart';
-import '../theme/sakeenah_theme.dart';
+import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 
 /// القوس الفلكي التفاعلي (من اتجاه المرصد الفلكي) مدمجاً بالأرقام السويسرية الضخمة:
 /// يعرض مدار اليوم بين الصلوات الخمس، ويتيح لمس أي صلاة لاستعراض توقيتها لحظياً.
