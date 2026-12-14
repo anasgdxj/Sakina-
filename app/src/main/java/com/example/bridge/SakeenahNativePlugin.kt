@@ -178,8 +178,14 @@ class SakeenahNativePlugin :
                 val surahNumber = call.argument<Int>("surahNumber") ?: 1
                 val ayahNumber = call.argument<Int>("ayahNumber") ?: 1
                 val audioUrl = call.argument<String>("audioUrl").orEmpty()
+                val reciterName = call.argument<String>("reciterArabicName").orEmpty()
+                val reciter = ReciterOption.values().firstOrNull { option ->
+                    option.id.equals(reciterName, ignoreCase = true) ||
+                        option.arabicName == reciterName ||
+                        option.englishName.equals(reciterName, ignoreCase = true)
+                } ?: ReciterOption.ALAFASY
                 val repeatTarget = call.argument<Int>("repeatTarget") ?: 1
-                audioPlayer.setReciter(ReciterOption.ALAFASY)
+                audioPlayer.setReciter(reciter)
                 audioPlayer.setRepeatTarget(repeatTarget)
                 audioPlayer.playAyah(surahNumber, ayahNumber, audioUrl)
                 result.success(null)
