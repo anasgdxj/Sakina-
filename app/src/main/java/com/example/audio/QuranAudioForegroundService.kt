@@ -30,6 +30,9 @@ internal interface QuranAudioTransport {
     fun stop()
 }
 
+private const val AUDIO_AUDIO_NOTIFICATION_ID = 7104
+private const val AUDIO_AUDIO_CHANNEL_ID = "sakeenah_quran_playback"
+
 object QuranAudioPlaybackBridge {
     const val ACTION_UPDATE = "com.example.sakeenah.audio.UPDATE"
     const val ACTION_TOGGLE = "com.example.sakeenah.audio.TOGGLE"
@@ -37,9 +40,6 @@ object QuranAudioPlaybackBridge {
     const val ACTION_NEXT = "com.example.sakeenah.audio.NEXT"
     const val ACTION_PREVIOUS = "com.example.sakeenah.audio.PREVIOUS"
     const val ACTION_STOP = "com.example.sakeenah.audio.STOP"
-
-    private const val NOTIFICATION_ID = 7104
-    private const val CHANNEL_ID = "sakeenah_quran_playback"
 
     @Volatile
     internal var transport: QuranAudioTransport? = null
@@ -171,7 +171,7 @@ class QuranAudioForegroundService : Service() {
             session.isActive = true
         }
 
-        val base = NotificationCompat.Builder(this, CHANNEL_ID)
+        val base = NotificationCompat.Builder(this, AUDIO_CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(reciter)
@@ -219,12 +219,12 @@ class QuranAudioForegroundService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ServiceCompat.startForeground(
                     this,
-                    NOTIFICATION_ID,
+                    AUDIO_NOTIFICATION_ID,
                     notification,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
                 )
             } else {
-                startForeground(NOTIFICATION_ID, notification)
+                startForeground(AUDIO_NOTIFICATION_ID, notification)
             }
         }
     }
@@ -254,10 +254,10 @@ class QuranAudioForegroundService : Service() {
     private fun ensureNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = getSystemService(NotificationManager::class.java) ?: return
-            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+            if (manager.getNotificationChannel(AUDIO_CHANNEL_ID) == null) {
                 manager.createNotificationChannel(
                     NotificationChannel(
-                        CHANNEL_ID,
+                        AUDIO_CHANNEL_ID,
                         "تلاوة القرآن الكريم",
                         NotificationManager.IMPORTANCE_LOW
                     ).apply {
