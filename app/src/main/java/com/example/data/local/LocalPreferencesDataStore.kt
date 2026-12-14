@@ -12,6 +12,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.audio.ReciterOption
+import com.example.core.astro.CalculationMethod
+import com.example.core.astro.PrayerCalculator
 import com.example.data.model.UserProfile
 import com.example.ui.theme.QuranFontChoice
 import com.example.ui.theme.SakeenahDesignStyle
@@ -193,6 +195,110 @@ class LocalPreferencesDataStore(private val context: Context) {
             notificationsEnabled?.let { prefs[Keys.GUEST_NOTIFS] = it }
         }
     }
+
+
+    suspend fun importFullLegacyNoorPreferences(preferencesFile: File): Result<LegacyNoorPreferenceImportResult> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                require(preferencesFile.isFile) { "Legacy preference archive is missing" }
+                val root = JSONObject(preferencesFile.readText(Charsets.UTF_8))
+                require(root.optString("storeName") == "noor_preferences")
+                val entries = root.optJSONArray("entries") ?: JSONArray()
+                val byKey = buildMap<String, JSONObject> {
+                    for (i in 0 until entries.length()) {
+                        val entry = entries.optJSONObject(i) ?: continue
+                        val key = entry.optString("key").takeIf { it.isNotBlank() } ?: continue
+                        put(key, entry)
+                    }
+                }
+                fun stringValue(key: String): String? {
+                    val entry = byKey[key] ?: return null
+                    if (entry.optString("type") != "string") return null
+                    return entry.optString("value").takeIf { it.isNotBlank() }
+                }
+                fun booleanValue(key: String): Boolean? {
+                    val entry = byKey[key] ?: return null
+                    return if (entry.optString("type") == "boolean") entry.optBoolean("value") else null
+                }
+                fun numberValue(key: String): Double? {
+                    val entry = byKey[key] ?: return null
+                    return when (entry.optString("type")) {
+                        "int", "long", "float", "double" -> entry.optDouble("value")
+                        else -> null
+                    }
+                }
+                fun stringSetValue(key: String): Set<String> {
+                    val entry = byKey[key] ?: return emptySet()
+                    if (entry.optString("type") != "string_set") return emptySet()
+                    val values = entry.optJSONArray("value") ?: return emptySet()
+                    return buildSet {
+                        for (i in 0 until values.length()) {
+                            values.optString(i).trim().takeIf { it.isNotEmpty() }?.let(::add)
+                        }
+                    }
+                }
+
+                val lang = normalizeLegacyNoorLanguage(stringValue("app_language"))
+                val reciter = mapLegacyNoorReciter(stringValue("reciter_id"))
+                val cityId = stringValue("selected_city_id") ?: "makkah"
+                val cityKey = cityId.lowercase().replace("_", "").replace("-", "").replace(" ", "")
+                val city = PrayerCalculator.presetCities.firstOrNull {
+                    it.nameEn.lowercase().replace(" ", "") == cityKey ||
+                        it.nameAr.replace(" ", "") == cityKey
+                }
+                val useGps = booleanValue("use_gps") == true
+                val lat = numberValue("gps_lat")?.takeIf { it in -90.0..90.0 }
+                val lon = numberValue("gps_lon")?.takeIf { it in -180.0..180.0 }
+                val validGps = useGps && lat != null && lon != null
+                val method = when (stringValue("calc_method")?.lowercase()) {
+                    "umm_al_qura" -> CalculationMethod.UMM_AL_QURA.id
+                    "mwl", "muslim_world_league" -> CalculationMethod.MWL.id
+                    "egyptian", "egypt" -> CalculationMethod.EGYPT.id
+                    "karachi" -> CalculationMethod.KARACHI.id
+                    else -> null
+                }
+                val safeSurah = numberValue("last_surah_id")?.toInt()?.coerceIn(1, 114)
+                val safeAyah = numberValue("last_ayah_num")?.toInt()?.coerceAtLeast(1)
+                val safeTasbih = numberValue("dhikr_lifetime")?.toLong()?.coerceAtLeast(0L)
+                val snapshot = JSONObject().apply {
+                    byKey.forEach { (key, value) ->
+                        if (!key.startsWith("membership_")) put(key, value)
+                    }
+                }.toString()
+
+                val fullImportKey = booleanPreferencesKey("legacy_noor_preferences_imported_v2")
+                val snapshotKey = stringPreferencesKey("legacy_noor_preferences_snapshot_v2")
+                var alreadyImported = false
+                var importedLanguage = false
+                var importedReciter = false
+                context.sakeenahDataStore.edit { current ->
+                    if (current[fullImportKey] == true) {
+                        alreadyImported = true
+                        return@edit
+                    }
+                    if (current[Keys.LOCAL_LANGUAGE] == null && lang != null) {
+                        current[Keys.LOCAL_LANGUAGE] = lang
+                        importedLanguage = true
+                    }
+                    if (current[Keys.RECITER] == null && reciter != null) {
+                        current[Keys.RECITER] = reciter
+                        importedReciter = true
+                    }
+                    if (current[Keys.GUEST_SURAH] == null && safeSurah != null) current[Keys.GUEST_SURAH] = safeSurah.toLong()
+                    if (current[Keys.GUEST_AYAH] == null && safeAyah != null) current[Keys.GUEST_AYAH] = safeAyah.toLong()
+                    if (current[Keys.GUEST_TASBIH] == null && safeTasbih != null) current[Keys.GUEST_TASBIH] = safeTasbih
+                    if (current[Keys.GUEST_CITY] == null) {
+                        current[Keys.GUEST_CITY] = if (validGps) "موقعي المحفوظ" else city?.nameAr ?: cityId
+                    }
+                    if (current[Keys.GUEST_LAT] == null) current[Keys.GUEST_LAT] = if (validGps) lat!! else city?.latitude ?: 21.4225
+                    if (current[Keys.GUEST_LNG] == null) current[Keys.GUEST_LNG] = if (validGps) lon!! else city?.longitude ?: 39.8262
+                    if (current[Keys.GUEST_METHOD] == null && method != null) current[Keys.GUEST_METHOD] = method
+                    if (current[snapshotKey] == null) current[snapshotKey] = snapshot
+                    current[fullImportKey] = true
+                }
+                LegacyNoorPreferenceImportResult(importedLanguage, importedReciter, alreadyImported)
+            }
+        }
 
     suspend fun importCompatibleLegacyPreferences(preferencesFile: File): Result<LegacyNoorPreferenceImportResult> =
         withContext(Dispatchers.IO) {
