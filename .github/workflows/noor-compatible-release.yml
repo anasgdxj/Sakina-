@@ -31,6 +31,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Verify Java 21 runtime
+        run: |
+          set -euo pipefail
+          java -version
+          JAVA_MAJOR="$(java -XshowSettings:properties -version 2>&1 | awk -F'= ' '/java.specification.version/ {print $2; exit}')"
+          test "$JAVA_MAJOR" = "21"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
