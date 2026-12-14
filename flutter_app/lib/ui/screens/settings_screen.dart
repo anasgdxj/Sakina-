@@ -12,6 +12,11 @@ class SettingsScreen extends StatelessWidget {
   final ValueChanged<SakeenahThemeMode> onThemeModeChanged;
   final ValueChanged<bool> onToggleNotifications;
   final VoidCallback onRefreshPermissions;
+  final bool backupBusy;
+  final String? backupFeedback;
+  final bool backupFeedbackIsError;
+  final VoidCallback onExportBackup;
+  final VoidCallback onImportBackup;
 
   const SettingsScreen({
     super.key,
@@ -25,6 +30,11 @@ class SettingsScreen extends StatelessWidget {
     required this.onThemeModeChanged,
     required this.onToggleNotifications,
     required this.onRefreshPermissions,
+    required this.backupBusy,
+    required this.backupFeedback,
+    required this.backupFeedbackIsError,
+    required this.onExportBackup,
+    required this.onImportBackup,
   });
 
   bool get _isAr => currentLocale.languageCode == 'ar';
@@ -170,6 +180,86 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        SanctuaryCanvasBlock(
+          palette: palette,
+          elevated: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.backup_outlined, color: palette.terracotta, size: 22),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      _isAr ? 'النسخ الاحتياطي والاستعادة' : 'Backup & Restore',
+                      style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  if (backupBusy)
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: palette.terracotta),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Text(
+                _isAr
+                    ? 'احفظ بياناتك على جهازك أو استعد نسخة نور الأبد القديمة. لا تُرفع البيانات إلى خادم.'
+                    : 'Save your data locally or restore an older Noor Al-Abad backup. Nothing is uploaded to a server.',
+                style: TextStyle(color: palette.inkMuted, fontSize: 12.5, height: 1.55),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 9,
+                runSpacing: 9,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: backupBusy ? null : onExportBackup,
+                    icon: const Icon(Icons.file_download_outlined, size: 18),
+                    label: Text(_isAr ? 'تصدير نسخة' : 'Export backup'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: palette.ink,
+                      side: BorderSide(color: palette.hairline),
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: backupBusy ? null : onImportBackup,
+                    icon: const Icon(Icons.file_upload_outlined, size: 18),
+                    label: Text(_isAr ? 'استعادة نسخة' : 'Restore backup'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: palette.celestial,
+                      foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+              if (backupFeedback != null) ...[
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      backupFeedbackIsError ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded,
+                      color: backupFeedbackIsError ? palette.carmine : palette.terracotta,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        backupFeedback!,
+                        style: TextStyle(color: palette.ink, fontSize: 12.5, height: 1.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
