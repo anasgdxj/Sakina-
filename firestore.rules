@@ -27,6 +27,16 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function legacySignedIn() {
+      return request.auth != null;
+    }
+
+    function legacyIsAdmin() {
+      return legacySignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -271,5 +281,68 @@ service cloud.firestore {
         allow delete: if isOwner(userId) && isValidId(dhikrId);
       }
     }
+    // Preserve Noor's existing default-database installation telemetry and
+    // administrator authorization while keeping membership/payment records
+    // inaccessible to Android clients.
+    match /admins/{adminUid} {
+      allow get: if legacySignedIn() && request.auth.uid == adminUid;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /installations/{installId} {
+      allow create: if legacySignedIn()
+        && request.auth.uid == installId
+        && request.resource.data.installId == installId
+        && request.resource.data.platform == "android"
+        && request.resource.data.keys().hasOnly([
+          "installId", "firstSeenAt", "lastSeenAt", "appVersionName",
+          "appVersionCode", "androidSdk", "deviceModel", "manufacturer",
+          "platform", "status"
+        ]);
+      allow update: if legacySignedIn()
+        && request.auth.uid == installId
+        && request.resource.data.installId == resource.data.installId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "lastSeenAt", "appVersionName", "appVersionCode", "androidSdk",
+          "deviceModel", "manufacturer", "status"
+        ]);
+      allow get: if legacyIsAdmin() || (legacySignedIn() && request.auth.uid == installId);
+      allow list: if legacyIsAdmin();
+      allow delete: if false;
+    }
+
+    match /usage_events/{eventId} {
+      allow create: if legacySignedIn()
+        && request.resource.data.installId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          "installId", "eventName", "feature", "createdAt"
+        ])
+        && request.resource.data.eventName is string
+        && request.resource.data.eventName.size() > 0
+        && request.resource.data.eventName.size() <= 40
+        && request.resource.data.feature is string
+        && request.resource.data.feature.size() > 0
+        && request.resource.data.feature.size() <= 40;
+      allow read: if legacyIsAdmin();
+      allow update, delete: if false;
+    }
+
+    match /memberships/{docId} {
+      allow read, write: if false;
+    }
+
+    match /app_users/{docId} {
+      allow read, write: if false;
+    }
+
+    match /membership_audit_logs/{docId} {
+      allow read, write: if false;
+    }
+
+    match /payment_transactions/{docId} {
+      allow read, write: if false;
+    }
+
   }
 }

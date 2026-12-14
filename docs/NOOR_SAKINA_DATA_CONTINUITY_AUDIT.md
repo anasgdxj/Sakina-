@@ -15,11 +15,13 @@ This audit covers the Android app only. Sakina's existing UI, theme, navigation,
 ## Firebase configuration findings
 
 - `app/google-services.json` in Sakina integration identifies project `noor-forever`, project number `1053986270945`, and Android package `com.aistudio.nooralabad.qmrkzt`.
-- Sakina's `app/src/main/res/values/firebase_applet_config.xml` sets Firestore database ID to `ai-studio-android-ce328597-4459-4147-becc-83c43e6d3e8a`.
-- Noor's repository contains Firestore rules for installations, usage_events, admin authorization, and membership/payment denial. Sakina's rules define a separate user-data model: users, bookmarks, khatmahPlans, habitLogs, and customDhikrs.
-- The rules files do not establish which Firestore database IDs actually exist in the `noor-forever` project, nor whether Sakina's required collections and documents have been provisioned there. Verify the database ID in Firebase Console for project `noor-forever` before release.
+- Noor's Android client initializes Firestore with `FirebaseFirestore.getInstance()`, and Noor's `firebase.json` attaches rules without a database selector. Both point to the project's `(default)` Firestore database.
+- Sakina's original scaffold selected a UUID-like named database ID. That would separate Sakina profile data from Noor's existing default database even though both clients use the same Firebase project.
+- The integration branch now selects `(default)` explicitly for Sakina and changes its Firebase CLI config to target the default database.
+- The integration branch merges Noor's installation/usage-event/admin rules with Sakina's per-user rules. Membership and payment paths remain denied to Android clients.
+- This is source-level alignment, not a live Firebase inspection. The Firebase Console must still be checked to confirm the `noor-forever` default database is active and that production rules match the reviewed branch before any deployment.
 - The Android Google services JSON is client configuration; it does not migrate Auth users, Firestore data, Storage objects, indexes, or rules.
-- Do not replace the Firestore database ID with `(default)` or deploy either rules file blindly. Noor telemetry/admin and Sakina personal-data rules have different authorization requirements and must be combined deliberately if they share one database.
+- No Firestore rules have been deployed and no existing database contents have been modified.
 
 ## Local data continuity findings
 
