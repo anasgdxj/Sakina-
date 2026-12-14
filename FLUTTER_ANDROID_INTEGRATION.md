@@ -26,3 +26,7 @@ App-specific Android bridge code belongs in `app/src/main/java/com/example/bridg
 ## Add-to-app dependency compatibility
 
 The host consumes the Flutter module through `include_flutter.groovy`. At this integration boundary, Android plugins whose Kotlin Gradle scripts reference `flutter.compileSdkVersion` can fail because the Flutter extension is not visible while those scripts are compiled. Keep `shared_preferences_android` pinned to `2.4.21` in `flutter_app/pubspec.yaml` until the add-to-app loader exposes that extension or the plugin build is migrated to a compatible loader. Do not remove this override without verifying a clean Android host build.
+
+## Gradle configuration cache
+
+The Flutter add-to-app task `compileFlutterBuildDebug` currently calls Gradle's `Task.project` at execution time, which is incompatible with Gradle configuration cache. Keep `org.gradle.configuration-cache=false` in the Android host project until the Flutter Gradle plugin supports this task without execution-time project access. This does not disable normal Gradle task/build caching.
