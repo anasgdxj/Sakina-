@@ -24,3 +24,9 @@ flutter:
     androidX: true
     androidPackage: com.aistudio.sakeenahflutter
   uses-material-design: true
+
+# Flutter add-to-app currently cannot expose FlutterExtension to Kotlin-DSL
+# plugin builds. Keep the Android implementation on the last Groovy build
+# until the add-to-app plugin loader supports the Kotlin-DSL migration.
+dependency_overrides:
+  shared_preferences_android: 2.4.21

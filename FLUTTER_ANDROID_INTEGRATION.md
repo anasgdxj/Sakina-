@@ -22,3 +22,7 @@ bash scripts/prepare_flutter_module.sh
 The preparation script generates Flutter's hidden `flutter_app/.android` module scaffolding while preserving the authored Dart sources, tests, and pubspec. That generated directory is intentionally ignored by Git and must not contain app-specific Kotlin code.
 
 App-specific Android bridge code belongs in `app/src/main/java/com/example/bridge/`; host activities belong in the Android app module. The release workflow prepares the module, runs Dart analysis/tests, then runs Android unit tests and builds/verifies the signed APK.
+
+## Add-to-app dependency compatibility
+
+The host consumes the Flutter module through `include_flutter.groovy`. At this integration boundary, Android plugins whose Kotlin Gradle scripts reference `flutter.compileSdkVersion` can fail because the Flutter extension is not visible while those scripts are compiled. Keep `shared_preferences_android` pinned to `2.4.21` in `flutter_app/pubspec.yaml` until the add-to-app loader exposes that extension or the plugin build is migrated to a compatible loader. Do not remove this override without verifying a clean Android host build.
