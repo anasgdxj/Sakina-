@@ -18,3 +18,8 @@ local.properties
 debug.keystore
 .android-preview/
 *-debug.log
+
+# Flutter add-to-app generated files
+/flutter_app/.android/
+/flutter_app/.dart_tool/
+/flutter_app/build/
