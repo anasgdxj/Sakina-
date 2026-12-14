@@ -97,4 +97,33 @@ void main() {
     expect(snapshot['monthGrid'], hasLength(2));
   });
 
+
+  test('starts Quran playback with the selected reciter edition', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return null;
+    });
+
+    await AndroidNativeBridge.playQuranAudio(
+      surahNumber: 2,
+      ayahNumber: 255,
+      audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.husary/262.mp3',
+      reciterArabicName: 'محمود خليل الحصري',
+      reciterId: 'ar.husary',
+      repeatTarget: 3,
+    );
+
+    expect(receivedCall?.method, 'playQuranAudio');
+    expect(receivedCall?.arguments, {
+      'surahNumber': 2,
+      'ayahNumber': 255,
+      'audioUrl': 'https://cdn.islamic.network/quran/audio/128/ar.husary/262.mp3',
+      'reciterArabicName': 'محمود خليل الحصري',
+      'reciterId': 'ar.husary',
+      'repeatTarget': 3,
+    });
+  });
+
 }
