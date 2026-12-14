@@ -13,7 +13,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.example.MainActivity
+import com.example.FlutterHostActivity
 import com.example.R
 import com.example.core.astro.CalculationMethod
 import com.example.core.astro.DailyPrayerSchedule
@@ -47,7 +47,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
         val body = intent.getStringExtra(EXTRA_BODY) ?: ""
         val notifId = intent.getIntExtra(EXTRA_ID, 1001)
 
-        val openIntent = Intent(context, MainActivity::class.java).apply {
+        val openIntent = Intent(context, FlutterHostActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val contentPending = PendingIntent.getActivity(
