@@ -400,10 +400,13 @@ fun PrayerQiblaScreen(
                                 method
                             )
                             PrayerReminderScheduler.scheduleDailyReminders(
-                                context,
-                                updatedSchedule,
-                                language,
-                                profile.notificationsEnabled
+                                context = context,
+                                schedule = updatedSchedule,
+                                language = language,
+                                enabled = profile.notificationsEnabled,
+                                latitude = profile.latitude,
+                                longitude = profile.longitude,
+                                calculationMethodId = method.id
                             )
                         }
                     )
