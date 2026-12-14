@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/sakeenah_theme.dart';
+import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 
 typedef OrbitalDestination = ({
   IconData icon,
