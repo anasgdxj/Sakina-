@@ -7,6 +7,7 @@ class JournalEntry {
   final String title;
   final String body;
   final String moodKey;
+  final String hijriDate;
   final int createdAtMillis;
 
   const JournalEntry({
@@ -14,6 +15,7 @@ class JournalEntry {
     required this.title,
     required this.body,
     required this.moodKey,
+    this.hijriDate = '',
     required this.createdAtMillis,
   });
 
@@ -22,6 +24,7 @@ class JournalEntry {
         'title': title,
         'body': body,
         'moodKey': moodKey,
+        'hijriDate': hijriDate,
         'createdAtMillis': createdAtMillis,
       };
 
@@ -31,6 +34,7 @@ class JournalEntry {
       title: json['title'] as String,
       body: json['body'] as String,
       moodKey: json['moodKey'] as String,
+      hijriDate: json['hijriDate'] is String ? json['hijriDate'] as String : '',
       createdAtMillis: json['createdAtMillis'] as int,
     );
   }
@@ -75,10 +79,15 @@ class LocalJournalRepository {
     required String title,
     required String body,
     required String moodKey,
+    String hijriDate = '',
     DateTime? createdAt,
   }) async {
     final safeTitle = title.trim();
     final safeBody = body.trim();
+    final safeHijriDate = hijriDate.trim();
+    if (safeHijriDate.length > 48) {
+      throw ArgumentError('Journal Hijri date is outside the allowed length.');
+    }
     if (safeTitle.isEmpty || safeTitle.length > 120 || safeBody.isEmpty || safeBody.length > 12000) {
       throw ArgumentError('Journal title or body is outside the allowed length.');
     }
@@ -94,6 +103,7 @@ class LocalJournalRepository {
       title: safeTitle,
       body: safeBody,
       moodKey: moodKey,
+      hijriDate: safeHijriDate,
       createdAtMillis: now.millisecondsSinceEpoch,
     );
     final entries = (await loadEntries()).toList();
