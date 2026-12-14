@@ -37,15 +37,15 @@ void main() {
   test('journal rejects blank or excessive entries and unknown moods', () async {
     final repository = LocalJournalRepository();
 
-    expect(
+    await expectLater(
       repository.addEntry(title: ' ', body: 'محتوى', moodKey: 'dua'),
       throwsArgumentError,
     );
-    expect(
+    await expectLater(
       repository.addEntry(title: 'عنوان', body: 'محتوى', moodKey: 'unknown'),
       throwsArgumentError,
     );
-    expect(
+    await expectLater(
       repository.addEntry(title: 'عنوان', body: List.filled(12001, 'x').join(), moodKey: 'dua'),
       throwsArgumentError,
     );
