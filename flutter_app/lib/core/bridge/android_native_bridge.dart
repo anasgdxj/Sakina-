@@ -14,6 +14,29 @@ class AndroidNativeBridge {
 
   static bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  /// حساب مواقيت اليوم في Kotlin باستخدام إحداثيات المدينة وطريقة الحساب المختارة.
+  static Future<Map<String, Map<String, dynamic>>> calculatePrayerTimes({
+    required double latitude,
+    required double longitude,
+    required String methodId,
+  }) async {
+    if (!_isAndroid) {
+      throw UnsupportedError('Prayer-time calculation currently requires the native Android engine.');
+    }
+    final raw = await _method.invokeMapMethod<String, dynamic>('calculatePrayerTimes', {
+      'latitude': latitude,
+      'longitude': longitude,
+      'methodId': methodId,
+    });
+    if (raw == null) {
+      throw PlatformException(code: 'EMPTY_PRAYER_SCHEDULE', message: 'Native prayer calculator returned no schedule.');
+    }
+    return raw.map((key, value) => MapEntry(
+      key,
+      Map<String, dynamic>.from(value as Map),
+    ));
+  }
+
   /// جدولة منبهات الصلوات الخمس على أندرويد عبر AlarmManager + BootRescheduleReceiver
   static Future<bool> schedulePrayerReminders({
     required double latitude,
