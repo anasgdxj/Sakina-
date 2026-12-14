@@ -2,6 +2,7 @@ package com.example
 
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -87,6 +88,7 @@ import com.example.core.i18n.LocalStrings
 import com.example.core.i18n.stringsFor
 import com.example.core.network.NetworkConnectivityObserver
 import com.example.data.local.LegacyNoorArchive
+import com.example.data.local.LegacyNoorDataImporter
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.data.local.LocalUiPrefs
 import com.example.data.local.SakeenahDatabase
@@ -144,11 +146,28 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         lifecycleScope.launch {
-            val archived = LegacyNoorArchive.archiveIfNeeded(this@MainActivity).getOrNull()
-            if (archived != null) {
-                LocalPreferencesDataStore(applicationContext).importCompatibleLegacyPreferences(
-                    File(archived.archiveDirectory, "preferences.json")
-                )
+            val archiveResult = LegacyNoorArchive.archiveIfNeeded(this@MainActivity)
+            archiveResult.onFailure { error ->
+                Log.e("LegacyNoorMigration", "Noor archive verification failed; import was skipped", error)
+            }
+            archiveResult.getOrNull()?.let { archived ->
+                runCatching {
+                    val database = SakeenahDatabase.getInstance(applicationContext)
+                    database.ensureSeeded()
+                    val result = LegacyNoorDataImporter.importIfNeeded(
+                        context = applicationContext,
+                        archiveDirectory = File(archived.archiveDirectory),
+                        database = database,
+                        preferencesStore = LocalPreferencesDataStore(applicationContext)
+                    )
+                    result.onSuccess { report ->
+                        Log.i("LegacyNoorMigration", "Import result: $report")
+                    }.onFailure { error ->
+                        Log.e("LegacyNoorMigration", "Import failed; verified source archive remains available for retry", error)
+                    }
+                }.onFailure { error ->
+                    Log.e("LegacyNoorMigration", "Could not initialize Noor archive import", error)
+                }
             }
         }
 

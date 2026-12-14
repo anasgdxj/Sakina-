@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/noor-update-identity
+      - migration/noor-data-import
   pull_request:
     branches:
       - main

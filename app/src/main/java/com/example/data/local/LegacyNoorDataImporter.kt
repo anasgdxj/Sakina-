@@ -59,7 +59,7 @@ object LegacyNoorDataImporter {
             val preferencesEntries = preferencesRoot.optJSONArray("entries") ?: JSONArray()
 
             val preferencesImport = preferencesStore
-                .importCompatibleLegacyPreferences(preferencesFile)
+                .importFullLegacyNoorPreferences(preferencesFile)
                 .getOrThrow()
 
             val dao = database.sakeenahDao()
