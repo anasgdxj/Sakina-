@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
@@ -34,6 +35,19 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   double _fontSize = 26;
   bool _showTranslation = false;
   int _repeatTarget = 1;
+  static const Map<String, String> _reciterNamesArabic = {
+    'ar.alafasy': 'مشاري راشد العفاسي',
+    'ar.abdulbasitmurattal': 'عبد الباسط عبد الصمد',
+    'ar.husary': 'محمود خليل الحصري',
+    'ar.minshawi': 'محمد صديق المنشاوي',
+  };
+  static const Map<String, String> _reciterNamesEnglish = {
+    'ar.alafasy': 'Mishary Alafasy',
+    'ar.abdulbasitmurattal': 'Abdul Basit',
+    'ar.husary': 'Al-Husary',
+    'ar.minshawi': 'Al-Minshawi',
+  };
+  String _selectedReciterId = 'ar.alafasy';
   List<OfflineSurah> _surahs = const [];
   bool _isLoadingQuran = true;
   bool _quranLoadFailed = false;
@@ -46,6 +60,34 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   void initState() {
     super.initState();
     _loadQuran();
+    _loadPreferredReciter();
+  }
+
+  Future<void> _loadPreferredReciter() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = preferences.getString('quran_reciter_id');
+      if (saved != null && _reciterNamesArabic.containsKey(saved) && mounted) {
+        setState(() => _selectedReciterId = saved);
+      }
+    } catch (_) {
+      // Keep the default reciter when local preferences are unavailable.
+    }
+  }
+
+  Future<void> _selectReciter(String? reciterId) async {
+    if (reciterId == null || !_reciterNamesArabic.containsKey(reciterId)) return;
+    setState(() => _selectedReciterId = reciterId);
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('quran_reciter_id', reciterId);
+    } catch (_) {}
+  }
+
+  String _reciterName(String reciterId) {
+    return widget.isArabic
+        ? (_reciterNamesArabic[reciterId] ?? _reciterNamesArabic['ar.alafasy']!)
+        : (_reciterNamesEnglish[reciterId] ?? _reciterNamesEnglish['ar.alafasy']!);
   }
 
   @override
@@ -293,7 +335,43 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(13, 5, 10, 5),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: palette.hairline, width: 0.8),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.record_voice_over_rounded, size: 19, color: palette.terracotta),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  widget.isArabic ? 'القارئ' : 'Reciter',
+                  style: TextStyle(color: palette.inkMuted, fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+              DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedReciterId,
+                  dropdownColor: palette.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w800),
+                  items: _reciterNamesArabic.keys.map((id) {
+                    return DropdownMenuItem<String>(
+                      value: id,
+                      child: Text(_reciterName(id)),
+                    );
+                  }).toList(growable: false),
+                  onChanged: _selectReciter,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         if (_showTranslation && surah.ayahs.every((ayah) => ayah.translationEn.isEmpty))
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -384,8 +462,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                                 surahNumber: ayah.surahNumber,
                                 ayahNumber: ayah.ayahNumber,
                                 audioUrl:
-                                    'https://cdn.islamic.network/quran/audio/128/ar.alafasy/${ayah.globalNumber}.mp3',
-                                reciterArabicName: 'مشاري راشد العفاسي',
+                                    'https://cdn.islamic.network/quran/audio/128/$_selectedReciterId/${ayah.globalNumber}.mp3',
+                                reciterId: _selectedReciterId,
+                                reciterArabicName: _reciterName(_selectedReciterId),
                                 repeatTarget: _repeatTarget,
                               );
                             }
@@ -776,9 +855,10 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                           surahNumber: ayah.surahNumber,
                           ayahNumber: ayah.ayahNumber,
                           audioUrl:
-                              'https://cdn.islamic.network/quran/audio/128/ar.alafasy/${ayah.globalNumber}.mp3',
-                          reciterArabicName: 'مشاري راشد العفاسي',
-                          repeatTarget: _repeatTarget,
+                              'https://cdn.islamic.network/quran/audio/128/$_selectedReciterId/${ayah.globalNumber}.mp3',
+                                reciterId: _selectedReciterId,
+                                reciterArabicName: _reciterName(_selectedReciterId),
+                                repeatTarget: _repeatTarget,
                         );
                       }
                     },
