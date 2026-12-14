@@ -227,6 +227,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
         longitude: savedLongitude,
         methodId: savedMethod,
         languageCode: widget.currentLocale.languageCode,
+        cityName: prefs.getString('prayer_city_name') ?? 'Saved location',
         enabled: _notificationsEnabled,
       );
     } else if (_notificationsEnabled) {
