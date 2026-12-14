@@ -30,8 +30,8 @@ internal interface QuranAudioTransport {
     fun stop()
 }
 
-private const val AUDIO_AUDIO_NOTIFICATION_ID = 7104
-private const val AUDIO_AUDIO_CHANNEL_ID = "sakeenah_quran_playback"
+private const val AUDIO_NOTIFICATION_ID = 7104
+private const val AUDIO_CHANNEL_ID = "sakeenah_quran_playback"
 
 object QuranAudioPlaybackBridge {
     const val ACTION_UPDATE = "com.example.sakeenah.audio.UPDATE"
