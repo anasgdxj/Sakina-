@@ -142,8 +142,8 @@ class _SakeenahShellState extends State<SakeenahShell> {
       _notifPermGranted = granted;
       _notificationsEnabled = enable && granted;
     });
+    final prefs = await SharedPreferences.getInstance();
     try {
-      final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('notifications_enabled', _notificationsEnabled);
     } catch (_) {}
     final savedLatitude = prefs.getDouble('prayer_latitude');
