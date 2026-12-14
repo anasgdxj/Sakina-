@@ -131,7 +131,16 @@ class QuranAssetRepository {
 
   static Future<List<OfflineSurah>> load({AssetBundle? bundle}) async {
     final assets = bundle ?? rootBundle;
-    final sourceText = await assets.loadString('assets/quran/quran-uthmani.txt');
+    // Load bytes and decode directly. AssetBundle.loadString may dispatch
+    // large (>50 KB) files to a background isolate; keeping this deterministic
+    // also lets widget tests await the bundled source under FakeAsync.
+    final sourceBytes = await assets.load('assets/quran/quran-uthmani.txt');
+    final sourceText = utf8.decode(
+      sourceBytes.buffer.asUint8List(
+        sourceBytes.offsetInBytes,
+        sourceBytes.lengthInBytes,
+      ),
+    );
     final metadataText = await assets.loadString('assets/quran/quran-metadata.xml');
     final metadata = _parseSurahMetadata(metadataText);
 
