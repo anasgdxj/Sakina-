@@ -41,70 +41,70 @@ object LegacyNoorArchive {
         withContext(Dispatchers.IO) {
             archiveMutex.withLock {
                 runCatching {
-                val appContext = context.applicationContext
-                val archiveDirectory = File(appContext.noBackupFilesDir, ARCHIVE_DIR_NAME)
-                val state = appContext.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
+                    val appContext = context.applicationContext
+                    val archiveDirectory = File(appContext.noBackupFilesDir, ARCHIVE_DIR_NAME)
+                    val state = appContext.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
 
-                if (archiveDirectory.exists()) {
-                    val existing = verifyArchive(archiveDirectory)
-                    if (existing != null) {
-                        check(state.edit().putInt(STATE_VERSION_KEY, ARCHIVE_VERSION).commit()) {
-                            "Could not persist archive completion state"
+                    if (archiveDirectory.exists()) {
+                        val existing = verifyArchive(archiveDirectory)
+                        if (existing != null) {
+                            check(state.edit().putInt(STATE_VERSION_KEY, ARCHIVE_VERSION).commit()) {
+                                "Could not persist archive completion state"
+                            }
+                            return@runCatching existing.copy(alreadyArchived = true)
                         }
-                        return@runCatching existing.copy(alreadyArchived = true)
-                    }
-                    error("An existing legacy archive failed integrity verification; source data was left untouched")
-                }
-
-                val temporaryDirectory = File(appContext.noBackupFilesDir, "$ARCHIVE_DIR_NAME.tmp")
-                if (temporaryDirectory.exists() && !temporaryDirectory.deleteRecursively()) {
-                    error("Could not clear incomplete temporary archive")
-                }
-                check(temporaryDirectory.mkdirs()) { "Could not create temporary archive directory" }
-
-                try {
-                    val databaseFile = appContext.getDatabasePath(DATABASE_FILE_NAME)
-                    val databaseSnapshot = readLegacyDatabase(databaseFile)
-                    val preferencesSnapshot = readLegacyPreferences(appContext)
-
-                    val databaseOutput = File(temporaryDirectory, "database.json")
-                    val preferencesOutput = File(temporaryDirectory, "preferences.json")
-                    databaseOutput.writeText(databaseSnapshot.first.toString(), Charsets.UTF_8)
-                    preferencesOutput.writeText(preferencesSnapshot.toString(), Charsets.UTF_8)
-
-                    val manifest = JSONObject()
-                        .put("archiveVersion", ARCHIVE_VERSION)
-                        .put("sourceDatabase", DATABASE_FILE_NAME)
-                        .put("sourceDatabaseVersion", databaseSnapshot.second)
-                        .put("databaseTables", databaseSnapshot.third.first)
-                        .put("databaseRows", databaseSnapshot.third.second)
-                        .put("preferenceEntries", preferencesSnapshot.getJSONArray("entries").length())
-                        .put("databaseSha256", sha256(databaseOutput))
-                        .put("preferencesSha256", sha256(preferencesOutput))
-                        .put("createdAtMillis", System.currentTimeMillis())
-
-                    File(temporaryDirectory, "manifest.json").writeText(manifest.toString(), Charsets.UTF_8)
-                    check(verifyArchive(temporaryDirectory) != null) {
-                        "Archive integrity verification failed"
-                    }
-                    check(temporaryDirectory.renameTo(archiveDirectory)) {
-                        "Could not finalize legacy archive"
-                    }
-                    check(state.edit().putInt(STATE_VERSION_KEY, ARCHIVE_VERSION).commit()) {
-                        "Archive was written but completion state could not be saved; retry is safe"
+                        error("An existing legacy archive failed integrity verification; source data was left untouched")
                     }
 
-                    LegacyNoorArchiveResult(
-                        archiveDirectory = archiveDirectory.absolutePath,
-                        databaseTables = databaseSnapshot.third.first,
-                        databaseRows = databaseSnapshot.third.second,
-                        preferenceEntries = preferencesSnapshot.getJSONArray("entries").length(),
-                        alreadyArchived = false
-                    )
-                } catch (error: Throwable) {
-                    temporaryDirectory.deleteRecursively()
-                    throw error
-                }
+                    val temporaryDirectory = File(appContext.noBackupFilesDir, "$ARCHIVE_DIR_NAME.tmp")
+                    if (temporaryDirectory.exists() && !temporaryDirectory.deleteRecursively()) {
+                        error("Could not clear incomplete temporary archive")
+                    }
+                    check(temporaryDirectory.mkdirs()) { "Could not create temporary archive directory" }
+
+                    try {
+                        val databaseFile = appContext.getDatabasePath(DATABASE_FILE_NAME)
+                        val databaseSnapshot = readLegacyDatabase(databaseFile)
+                        val preferencesSnapshot = readLegacyPreferences(appContext)
+
+                        val databaseOutput = File(temporaryDirectory, "database.json")
+                        val preferencesOutput = File(temporaryDirectory, "preferences.json")
+                        databaseOutput.writeText(databaseSnapshot.first.toString(), Charsets.UTF_8)
+                        preferencesOutput.writeText(preferencesSnapshot.toString(), Charsets.UTF_8)
+
+                        val manifest = JSONObject()
+                            .put("archiveVersion", ARCHIVE_VERSION)
+                            .put("sourceDatabase", DATABASE_FILE_NAME)
+                            .put("sourceDatabaseVersion", databaseSnapshot.second)
+                            .put("databaseTables", databaseSnapshot.third.first)
+                            .put("databaseRows", databaseSnapshot.third.second)
+                            .put("preferenceEntries", preferencesSnapshot.getJSONArray("entries").length())
+                            .put("databaseSha256", sha256(databaseOutput))
+                            .put("preferencesSha256", sha256(preferencesOutput))
+                            .put("createdAtMillis", System.currentTimeMillis())
+
+                        File(temporaryDirectory, "manifest.json").writeText(manifest.toString(), Charsets.UTF_8)
+                        check(verifyArchive(temporaryDirectory) != null) {
+                            "Archive integrity verification failed"
+                        }
+                        check(temporaryDirectory.renameTo(archiveDirectory)) {
+                            "Could not finalize legacy archive"
+                        }
+                        check(state.edit().putInt(STATE_VERSION_KEY, ARCHIVE_VERSION).commit()) {
+                            "Archive was written but completion state could not be saved; retry is safe"
+                        }
+
+                        LegacyNoorArchiveResult(
+                            archiveDirectory = archiveDirectory.absolutePath,
+                            databaseTables = databaseSnapshot.third.first,
+                            databaseRows = databaseSnapshot.third.second,
+                            preferenceEntries = preferencesSnapshot.getJSONArray("entries").length(),
+                            alreadyArchived = false
+                        )
+                    } catch (error: Throwable) {
+                        temporaryDirectory.deleteRecursively()
+                        throw error
+                    }
                 }.onFailure { error ->
                     if (error is CancellationException) throw error
                     Log.e(TAG, "Legacy data archive failed; original data was not intentionally modified", error)
@@ -135,7 +135,7 @@ object LegacyNoorArchive {
             var totalRows = 0
 
             database.rawQuery(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata' ORDER BY name",
                 null
             ).use { tableCursor ->
                 while (tableCursor.moveToNext()) {
