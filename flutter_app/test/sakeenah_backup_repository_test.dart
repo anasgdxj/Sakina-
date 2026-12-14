@@ -29,6 +29,7 @@ void main() {
       title: 'نعمة اليوم',
       body: 'الحمد لله على نعمه.',
       moodKey: 'gratitude',
+      hijriDate: '15 جمادى الآخرة 1448 هـ',
       createdAt: DateTime.utc(2026, 12, 14, 10),
     );
 
@@ -50,6 +51,7 @@ void main() {
     expect(decoded['dailyWirdCompleted']['2026-12-14'], contains('morning'));
     expect(decoded['journalEntries'], hasLength(1));
     expect(decoded['journalEntries'][0]['sakeenahMoodKey'], 'gratitude');
+    expect(decoded['journalEntries'][0]['hijriDate'], '15 جمادى الآخرة 1448 هـ');
   });
 
   test('restores legacy Noor backup by merging bookmarks, favorites, juz and journal', () async {
@@ -90,7 +92,7 @@ void main() {
           'title': 'خاطرة مستعادة',
           'body': 'نص قديم من نسخة نور الأبد.',
           'moodKey': 'CONTEMPLATION',
-          'hijriDate': '',
+          'hijriDate': '15 رجب 1448 هـ',
           'createdAtMillis': 1797206400000,
         },
       ],
@@ -120,6 +122,10 @@ void main() {
     expect(restoredPrefs.getStringList('daily_wird_completed_2026-12-15'), ['morning']);
     expect(restoredJournal, hasLength(2));
     expect(restoredJournal.map((entry) => entry.title), containsAll(['تدوينة موجودة', 'خاطرة مستعادة']));
+    expect(
+      restoredJournal.firstWhere((entry) => entry.title == 'خاطرة مستعادة').hijriDate,
+      '15 رجب 1448 هـ',
+    );
     expect(summary.addedBookmarks, 2);
     expect(summary.addedCompletedJuz, 1);
     expect(summary.addedJournalEntries, 1);
