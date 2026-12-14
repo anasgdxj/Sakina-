@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/main.dart';
@@ -13,11 +14,10 @@ void expectNoFlutterException(WidgetTester tester, String stage) {
         final flex = element.renderObject as RenderFlex;
         if (flex.hasSize && flex.size.width > 300 && flex.size.height < 60) {
           final chain = <String>[];
-          Element? current = element;
-          for (var i = 0; i < 8 && current != null; i++) {
-            chain.add(current.widget.runtimeType.toString());
-            current = current.parent;
-          }
+          element.visitAncestorElements((ancestor) {
+            chain.add(ancestor.widget.runtimeType.toString());
+            return chain.length < 8;
+          });
           debugPrint('LAYOUT-FLEX stage=' + stage + ' size=' + flex.size.toString() + ' chain=' + chain.join(' <- '));
         }
       }
