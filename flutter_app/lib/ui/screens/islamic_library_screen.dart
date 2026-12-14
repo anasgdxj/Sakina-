@@ -629,6 +629,15 @@ class _KhatmahView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
       children: [
+        if (!localStateLoaded)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: LinearProgressIndicator(
+              minHeight: 2,
+              color: palette.terracotta,
+              backgroundColor: palette.hairline,
+            ),
+          ),
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
