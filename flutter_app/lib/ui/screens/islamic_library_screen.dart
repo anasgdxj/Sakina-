@@ -1741,7 +1741,7 @@ class _HijriCalendarViewState extends State<_HijriCalendarView> {
         final firstWeekday = monthGrid.isEmpty
             ? 1
             : (monthGrid.first['dayOfWeekCalendar'] as num).toInt();
-        final firstOffset = (firstWeekday - 1).clamp(0, 6);
+        final firstOffset = (firstWeekday - 1).clamp(0, 6).toInt();
         final phaseLabel = snapshot['phaseLabelArabic'] as String? ?? '';
         final illumination = (snapshot['illuminationPercent'] as num?)?.toInt() ?? 0;
         final highlights = (snapshot['upcomingHighlights'] as List<dynamic>? ?? const [])
