@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: noor-compatible-release
+  group: sakeenah-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -114,7 +114,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon --no-configuration-cache :app:testDebugUnitTest :app:assembleRelease
+          ./gradlew --no-daemon --no-configuration-cache --console=plain --stacktrace :app:testDebugUnitTest :app:assembleRelease
 
       - name: Verify package, version and signing certificate
         run: |
