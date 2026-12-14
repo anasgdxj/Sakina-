@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
+import '../../data/sakeenah_backup_repository.dart';
 import '../widgets/orbital_dock.dart';
 import 'adhkar_tasbih_screen.dart';
 import 'home_dashboard_screen.dart';
@@ -41,6 +42,11 @@ class _SakeenahShellState extends State<SakeenahShell> {
   bool _isAudioPlaying = false;
   int _playingSurah = 0;
   int _playingAyah = 0;
+  int _screenRevision = 0;
+  bool _backupBusy = false;
+  String? _backupFeedback;
+  bool _backupFeedbackIsError = false;
+  final SakeenahBackupRepository _backupRepository = SakeenahBackupRepository();
 
   StreamSubscription<double>? _qiblaSub;
   StreamSubscription<Map<String, dynamic>>? _audioSub;
@@ -131,6 +137,69 @@ class _SakeenahShellState extends State<SakeenahShell> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('tasbih_count', 0);
     } catch (_) {}
+  }
+
+  Future<void> _exportBackup() async {
+    if (_backupBusy) return;
+    setState(() {
+      _backupBusy = true;
+      _backupFeedback = null;
+      _backupFeedbackIsError = false;
+    });
+    try {
+      final json = await _backupRepository.exportBackupJson();
+      final saved = await AndroidNativeBridge.exportBackupJson(json);
+      if (!mounted) return;
+      setState(() {
+        _backupFeedback = saved
+            ? (_isArabic ? 'تم حفظ النسخة الاحتياطية على الجهاز.' : 'Backup saved on this device.')
+            : (_isArabic ? 'لم يتم اختيار مكان لحفظ النسخة.' : 'No backup destination was selected.');
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _backupFeedback = _isArabic
+            ? 'تعذّر تصدير النسخة الاحتياطية: $error'
+            : 'Could not export backup: $error';
+        _backupFeedbackIsError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _backupBusy = false);
+    }
+  }
+
+  Future<void> _importBackup() async {
+    if (_backupBusy) return;
+    setState(() {
+      _backupBusy = true;
+      _backupFeedback = null;
+      _backupFeedbackIsError = false;
+    });
+    try {
+      final raw = await AndroidNativeBridge.importBackupJson();
+      if (raw == null) return;
+      final summary = await _backupRepository.restoreBackupJson(raw);
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _tasbihCount = prefs.getInt('tasbih_count') ?? _tasbihCount;
+        _selectedSurahNumber = prefs.getInt('last_surah') ?? _selectedSurahNumber;
+        _screenRevision++;
+        _backupFeedback = _isArabic
+            ? 'اكتملت الاستعادة: ${summary.addedBookmarks} آية، ${summary.addedCompletedJuz} جزء، ${summary.mergedFavoriteNames} اسم مفضل، و${summary.addedJournalEntries} تدوينة جديدة.'
+            : 'Restored ${summary.addedBookmarks} bookmarks, ${summary.addedCompletedJuz} Juz, ${summary.mergedFavoriteNames} favorite names and ${summary.addedJournalEntries} journal entries.';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _backupFeedback = _isArabic
+            ? 'تعذّرت استعادة النسخة: $error'
+            : 'Could not restore backup: $error';
+        _backupFeedbackIsError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _backupBusy = false);
+    }
   }
 
   Future<void> _toggleNotifications(bool enable) async {
@@ -252,7 +321,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
                             child: AnimatedSwitcher(
                               duration: const Duration(milliseconds: 240),
                               child: KeyedSubtree(
-                                key: ValueKey(_tabIndex),
+                                key: ValueKey('$_tabIndex-$_screenRevision'),
                                 child: _buildActiveScreen(palette),
                               ),
                             ),
@@ -375,6 +444,11 @@ class _SakeenahShellState extends State<SakeenahShell> {
             requestNotifications: true,
             requestLocation: true,
           ),
+          backupBusy: _backupBusy,
+          backupFeedback: _backupFeedback,
+          backupFeedbackIsError: _backupFeedbackIsError,
+          onExportBackup: _exportBackup,
+          onImportBackup: _importBackup,
         ),
     };
   }
