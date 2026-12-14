@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.util.Base64
 import android.util.Log
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -105,6 +106,7 @@ object LegacyNoorArchive {
                     throw error
                 }
                 }.onFailure { error ->
+                    if (error is CancellationException) throw error
                     Log.e(TAG, "Legacy data archive failed; original data was not intentionally modified", error)
                 }
             }
