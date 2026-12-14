@@ -74,16 +74,84 @@ class KhatmahJuz {
   }
 }
 
+class CuratedDhikrEntry {
+  final String id;
+  final String textArabic;
+  final String virtueArabic;
+  final String sourceArabic;
+  final int defaultTarget;
+  final String category;
+
+  const CuratedDhikrEntry({
+    required this.id,
+    required this.textArabic,
+    required this.virtueArabic,
+    required this.sourceArabic,
+    required this.defaultTarget,
+    required this.category,
+  });
+
+  factory CuratedDhikrEntry.fromJson(Map<String, dynamic> json) {
+    return CuratedDhikrEntry(
+      id: json['id'] as String,
+      textArabic: json['textArabic'] as String,
+      virtueArabic: json['virtueArabic'] as String,
+      sourceArabic: json['sourceArabic'] as String,
+      defaultTarget: json['defaultTarget'] as int,
+      category: json['category'] as String,
+    );
+  }
+}
+
+class IslamicKnowledgeEntry {
+  final String id;
+  final String titleArabic;
+  final String bodyArabic;
+  final String narratorArabic;
+  final String sourceArabic;
+  final String grade;
+  final String category;
+  final String reflectionTipArabic;
+
+  const IslamicKnowledgeEntry({
+    required this.id,
+    required this.titleArabic,
+    required this.bodyArabic,
+    required this.narratorArabic,
+    required this.sourceArabic,
+    required this.grade,
+    required this.category,
+    required this.reflectionTipArabic,
+  });
+
+  factory IslamicKnowledgeEntry.fromJson(Map<String, dynamic> json) {
+    return IslamicKnowledgeEntry(
+      id: json['id'] as String,
+      titleArabic: json['titleArabic'] as String,
+      bodyArabic: json['bodyArabic'] as String,
+      narratorArabic: json['narratorArabic'] as String,
+      sourceArabic: json['sourceArabic'] as String,
+      grade: json['grade'] as String,
+      category: json['category'] as String,
+      reflectionTipArabic: json['reflectionTipArabic'] as String,
+    );
+  }
+}
+
 class IslamicLibraryCatalog {
   final List<AsmaAllahEntry> names;
   final List<KhatmahPlanOption> khatmahPlans;
   final List<KhatmahJuz> juz;
+  final List<CuratedDhikrEntry> adhkar;
+  final List<IslamicKnowledgeEntry> knowledge;
   final int totalMushafPages;
 
   const IslamicLibraryCatalog({
     required this.names,
     required this.khatmahPlans,
     required this.juz,
+    required this.adhkar,
+    required this.knowledge,
     required this.totalMushafPages,
   });
 
@@ -95,12 +163,22 @@ class IslamicLibraryCatalog {
     final khatmahJson = jsonDecode(
       await assets.loadString('assets/catalog/khatmah_catalog.json'),
     );
+    final dhikrJson = jsonDecode(
+      await assets.loadString('assets/catalog/dhikr_presets.json'),
+    );
+    final knowledgeJson = jsonDecode(
+      await assets.loadString('assets/catalog/knowledge_entries.json'),
+    );
 
     if (namesJson is! Map<String, dynamic> ||
         namesJson['entries'] is! List ||
         khatmahJson is! Map<String, dynamic> ||
         khatmahJson['plans'] is! List ||
-        khatmahJson['juz'] is! List) {
+        khatmahJson['juz'] is! List ||
+        dhikrJson is! Map<String, dynamic> ||
+        dhikrJson['entries'] is! List ||
+        knowledgeJson is! Map<String, dynamic> ||
+        knowledgeJson['entries'] is! List) {
       throw const FormatException('Islamic library catalogue has an invalid shape.');
     }
 
@@ -113,13 +191,27 @@ class IslamicLibraryCatalog {
     final juz = (khatmahJson['juz'] as List<dynamic>)
         .map((entry) => KhatmahJuz.fromJson(entry as Map<String, dynamic>))
         .toList(growable: false);
+    final adhkar = (dhikrJson['entries'] as List<dynamic>)
+        .map((entry) => CuratedDhikrEntry.fromJson(entry as Map<String, dynamic>))
+        .toList(growable: false);
+    final knowledge = (knowledgeJson['entries'] as List<dynamic>)
+        .map((entry) => IslamicKnowledgeEntry.fromJson(entry as Map<String, dynamic>))
+        .toList(growable: false);
     final totalPages = khatmahJson['totalPages'] as int;
 
     _validate(names, plans, juz, totalPages);
+    if (adhkar.length != 44 ||
+        adhkar.any((entry) => entry.id.isEmpty || entry.textArabic.isEmpty || entry.sourceArabic.isEmpty) ||
+        knowledge.length != 8 ||
+        knowledge.any((entry) => entry.id.isEmpty || entry.bodyArabic.isEmpty || entry.sourceArabic.isEmpty)) {
+      throw const FormatException('Adhkar or Islamic knowledge catalogue failed validation.');
+    }
     return IslamicLibraryCatalog(
       names: names,
       khatmahPlans: plans,
       juz: juz,
+      adhkar: adhkar,
+      knowledge: knowledge,
       totalMushafPages: totalPages,
     );
   }
