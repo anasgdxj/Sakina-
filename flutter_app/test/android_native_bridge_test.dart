@@ -126,4 +126,61 @@ void main() {
     });
   });
 
+
+  test('reads Quran audio download progress from Android', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return <String, dynamic>{
+        'status': 'idle',
+        'reciterId': 'ar.husary',
+        'surahNumber': 2,
+        'downloadedAyahs': 8,
+        'totalAyahs': 286,
+        'downloadedBytes': 20480,
+        'isComplete': false,
+      };
+    });
+
+    final status = await AndroidNativeBridge.getQuranAudioDownloadStatus(
+      surahNumber: 2,
+      reciterId: 'ar.husary',
+    );
+
+    expect(receivedCall?.method, 'getQuranAudioDownloadStatus');
+    expect(receivedCall?.arguments, {'surahNumber': 2, 'reciterId': 'ar.husary'});
+    expect(status['downloadedAyahs'], 8);
+    expect(status['totalAyahs'], 286);
+  });
+
+  test('starts and deletes offline Quran audio through Android', () async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      calls.add(call);
+      return true;
+    });
+
+    final started = await AndroidNativeBridge.downloadQuranSurah(
+      surahNumber: 18,
+      reciterId: 'ar.minshawi',
+    );
+    final deleted = await AndroidNativeBridge.deleteQuranSurahAudio(
+      surahNumber: 18,
+      reciterId: 'ar.minshawi',
+    );
+    final cancelled = await AndroidNativeBridge.cancelQuranSurahDownload();
+
+    expect(started, isTrue);
+    expect(deleted, isTrue);
+    expect(cancelled, isTrue);
+    expect(calls.map((call) => call.method), [
+      'downloadQuranSurah',
+      'deleteQuranSurahAudio',
+      'cancelQuranSurahDownload',
+    ]);
+    expect(calls.first.arguments, {'surahNumber': 18, 'reciterId': 'ar.minshawi'});
+  });
+
 }
