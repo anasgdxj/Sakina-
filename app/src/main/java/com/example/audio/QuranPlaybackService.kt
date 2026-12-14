@@ -10,7 +10,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
-import com.example.MainActivity
+import com.example.FlutterHostActivity
 import com.example.R
 
 class QuranPlaybackService : Service() {
@@ -42,7 +42,7 @@ class QuranPlaybackService : Service() {
     private fun showPlaybackNotification(title: String, subtitle: String, isPlaying: Boolean) {
         ensurePlaybackChannel(this)
 
-        val openAppIntent = Intent(this, MainActivity::class.java).apply {
+        val openAppIntent = Intent(this, FlutterHostActivity::class.java).apply {
             this.flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val contentPending = PendingIntent.getActivity(
