@@ -11,6 +11,7 @@ class AndroidNativeBridge {
   static const MethodChannel _method = MethodChannel('com.aistudio.sakeenah/native');
   static const EventChannel _qiblaEvents = EventChannel('com.aistudio.sakeenah/qibla_azimuth');
   static const EventChannel _audioEvents = EventChannel('com.aistudio.sakeenah/audio_state');
+  static const EventChannel _ambientSoundEvents = EventChannel('com.aistudio.sakeenah/ambient_sound');
 
   static bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
@@ -231,6 +232,32 @@ class AndroidNativeBridge {
     return _qiblaEvents
         .receiveBroadcastStream()
         .map((event) => (event as num).toDouble());
+  }
+
+  /// Toggle the lightweight synthesized ambient sound engine.
+  static Future<void> toggleAmbientSound() async {
+    if (!_isAndroid) return;
+    await _method.invokeMethod<void>('toggleAmbientSound');
+  }
+
+  /// Select one of the three built-in, asset-free soundscapes.
+  static Future<void> setAmbientSoundscape(String soundscape) async {
+    if (!_isAndroid) return;
+    await _method.invokeMethod<void>('setAmbientSoundscape', {'soundscape': soundscape});
+  }
+
+  /// Play a subtle confirmation pulse during a dhikr interaction when sound is enabled.
+  static Future<void> playSoftDhikrPulse() async {
+    if (!_isAndroid) return;
+    await _method.invokeMethod<void>('playSoftDhikrPulse');
+  }
+
+  /// Stream current ambient sound state from Android.
+  static Stream<Map<String, dynamic>> observeAmbientSoundState() {
+    if (!_isAndroid) return const Stream.empty();
+    return _ambientSoundEvents
+        .receiveBroadcastStream()
+        .map((event) => Map<String, dynamic>.from(event as Map));
   }
 
   /// بث حالة مشغل القرآن بالخلفية لحظياً للواجهة
