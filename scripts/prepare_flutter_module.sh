@@ -22,7 +22,6 @@ flutter create \
   --template=module \
   --org com.aistudio \
   --project-name sakeenah_flutter \
-  --platforms=android \
   --overwrite \
   "$MODULE_DIR"
 
