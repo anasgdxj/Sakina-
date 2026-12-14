@@ -19,5 +19,9 @@ void main() {
       catalog.totalMushafPages,
     );
     expect(catalog.totalMushafPages, 604);
+    expect(catalog.adhkar, hasLength(44));
+    expect(catalog.adhkar.first.sourceArabic, isNotEmpty);
+    expect(catalog.knowledge, hasLength(8));
+    expect(catalog.knowledge.every((entry) => entry.sourceArabic.isNotEmpty), isTrue);
   });
 }
