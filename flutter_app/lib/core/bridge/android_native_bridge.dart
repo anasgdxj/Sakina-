@@ -59,6 +59,7 @@ class AndroidNativeBridge {
     required String methodId,
     required String languageCode,
     required bool enabled,
+    String? cityName,
   }) async {
     if (!_isAndroid) return true; // على iOS تُدار عبر UNUserNotificationCenter
     try {
@@ -67,6 +68,7 @@ class AndroidNativeBridge {
         'longitude': longitude,
         'methodId': methodId,
         'languageCode': languageCode,
+        'cityName': cityName,
         'enabled': enabled,
       });
       return result ?? false;
