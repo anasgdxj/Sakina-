@@ -295,9 +295,14 @@ class QuranTafsirRepository {
         throw FormatException('Invalid tafsir record at row ${index + 1}.');
       }
 
-      final surah = int.tryParse('${row['sura'] ?? ''}');
-      final ayah = int.tryParse('${row['aya'] ?? ''}');
-      if (surah != requestedSurahNumber || ayah != index + 1) {
+      final parsedSurah = int.tryParse('${row['sura'] ?? ''}');
+      final parsedAyah = int.tryParse('${row['aya'] ?? ''}');
+      if (parsedSurah == null || parsedAyah == null) {
+        throw FormatException(
+          'Invalid surah or ayah number at row ${index + 1}.',
+        );
+      }
+      if (parsedSurah != requestedSurahNumber || parsedAyah != index + 1) {
         throw FormatException(
           'Unexpected tafsir sequence at row ${index + 1}.',
         );
@@ -312,8 +317,8 @@ class QuranTafsirRepository {
       }
 
       return QuranTafsirEntry(
-        surahNumber: surah,
-        ayahNumber: ayah,
+        surahNumber: parsedSurah,
+        ayahNumber: parsedAyah,
         text: text,
         footnotes: footnotes,
         sourceVersion: sourceVersion,
