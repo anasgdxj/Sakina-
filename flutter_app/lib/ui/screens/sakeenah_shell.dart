@@ -10,6 +10,7 @@ import 'home_dashboard_screen.dart';
 import 'prayer_qibla_screen.dart';
 import 'quran_reader_screen.dart';
 import 'settings_screen.dart';
+import 'islamic_library_screen.dart';
 
 class SakeenahShell extends StatefulWidget {
   final Locale currentLocale;
@@ -194,6 +195,11 @@ class _SakeenahShellState extends State<SakeenahShell> {
         label: _isArabic ? 'الأذكار' : 'Adhkar',
       ),
       (
+        icon: Icons.auto_awesome_outlined,
+        selectedIcon: Icons.auto_awesome_rounded,
+        label: _isArabic ? 'المكتبة' : 'Library',
+      ),
+      (
         icon: Icons.tune_outlined,
         selectedIcon: Icons.tune_rounded,
         label: _isArabic ? 'الإعدادات' : 'Settings',
@@ -349,6 +355,11 @@ class _SakeenahShellState extends State<SakeenahShell> {
           tasbihCount: _tasbihCount,
           onIncrementTasbih: _incrementTasbih,
           onResetTasbih: _resetTasbih,
+        ),
+      4 => IslamicLibraryScreen(
+          palette: palette,
+          isArabic: _isArabic,
+          onOpenQuran: () => setState(() => _tabIndex = 1),
         ),
       _ => SettingsScreen(
           palette: palette,
