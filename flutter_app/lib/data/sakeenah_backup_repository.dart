@@ -174,7 +174,10 @@ class SakeenahBackupRepository {
       decoded['lastReadAyahNumber'] ?? decoded['lastAyah'],
       fallback: 1,
     );
-    final validLastRead = lastSurah >= 1 &&
+    final hasLastRead = decoded.containsKey('lastReadSurahId') ||
+        decoded.containsKey('lastSurah');
+    final validLastRead = hasLastRead &&
+        lastSurah >= 1 &&
         lastSurah <= 114 &&
         lastAyah >= 1 &&
         lastAyah == _validatedLastAyah(
