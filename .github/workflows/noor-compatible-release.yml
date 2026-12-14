@@ -31,6 +31,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
       - name: Verify Java 21 runtime
         run: |
           set -euo pipefail
@@ -83,6 +90,19 @@ jobs:
               )
           print("Firebase configuration contains the expected Android package.")
           PY
+
+      - name: Resolve Flutter dependencies
+        working-directory: flutter_app
+        run: flutter pub get
+
+      - name: Validate Flutter source
+        working-directory: flutter_app
+        run: |
+          flutter analyze --no-fatal-infos
+          flutter test --reporter expanded
+
+      - name: Generate Flutter add-to-app module
+        run: bash scripts/prepare_flutter_module.sh
 
       - name: Build release APK
         env:
