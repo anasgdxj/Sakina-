@@ -17,8 +17,10 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - name: Check out source
+      - name: Check out Sakina integration source
         uses: actions/checkout@v4
+        with:
+          ref: integration/noor-update-identity
 
       - name: Set up Java
         uses: actions/setup-java@v4
