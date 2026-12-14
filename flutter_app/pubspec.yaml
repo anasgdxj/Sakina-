@@ -26,3 +26,5 @@ flutter:
     - assets/quran/quran-uthmani.txt
     - assets/quran/quran-metadata.xml
     - assets/quran/TANZIL_NOTICE.txt
+    - assets/catalog/asma_allah.json
+    - assets/catalog/khatmah_catalog.json
