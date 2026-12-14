@@ -101,6 +101,18 @@ class AppUpdateCheckerTest {
     }
 
     @Test
+    fun acceptsPackagesLargerThanTheLegacyLimit() {
+        val result = AppUpdateChecker.parseManifestJson(
+            jsonText = manifest(sizeBytes = 26L * 1024L * 1024L),
+            currentVersionName = "2.0.0",
+            currentVersionCode = 24,
+            expectedPackage = packageName
+        )
+
+        assertTrue(result is UpdateCheckResult.Available)
+    }
+
+    @Test
     fun rejectsInvalidChecksumAndOversizedApk() {
         val badChecksum = runCatching {
             AppUpdateChecker.parseManifestJson(
