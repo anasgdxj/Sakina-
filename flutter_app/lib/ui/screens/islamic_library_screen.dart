@@ -138,7 +138,7 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
 
         final catalog = snapshot.data!;
         return DefaultTabController(
-          length: 4,
+          length: 5,
           child: Column(
             children: [
               Padding(
@@ -215,6 +215,10 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
                     icon: const Icon(Icons.menu_book_outlined, size: 18),
                     text: isArabic ? 'المعرفة الإسلامية' : 'Knowledge',
                   ),
+                  Tab(
+                    icon: const Icon(Icons.checklist_rounded, size: 18),
+                    text: isArabic ? 'الورد اليومي' : 'Daily Wird',
+                  ),
                 ],
               ),
               Expanded(
@@ -247,6 +251,11 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
                     ),
                     _KnowledgeEntriesView(
                       entries: catalog.knowledge,
+                      palette: palette,
+                      isArabic: isArabic,
+                    ),
+                    _DailyWirdView(
+                      entries: catalog.dailyWird,
                       palette: palette,
                       isArabic: isArabic,
                     ),
@@ -1156,6 +1165,180 @@ class _KnowledgeEntriesView extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+
+class _DailyWirdView extends StatefulWidget {
+  final List<DailyWirdTemplate> entries;
+  final SakeenahSanctuaryPalette palette;
+  final bool isArabic;
+
+  const _DailyWirdView({
+    required this.entries,
+    required this.palette,
+    required this.isArabic,
+  });
+
+  @override
+  State<_DailyWirdView> createState() => _DailyWirdViewState();
+}
+
+class _DailyWirdViewState extends State<_DailyWirdView> {
+  Set<String> _completed = <String>{};
+  bool _loaded = false;
+  late final String _dateKey;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _dateKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final completed = prefs.getStringList('daily_wird_completed_$_dateKey') ?? const <String>[];
+      if (!mounted) return;
+      setState(() {
+        _completed = completed.toSet();
+        _loaded = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loaded = true);
+    }
+  }
+
+  Future<void> _toggle(String id) async {
+    final updated = Set<String>.from(_completed);
+    if (!updated.add(id)) updated.remove(id);
+    setState(() => _completed = updated);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        'daily_wird_completed_$_dateKey',
+        updated.toList()..sort(),
+      );
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = widget.palette;
+    final count = _completed.length;
+    final progress = widget.entries.isEmpty ? 0.0 : count / widget.entries.length;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: palette.hairline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.isArabic ? 'وردك اليومي' : 'Your daily routine',
+                style: TextStyle(color: palette.ink, fontSize: 18, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                widget.isArabic ? 'تقدّم صغير وثابت كل يوم' : 'A small, steady daily practice',
+                style: TextStyle(color: palette.inkMuted, fontSize: 12.5),
+              ),
+              const SizedBox(height: 13),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 7,
+                  backgroundColor: palette.hairline,
+                  color: palette.carmine,
+                ),
+              ),
+              const SizedBox(height: 9),
+              Text(
+                widget.isArabic ? '$count من ${widget.entries.length} مكتمل' : '$count of ${widget.entries.length} completed',
+                style: TextStyle(color: palette.terracotta, fontWeight: FontWeight.w800),
+              ),
+              if (!_loaded) ...[
+                const SizedBox(height: 10),
+                LinearProgressIndicator(minHeight: 2, color: palette.terracotta),
+              ],
+              const SizedBox(height: 4),
+              Text(
+                _dateKey,
+                style: TextStyle(color: palette.inkSubtle, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        ...widget.entries.map((entry) {
+          final done = _completed.contains(entry.id);
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 9),
+            child: Material(
+              color: palette.surface,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => _toggle(entry.id),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: done ? palette.terracotta : palette.hairline),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        done ? Icons.check_circle_rounded : Icons.circle_outlined,
+                        color: done ? palette.carmine : palette.inkSubtle,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              entry.titleArabic,
+                              style: TextStyle(
+                                color: palette.ink,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              entry.descriptionArabic,
+                              style: TextStyle(color: palette.inkMuted, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+        const SizedBox(height: 5),
+        Text(
+          widget.isArabic
+              ? 'يُحفظ إنجاز اليوم على هذا الجهاز، ويبدأ سجل يوم جديد تلقائياً مع تغيّر التاريخ.'
+              : 'Today’s progress is saved on this device. A new daily checklist starts when the date changes.',
+          style: TextStyle(color: palette.inkSubtle, fontSize: 11.5, height: 1.5),
+        ),
+      ],
     );
   }
 }
