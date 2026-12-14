@@ -28,3 +28,5 @@ flutter:
     - assets/quran/TANZIL_NOTICE.txt
     - assets/catalog/asma_allah.json
     - assets/catalog/khatmah_catalog.json
+    - assets/catalog/dhikr_presets.json
+    - assets/catalog/knowledge_entries.json
