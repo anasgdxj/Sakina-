@@ -1500,7 +1500,7 @@ class _JournalViewState extends State<_JournalView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(widget.isArabic ? 'تم حفظ التدوينة على هذا الجهاز.' : 'Entry saved on this device.')),
       );
-    } on ArgumentError catch (error) {
+    } on ArgumentError {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
