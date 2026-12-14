@@ -126,3 +126,5 @@ The confirmed change in authentication identity is intentional only if Sakina is
 ### Authentication gate compatibility fix
 
 The Sakina main screen now treats a Firebase anonymous session as an installation identity, not as a completed user sign-in. This is required for Noor upgrades because Noor's telemetry may leave a default anonymous Firebase user in the app sandbox. When that session is present, Sakina displays its existing account sign-in screen; after the user signs in with Google, the authenticated account session is used by Sakina's user-data repository. The old anonymous telemetry UID is not silently promoted into a person account, and no remote telemetry document is rewritten by this UI gate.
+
+The Google auto-sign-in helper was updated as well: it now short-circuits only for a non-anonymous Firebase user. An existing Noor anonymous installation session proceeds through Credential Manager so an eligible Google account can be selected; if auto-selection is unavailable, the explicit Google sign-in button remains available.
