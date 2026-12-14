@@ -8,6 +8,7 @@ This audit covers the Android app only. Sakina's existing UI, theme, navigation,
 
 - Application ID in the Sakina integration branch: `com.aistudio.nooralabad.qmrkzt`.
 - Sakina integration branch version: `2.0.0 (versionCode 24)`.
+- Latest published Noor GitHub release at audit time: `v1.2.8-22`, published 2026-12-13. VersionCode 24 is numerically higher than 22 and therefore satisfies Android's versionCode ordering based on the published GitHub release list. The signed APK actually distributed through other channels should still be checked before rollout.
 - Noor repository's current main-branch Gradle file reports `1.2.8 (versionCode 22)`. This is a source-repository value, not proof of the highest APK ever distributed. Before release, compare against the latest published APK/release and ensure the new versionCode is strictly greater.
 - The signing workflow expects the original Noor certificate SHA-256 and checks it against the produced APK. GitHub Actions secret values cannot be read back through the GitHub repository API; successful secret presence and correctness can only be established by running the workflow and passing the signing verification step.
 
@@ -67,3 +68,29 @@ Do not merge or distribute until:
 - Firebase project, Firestore database ID, Auth providers, UID continuity, rules, indexes, and data collections are verified;
 - local database and preferences migration is implemented and tested;
 - the private admin dashboard remains inaccessible to public visitors and absent from public navigation.
+
+
+## Confirmed feature-data mismatch and import policy
+
+The Noor database stores user-owned data that Sakina does not currently model as equivalent Room entities:
+
+| Noor legacy table | Meaning | Sakina equivalent found |
+|---|---|---|
+| `journal_entries` | Personal journal entries | None |
+| `daily_wird_completions` | Per-day completion of named worship habits | Partial conceptual overlap with cloud `habitLogs`, but not a lossless mapping |
+| `knowledge_bookmarks` | Saved knowledge article IDs | Cloud bookmarks exist, but article IDs and content identity have not been proven compatible |
+| `quran_tafsir_cache` | Cached tafsir text and footnotes | Sakina `ayahs.tafsirAr` is part of its seeded/API corpus; no cache compatibility contract |
+
+These records must not be copied into unrelated Sakina fields or silently discarded. The safe migration design is to retain the legacy database file and add an explicit, versioned import/archive layer. Only after the product defines where journal entries, completed wird items, saved knowledge IDs, and tafsir cache belong in Sakina should any data be transformed into active Sakina models. The legacy database must remain untouched after import; mark the import complete only after row counts and checksums are verified.
+
+The old Noor release notes also confirm that the app supports backup/restore for reading progress, saved verses, favorites, khatmah progress, and journal notes. This reinforces that a package-level update alone is not data continuity.
+
+## Preference mapping constraints
+
+Sakina currently persists only these local preference concepts: Quran font enum, reciter enum, translation visibility, inline tafsir visibility, home-card visibility, Friday reminder, language fallback, and theme fallback.
+
+Noor's legacy store contains additional values such as Quran reading position, bookmarked verses, favorite surahs and reciters, playback speed, dhikr counters, khatmah progress, prayer calculation/location preferences, reminder schedules, and overlay preferences. Several have no Sakina-local equivalent; some are already represented in Sakina's authenticated Firestore profile or cloud models. Do not map them into arbitrary DataStore keys. Define explicit destinations and validate enum/value conversions before importing. Do not import Noor lighting mode, font identity, text scale, Sepia appearance, or overlay styling into Sakina's design system.
+
+## Decision
+
+No Room/DataStore migration code is committed in this revision. A speculative importer would risk writing user history into the wrong model and creating a false migration-complete marker. The next implementation must first add Sakina-owned data models or a lossless legacy archive for the currently unsupported personal records, then build an idempotent importer with automated tests.
