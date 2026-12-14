@@ -36,7 +36,6 @@ In the Sakina repository, open **Settings → Secrets and variables → Actions 
 | `NOOR_KEYSTORE_BASE64` | Base64 encoding of the original Noor JKS keystore |
 | `NOOR_STORE_PASSWORD` | Original keystore password |
 | `NOOR_KEY_PASSWORD` | Original key password for alias `upload` |
-| `GOOGLE_SERVICES_JSON_BASE64` | Base64 encoding of the Firebase `google-services.json` file |
 
 The keystore must be the original Noor signing key. A certificate fingerprint cannot be used to reconstruct a keystore or its passwords. Never commit the JKS, passwords, Base64 keystore, or Firebase configuration containing private credentials to the repository.
 
@@ -45,16 +44,15 @@ The keystore must be the original Noor signing key. A certificate fingerprint ca
 macOS/Linux:
 ```bash
 base64 -w 0 noor-upload.jks
-base64 -w 0 google-services.json
 ```
 
 On macOS, use `base64 < file | tr -d '\\n'` instead of `base64 -w 0`.
 
-Add the resulting values directly in GitHub Secrets. Do not paste them into chat, issues, pull requests, or source files.
+Add the resulting keystore value directly in GitHub Secrets. Do not paste it into chat, issues, pull requests, or source files.
 
 ## Firebase configuration
 
-Download `google-services.json` from the Firebase project that is intended to serve the Noor app. In Firebase Console, register or select an Android app whose package name is exactly:
+The Android client configuration `app/google-services.json` has been copied from the Noor repository into this branch. It identifies Firebase project `noor-forever` and the Android package `com.aistudio.nooralabad.qmrkzt`. Treat this file as client configuration, not as the signing key. Keep it aligned with the intended Firebase project and review Firebase security rules separately. In Firebase Console, register or select an Android app whose package name is exactly:
 
 `com.aistudio.nooralabad.qmrkzt`
 
@@ -64,7 +62,7 @@ The workflow validates that the JSON includes the expected Android package befor
 
 ## Run the build
 
-After adding all four secrets:
+After adding the three signing secrets:
 
 1. Open **Actions → Build Noor-compatible Android release**.
 2. Select **Run workflow** on branch `integration/noor-update-identity`.
