@@ -149,8 +149,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
     final savedLatitude = prefs.getDouble('prayer_latitude');
     final savedLongitude = prefs.getDouble('prayer_longitude');
     final savedMethod = prefs.getString('prayer_method');
-    if (_notificationsEnabled &&
-        savedLatitude != null &&
+    if (savedLatitude != null &&
         savedLongitude != null &&
         savedMethod != null) {
       await AndroidNativeBridge.schedulePrayerReminders(
@@ -158,7 +157,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
         longitude: savedLongitude,
         methodId: savedMethod,
         languageCode: widget.currentLocale.languageCode,
-        enabled: true,
+        enabled: _notificationsEnabled,
       );
     } else if (_notificationsEnabled) {
       setState(() => _notificationsEnabled = false);
