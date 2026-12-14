@@ -7,6 +7,8 @@ on:
       - feature/offline-quran-reader-20261215
       - feature/offline-audio-download-20261215
       - release/sakeenah-hybrid-20261214
+      - feature/backup-restore-release-20261215
+      - feature/integrated-release-ready-20261215
   workflow_dispatch:
 
 permissions:
