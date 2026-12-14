@@ -1747,8 +1747,6 @@ class _HijriCalendarViewState extends State<_HijriCalendarView> {
         final highlights = (snapshot['upcomingHighlights'] as List<dynamic>? ?? const [])
             .whereType<String>()
             .toList(growable: false);
-        const weekdaysAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-        const weekdaysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
