@@ -37,7 +37,7 @@ class JournalEntry {
 }
 
 class LocalJournalRepository {
-  static const String _storageKey = 'islamic_journal_entries_v1';
+  static const String storageKey = 'islamic_journal_entries_v1';
   final Future<SharedPreferences> Function() _preferences;
 
   LocalJournalRepository({Future<SharedPreferences> Function()? preferences})
@@ -45,7 +45,7 @@ class LocalJournalRepository {
 
   Future<List<JournalEntry>> loadEntries() async {
     final prefs = await _preferences();
-    final raw = prefs.getString(_storageKey);
+    final raw = prefs.getString(storageKey);
     if (raw == null || raw.isEmpty) return const <JournalEntry>[];
 
     final decoded = jsonDecode(raw);
@@ -100,7 +100,7 @@ class LocalJournalRepository {
     entries.insert(0, entry);
     final prefs = await _preferences();
     await prefs.setString(
-      _storageKey,
+      storageKey,
       jsonEncode(entries.take(500).map((item) => item.toJson()).toList()),
     );
     return entry;
@@ -112,7 +112,7 @@ class LocalJournalRepository {
     entries.removeWhere((entry) => entry.id == id);
     final prefs = await _preferences();
     await prefs.setString(
-      _storageKey,
+      storageKey,
       jsonEncode(entries.map((item) => item.toJson()).toList()),
     );
   }
