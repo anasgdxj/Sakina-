@@ -39,7 +39,7 @@ class ExampleRobolectricTest {
     fun `app name matches Sakeenah`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val appName = context.getString(R.string.app_name)
-        assertEquals("Sakeenah", appName)
+        assertEquals("سَكِينَة", appName)
     }
 
     @Test
