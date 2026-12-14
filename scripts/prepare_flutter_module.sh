@@ -24,6 +24,9 @@ if [[ -d "$ROOT_DIR/flutter_app/assets" ]]; then
   mkdir -p "$MODULE_DIR/assets"
   cp -a "$ROOT_DIR/flutter_app/assets/." "$MODULE_DIR/assets/"
 fi
+test -s "$MODULE_DIR/assets/quran/quran-uthmani.txt"
+test -s "$MODULE_DIR/assets/quran/quran-metadata.xml"
+test -s "$MODULE_DIR/assets/quran/TANZIL_NOTICE.txt"
 cp "$ROOT_DIR/flutter_app/pubspec.yaml" "$MODULE_DIR/pubspec.yaml"
 
 cat >> "$MODULE_DIR/pubspec.yaml" <<'YAML'
