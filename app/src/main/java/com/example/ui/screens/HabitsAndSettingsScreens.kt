@@ -519,6 +519,8 @@ fun SettingsScreen(
             }
         }
 
+        item { AppUpdateSettingsSection(language = currentLanguage) }
+
         // Account & Sign Out
         item {
             Button(
