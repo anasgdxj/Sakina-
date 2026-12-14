@@ -1,0 +1,411 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'local_journal_repository.dart';
+
+class BackupRestoreSummary {
+  final int addedBookmarks;
+  final int addedCompletedJuz;
+  final int addedJournalEntries;
+  final int mergedFavoriteNames;
+
+  const BackupRestoreSummary({
+    required this.addedBookmarks,
+    required this.addedCompletedJuz,
+    required this.addedJournalEntries,
+    required this.mergedFavoriteNames,
+  });
+}
+
+/// Local, user-controlled backup. The JSON keeps Noor Al-Abad's legacy field
+/// names so backups from the original app can also be restored.
+class SakeenahBackupRepository {
+  static const int schemaVersion = 2;
+  static const int maxBackupBytes = 5 * 1024 * 1024;
+  static const String legacyAppId = 'NoorAlAbad';
+  // Verified from the bundled Tanzil metadata (114 surahs).
+  static const List<int> _surahAyahCounts = [7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
+
+  static const Set<String> _validReciters = {
+    'ar.alafasy',
+    'ar.abdulbasitmurattal',
+    'ar.husary',
+    'ar.minshawi',
+  };
+  static const Set<int> _validKhatmahDays = {7, 15, 30, 60};
+  static const Set<String> _validJournalMoods = {
+    'gratitude',
+    'reflection',
+    'dua',
+    'goal',
+  };
+
+  final Future<SharedPreferences> Function() _preferences;
+  final LocalJournalRepository _journal;
+
+  SakeenahBackupRepository({
+    Future<SharedPreferences> Function()? preferences,
+    LocalJournalRepository? journal,
+  })  : _preferences = preferences ?? SharedPreferences.getInstance,
+        _journal = journal ?? LocalJournalRepository(preferences: preferences);
+
+  Future<String> exportBackupJson({DateTime? exportedAt}) async {
+    final prefs = await _preferences();
+    final journalEntries = await _journal.loadEntries();
+    final allKeys = prefs.getKeys();
+
+    final lastSurah = _readInt(prefs.get('last_surah'), fallback: 1).clamp(1, 114).toInt();
+    final lastAyah = _validatedLastAyah(
+      surahNumber: lastSurah,
+      ayahNumber: _readInt(prefs.get('last_ayah'), fallback: 1),
+    );
+
+    final bookmarks = _validBookmarkKeys(
+      prefs.getStringList('quran_bookmarks_v1') ?? const <String>[],
+    );
+    final favoriteAsma = _validIntSet(
+      prefs.get('islamic_library_favorite_asma'),
+      1,
+      99,
+    );
+    final completedJuz = _validIntSet(
+      prefs.get('islamic_library_completed_juz'),
+      1,
+      30,
+    );
+    final targetDays = _readInt(
+      prefs.get('islamic_library_khatmah_target_days'),
+      fallback: 30,
+    );
+    final reciter = prefs.getString('quran_reciter_id') ?? 'ar.alafasy';
+
+    final dailyWird = <String, List<String>>{};
+    final dailyKeys = allKeys
+        .where((key) => key.startsWith('daily_wird_completed_'))
+        .toList()
+      ..sort();
+    for (final key in dailyKeys) {
+      final date = key.substring('daily_wird_completed_'.length);
+      if (!_isValidDateKey(date)) continue;
+      final values = prefs.getStringList(key) ?? const <String>[];
+      final cleaned = values.where(_isSafeWirdId).toSet().toList()..sort();
+      if (cleaned.isNotEmpty) dailyWird[date] = cleaned;
+    }
+
+    final legacyJournal = journalEntries.map((entry) {
+      return <String, Object?>{
+        'id': entry.id,
+        'title': entry.title,
+        'body': entry.body,
+        'moodKey': _legacyMood(entry.moodKey),
+        'sakeenahMoodKey': entry.moodKey,
+        'hijriDate': '',
+        'createdAtMillis': entry.createdAtMillis,
+      };
+    }).toList(growable: false);
+
+    final payload = <String, Object?>{
+      'app': legacyAppId,
+      'productId': 'Sakeenah',
+      'schemaVersion': schemaVersion,
+      'exportedAtMillis': (exportedAt ?? DateTime.now()).toUtc().millisecondsSinceEpoch,
+      'lastReadSurahId': lastSurah,
+      'lastReadAyahNumber': lastAyah,
+      'quranFontSizeSp': 26.0,
+      'quranContinuousMushafMode': false,
+      'quranSepiaMode': false,
+      'bookmarkedAyahKeys': bookmarks.toList()..sort(),
+      'favoriteSurahIds': <int>[],
+      'favoriteAsmaIds': favoriteAsma.toList()..sort(),
+      'selectedDhikrId': 'subhanallah',
+      'dhikrLifetimeCount': _readInt(prefs.get('tasbih_count'), fallback: 0).clamp(0, 1000000000).toInt(),
+      'khatmahTargetDays': _validKhatmahDays.contains(targetDays) ? targetDays : 30,
+      'completedKhatmahJuz': completedJuz.toList()..sort(),
+      'journalEntries': legacyJournal,
+      'quranReciterId': _validReciters.contains(reciter) ? reciter : 'ar.alafasy',
+      'dailyWirdCompleted': dailyWird,
+    };
+
+    final json = const JsonEncoder.withIndent('  ').convert(payload);
+    if (utf8.encode(json).length > maxBackupBytes) {
+      throw const FormatException('حجم النسخة الاحتياطية أكبر من الحد المسموح.');
+    }
+    return json;
+  }
+
+  Future<BackupRestoreSummary> restoreBackupJson(String rawJson) async {
+    final bytes = utf8.encode(rawJson);
+    if (bytes.isEmpty || bytes.length > maxBackupBytes) {
+      throw const FormatException('ملف النسخة الاحتياطية فارغ أو حجمه غير مسموح.');
+    }
+
+    final decoded = jsonDecode(rawJson);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('بنية ملف النسخة الاحتياطية غير صحيحة.');
+    }
+
+    final appId = decoded['app'];
+    if (appId != legacyAppId && appId != 'Sakeenah') {
+      throw const FormatException('هذا الملف ليس نسخة احتياطية معروفة من نور الأبد أو سكينة.');
+    }
+
+    final version = _readInt(decoded['schemaVersion'], fallback: 1);
+    if (version < 1 || version > schemaVersion) {
+      throw const FormatException('إصدار ملف النسخة الاحتياطية غير مدعوم.');
+    }
+
+    // Validate and normalize the complete payload before changing local data.
+    final incomingBookmarks = _validBookmarkKeys(
+      _stringList(decoded['bookmarkedAyahKeys']),
+    );
+    final incomingFavorites = _validIntSet(decoded['favoriteAsmaIds'], 1, 99);
+    final incomingJuz = _validIntSet(decoded['completedKhatmahJuz'], 1, 30);
+
+    final targetDays = _readInt(decoded['khatmahTargetDays'], fallback: 30);
+    final incomingTasbih = _readInt(
+      decoded['dhikrLifetimeCount'] ?? decoded['tasbihCount'],
+      fallback: 0,
+    ).clamp(0, 1000000000).toInt();
+
+    final lastSurah = _readInt(
+      decoded['lastReadSurahId'] ?? decoded['lastSurah'],
+      fallback: 1,
+    );
+    final lastAyah = _readInt(
+      decoded['lastReadAyahNumber'] ?? decoded['lastAyah'],
+      fallback: 1,
+    );
+    final hasLastRead = decoded.containsKey('lastReadSurahId') ||
+        decoded.containsKey('lastSurah');
+    final validLastRead = hasLastRead &&
+        lastSurah >= 1 &&
+        lastSurah <= 114 &&
+        lastAyah >= 1 &&
+        lastAyah == _validatedLastAyah(
+          surahNumber: lastSurah.clamp(1, 114).toInt(),
+          ayahNumber: lastAyah,
+        );
+
+    final rawReciter = decoded['quranReciterId'];
+    final incomingReciter =
+        rawReciter is String && _validReciters.contains(rawReciter) ? rawReciter : null;
+
+    final incomingDailyWird = _parseDailyWird(decoded['dailyWirdCompleted']);
+    final incomingJournal = _parseJournalEntries(decoded['journalEntries']);
+
+    final prefs = await _preferences();
+    final currentBookmarks = _validBookmarkKeys(
+      prefs.getStringList('quran_bookmarks_v1') ?? const <String>[],
+    );
+    final currentFavorites = _validIntSet(
+      prefs.get('islamic_library_favorite_asma'),
+      1,
+      99,
+    );
+    final currentJuz = _validIntSet(
+      prefs.get('islamic_library_completed_juz'),
+      1,
+      30,
+    );
+    final currentJournal = await _journal.loadEntries();
+
+    final mergedBookmarks = {...currentBookmarks, ...incomingBookmarks};
+    final mergedFavorites = {...currentFavorites, ...incomingFavorites};
+    final mergedJuz = {...currentJuz, ...incomingJuz};
+
+    final journalByIdentity = <String, JournalEntry>{};
+    for (final entry in currentJournal) {
+      journalByIdentity[_journalIdentity(entry)] = entry;
+    }
+    final beforeJournalCount = journalByIdentity.length;
+    for (final entry in incomingJournal) {
+      journalByIdentity.putIfAbsent(_journalIdentity(entry), () => entry);
+    }
+    final mergedJournal = journalByIdentity.values.toList()
+      ..sort((a, b) => b.createdAtMillis.compareTo(a.createdAtMillis));
+
+    final currentDailyWirdKeys = prefs.getKeys()
+        .where((key) => key.startsWith('daily_wird_completed_'))
+        .toList(growable: false);
+    final dailyWirdMerge = <String, Set<String>>{};
+    for (final key in currentDailyWirdKeys) {
+      final date = key.substring('daily_wird_completed_'.length);
+      if (!_isValidDateKey(date)) continue;
+      dailyWirdMerge[date] = (prefs.getStringList(key) ?? const <String>[]).toSet();
+    }
+    incomingDailyWird.forEach((date, values) {
+      dailyWirdMerge.putIfAbsent(date, () => <String>{}).addAll(values);
+    });
+
+    await prefs.setStringList(
+      'quran_bookmarks_v1',
+      (mergedBookmarks.toList()..sort()),
+    );
+    await prefs.setStringList(
+      'islamic_library_favorite_asma',
+      (mergedFavorites.toList()..sort()).map((value) => value.toString()).toList(),
+    );
+    await prefs.setStringList(
+      'islamic_library_completed_juz',
+      (mergedJuz.toList()..sort()).map((value) => value.toString()).toList(),
+    );
+
+    if (_validKhatmahDays.contains(targetDays)) {
+      await prefs.setInt('islamic_library_khatmah_target_days', targetDays);
+    }
+    final currentTasbih = _readInt(prefs.get('tasbih_count'), fallback: 0);
+    await prefs.setInt('tasbih_count', currentTasbih > incomingTasbih ? currentTasbih : incomingTasbih);
+    if (validLastRead) {
+      await prefs.setInt('last_surah', lastSurah);
+      await prefs.setInt('last_ayah', lastAyah);
+    }
+    if (incomingReciter != null) {
+      await prefs.setString('quran_reciter_id', incomingReciter);
+    }
+
+    for (final entry in dailyWirdMerge.entries) {
+      final key = 'daily_wird_completed_${entry.key}';
+      await prefs.setStringList(key, entry.value.toList()..sort());
+    }
+
+    await prefs.setString(
+      LocalJournalRepository.storageKey,
+      jsonEncode(
+        mergedJournal.take(500).map((entry) => entry.toJson()).toList(),
+      ),
+    );
+
+    return BackupRestoreSummary(
+      addedBookmarks: mergedBookmarks.length - currentBookmarks.length,
+      addedCompletedJuz: mergedJuz.length - currentJuz.length,
+      addedJournalEntries: journalByIdentity.length - beforeJournalCount,
+      mergedFavoriteNames: mergedFavorites.length - currentFavorites.length,
+    );
+  }
+
+  static List<JournalEntry> _parseJournalEntries(Object? raw) {
+    if (raw == null) return const <JournalEntry>[];
+    if (raw is! List<dynamic> || raw.length > 500) {
+      throw const FormatException('قائمة اليوميات داخل النسخة الاحتياطية غير صالحة.');
+    }
+
+    return List<JournalEntry>.generate(raw.length, (index) {
+      final value = raw[index];
+      if (value is! Map<String, dynamic>) {
+        throw const FormatException('توجد تدوينة غير صالحة في النسخة الاحتياطية.');
+      }
+      final title = (value['title'] as String? ?? '').trim();
+      final body = (value['body'] as String? ?? '').trim();
+      final createdAt = _readInt(
+        value['createdAtMillis'],
+        fallback: DateTime.now().millisecondsSinceEpoch,
+      );
+      final moodKey = _normalizeMood(
+        value['sakeenahMoodKey'] ?? value['moodKey'],
+      );
+      if (title.isEmpty || title.length > 120 || body.isEmpty || body.length > 12000) {
+        throw const FormatException('توجد تدوينة تتجاوز حدود النص المسموح.');
+      }
+      final rawId = value['id'];
+      final id = rawId is String && rawId.trim().isNotEmpty
+          ? rawId.trim()
+          : 'restored_${createdAt}_$index';
+      return JournalEntry(
+        id: id,
+        title: title,
+        body: body,
+        moodKey: moodKey,
+        createdAtMillis: createdAt,
+      );
+    }, growable: false);
+  }
+
+  static Map<String, Set<String>> _parseDailyWird(Object? raw) {
+    if (raw == null) return const <String, Set<String>>{};
+    if (raw is! Map<String, dynamic> || raw.length > 730) {
+      throw const FormatException('بيانات الورد اليومي في النسخة الاحتياطية غير صالحة.');
+    }
+    final result = <String, Set<String>>{};
+    raw.forEach((date, values) {
+      if (!_isValidDateKey(date)) return;
+      if (values is! List<dynamic>) {
+        throw const FormatException('بيانات أحد أيام الورد اليومي غير صالحة.');
+      }
+      final ids = values.whereType<String>().where(_isSafeWirdId).toSet();
+      if (ids.isNotEmpty) result[date] = ids;
+    });
+    return result;
+  }
+
+  static String _normalizeMood(Object? raw) {
+    if (raw is! String) return 'reflection';
+    final value = raw.toLowerCase();
+    if (_validJournalMoods.contains(value)) return value;
+    return switch (value) {
+      'contemplation' => 'reflection',
+      'intention' => 'goal',
+      _ => 'reflection',
+    };
+  }
+
+  static String _legacyMood(String mood) => switch (mood) {
+        'gratitude' => 'GRATITUDE',
+        'dua' => 'DUA',
+        'goal' => 'INTENTION',
+        _ => 'CONTEMPLATION',
+      };
+
+  static Set<String> _validBookmarkKeys(List<String> values) {
+    return values.where((value) {
+      final parts = value.split(':');
+      if (parts.length != 2) return false;
+      final surah = int.tryParse(parts[0]);
+      final ayah = int.tryParse(parts[1]);
+      if (surah == null || ayah == null || surah < 1 || surah > 114) return false;
+      final ayahCount = _surahAyahCounts[surah - 1];
+      return ayah >= 1 && ayah <= ayahCount;
+    }).toSet();
+  }
+
+  static Set<int> _validIntSet(Object? raw, int min, int max) {
+    if (raw is! List<dynamic>) return <int>{};
+    return raw
+        .map((value) => _readInt(value, fallback: -1))
+        .where((value) => value >= min && value <= max)
+        .toSet();
+  }
+
+  static List<String> _stringList(Object? raw) {
+    if (raw is! List<dynamic>) return const <String>[];
+    return raw.whereType<String>().toList(growable: false);
+  }
+
+  static int _readInt(Object? value, {required int fallback}) {
+    if (value is int) return value;
+    if (value is num && value.isFinite) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? fallback;
+    return fallback;
+  }
+
+  static int _validatedLastAyah({
+    required int surahNumber,
+    required int ayahNumber,
+  }) {
+    final ayahCount = _surahAyahCounts[surahNumber - 1];
+    return ayahNumber.clamp(1, ayahCount).toInt();
+  }
+
+  static bool _isValidDateKey(String value) {
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return false;
+    final parts = value.split('-').map(int.parse).toList(growable: false);
+    final date = DateTime(parts[0], parts[1], parts[2]);
+    return date.year == parts[0] && date.month == parts[1] && date.day == parts[2];
+  }
+
+  static bool _isSafeWirdId(String value) =>
+      value.isNotEmpty && value.length <= 80 && RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(value);
+
+  static String _journalIdentity(JournalEntry entry) =>
+      '${entry.title}\\u0000${entry.body}\\u0000${entry.createdAtMillis}';
+}
