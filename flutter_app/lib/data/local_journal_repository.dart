@@ -38,9 +38,9 @@ class JournalEntry {
 
 class LocalJournalRepository {
   static const String _storageKey = 'islamic_journal_entries_v1';
-  final SharedPreferences Function() _preferences;
+  final Future<SharedPreferences> Function() _preferences;
 
-  LocalJournalRepository({SharedPreferences Function()? preferences})
+  LocalJournalRepository({Future<SharedPreferences> Function()? preferences})
       : _preferences = preferences ?? SharedPreferences.getInstance;
 
   Future<List<JournalEntry>> loadEntries() async {
