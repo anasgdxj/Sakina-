@@ -305,9 +305,10 @@ class SakeenahBackupRepository {
         value['sakeenahMoodKey'] ?? value['moodKey'],
       );
       final rawHijriDate = value['hijriDate'];
-      final hijriDate = rawHijriDate is String
-          ? rawHijriDate.trim().substring(0, rawHijriDate.trim().length.clamp(0, 48))
-          : '';
+      final normalizedHijriDate = rawHijriDate is String ? rawHijriDate.trim() : '';
+      final hijriDate = normalizedHijriDate.length > 48
+          ? normalizedHijriDate.substring(0, 48)
+          : normalizedHijriDate;
       if (title.isEmpty || title.length > 120 || body.isEmpty || body.length > 12000) {
         throw const FormatException('توجد تدوينة تتجاوز حدود النص المسموح.');
       }
