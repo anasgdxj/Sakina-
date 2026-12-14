@@ -98,11 +98,23 @@ jobs:
             exit 1
           fi
           "$SDK_APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
-          EXPECTED="7D:C1:55:20:EB:45:A1:43:BD:FA:A2:F2:BC:21:37:70:42:2E:56:ED:5E:8A:DE:C8:AA:91:CB:7D:41:7E:3A:F1"
-          grep -Fqi "$EXPECTED" "$RUNNER_TEMP/apk-signature.txt" || {
-            echo "::error::APK signing certificate does not match the published Noor certificate."
+          EXPECTED_SHA256="7DC15520EB45A143BDFAA2F2BC213770422E56ED5E8ADEC8AA91CB7D417E3AF1"
+          ACTUAL_SHA256="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          EXPECTED_SHA1="67FDCFA6F45C047CAD84CC065AD60E09B2CACFC8"
+          ACTUAL_SHA1="$(sed -n 's/.*certificate SHA-1 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          if [ -z "$ACTUAL_SHA256" ] || [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "::error::APK signing SHA-256 does not match the published Noor certificate."
+            echo "::error::Expected SHA-256: $EXPECTED_SHA256"
+            echo "::error::Actual SHA-256: $ACTUAL_SHA256"
             exit 1
-          }
+          fi
+          if [ -z "$ACTUAL_SHA1" ] || [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
+            echo "::error::APK signing SHA-1 does not match the published Noor certificate."
+            echo "::error::Expected SHA-1: $EXPECTED_SHA1"
+            echo "::error::Actual SHA-1: $ACTUAL_SHA1"
+            exit 1
+          fi
+          echo "::notice::Verified Noor signing SHA-256 and SHA-1 fingerprints."
           "$ANDROID_HOME/build-tools/$(basename "$(dirname "$SDK_APKSIGNER")")/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
           grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='25' versionName='2.0.1'" "$RUNNER_TEMP/apk-badging.txt"
           echo "APK package, versionCode and signing certificate verified."
