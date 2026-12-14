@@ -4,6 +4,15 @@ import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+void expectNoFlutterException(WidgetTester tester, String stage) {
+  final exception = tester.takeException();
+  expect(
+    exception,
+    isNull,
+    reason: 'Unexpected Flutter exception during $stage: $exception',
+  );
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -12,24 +21,29 @@ void main() {
   testWidgets('Fused Chrono-Swiss Clay UI renders RTL Home, Zen Quran, Observatory Qibla & Tactile Tasbih', (tester) async {
     await tester.pumpWidget(const SakeenahFlutterApp());
     await tester.pumpAndSettle();
+    expectNoFlutterException(tester, 'home screen');
 
     expect(find.text('سَكِينَة • مِحراب اليوم'), findsOneWidget);
     expect(find.text('القرآن'), findsOneWidget);
 
     await tester.tap(find.text('القرآن'));
     await tester.pumpAndSettle();
+    expectNoFlutterException(tester, 'Quran screen');
     expect(find.text('السِفْرُ القرآني'), findsOneWidget);
 
     await tester.tap(find.text('الأذكار'));
     await tester.pumpAndSettle();
+    expectNoFlutterException(tester, 'adhkar screen');
     expect(find.text('0'), findsOneWidget);
 
     await tester.tap(find.text('0'));
     await tester.pump();
+    expectNoFlutterException(tester, 'tasbih interaction');
     expect(find.text('1'), findsOneWidget);
 
     await tester.tap(find.text('الإعدادات'));
     await tester.pumpAndSettle();
+    expectNoFlutterException(tester, 'settings screen');
     expect(find.text('الهوية البصرية المدمجة'), findsOneWidget);
   });
 
