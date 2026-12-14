@@ -3,6 +3,7 @@ import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../../data/quran_asset_repository.dart';
+import '../../data/quran_reader_store.dart';
 
 class QuranReaderScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -35,11 +36,21 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   List<OfflineSurah> _surahs = const [];
   bool _isLoadingQuran = true;
   bool _quranLoadFailed = false;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  bool _showBookmarksOnly = false;
+  Set<String> _bookmarkedAyahKeys = <String>{};
 
   @override
   void initState() {
     super.initState();
     _loadQuran();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadQuran() async {
@@ -49,9 +60,16 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     });
     try {
       final surahs = await QuranAssetRepository.load();
+      var bookmarks = <String>{};
+      try {
+        bookmarks = await QuranReaderStore.loadBookmarks();
+      } catch (_) {
+        // Quran reading remains available if local preferences are unavailable.
+      }
       if (!mounted) return;
       setState(() {
         _surahs = surahs;
+        _bookmarkedAyahKeys = bookmarks;
         _isLoadingQuran = false;
       });
     } catch (_) {
@@ -101,6 +119,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       (s) => s.number == widget.selectedSurahNumber,
       orElse: () => _surahs.first,
     );
+    final normalizedQuery = _normalizeArabicForSearch(_searchQuery);
+    final isFilteringAyahs = _showBookmarksOnly || normalizedQuery.length >= 2;
+    final visibleAyahs = _collectVisibleAyahs(surah);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
@@ -124,6 +145,67 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               widget.isArabic ? 'أدوات القراءة' : 'Tools',
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
             ),
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Search and saved verses operate over the complete local Quran corpus.
+        Container(
+          padding: const EdgeInsetsDirectional.only(start: 14, end: 6),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: palette.hairline, width: 0.8),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.search_rounded, color: palette.terracotta),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _searchQuery = value),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: widget.isArabic ? 'ابحث في آيات القرآن' : 'Search all Quran verses',
+                    hintStyle: TextStyle(color: palette.inkSubtle, fontSize: 13),
+                    border: InputBorder.none,
+                    isDense: true,
+                  ),
+                  style: TextStyle(color: palette.ink, fontSize: 14),
+                ),
+              ),
+              if (_searchQuery.isNotEmpty)
+                IconButton(
+                  tooltip: widget.isArabic ? 'مسح البحث' : 'Clear search',
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() => _searchQuery = '');
+                  },
+                  icon: Icon(Icons.close_rounded, color: palette.inkMuted, size: 19),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilterChip(
+            selected: _showBookmarksOnly,
+            selectedColor: palette.celestial,
+            backgroundColor: palette.surface,
+            side: BorderSide(color: _showBookmarksOnly ? palette.celestial : palette.hairline),
+            avatar: Icon(
+              _showBookmarksOnly ? Icons.bookmarks_rounded : Icons.bookmark_border_rounded,
+              size: 17,
+              color: _showBookmarksOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+            ),
+            label: Text(
+              widget.isArabic
+                  ? 'الآيات المحفوظة (${_bookmarkedAyahKeys.length})'
+                  : 'Bookmarks (${_bookmarkedAyahKeys.length})',
+            ),
+            onSelected: (selected) => setState(() => _showBookmarksOnly = selected),
           ),
         ),
         const SizedBox(height: 14),
@@ -222,19 +304,52 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             ),
           ),
 
-        // 4. صفحة القراءة الصامتة: آيات صافية بفواصل شعرية سويسرية
-        ...surah.ayahs.map((ayah) {
+        if (isFilteringAyahs)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              widget.isArabic
+                  ? '${visibleAyahs.length} نتيجة • البحث يشمل المصحف كاملاً'
+                  : '${visibleAyahs.length} results • Search covers the full Quran',
+              style: TextStyle(color: palette.inkMuted, fontSize: 12.5),
+            ),
+          ),
+        if (isFilteringAyahs && visibleAyahs.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 30),
+            child: Text(
+              widget.isArabic ? 'لا توجد آيات مطابقة.' : 'No matching verses found.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: palette.inkMuted),
+            ),
+          ),
+
+        // Quran reading, full-corpus search, and bookmarks share one Flutter view.
+        ...visibleAyahs.map((entry) {
+          final itemSurah = entry.surah;
+          final ayah = entry.ayah;
           final isPlayingThis = widget.isAudioPlaying &&
               widget.playingSurah == ayah.surahNumber &&
               widget.playingAyah == ayah.ayahNumber;
+          final isBookmarked = _bookmarkedAyahKeys.contains(_ayahKey(ayah));
 
           return InkWell(
-            onTap: () => _openAyahActionSheet(context, palette, surah, ayah, isPlayingThis),
+            onTap: () {
+              _saveLastRead(ayah);
+              if (itemSurah.number != widget.selectedSurahNumber) {
+                widget.onSelectSurah(itemSurah.number);
+              }
+              _openAyahActionSheet(context, palette, itemSurah, ayah, isPlayingThis);
+            },
             borderRadius: BorderRadius.circular(14),
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
               decoration: BoxDecoration(
-                color: isPlayingThis ? palette.terracottaSoft : Colors.transparent,
+                color: isPlayingThis
+                    ? palette.terracottaSoft
+                    : isBookmarked
+                        ? palette.surfaceMuted
+                        : Colors.transparent,
                 border: Border(
                   bottom: BorderSide(color: palette.hairline, width: 0.7),
                 ),
@@ -242,7 +357,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // عمود الرقم السويسري + زر الاستماع السريع
                   SizedBox(
                     width: 44,
                     child: Column(
@@ -261,6 +375,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           onPressed: () {
+                            _saveLastRead(ayah);
                             if (isPlayingThis) {
                               AndroidNativeBridge.toggleQuranAudio();
                             } else {
@@ -283,6 +398,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                           ),
                           tooltip: widget.isArabic ? 'استماع' : 'Listen',
                         ),
+                        if (isBookmarked)
+                          Icon(Icons.bookmark_rounded, size: 16, color: palette.terracotta),
                       ],
                     ),
                   ),
@@ -291,6 +408,18 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (isFilteringAyahs)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 5),
+                            child: Text(
+                              '${itemSurah.nameAr} • ${ayah.surahNumber}:${ayah.ayahNumber}',
+                              style: TextStyle(
+                                color: palette.terracotta,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                         Text(
                           ayah.uthmaniText,
                           style: TextStyle(
@@ -346,6 +475,80 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         ),
       ],
     );
+  }
+
+  String _ayahKey(OfflineAyah ayah) => '${ayah.surahNumber}:${ayah.ayahNumber}';
+
+  String _normalizeArabicForSearch(String value) {
+    return value
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]'), '')
+        .replaceAll(RegExp(r'[أإآٱ]'), 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ة', 'ه')
+        .replaceAll(RegExp(r'\\s+'), ' ')
+        .trim();
+  }
+
+  List<({OfflineSurah surah, OfflineAyah ayah})> _collectVisibleAyahs(
+    OfflineSurah currentSurah,
+  ) {
+    final query = _normalizeArabicForSearch(_searchQuery);
+    final isFiltering = _showBookmarksOnly || query.length >= 2;
+    if (!isFiltering) {
+      return currentSurah.ayahs
+          .map((ayah) => (surah: currentSurah, ayah: ayah))
+          .toList(growable: false);
+    }
+
+    final matches = <({OfflineSurah surah, OfflineAyah ayah})>[];
+    for (final candidateSurah in _surahs) {
+      for (final ayah in candidateSurah.ayahs) {
+        if (_showBookmarksOnly && !_bookmarkedAyahKeys.contains(_ayahKey(ayah))) {
+          continue;
+        }
+        if (query.length >= 2 &&
+            !_normalizeArabicForSearch(ayah.uthmaniText).contains(query)) {
+          continue;
+        }
+        matches.add((surah: candidateSurah, ayah: ayah));
+        if (matches.length >= 100) return matches;
+      }
+    }
+    return matches;
+  }
+
+  Future<void> _toggleBookmark(OfflineAyah ayah) async {
+    try {
+      final updated = await QuranReaderStore.toggleBookmark(
+        surahNumber: ayah.surahNumber,
+        ayahNumber: ayah.ayahNumber,
+      );
+      if (!mounted) return;
+      setState(() => _bookmarkedAyahKeys = updated);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.isArabic
+                ? 'تعذّر حفظ العلامة على هذا الجهاز.'
+                : 'The bookmark could not be saved on this device.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _saveLastRead(OfflineAyah ayah) async {
+    try {
+      await QuranReaderStore.saveLastRead(
+        surahNumber: ayah.surahNumber,
+        ayahNumber: ayah.ayahNumber,
+      );
+    } catch (_) {
+      // Reading is not blocked if progress storage is unavailable.
+    }
   }
 
   void _openZenToolsSheet(BuildContext context, SakeenahSanctuaryPalette palette) {
@@ -454,6 +657,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     OfflineAyah ayah,
     bool isPlayingThis,
   ) {
+    _saveLastRead(ayah);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: palette.surface,
@@ -501,34 +705,33 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   style: TextStyle(color: palette.inkMuted, fontSize: 13.5, height: 1.5),
                 ),
               const SizedBox(height: 18),
-              Row(
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
                 children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        if (isPlayingThis) {
-                          AndroidNativeBridge.toggleQuranAudio();
-                        } else {
-                          AndroidNativeBridge.playQuranAudio(
-                            surahNumber: ayah.surahNumber,
-                            ayahNumber: ayah.ayahNumber,
-                            audioUrl:
-                                'https://cdn.islamic.network/quran/audio/128/ar.alafasy/${ayah.globalNumber}.mp3',
-                            reciterArabicName: 'مشاري راشد العفاسي',
-                            repeatTarget: _repeatTarget,
-                          );
-                        }
-                      },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: palette.celestial,
-                        foregroundColor: palette.isDark ? palette.canvas : Colors.white,
-                      ),
-                      icon: Icon(isPlayingThis ? Icons.pause_rounded : Icons.play_arrow_rounded),
-                      label: Text(widget.isArabic ? 'استماع' : 'Listen'),
+                  FilledButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      if (isPlayingThis) {
+                        AndroidNativeBridge.toggleQuranAudio();
+                      } else {
+                        AndroidNativeBridge.playQuranAudio(
+                          surahNumber: ayah.surahNumber,
+                          ayahNumber: ayah.ayahNumber,
+                          audioUrl:
+                              'https://cdn.islamic.network/quran/audio/128/ar.alafasy/${ayah.globalNumber}.mp3',
+                          reciterArabicName: 'مشاري راشد العفاسي',
+                          repeatTarget: _repeatTarget,
+                        );
+                      }
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: palette.celestial,
+                      foregroundColor: palette.isDark ? palette.canvas : Colors.white,
                     ),
+                    icon: Icon(isPlayingThis ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                    label: Text(widget.isArabic ? 'استماع' : 'Listen'),
                   ),
-                  const SizedBox(width: 10),
                   OutlinedButton.icon(
                     onPressed: () => AndroidNativeBridge.shareLocalNoteOrFile(
                       title: 'سورة ${surah.nameAr} (${ayah.ayahNumber})',
@@ -536,6 +739,22 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                     ),
                     icon: const Icon(Icons.ios_share_rounded),
                     label: Text(widget.isArabic ? 'مشاركة' : 'Share'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _toggleBookmark(ayah);
+                    },
+                    icon: Icon(
+                      _bookmarkedAyahKeys.contains(_ayahKey(ayah))
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                    ),
+                    label: Text(
+                      _bookmarkedAyahKeys.contains(_ayahKey(ayah))
+                          ? (widget.isArabic ? 'إزالة الحفظ' : 'Remove bookmark')
+                          : (widget.isArabic ? 'حفظ الآية' : 'Bookmark verse'),
+                    ),
                   ),
                 ],
               ),
