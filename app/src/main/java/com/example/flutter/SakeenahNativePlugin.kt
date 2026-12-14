@@ -130,7 +130,6 @@ class SakeenahNativePlugin :
                 audioStreamJob = null
             }
         })
-    }
 
         audioDownloadChannel = EventChannel(binding.binaryMessenger, "com.aistudio.sakeenah/audio_download")
         audioDownloadChannel.setStreamHandler(object : EventChannel.StreamHandler {
@@ -142,6 +141,7 @@ class SakeenahNativePlugin :
                 audioDownloadSink = null
             }
         })
+    }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
