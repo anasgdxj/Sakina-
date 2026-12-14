@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
+import '../../data/quran_asset_repository.dart';
 
 class QuranReaderScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -31,13 +32,74 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   double _fontSize = 26;
   bool _showTranslation = false;
   int _repeatTarget = 1;
+  List<OfflineSurah> _surahs = const [];
+  bool _isLoadingQuran = true;
+  bool _quranLoadFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadQuran();
+  }
+
+  Future<void> _loadQuran() async {
+    setState(() {
+      _isLoadingQuran = true;
+      _quranLoadFailed = false;
+    });
+    try {
+      final surahs = await QuranAssetRepository.load();
+      if (!mounted) return;
+      setState(() {
+        _surahs = surahs;
+        _isLoadingQuran = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _quranLoadFailed = true;
+        _isLoadingQuran = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
-    final surah = SakeenahOfflineCorpus.coreSurahs.firstWhere(
+    if (_isLoadingQuran) {
+      return Center(
+        child: CircularProgressIndicator(color: palette.terracotta),
+      );
+    }
+    if (_quranLoadFailed || _surahs.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.menu_book_outlined, size: 42, color: palette.terracotta),
+              const SizedBox(height: 12),
+              Text(
+                widget.isArabic
+                    ? 'تعذّر تحميل نص المصحف المحلي. أعد المحاولة.'
+                    : 'The offline Quran text could not be loaded. Please retry.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: palette.ink, height: 1.5),
+              ),
+              const SizedBox(height: 14),
+              FilledButton(
+                onPressed: _loadQuran,
+                child: Text(widget.isArabic ? 'إعادة المحاولة' : 'Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final surah = _surahs.firstWhere(
       (s) => s.number == widget.selectedSurahNumber,
-      orElse: () => SakeenahOfflineCorpus.coreSurahs.first,
+      orElse: () => _surahs.first,
     );
 
     return ListView(
@@ -71,10 +133,10 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           height: 40,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: SakeenahOfflineCorpus.coreSurahs.length,
+            itemCount: _surahs.length,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
-              final item = SakeenahOfflineCorpus.coreSurahs[index];
+              final item = _surahs[index];
               final selected = item.number == surah.number;
               return ChoiceChip(
                 selected: selected,
@@ -133,8 +195,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                     const SizedBox(height: 4),
                     Text(
                       widget.isArabic
-                          ? '${surah.revelationType} • ${surah.ayahCount} آية • صفحة ${surah.pageStart}'
-                          : '${surah.ayahCount} Ayahs • Page ${surah.pageStart}',
+                          ? '${surah.revelationType} • ${surah.ayahCount} آية' + (surah.pageStart > 0 ? ' • صفحة ${surah.pageStart}' : '')
+                          : '${surah.ayahCount} Ayahs' + (surah.pageStart > 0 ? ' • Page ${surah.pageStart}' : ''),
                       style: TextStyle(color: palette.inkMuted, fontSize: 12.5),
                     ),
                   ],
@@ -149,6 +211,16 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           ),
         ),
         const SizedBox(height: 16),
+        if (_showTranslation && surah.ayahs.every((ayah) => ayah.translationEn.isEmpty))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              widget.isArabic
+                  ? 'النص العربي متاح كاملاً دون اتصال. الترجمات والتفسير غير مضمّنة في هذا الإصدار المحلي.'
+                  : 'The complete Arabic text is available offline. Translations and tafsir are not bundled in this offline release.',
+              style: TextStyle(color: palette.inkMuted, fontSize: 12.5, height: 1.5),
+            ),
+          ),
 
         // 4. صفحة القراءة الصامتة: آيات صافية بفواصل شعرية سويسرية
         ...surah.ayahs.map((ayah) {
@@ -228,7 +300,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        if (_showTranslation) ...[
+                        if (_showTranslation && ayah.translationEn.isNotEmpty) ...[
                           const SizedBox(height: 10),
                           Text(
                             ayah.translationEn,
@@ -247,6 +319,31 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             ),
           );
         }),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: palette.hairline, width: 0.8),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.isArabic
+                    ? 'مصدر النص العثماني: مشروع تنزيل (Tanzil). أُدرج النص كما ورد من المصدر دون تعديل.'
+                    : 'Uthmani text source: Tanzil Project. The bundled text is preserved verbatim.',
+                style: TextStyle(color: palette.inkMuted, fontSize: 12.5, height: 1.6),
+              ),
+              TextButton.icon(
+                onPressed: AndroidNativeBridge.openTanzilSource,
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: const Text('tanzil.net'),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -384,15 +481,25 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               const SizedBox(height: 14),
               SwissHairline(palette: palette),
               const SizedBox(height: 12),
-              Text(
-                ayah.tafsirAr,
-                style: TextStyle(color: palette.inkMuted, fontSize: 16, height: 1.65),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                ayah.translationEn,
-                style: TextStyle(color: palette.inkSubtle, fontSize: 13.5),
-              ),
+              if (ayah.tafsirAr.isNotEmpty)
+                Text(
+                  ayah.tafsirAr,
+                  style: TextStyle(color: palette.inkMuted, fontSize: 16, height: 1.65),
+                ),
+              if (ayah.translationEn.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  ayah.translationEn,
+                  style: TextStyle(color: palette.inkSubtle, fontSize: 13.5),
+                ),
+              ],
+              if (ayah.tafsirAr.isEmpty && ayah.translationEn.isEmpty)
+                Text(
+                  widget.isArabic
+                      ? 'التفسير والترجمة غير متاحين دون اتصال في هذا الإصدار.'
+                      : 'Tafsir and translation are not available offline in this release.',
+                  style: TextStyle(color: palette.inkMuted, fontSize: 13.5, height: 1.5),
+                ),
               const SizedBox(height: 18),
               Row(
                 children: [
