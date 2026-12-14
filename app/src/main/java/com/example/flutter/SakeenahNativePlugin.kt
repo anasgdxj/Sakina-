@@ -238,6 +238,16 @@ class SakeenahNativePlugin :
                 result.success(null)
             }
 
+            "openNativeDashboard" -> {
+                val act = activity
+                if (act == null) {
+                    result.error("NO_ACTIVITY", "Native dashboard cannot be opened without an Activity", null)
+                } else {
+                    act.startActivity(Intent(act, com.example.MainActivity::class.java))
+                    result.success(null)
+                }
+            }
+
             "shareContent" -> {
                 val title = call.argument<String>("title") ?: "Sakeenah"
                 val content = call.argument<String>("content").orEmpty()
