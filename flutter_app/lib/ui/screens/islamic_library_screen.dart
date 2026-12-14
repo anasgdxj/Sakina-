@@ -1652,9 +1652,19 @@ class _JournalViewState extends State<_JournalView> {
                                       style: TextStyle(color: palette.terracotta, fontSize: 11, fontWeight: FontWeight.w800),
                                     ),
                                     const Spacer(),
-                                    Text(
-                                      _formatDate(entry.createdAtMillis),
-                                      style: TextStyle(color: palette.inkSubtle, fontSize: 10.5),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          _formatDate(entry.createdAtMillis),
+                                          style: TextStyle(color: palette.inkSubtle, fontSize: 10.5),
+                                        ),
+                                        if (entry.hijriDate.isNotEmpty)
+                                          Text(
+                                            entry.hijriDate,
+                                            style: TextStyle(color: palette.inkSubtle, fontSize: 10),
+                                          ),
+                                      ],
                                     ),
                                   ],
                                 ),

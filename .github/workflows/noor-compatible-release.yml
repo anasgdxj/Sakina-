@@ -5,6 +5,7 @@ on:
     branches:
       - release/google-ai-studio-audio-20261214
       - release/sakeenah-hybrid-20261214
+      - feature/backup-restore-release-20261215
   workflow_dispatch:
 
 permissions:
@@ -115,42 +116,41 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon --no-configuration-cache :app:testDebugUnitTest :app:assembleRelease
 
-      - name: Verify package, version and signing certificate
+      - name: Verify every ABI APK, package, version and signing certificate
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK"
+          APK_DIR="app/build/outputs/apk/release"
           SDK_APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          if [ -z "$SDK_APKSIGNER" ]; then
-            echo "::error::Android apksigner was not found."
-            exit 1
-          fi
-          "$SDK_APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
+          SDK_AAPT="$(dirname "$SDK_APKSIGNER")/aapt"
+          test -x "$SDK_APKSIGNER"
+          test -x "$SDK_AAPT"
           EXPECTED_SHA256="7DC15520EB45A143BDFAA2F2BC213770422E56ED5E8ADEC8AA91CB7D417E3AF1"
-          ACTUAL_SHA256="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
           EXPECTED_SHA1="67FDCFA6F45C047CAD84CC065AD60E09B2CACFC8"
-          ACTUAL_SHA1="$(sed -n 's/.*certificate SHA-1 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
-          if [ -z "$ACTUAL_SHA256" ] || [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
-            echo "::error::APK signing SHA-256 does not match the published Noor certificate."
-            echo "::error::Expected SHA-256: $EXPECTED_SHA256"
-            echo "::error::Actual SHA-256: $ACTUAL_SHA256"
+          COUNT=0
+          for APK in "$APK_DIR"/app-*-release.apk; do
+            test -s "$APK"
+            COUNT=$((COUNT + 1))
+            echo "Verifying $(basename "$APK")"
+            "$SDK_APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apk-signature.txt"
+            ACTUAL_SHA256="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+            ACTUAL_SHA1="$(sed -n 's/.*certificate SHA-1 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+            test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
+            test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
+            "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='30' versionName='2.0.6'" "$RUNNER_TEMP/apk-badging.txt"
+            ls -lh "$APK"
+          done
+          test "$COUNT" -eq 3
+          if [ -e "$APK_DIR/app-release.apk" ]; then
+            echo "::error::Universal APK was generated unexpectedly; expected ABI-specific APKs only."
             exit 1
           fi
-          if [ -z "$ACTUAL_SHA1" ] || [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
-            echo "::error::APK signing SHA-1 does not match the published Noor certificate."
-            echo "::error::Expected SHA-1: $EXPECTED_SHA1"
-            echo "::error::Actual SHA-1: $ACTUAL_SHA1"
-            exit 1
-          fi
-          echo "::notice::Verified the original Noor signing certificate SHA-256 and SHA-1 fingerprints."
-          "$ANDROID_HOME/build-tools/$(basename "$(dirname "$SDK_APKSIGNER")")/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='29' versionName='2.0.5'" "$RUNNER_TEMP/apk-badging.txt"
-          echo "APK package, versionCode and signing certificate verified."
+          echo "::notice::All $COUNT ABI APKs match the original Noor signing certificate and package/version."
 
       - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.0.5-29
-          path: app/build/outputs/apk/release/app-release.apk
+          name: sakeenah-hybrid-release-v2.0.6-30
+          path: app/build/outputs/apk/release/app-*-release.apk
           if-no-files-found: error
           retention-days: 14

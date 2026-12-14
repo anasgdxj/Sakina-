@@ -7,6 +7,7 @@ class JournalEntry {
   final String title;
   final String body;
   final String moodKey;
+  final String hijriDate;
   final int createdAtMillis;
 
   const JournalEntry({
@@ -14,6 +15,7 @@ class JournalEntry {
     required this.title,
     required this.body,
     required this.moodKey,
+    this.hijriDate = '',
     required this.createdAtMillis,
   });
 
@@ -22,6 +24,7 @@ class JournalEntry {
         'title': title,
         'body': body,
         'moodKey': moodKey,
+        'hijriDate': hijriDate,
         'createdAtMillis': createdAtMillis,
       };
 
@@ -31,13 +34,14 @@ class JournalEntry {
       title: json['title'] as String,
       body: json['body'] as String,
       moodKey: json['moodKey'] as String,
+      hijriDate: json['hijriDate'] is String ? json['hijriDate'] as String : '',
       createdAtMillis: json['createdAtMillis'] as int,
     );
   }
 }
 
 class LocalJournalRepository {
-  static const String _storageKey = 'islamic_journal_entries_v1';
+  static const String storageKey = 'islamic_journal_entries_v1';
   final Future<SharedPreferences> Function() _preferences;
 
   LocalJournalRepository({Future<SharedPreferences> Function()? preferences})
@@ -45,7 +49,7 @@ class LocalJournalRepository {
 
   Future<List<JournalEntry>> loadEntries() async {
     final prefs = await _preferences();
-    final raw = prefs.getString(_storageKey);
+    final raw = prefs.getString(storageKey);
     if (raw == null || raw.isEmpty) return const <JournalEntry>[];
 
     final decoded = jsonDecode(raw);
@@ -75,10 +79,15 @@ class LocalJournalRepository {
     required String title,
     required String body,
     required String moodKey,
+    String hijriDate = '',
     DateTime? createdAt,
   }) async {
     final safeTitle = title.trim();
     final safeBody = body.trim();
+    final safeHijriDate = hijriDate.trim();
+    if (safeHijriDate.length > 48) {
+      throw ArgumentError('Journal Hijri date is outside the allowed length.');
+    }
     if (safeTitle.isEmpty || safeTitle.length > 120 || safeBody.isEmpty || safeBody.length > 12000) {
       throw ArgumentError('Journal title or body is outside the allowed length.');
     }
@@ -94,13 +103,14 @@ class LocalJournalRepository {
       title: safeTitle,
       body: safeBody,
       moodKey: moodKey,
+      hijriDate: safeHijriDate,
       createdAtMillis: now.millisecondsSinceEpoch,
     );
     final entries = (await loadEntries()).toList();
     entries.insert(0, entry);
     final prefs = await _preferences();
     await prefs.setString(
-      _storageKey,
+      storageKey,
       jsonEncode(entries.take(500).map((item) => item.toJson()).toList()),
     );
     return entry;
@@ -112,7 +122,7 @@ class LocalJournalRepository {
     entries.removeWhere((entry) => entry.id == id);
     final prefs = await _preferences();
     await prefs.setString(
-      _storageKey,
+      storageKey,
       jsonEncode(entries.map((item) => item.toJson()).toList()),
     );
   }
