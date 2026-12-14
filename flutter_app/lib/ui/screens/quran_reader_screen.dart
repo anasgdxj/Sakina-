@@ -4,6 +4,7 @@ import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../../data/quran_asset_repository.dart';
 import '../../data/quran_reader_store.dart';
+import '../../data/quran_tafsir_repository.dart';
 
 class QuranReaderScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -658,6 +659,11 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     bool isPlayingThis,
   ) {
     _saveLastRead(ayah);
+    final tafsirFuture = QuranTafsirRepository.instance.loadAyahTafsir(
+      surahNumber: surah.number,
+      ayahNumber: ayah.ayahNumber,
+      expectedAyahCount: surah.ayahCount,
+    );
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: palette.surface,
@@ -685,11 +691,69 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               const SizedBox(height: 14),
               SwissHairline(palette: palette),
               const SizedBox(height: 12),
-              if (ayah.tafsirAr.isNotEmpty)
-                Text(
-                  ayah.tafsirAr,
-                  style: TextStyle(color: palette.inkMuted, fontSize: 16, height: 1.65),
-                ),
+              FutureBuilder<QuranTafsirEntry?>(
+                future: tafsirFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: palette.terracotta,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            widget.isArabic ? 'تحميل التفسير الميسّر…' : 'Loading tafsir…',
+                            style: TextStyle(color: palette.inkMuted),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  if (snapshot.hasError) {
+                    return Text(
+                      widget.isArabic
+                          ? 'التفسير غير متاح حالياً. تحقق من الاتصال ثم أعد فتح الآية.'
+                          : 'Tafsir is unavailable. Check your connection and reopen this verse.',
+                      style: TextStyle(color: palette.inkMuted, fontSize: 13.5, height: 1.5),
+                    );
+                  }
+                  final tafsir = snapshot.data;
+                  if (tafsir == null) {
+                    return Text(
+                      widget.isArabic ? 'لا يتوفر تفسير لهذه الآية.' : 'No tafsir is available for this verse.',
+                      style: TextStyle(color: palette.inkMuted, fontSize: 13.5),
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tafsir.text,
+                        style: TextStyle(color: palette.inkMuted, fontSize: 16, height: 1.75),
+                      ),
+                      if (tafsir.footnotes.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          tafsir.footnotes,
+                          style: TextStyle(color: palette.inkSubtle, fontSize: 12.5, height: 1.5),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Text(
+                        '${QuranTafsirRepository.sourceName}\n${QuranTafsirRepository.sourceSite} • ${QuranTafsirRepository.sourceVersion}',
+                        style: TextStyle(color: palette.inkSubtle, fontSize: 11.5, height: 1.5),
+                      ),
+                    ],
+                  );
+                },
+              ),
               if (ayah.translationEn.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -697,13 +761,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   style: TextStyle(color: palette.inkSubtle, fontSize: 13.5),
                 ),
               ],
-              if (ayah.tafsirAr.isEmpty && ayah.translationEn.isEmpty)
-                Text(
-                  widget.isArabic
-                      ? 'التفسير والترجمة غير متاحين دون اتصال في هذا الإصدار.'
-                      : 'Tafsir and translation are not available offline in this release.',
-                  style: TextStyle(color: palette.inkMuted, fontSize: 13.5, height: 1.5),
-                ),
               const SizedBox(height: 18),
               Wrap(
                 spacing: 10,
