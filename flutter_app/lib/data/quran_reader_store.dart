@@ -1,0 +1,67 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Small, versioned local store for Quran reading progress and bookmarks.
+class QuranReaderStore {
+  static const String _bookmarksKey = 'quran_bookmarks_v1';
+  static const String _lastSurahKey = 'last_surah';
+  static const String _lastAyahKey = 'last_ayah';
+
+  static Future<Set<String>> loadBookmarks() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = preferences.getStringList(_bookmarksKey) ?? const <String>[];
+    return saved.where(_isValidBookmarkKey).toSet();
+  }
+
+  static Future<Set<String>> toggleBookmark({
+    required int surahNumber,
+    required int ayahNumber,
+  }) async {
+    if (surahNumber < 1 || surahNumber > 114 || ayahNumber < 1) {
+      throw ArgumentError('Invalid Quran bookmark location.');
+    }
+
+    final preferences = await SharedPreferences.getInstance();
+    final bookmarks = (preferences.getStringList(_bookmarksKey) ?? const <String>[])
+        .where(_isValidBookmarkKey)
+        .toSet();
+    final key = '$surahNumber:$ayahNumber';
+
+    if (!bookmarks.add(key)) {
+      bookmarks.remove(key);
+    }
+
+    final ordered = bookmarks.toList()..sort();
+    await preferences.setStringList(_bookmarksKey, ordered);
+    return bookmarks;
+  }
+
+  static Future<void> saveLastRead({
+    required int surahNumber,
+    required int ayahNumber,
+  }) async {
+    if (surahNumber < 1 || surahNumber > 114 || ayahNumber < 1) {
+      throw ArgumentError('Invalid Quran reading location.');
+    }
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setInt(_lastSurahKey, surahNumber);
+    await preferences.setInt(_lastAyahKey, ayahNumber);
+  }
+
+  static Future<Map<String, int>?> loadLastRead() async {
+    final preferences = await SharedPreferences.getInstance();
+    final surah = preferences.getInt(_lastSurahKey);
+    final ayah = preferences.getInt(_lastAyahKey);
+    if (surah == null || ayah == null || surah < 1 || surah > 114 || ayah < 1) {
+      return null;
+    }
+    return <String, int>{'surah': surah, 'ayah': ayah};
+  }
+
+  static bool _isValidBookmarkKey(String value) {
+    final parts = value.split(':');
+    if (parts.length != 2) return false;
+    final surah = int.tryParse(parts[0]);
+    final ayah = int.tryParse(parts[1]);
+    return surah != null && ayah != null && surah >= 1 && surah <= 114 && ayah >= 1;
+  }
+}
