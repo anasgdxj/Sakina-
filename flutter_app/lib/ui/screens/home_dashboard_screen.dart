@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../widgets/solar_arc_dial.dart';
 
-class HomeDashboardScreen extends StatelessWidget {
+class HomeDashboardScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
   final bool isArabic;
   final bool isAudioPlaying;
@@ -29,9 +30,89 @@ class HomeDashboardScreen extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  State<HomeDashboardScreen> createState() => _HomeDashboardScreenState();
+}
+
+class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
+  late Future<List<PrayerTimeSlot>> _scheduleFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleFuture = _loadPrayerSchedule();
+  }
+
+  Future<List<PrayerTimeSlot>> _loadPrayerSchedule() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final latitude = prefs.getDouble('prayer_latitude') ?? 21.4225;
+      final longitude = prefs.getDouble('prayer_longitude') ?? 39.8262;
+      final methodId = prefs.getString('prayer_method') ?? 'UMM_AL_QURA';
+      final raw = await AndroidNativeBridge.calculatePrayerTimes(
+        latitude: latitude,
+        longitude: longitude,
+        methodId: methodId,
+      );
+      const labels = <String, (String, String)>{
+        'FAJR': ('الفجر', 'Fajr'),
+        'SUNRISE': ('الشروق', 'Sunrise'),
+        'DHUHR': ('الظهر', 'Dhuhr'),
+        'ASR': ('العصر', 'Asr'),
+        'MAGHRIB': ('المغرب', 'Maghrib'),
+        'ISHA': ('العشاء', 'Isha'),
+      };
+      final result = raw.entries.map((entry) {
+        final names = labels[entry.key]!;
+        final value = Map<String, dynamic>.from(entry.value);
+        return PrayerTimeSlot(
+          id: entry.key,
+          nameAr: names.$1,
+          nameEn: names.$2,
+          formattedTime: value['time'] as String,
+          minutesOfDay: (value['minutes'] as num).toInt(),
+        );
+      }).toList()
+        ..sort((a, b) => a.minutesOfDay.compareTo(b.minutesOfDay));
+      return result;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  PrayerTimeSlot? _nextPrayer(List<PrayerTimeSlot> schedule) {
+    final prayers = schedule.where((slot) => slot.id != 'SUNRISE').toList();
+    if (prayers.isEmpty) return null;
     final now = DateTime.now();
-    final nextPrayer = SakeenahOfflineCorpus.nextPrayerForNow(now);
+    final nowMinutes = now.hour * 60 + now.minute;
+    final upcoming = prayers.where((slot) => slot.minutesOfDay > nowMinutes).toList();
+    return upcoming.isNotEmpty ? upcoming.first : prayers.first;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<PrayerTimeSlot>>(
+      future: _scheduleFuture,
+      builder: (context, snapshot) {
+        final schedule = snapshot.data ?? const <PrayerTimeSlot>[];
+        return _buildDashboard(context, schedule, _nextPrayer(schedule));
+      },
+    );
+  }
+
+  Widget _buildDashboard(
+    BuildContext context,
+    List<PrayerTimeSlot> schedule,
+    PrayerTimeSlot? nextPrayer,
+  ) {
+    final palette = widget.palette;
+    final isArabic = widget.isArabic;
+    final isAudioPlaying = widget.isAudioPlaying;
+    final playingSurah = widget.playingSurah;
+    final playingAyah = widget.playingAyah;
+    final lastSurahNumber = widget.lastSurahNumber;
+    final tasbihCount = widget.tasbihCount;
+    final onNavigateTab = widget.onNavigateTab;
+    final onOpenSurah = widget.onOpenSurah;
     final verseOfDay = SakeenahOfflineCorpus.coreSurahs[3].ayahs.first; // الشرح 94:5
     final featuredDhikr = SakeenahOfflineCorpus.verifiedAdhkar.first;
     final lastSurah = SakeenahOfflineCorpus.coreSurahs.firstWhere(
@@ -59,13 +140,22 @@ class HomeDashboardScreen extends StatelessWidget {
         const SizedBox(height: 18),
 
         // 2. القوس الفلكي التفاعلي للصلوات الخمس (من المرصد الفلكي + الأرقام السويسرية)
-        SolarArcDial(
-          palette: palette,
-          isArabic: isArabic,
-          schedule: SakeenahOfflineCorpus.defaultMakkahSchedule,
-          nextPrayer: nextPrayer,
-          onOpenPrayerTab: () => onNavigateTab(2),
-        ),
+        if (schedule.isNotEmpty && nextPrayer != null)
+          SolarArcDial(
+            palette: palette,
+            isArabic: isArabic,
+            schedule: schedule,
+            nextPrayer: nextPrayer,
+            onOpenPrayerTab: () => onNavigateTab(2),
+          )
+        else
+          SanctuaryCanvasBlock(
+            palette: palette,
+            child: Text(
+              isArabic ? 'تُحمّل مواقيت المدينة المختارة…' : 'Loading prayer times for the selected city…',
+              style: TextStyle(color: palette.inkMuted),
+            ),
+          ),
         const SizedBox(height: 22),
 
         // 3. اللوحة الطباعية الطينية لآية اليوم (مساحة رحبة مع إضاءة شعاعية وخط عقيقي جانبي)
