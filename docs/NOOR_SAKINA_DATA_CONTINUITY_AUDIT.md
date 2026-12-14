@@ -101,7 +101,7 @@ The Sakina integration branch now contains `LegacyNoorArchive`, invoked asynchro
 
 - Reads the legacy `noor_al_abad.db` database in read-only mode and serializes all user tables, column names, row values, and SQLite value types.
 - Reads the legacy `noor_preferences` DataStore and serializes every preference key with its original value type, including string sets.
-- Stores the archive only under the app-private `files/noor-legacy-archive/` directory. No journal text, coordinates, or other personal values are written to logs.
+- Stores the archive only under the app-private, device-local `noBackupFilesDir/noor-legacy-archive/` directory so this temporary migration snapshot is not added to Android cloud backup. No journal text, coordinates, or other personal values are written to logs.
 - Writes a manifest with SHA-256 checksums for both snapshots, verifies the temporary archive, then finalizes it and records a version marker.
 - Repeated startup is idempotent. If an existing archive fails checksum verification, the process stops and preserves both the original database and the failed archive for investigation.
 - The legacy Room database is opened read-only and is never migrated, renamed, deleted, or overwritten.
