@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/sakeenah_theme.dart';
+import '../widgets/ambient_sound_card.dart';
 
 class SettingsScreen extends StatelessWidget {
   final SakeenahSanctuaryPalette palette;
@@ -53,6 +54,8 @@ class SettingsScreen extends StatelessWidget {
               : 'Chrono-Swiss Clay • Language & Permissions',
         ),
         const SizedBox(height: 16),
+        AmbientSoundCard(palette: palette, isArabic: _isAr),
+        const SizedBox(height: 14),
 
         // اختيار الهوية اللونية (الرواق الطيني / المرصد الأوبسيدياني / النظام)
         SanctuaryCanvasBlock(
