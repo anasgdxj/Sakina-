@@ -1,0 +1,237 @@
+{
+  "totalPages": 604,
+  "plans": [
+    {
+      "days": 7,
+      "labelArabic": "٧ أيام",
+      "descriptionArabic": "ختمة همّة عالية (حوالي ٤ أجزاء يومياً)"
+    },
+    {
+      "days": 15,
+      "labelArabic": "١٥ يوماً",
+      "descriptionArabic": "ختمة نصف شهرية (جزءان يومياً)"
+    },
+    {
+      "days": 30,
+      "labelArabic": "٣٠ يوماً",
+      "descriptionArabic": "الختمة الشهرية المعتادة (جزء يومياً)"
+    },
+    {
+      "days": 60,
+      "labelArabic": "٦٠ يوماً",
+      "descriptionArabic": "ختمة تأنٍّ وتدبر (نصف جزء يومياً)"
+    }
+  ],
+  "juz": [
+    {
+      "number": 1,
+      "titleArabic": "الم",
+      "startSurahArabic": "الفاتحة ١ — البقرة ١٤١",
+      "pageCount": 21,
+      "linkedSurahId": 1
+    },
+    {
+      "number": 2,
+      "titleArabic": "سَيَقُولُ",
+      "startSurahArabic": "البقرة ١٤٢ — البقرة ٢٥٢",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 3,
+      "titleArabic": "تِلْكَ الرُّسُلُ",
+      "startSurahArabic": "البقرة ٢٥٣ — آل عمران ٩٢",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 4,
+      "titleArabic": "لَنْ تَنَالُوا",
+      "startSurahArabic": "آل عمران ٩٣ — النساء ٢٣",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 5,
+      "titleArabic": "وَالْمُحْصَنَاتُ",
+      "startSurahArabic": "النساء ٢٤ — النساء ١٤٧",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 6,
+      "titleArabic": "لَا يُحِبُّ اللَّهُ",
+      "startSurahArabic": "النساء ١٤٨ — المائدة ٨١",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 7,
+      "titleArabic": "وَإِذَا سَمِعُوا",
+      "startSurahArabic": "المائدة ٨٢ — الأنعام ١١٠",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 8,
+      "titleArabic": "وَلَوْ أَنَّنَا",
+      "startSurahArabic": "الأنعام ١١١ — الأعراف ٨٧",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 9,
+      "titleArabic": "قَالَ الْمَلَأُ",
+      "startSurahArabic": "الأعراف ٨٨ — الأنفال ٤٠",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 10,
+      "titleArabic": "وَاعْلَمُوا",
+      "startSurahArabic": "الأنفال ٤١ — التوبة ٩٢",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 11,
+      "titleArabic": "يَعْتَذِرُونَ",
+      "startSurahArabic": "التوبة ٩٣ — هود ٥",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 12,
+      "titleArabic": "وَمَا مِنْ دَابَّةٍ",
+      "startSurahArabic": "هود ٦ — يوسف ٥٢",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 13,
+      "titleArabic": "وَمَا أُبَرِّئُ",
+      "startSurahArabic": "يوسف ٥٣ — إبراهيم ٥٢",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 14,
+      "titleArabic": "رُبَمَا",
+      "startSurahArabic": "الحجر ١ — النحل ١٢٨",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 15,
+      "titleArabic": "سُبْحَانَ الَّذِي",
+      "startSurahArabic": "الإسراء ١ — الكهف ٧٤",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 16,
+      "titleArabic": "قَالَ أَلَمْ",
+      "startSurahArabic": "الكهف ٧٥ — طه ١٣٥",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 17,
+      "titleArabic": "اقْتَرَبَ لِلنَّاسِ",
+      "startSurahArabic": "الأنبياء ١ — الحج ٧٨",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 18,
+      "titleArabic": "قَدْ أَفْلَحَ",
+      "startSurahArabic": "المؤمنون ١ — الفرقان ٢٠",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 19,
+      "titleArabic": "وَقَالَ الَّذِينَ",
+      "startSurahArabic": "الفرقان ٢١ — النمل ٥٥",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 20,
+      "titleArabic": "أَمَّنْ خَلَقَ",
+      "startSurahArabic": "النمل ٥٦ — العنكبوت ٤٥",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 21,
+      "titleArabic": "اتْلُ مَا أُوحِيَ",
+      "startSurahArabic": "العنكبوت ٤٦ — الأحزاب ٣٠",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 22,
+      "titleArabic": "وَمَنْ يَقْنُتْ",
+      "startSurahArabic": "الأحزاب ٣١ — يس ٢٧",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 23,
+      "titleArabic": "وَمَا لِيَ",
+      "startSurahArabic": "يس ٢٨ — الزمر ٣١",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 24,
+      "titleArabic": "فَمَنْ أَظْلَمُ",
+      "startSurahArabic": "الزمر ٣٢ — فصلت ٤٦",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 25,
+      "titleArabic": "إِلَيْهِ يُرَدُّ",
+      "startSurahArabic": "فصلت ٤٧ — الجاثية ٣٧",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 26,
+      "titleArabic": "حم",
+      "startSurahArabic": "الأحقاف ١ — الذاريات ٣٠",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 27,
+      "titleArabic": "قَالَ فَمَا خَطْبُكُمْ",
+      "startSurahArabic": "الذاريات ٣١ — الحديد ٢٩",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 28,
+      "titleArabic": "قَدْ سَمِعَ اللَّهُ",
+      "startSurahArabic": "المجادلة ١ — التحريم ١٢",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 29,
+      "titleArabic": "تَبَارَكَ الَّذِي",
+      "startSurahArabic": "الملك ١ — المرسلات ٥٠",
+      "pageCount": 20,
+      "linkedSurahId": null
+    },
+    {
+      "number": 30,
+      "titleArabic": "عَمَّ",
+      "startSurahArabic": "النبأ ١ — الناس ٦",
+      "pageCount": 23,
+      "linkedSurahId": 93
+    }
+  ]
+}
