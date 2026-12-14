@@ -121,3 +121,8 @@ A source review of the published Noor Android implementation and Sakina integrat
 - Noor's `firebase.json` points its Firestore rules deployment at `firebase/firestore.rules` (the default database target). Sakina's repository config explicitly selects database ID `ai-studio-android-ce328597-4459-4147-becc-83c43e6d3e8a`. These are not evidence of the same Firestore database. Do not deploy Sakina rules to Noor's default database or change the Sakina database ID until the Firebase Console confirms the intended database and the data owner approves a migration plan.
 
 The confirmed change in authentication identity is intentional only if Sakina is expected to use Google accounts. Before enabling remote sync, decide whether the app should (a) keep an anonymous installation identity alongside Google user identity using a secondary FirebaseAuth instance, or (b) deliberately switch identity and treat old anonymous telemetry as installation-only data. In either case, do not attempt to merge anonymous installation records into a person profile without a documented ownership and consent model.
+
+
+### Authentication gate compatibility fix
+
+The Sakina main screen now treats a Firebase anonymous session as an installation identity, not as a completed user sign-in. This is required for Noor upgrades because Noor's telemetry may leave a default anonymous Firebase user in the app sandbox. When that session is present, Sakina displays its existing account sign-in screen; after the user signs in with Google, the authenticated account session is used by Sakina's user-data repository. The old anonymous telemetry UID is not silently promoted into a person account, and no remote telemetry document is rewritten by this UI gate.
