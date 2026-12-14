@@ -6,11 +6,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void expectNoFlutterException(WidgetTester tester, String stage) {
   final exception = tester.takeException();
-  expect(
-    exception,
-    isNull,
-    reason: 'Unexpected Flutter exception during $stage: $exception',
-  );
+  if (exception != null) {
+    final root = tester.element(find.byType(MaterialApp).first);
+    void visit(Element element) {
+      if (element is RenderObjectElement && element.renderObject is RenderFlex) {
+        final flex = element.renderObject as RenderFlex;
+        if (flex.hasSize && flex.size.width > 300 && flex.size.height < 60) {
+          final chain = <String>[];
+          Element? current = element;
+          for (var i = 0; i < 8 && current != null; i++) {
+            chain.add(current.widget.runtimeType.toString());
+            current = current.parent;
+          }
+          debugPrint('LAYOUT-FLEX stage=' + stage + ' size=' + flex.size.toString() + ' chain=' + chain.join(' <- '));
+        }
+      }
+      element.visitChildren(visit);
+    }
+    visit(root);
+  }
+  expect(exception, isNull, reason: 'Unexpected Flutter exception during $stage: $exception');
 }
 
 void main() {
