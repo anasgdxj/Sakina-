@@ -76,7 +76,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.audio.QuranAudioPlayer
+import com.example.audio.QuranAudioPlayerProvider
 import com.example.core.firebase.authStateFlow
 import com.example.core.firebase.configureAppCheck
 import com.example.core.i18n.AppLanguage
@@ -155,7 +155,7 @@ class MainActivity : ComponentActivity() {
                                 userSyncRepository = if (signedInUid != null) UserSyncRepository(appContext) else null,
                                 assistantRepository = IslamicAssistantRepository(),
                                 localPrefs = localPrefsStore,
-                                audioPlayer = QuranAudioPlayer(appContext),
+                                audioPlayer = QuranAudioPlayerProvider.get(appContext),
                                 connectivityObserver = NetworkConnectivityObserver(appContext)
                             )
                         }

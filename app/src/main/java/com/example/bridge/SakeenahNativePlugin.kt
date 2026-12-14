@@ -12,7 +12,7 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import com.example.audio.QuranAudioPlayer
+import com.example.audio.QuranAudioPlayerProvider
 import com.example.audio.ReciterOption
 import com.example.core.astro.CalculationMethod
 import com.example.core.astro.PrayerCalculator
@@ -59,7 +59,7 @@ class SakeenahNativePlugin :
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         appContext = binding.applicationContext
-        audioPlayer = QuranAudioPlayer(appContext)
+        audioPlayer = QuranAudioPlayerProvider.get(appContext)
 
         methodChannel = MethodChannel(binding.binaryMessenger, "com.aistudio.sakeenah/native")
         methodChannel.setMethodCallHandler(this)
@@ -264,7 +264,8 @@ class SakeenahNativePlugin :
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        audioPlayer.stop()
+        // The shared player is owned by the application, not this Flutter engine.
+        // Keep background recitation alive when the Flutter activity is closed.
         pluginScope.cancel()
         methodChannel.setMethodCallHandler(null)
         qiblaChannel.setStreamHandler(null)
