@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aistudio.sakeenah.FlutterExperienceActivity
 import com.example.core.astro.PrayerKey
 import com.example.core.firebase.onGoogleSignInClicked
 import com.example.core.firebase.signOutUser
@@ -603,6 +605,69 @@ fun SettingsScreen(
                             Text(strings.signInWithGoogle, fontWeight = FontWeight.Bold)
                         }
                     }
+                }
+            }
+        }
+
+        // Preview only: the Flutter UI has its own local preferences until shared-data migration is verified.
+        item {
+            LiquidGlassCard(isGoldAccented = true) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = glass.accentGold
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = when (currentLanguage) {
+                            AppLanguage.ARABIC -> "واجهة سكينة الحديثة"
+                            AppLanguage.ENGLISH -> "New Sakeenah experience"
+                            AppLanguage.TURKISH -> "Yeni Sakeenah deneyimi"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = glass.textPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = when (currentLanguage) {
+                        AppLanguage.ARABIC -> "واجهة Flutter تجريبية قيد الدمج. تحفظ تفضيلاتها محلياً ولا تشارك بعدُ سجل القراءة أو العادات مع الشاشة الأساسية."
+                        AppLanguage.ENGLISH -> "A Flutter UI preview. It stores its preferences locally and does not yet share reading progress or habit records with the main app."
+                        AppLanguage.TURKISH -> "Flutter arayüz önizlemesi. Tercihlerini yerel saklar; okuma ilerlemesini ve alışkanlık kayıtlarını henüz ana uygulamayla paylaşmaz."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = glass.textSecondary
+                )
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = {
+                        context.startActivity(Intent(context, FlutterExperienceActivity::class.java))
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = GoldLuminous,
+                        contentColor = SapphireVoid
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("open_flutter_experience_button")
+                ) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = when (currentLanguage) {
+                            AppLanguage.ARABIC -> "فتح الواجهة التجريبية"
+                            AppLanguage.ENGLISH -> "Open preview"
+                            AppLanguage.TURKISH -> "Önizlemeyi aç"
+                        },
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
