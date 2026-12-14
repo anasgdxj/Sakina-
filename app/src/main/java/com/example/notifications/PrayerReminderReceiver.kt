@@ -69,41 +69,61 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             .build()
 
         NotificationManagerCompat.from(context).notify(notifId, notification)
+
+        // Recompute the next daily cycle after each prayer alarm. This keeps alarms alive
+        // for following days instead of scheduling only one occurrence after installation.
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                reschedulePrayerAlarms(context.applicationContext)
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
+}
+
+private suspend fun reschedulePrayerAlarms(context: Context) {
+    val prefs = LocalPreferencesDataStore(context).prefsFlow.first()
+    val hasNotifPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+    } else {
+        true
+    }
+    val schedule = PrayerCalculator.calculateToday(
+        latitude = prefs.guestLatitude,
+        longitude = prefs.guestLongitude,
+        method = CalculationMethod.fromId(prefs.guestCalculationMethod),
+        calendar = Calendar.getInstance()
+    )
+    PrayerReminderScheduler.scheduleDailyReminders(
+        context = context,
+        schedule = schedule,
+        language = AppLanguage.fromCode(prefs.localLanguageFallback),
+        enabled = prefs.guestNotificationsEnabled && hasNotifPerm
+    )
 }
 
 class BootRescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
-        if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) {
-            return
-        }
+        val supportedActions = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_DATE_CHANGED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
+        )
+        if (action !in supportedActions) return
+
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val prefs = LocalPreferencesDataStore(context.applicationContext).prefsFlow.first()
-                val hasNotifPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.POST_NOTIFICATIONS
-                    ) == PackageManager.PERMISSION_GRANTED
-                } else {
-                    true
-                }
-                if (prefs.guestNotificationsEnabled && hasNotifPerm) {
-                    val schedule = PrayerCalculator.calculateToday(
-                        latitude = prefs.guestLatitude,
-                        longitude = prefs.guestLongitude,
-                        method = CalculationMethod.fromId(prefs.guestCalculationMethod),
-                        calendar = Calendar.getInstance()
-                    )
-                    PrayerReminderScheduler.scheduleDailyReminders(
-                        context = context.applicationContext,
-                        schedule = schedule,
-                        language = AppLanguage.fromCode(prefs.localLanguageFallback),
-                        enabled = true
-                    )
-                }
+                reschedulePrayerAlarms(context.applicationContext)
             } finally {
                 pendingResult.finish()
             }
