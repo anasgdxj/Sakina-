@@ -109,3 +109,15 @@ The Sakina integration branch now contains `LegacyNoorArchive`, invoked asynchro
 A Robolectric test covers row preservation, source-file retention, repeated execution, and detection of a corrupted archive.
 
 This is a preservation layer, not yet a transformation into Sakina's active domain models. Unsupported journal, daily-wird, bookmark, and tafsir records remain in the lossless archive until explicit Sakina models and user-facing restore paths are implemented.
+
+## Firebase identity and telemetry comparison (source-verified)
+
+A source review of the published Noor Android implementation and Sakina integration confirms an authentication behavior change:
+
+- Noor's `NoorTelemetry` initializes the default Firebase app, uses the default `FirebaseAuth` instance for anonymous installation registration, and writes installation/usage telemetry to the default Firestore database. Optional Analytics and Crashlytics collection are disabled by default and gated by user consent. The installation record is keyed by the anonymous Firebase UID.
+- Noor's account/membership email authentication is isolated in a secondary named Firebase app (`anasqor_account`), so it does not replace the default anonymous telemetry identity.
+- Sakina's `CredentialAuthHelper` signs in with Google credentials through the default `FirebaseAuth` instance. It does not link an existing anonymous Noor UID to a Google account.
+- Therefore the first Google sign-in in Sakina can replace the default anonymous Firebase session. It does not preserve the Noor anonymous installation UID, and the old telemetry installation document must not be treated as the user's personal profile.
+- Noor's `firebase.json` points its Firestore rules deployment at `firebase/firestore.rules` (the default database target). Sakina's repository config explicitly selects database ID `ai-studio-android-ce328597-4459-4147-becc-83c43e6d3e8a`. These are not evidence of the same Firestore database. Do not deploy Sakina rules to Noor's default database or change the Sakina database ID until the Firebase Console confirms the intended database and the data owner approves a migration plan.
+
+The confirmed change in authentication identity is intentional only if Sakina is expected to use Google accounts. Before enabling remote sync, decide whether the app should (a) keep an anonymous installation identity alongside Google user identity using a secondary FirebaseAuth instance, or (b) deliberately switch identity and treat old anonymous telemetry as installation-only data. In either case, do not attempt to merge anonymous installation records into a person profile without a documented ownership and consent model.
