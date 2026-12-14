@@ -12,6 +12,21 @@ This branch prepares the Sakina codebase to be delivered as an in-place update t
 
 Do not merge or distribute a release unless the APK verification step passes. Do not replace the signing key with a newly generated key.
 
+## Migration scope: functionality only, not Noor's visual design
+
+The target product identity and visual system are **Sakina (سَكِينَة)**. This migration must not copy Noor Al-Abad's visual design into Sakina.
+
+Keep Sakina's existing UI/UX and design system intact, including its:
+- screen layouts, navigation presentation, components, and interaction patterns;
+- colors, typography, spacing, shapes, animations, and visual effects;
+- launcher artwork, icons, illustrations, screenshots, and other branded visual assets.
+
+Transfer or reimplement only the required product capabilities and operational infrastructure from Noor, adapting them to Sakina's architecture and UX. Examples include Quran and Islamic content functionality, prayer calculations and reminders, widgets, audio/download behavior, backup/restore, telemetry, update delivery, backend APIs, and private administration capabilities.
+
+Do not blindly copy Noor UI files, theme resources, drawable assets, fonts, or screen implementations. For every capability moved, integrate it through Sakina-native screens and components. Keep the public website, Android app, backend APIs, and private admin dashboard as separate deployable surfaces even when maintained in this single repository. The admin dashboard must not be linked or exposed as a public visitor-facing page.
+
+This scope rule does not authorize changing the Android application ID or signing certificate: those remain compatibility constraints for an in-place update of the installed Noor app.
+
 ## Required GitHub Actions secrets
 
 In the Sakina repository, open **Settings → Secrets and variables → Actions → New repository secret** and add:
