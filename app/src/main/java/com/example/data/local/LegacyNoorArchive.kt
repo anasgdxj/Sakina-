@@ -36,7 +36,7 @@ object LegacyNoorArchive {
         withContext(Dispatchers.IO) {
             runCatching {
                 val appContext = context.applicationContext
-                val archiveDirectory = File(appContext.filesDir, ARCHIVE_DIR_NAME)
+                val archiveDirectory = File(appContext.noBackupFilesDir, ARCHIVE_DIR_NAME)
                 val state = appContext.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
 
                 if (archiveDirectory.exists()) {
@@ -50,7 +50,7 @@ object LegacyNoorArchive {
                     error("An existing legacy archive failed integrity verification; source data was left untouched")
                 }
 
-                val temporaryDirectory = File(appContext.filesDir, "$ARCHIVE_DIR_NAME.tmp")
+                val temporaryDirectory = File(appContext.noBackupFilesDir, "$ARCHIVE_DIR_NAME.tmp")
                 if (temporaryDirectory.exists() && !temporaryDirectory.deleteRecursively()) {
                     error("Could not clear incomplete temporary archive")
                 }
@@ -136,7 +136,7 @@ object LegacyNoorArchive {
                     val columns = JSONArray()
                     val rows = JSONArray()
 
-                    database.rawQuery("SELECT * FROM \${quoteIdentifier(tableName)}", null).use { rowCursor ->
+                    database.rawQuery("SELECT * FROM ${quoteIdentifier(tableName)}", null).use { rowCursor ->
                         for (index in 0 until rowCursor.columnCount) {
                             columns.put(rowCursor.getColumnName(index))
                         }

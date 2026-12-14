@@ -22,8 +22,8 @@ class LegacyNoorArchiveTest {
     fun archivesLegacyDatabaseWithoutDeletingSourceAndVerifiesRetryIntegrity() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val databaseFile = context.getDatabasePath("noor_al_abad.db")
-        val archiveDirectory = File(context.filesDir, "noor-legacy-archive")
-        val temporaryDirectory = File(context.filesDir, "noor-legacy-archive.tmp")
+        val archiveDirectory = File(context.noBackupFilesDir, "noor-legacy-archive")
+        val temporaryDirectory = File(context.noBackupFilesDir, "noor-legacy-archive.tmp")
         val dataStoreFile = File(context.filesDir, "datastore/noor_preferences.preferences_pb")
 
         context.deleteDatabase("noor_al_abad.db")
