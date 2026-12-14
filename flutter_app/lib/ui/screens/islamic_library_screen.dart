@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/islamic_library_catalog.dart';
 import '../../data/local_journal_repository.dart';
@@ -139,7 +140,7 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
 
         final catalog = snapshot.data!;
         return DefaultTabController(
-          length: 6,
+          length: 7,
           child: Column(
             children: [
               Padding(
@@ -224,6 +225,10 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
                     icon: const Icon(Icons.edit_note_rounded, size: 18),
                     text: isArabic ? 'يومياتي' : 'Journal',
                   ),
+                  Tab(
+                    icon: const Icon(Icons.nights_stay_outlined, size: 18),
+                    text: isArabic ? 'التقويم الهجري' : 'Hijri Calendar',
+                  ),
                 ],
               ),
               Expanded(
@@ -265,6 +270,10 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
                       isArabic: isArabic,
                     ),
                     _JournalView(
+                      palette: palette,
+                      isArabic: isArabic,
+                    ),
+                    _HijriCalendarView(
                       palette: palette,
                       isArabic: isArabic,
                     ),
@@ -1656,6 +1665,301 @@ class _JournalViewState extends State<_JournalView> {
                       },
                     ),
         ),
+      ],
+    );
+  }
+}
+
+
+class _HijriCalendarView extends StatefulWidget {
+  final SakeenahSanctuaryPalette palette;
+  final bool isArabic;
+
+  const _HijriCalendarView({
+    required this.palette,
+    required this.isArabic,
+  });
+
+  @override
+  State<_HijriCalendarView> createState() => _HijriCalendarViewState();
+}
+
+class _HijriCalendarViewState extends State<_HijriCalendarView> {
+  late Future<Map<String, dynamic>> _snapshotFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _snapshotFuture = AndroidNativeBridge.getHijriSnapshot();
+  }
+
+  void _refresh() {
+    setState(() => _snapshotFuture = AndroidNativeBridge.getHijriSnapshot());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = widget.palette;
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _snapshotFuture,
+      builder: (context, state) {
+        if (state.connectionState == ConnectionState.waiting) {
+          return Center(child: CircularProgressIndicator(color: palette.terracotta));
+        }
+        if (state.hasError || !state.hasData) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.nights_stay_outlined, color: palette.terracotta, size: 42),
+                  const SizedBox(height: 12),
+                  Text(
+                    widget.isArabic
+                        ? 'تعذّر تحميل التاريخ الهجري من خدمات الجهاز.'
+                        : 'The Hijri date could not be loaded from device services.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: palette.ink),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(widget.isArabic ? 'إعادة المحاولة' : 'Retry'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final snapshot = state.data!;
+        final monthGrid = (snapshot['monthGrid'] as List<dynamic>? ?? const [])
+            .map((day) => Map<String, dynamic>.from(day as Map))
+            .toList(growable: false);
+        final firstWeekday = monthGrid.isEmpty
+            ? 1
+            : (monthGrid.first['dayOfWeekCalendar'] as num).toInt();
+        final firstOffset = (firstWeekday - 1).clamp(0, 6);
+        final phaseLabel = snapshot['phaseLabelArabic'] as String? ?? '';
+        final illumination = (snapshot['illuminationPercent'] as num?)?.toInt() ?? 0;
+        final highlights = (snapshot['upcomingHighlights'] as List<dynamic>? ?? const [])
+            .whereType<String>()
+            .toList(growable: false);
+        const weekdaysAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        const weekdaysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(19),
+              decoration: BoxDecoration(
+                color: palette.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: palette.hairline),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.nights_stay_rounded, size: 32, color: palette.terracotta),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          snapshot['formattedHijriArabic'] as String? ?? '',
+                          textAlign: TextAlign.start,
+                          style: TextStyle(color: palette.ink, fontSize: 21, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: widget.isArabic ? 'تحديث' : 'Refresh',
+                        onPressed: _refresh,
+                        icon: Icon(Icons.refresh_rounded, color: palette.inkMuted),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    widget.isArabic ? 'طور القمر' : 'Lunar phase',
+                    style: TextStyle(color: palette.inkMuted, fontSize: 12),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    phaseLabel,
+                    style: TextStyle(color: palette.terracotta, fontSize: 17, fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    snapshot['phaseReflectionArabic'] as String? ?? '',
+                    style: TextStyle(color: palette.ink, fontSize: 13, height: 1.5),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: LinearProgressIndicator(
+                            value: illumination.clamp(0, 100) / 100,
+                            minHeight: 7,
+                            color: palette.carmine,
+                            backgroundColor: palette.hairline,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        '$illumination%',
+                        style: TextStyle(color: palette.ink, fontWeight: FontWeight.w900),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    widget.isArabic ? 'نسبة الإضاءة تقديرية.' : 'Illumination is an estimate.',
+                    style: TextStyle(color: palette.inkSubtle, fontSize: 10.5),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              widget.isArabic ? 'أيام الشهر الهجري' : 'Hijri month days',
+              style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 10),
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: firstOffset + monthGrid.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisSpacing: 5,
+                  crossAxisSpacing: 5,
+                  childAspectRatio: 0.85,
+                ),
+                itemBuilder: (context, index) {
+                  if (index < firstOffset) return const SizedBox.shrink();
+                  final day = monthGrid[index - firstOffset];
+                  final isToday = day['isToday'] == true;
+                  final isWhite = day['isWhiteDay'] == true;
+                  final special = day['specialOccasionArabic'] as String?;
+                  final dayNumber = (day['hijriDay'] as num).toInt();
+                  return Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: isToday
+                          ? palette.celestial
+                          : isWhite
+                              ? palette.terracottaSoft
+                              : palette.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isToday ? palette.celestial : palette.hairline,
+                        width: isToday ? 1.5 : 0.7,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '$dayNumber',
+                          style: TextStyle(
+                            color: isToday ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                            fontWeight: isToday ? FontWeight.w900 : FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        if (special != null)
+                          Icon(
+                            isWhite ? Icons.star_rounded : Icons.circle,
+                            size: 7,
+                            color: isToday ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 12,
+              runSpacing: 7,
+              children: [
+                _HijriLegendDot(color: palette.celestial, label: widget.isArabic ? 'اليوم' : 'Today'),
+                _HijriLegendDot(color: palette.terracottaSoft, label: widget.isArabic ? 'الأيام البيض' : 'White days'),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text(
+              widget.isArabic ? 'مناسبات وتنبيهات نافعة' : 'Upcoming highlights',
+              style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 8),
+            ...highlights.map(
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: palette.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: palette.hairline),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.event_note_rounded, color: palette.terracotta, size: 18),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          item,
+                          style: TextStyle(color: palette.ink, fontSize: 12.5, height: 1.55),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              widget.isArabic
+                  ? 'التاريخ الهجري يعتمد تقويم الجهاز (Islamic Calendar)، وقد يختلف إعلان بداية الشهر بحسب الرؤية والبلد.'
+                  : 'The Hijri date follows the device Islamic Calendar and may differ from local moon-sighting announcements.',
+              style: TextStyle(color: palette.inkSubtle, fontSize: 11, height: 1.5),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _HijriLegendDot extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _HijriLegendDot({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }
