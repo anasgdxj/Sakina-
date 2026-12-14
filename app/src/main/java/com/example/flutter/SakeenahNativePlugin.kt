@@ -14,6 +14,8 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.example.audio.AmbientSoundEngine
+import com.example.audio.AmbientSoundscape
 import com.example.audio.QuranAudioDownloadManager
 import com.example.audio.QuranAudioDownloadProgress
 import com.example.audio.QuranAudioPlayer
@@ -73,6 +75,7 @@ class SakeenahNativePlugin :
     private var pendingPermResult: MethodChannel.Result? = null
     private val pluginScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var audioStreamJob: Job? = null
+    private var ambientSoundStreamJob: Job? = null
     private var audioDownloadJob: Job? = null
     private var audioDownloadSink: EventChannel.EventSink? = null
     private var activityBinding: ActivityPluginBinding? = null
@@ -148,7 +151,8 @@ class SakeenahNativePlugin :
         ambientSoundChannel = EventChannel(binding.binaryMessenger, "com.aistudio.sakeenah/ambient_sound")
         ambientSoundChannel.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
-                pluginScope.launch {
+                ambientSoundStreamJob?.cancel()
+                ambientSoundStreamJob = pluginScope.launch {
                     ambientSoundEngine.state.collectLatest { state ->
                         events.success(
                             mapOf(
@@ -161,7 +165,10 @@ class SakeenahNativePlugin :
                 }
             }
 
-            override fun onCancel(arguments: Any?) = Unit
+            override fun onCancel(arguments: Any?) {
+                ambientSoundStreamJob?.cancel()
+                ambientSoundStreamJob = null
+            }
         })
 
         registerAudioDownloadChannel(binding.binaryMessenger)
@@ -696,6 +703,7 @@ class SakeenahNativePlugin :
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         audioDownloadJob?.cancel()
+        ambientSoundStreamJob?.cancel()
         audioPlayer.stop()
         ambientSoundEngine.release()
         pluginScope.cancel()
