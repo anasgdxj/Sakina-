@@ -107,6 +107,12 @@ class AndroidNativeBridge {
     await _method.invokeMethod<void>('stopQuranAudio');
   }
 
+  /// فتح مساحة Kotlin الأصلية عند الحاجة إلى واجهات الحساب والوظائف التي بقيت في المضيف.
+  static Future<void> openNativeDashboard() async {
+    if (!_isAndroid) return;
+    await _method.invokeMethod<void>('openNativeDashboard');
+  }
+
   /// مشاركة نص أو ملف محلي آمن عبر FileProvider في أندرويد
   static Future<void> shareLocalNoteOrFile({
     required String title,
