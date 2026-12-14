@@ -112,4 +112,44 @@ interface SakeenahDao {
 
     @Query("DELETE FROM local_research_notes WHERE id = :id")
     suspend fun deleteResearchNote(id: String)
+
+    @Query("SELECT * FROM surahs WHERE number = :number LIMIT 1")
+    suspend fun getSurahByNumber(number: Int): SurahEntity?
+
+    @Query("SELECT * FROM knowledge_articles WHERE id = :id LIMIT 1")
+    suspend fun getKnowledgeArticleById(id: String): KnowledgeArticleEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLocalBookmarks(items: List<LocalBookmarkEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun importLegacyNoorJournalEntries(items: List<LegacyNoorJournalEntryEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun importLegacyNoorWirdCompletions(items: List<LegacyNoorWirdCompletionEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun importLegacyNoorKnowledgeBookmarks(items: List<LegacyNoorKnowledgeBookmarkEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun importLegacyNoorTafsirCache(items: List<LegacyNoorTafsirCacheEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLegacyNoorImportMetadata(item: LegacyNoorImportMetadataEntity)
+
+    @Query("SELECT * FROM legacy_noor_import_metadata WHERE archiveFingerprint = :fingerprint LIMIT 1")
+    suspend fun getLegacyNoorImportMetadata(fingerprint: String): LegacyNoorImportMetadataEntity?
+
+    @Query("SELECT * FROM legacy_noor_journal_entries ORDER BY createdAtMillis DESC")
+    fun observeImportedLegacyJournalEntries(): Flow<List<LegacyNoorJournalEntryEntity>>
+
+    @Query("SELECT * FROM legacy_noor_wird_completions ORDER BY dateKey DESC, habitId ASC")
+    fun observeImportedLegacyWirdCompletions(): Flow<List<LegacyNoorWirdCompletionEntity>>
+
+    @Query("SELECT * FROM legacy_noor_knowledge_bookmarks ORDER BY savedAtMillis DESC")
+    fun observeImportedLegacyKnowledgeBookmarks(): Flow<List<LegacyNoorKnowledgeBookmarkEntity>>
+
+    @Query("SELECT * FROM legacy_noor_tafsir_cache ORDER BY surahId ASC, ayahNumber ASC")
+    suspend fun getImportedLegacyTafsirCache(): List<LegacyNoorTafsirCacheEntity>
+
 }

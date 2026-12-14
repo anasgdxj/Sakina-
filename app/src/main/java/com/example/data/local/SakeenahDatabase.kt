@@ -7,6 +7,16 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+private val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("CREATE TABLE IF NOT EXISTS legacy_noor_journal_entries (legacyId INTEGER NOT NULL PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, moodKey TEXT NOT NULL, hijriDate TEXT NOT NULL, createdAtMillis INTEGER NOT NULL)")
+        database.execSQL("CREATE TABLE IF NOT EXISTS legacy_noor_wird_completions (dateKey TEXT NOT NULL, habitId TEXT NOT NULL, completedAtMillis INTEGER NOT NULL, PRIMARY KEY(dateKey, habitId))")
+        database.execSQL("CREATE TABLE IF NOT EXISTS legacy_noor_knowledge_bookmarks (entryId TEXT NOT NULL PRIMARY KEY, savedAtMillis INTEGER NOT NULL)")
+        database.execSQL("CREATE TABLE IF NOT EXISTS legacy_noor_tafsir_cache (surahId INTEGER NOT NULL, ayahNumber INTEGER NOT NULL, tafsirText TEXT NOT NULL, footnotes TEXT NOT NULL, sourceVersion TEXT NOT NULL, cachedAtMillis INTEGER NOT NULL, PRIMARY KEY(surahId, ayahNumber))")
+        database.execSQL("CREATE TABLE IF NOT EXISTS legacy_noor_import_metadata (archiveFingerprint TEXT NOT NULL PRIMARY KEY, importedAtMs INTEGER NOT NULL, sourceDatabaseVersion INTEGER NOT NULL, preferenceEntries INTEGER NOT NULL, journalCount INTEGER NOT NULL, wirdCount INTEGER NOT NULL, knowledgeBookmarkCount INTEGER NOT NULL, tafsirCount INTEGER NOT NULL, quranBookmarkCount INTEGER NOT NULL, unknownTablesJson TEXT NOT NULL)")
+    }
+}
+
 private val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL("CREATE TABLE IF NOT EXISTS `local_bookmarks` (`id` TEXT NOT NULL, `itemType` TEXT NOT NULL, `title` TEXT NOT NULL, `subtitle` TEXT NOT NULL, `surahNumber` INTEGER NOT NULL, `ayahNumber` INTEGER NOT NULL, `referenceId` TEXT NOT NULL, `note` TEXT, `createdAtMs` INTEGER NOT NULL, PRIMARY KEY(`id`))")
@@ -29,9 +39,14 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
         LocalHabitLogEntity::class,
         LocalCustomDhikrEntity::class,
         LocalHifzProgressEntity::class,
-        LocalResearchNoteEntity::class
+        LocalResearchNoteEntity::class,
+        LegacyNoorJournalEntryEntity::class,
+        LegacyNoorWirdCompletionEntity::class,
+        LegacyNoorKnowledgeBookmarkEntity::class,
+        LegacyNoorTafsirCacheEntity::class,
+        LegacyNoorImportMetadataEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class SakeenahDatabase : RoomDatabase() {
@@ -60,7 +75,7 @@ abstract class SakeenahDatabase : RoomDatabase() {
                     SakeenahDatabase::class.java,
                     "sakeenah_offline.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }
