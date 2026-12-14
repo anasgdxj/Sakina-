@@ -12,10 +12,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: flutter-validation
-  cancel-in-progress: false
-
 jobs:
   validate-flutter:
     name: Analyze and test Flutter source
