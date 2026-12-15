@@ -11,6 +11,7 @@ class MoreHubScreen extends StatelessWidget {
   final bool floatingAdhkarEnabled;
   final ValueChanged<bool> onToggleFloatingAdhkar;
   final VoidCallback onOpenSettings;
+  final VoidCallback onOpenAdvanced;
 
   const MoreHubScreen({
     super.key,
@@ -22,6 +23,7 @@ class MoreHubScreen extends StatelessWidget {
     required this.floatingAdhkarEnabled,
     required this.onToggleFloatingAdhkar,
     required this.onOpenSettings,
+    required this.onOpenAdvanced,
   });
 
   @override
@@ -44,6 +46,12 @@ class MoreHubScreen extends StatelessWidget {
         subtitle: isArabic ? 'صمّم بطاقة صورة وشاركها من جهازك' : 'Design an image card and share it from your device',
         icon: Icons.palette_outlined,
         action: onOpenShareCard,
+      ),
+      (
+        title: isArabic ? 'الميزات الإضافية' : 'Extended features',
+        subtitle: isArabic ? 'المحراب والخشوع، ANASQOR Plus، الأيقونات والأدوات' : 'Khushu, ANASQOR Plus, launcher icons and widgets',
+        icon: Icons.auto_awesome_mosaic_rounded,
+        action: onOpenAdvanced,
       ),
       (
         title: isArabic ? 'الإعدادات' : 'Settings',
