@@ -529,9 +529,13 @@ class SakeenahNativePlugin :
                         return
                     }
                     try {
-                        if (!prefs.getBoolean("enabled", false)) {
+                        val currentFilter = manager.currentInterruptionFilter
+                        if (!prefs.getBoolean("enabled", false) ||
+                            currentFilter != NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                        ) {
+                            // If the user changed DND outside Sakeenah, treat that as the new baseline.
                             prefs.edit()
-                                .putInt("previous_filter", manager.currentInterruptionFilter)
+                                .putInt("previous_filter", currentFilter)
                                 .putBoolean("enabled", true)
                                 .apply()
                         }
