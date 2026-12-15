@@ -199,7 +199,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.0.8: verified in-app updates, ABI-specific downloads, and production readiness improvements.",
+              "releaseNotes": "Sakeenah 2.0.8: hybrid Flutter/Kotlin app, opt-in approximate location for local prayer times and Qibla, configurable calculation methods, hardened ABI-specific updates, and user-initiated backup/restore.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
