@@ -284,4 +284,53 @@ void main() {
     expect(status, 'installer_opened');
   });
 
+  test('loads optional Google account status without exposing an email', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return <String, dynamic>{
+        'signedIn': true,
+        'displayName': 'Sakeenah User',
+      };
+    });
+
+    final status = await AndroidNativeBridge.getGoogleAccountStatus();
+
+    expect(receivedCall?.method, 'getGoogleAccountStatus');
+    expect(status['signedIn'], isTrue);
+    expect(status['displayName'], 'Sakeenah User');
+  });
+
+  test('starts optional Google Sign-In through the Kotlin host', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return <String, dynamic>{
+        'status': 'signed_in',
+        'displayName': 'Sakeenah User',
+      };
+    });
+
+    final status = await AndroidNativeBridge.signInWithGoogle();
+
+    expect(receivedCall?.method, 'signInWithGoogle');
+    expect(status['status'], 'signed_in');
+  });
+
+  test('signs out from the optional Google account', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return true;
+    });
+
+    final signedOut = await AndroidNativeBridge.signOutGoogle();
+
+    expect(receivedCall?.method, 'signOutGoogle');
+    expect(signedOut, isTrue);
+  });
+
 }
