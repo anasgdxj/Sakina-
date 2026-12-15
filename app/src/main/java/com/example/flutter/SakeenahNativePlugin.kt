@@ -530,8 +530,11 @@ class SakeenahNativePlugin :
                     }
                     try {
                         val currentFilter = manager.currentInterruptionFilter
-                        if (!prefs.getBoolean("enabled", false) ||
-                            currentFilter != NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                        if (KhushuDndPolicy.shouldCaptureBaseline(
+                                wasEnabled = prefs.getBoolean("enabled", false),
+                                currentFilter = currentFilter,
+                                managedFilter = NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                            )
                         ) {
                             // If the user changed DND outside Sakeenah, treat that as the new baseline.
                             prefs.edit()
@@ -550,7 +553,10 @@ class SakeenahNativePlugin :
                     var restored = false
                     try {
                         if (wasEnabled && manager.isNotificationPolicyAccessGranted &&
-                            manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                            KhushuDndPolicy.shouldRestorePreviousFilter(
+                                currentFilter = manager.currentInterruptionFilter,
+                                managedFilter = NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                            )
                         ) {
                             val previous = prefs.getInt(
                                 "previous_filter",
