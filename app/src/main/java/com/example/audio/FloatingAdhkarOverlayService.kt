@@ -5,211 +5,479 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.PixelFormat
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
+import android.provider.Settings
 import android.view.Gravity
-import android.view.MotionEvent
-import android.view.View
 import android.view.WindowManager
-import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.example.FlutterHostActivity
 import com.example.R
+import com.example.data.local.AthkarOverlayStylesCatalog
+import com.example.domain.model.OverlayAnimationType
+import com.example.domain.model.OverlayPosition
+import com.example.ui.components.AthkarOverlayRenderer
+import com.example.ui.theme.NightGoldPrimary
+import com.example.ui.theme.NoorOverlayTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
-/** User-started system overlay with a visible stop notification and no background scheduling. */
-class FloatingAdhkarOverlayService : Service() {
+private data class OverlayServiceState(
+    val visible: Boolean = false,
+    val styleId: Int = FloatingAdhkarOverlayDefaults.STYLE_ID,
+    val dhikr: FloatingDhikrItem = FloatingAdhkarCatalog.fallback.first(),
+    val opacity: Float = FloatingAdhkarOverlayDefaults.OPACITY,
+    val fontSizeSp: Float = FloatingAdhkarOverlayDefaults.FONT_SIZE_SP,
+    val autoDismissSeconds: Int = FloatingAdhkarOverlayDefaults.VISIBLE_SECONDS,
+    val repeatIntervalSeconds: Int = FloatingAdhkarOverlayDefaults.HIDDEN_SECONDS,
+    val hapticEnabled: Boolean = true,
+    val expanded: Boolean = false,
+    val tasbihCount: Int = 0,
+    val autoDismissProgress: Float = 1f
+)
+
+/**
+ * Floating dhikr island ported from Noor Al-Abad's original Compose renderer.
+ * It keeps the original dynamic-island style, colors, entry motion and dwell cycle.
+ */
+class FloatingAdhkarOverlayService : Service(),
+    LifecycleOwner,
+    ViewModelStoreOwner,
+    SavedStateRegistryOwner {
+
+    companion object {
+        const val ACTION_STOP = "com.aistudio.nooralabad.qmrkzt.action.STOP_FLOATING_ADHKAR"
+        const val ACTION_SHOW_DHIKR = "com.aistudio.nooralabad.qmrkzt.action.SHOW_FLOATING_ADHKAR"
+
+        private const val CHANNEL_ID = "sakeenah_floating_adhkar"
+        private const val NOTIFICATION_ID = 8410
+        private const val PREFERENCES_NAME = "floating_adhkar_overlay"
+        private const val KEY_DHIKR_INDEX = "active_dhikr_index"
+
+        @Volatile
+        var isRunning: Boolean = false
+            private set
+    }
+
+    private val lifecycleRegistry = LifecycleRegistry(this)
+    private val viewModelStore = ViewModelStore()
+    private val savedStateController = SavedStateRegistryController.create(this)
+
+    override val lifecycle: Lifecycle get() = lifecycleRegistry
+    override val viewModelStore: ViewModelStore get() = viewModelStore
+    override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var windowManager: WindowManager? = null
-    private var overlayView: View? = null
+    private var overlayView: ComposeView? = null
+    private var layoutParams: WindowManager.LayoutParams? = null
+    private var autoDismissJob: Job? = null
+    private var repeatJob: Job? = null
     private var dhikrItems: List<FloatingDhikrItem> = FloatingAdhkarCatalog.fallback
-    private var activeDhikrIndex = 0
+    private var dhikrCursor = 0
+
+    private val uiState = MutableStateFlow(OverlayServiceState())
 
     private val overlayPreferences
-        get() = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+        get() = getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
     override fun onCreate() {
         super.onCreate()
+        savedStateController.performRestore(null)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+
         dhikrItems = FloatingAdhkarCatalog.load(applicationContext)
-        activeDhikrIndex = overlayPreferences.getInt(KEY_DHIKR_INDEX, 0)
+        dhikrCursor = overlayPreferences.getInt(KEY_DHIKR_INDEX, 0)
             .coerceIn(0, dhikrItems.lastIndex.coerceAtLeast(0))
+        windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
         isRunning = true
+
         createNotificationChannel()
         startAsForegroundService()
-        attachOverlay()
+        attachOverlayWindow()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopSelf()
+        if (intent?.action != ACTION_STOP && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            !Settings.canDrawOverlays(this)
+        ) {
+            hideAndStopService()
             return START_NOT_STICKY
         }
-        if (overlayView == null) attachOverlay()
-        return START_NOT_STICKY
+
+        when (intent?.action) {
+            ACTION_STOP -> {
+                hideAndStopService()
+                return START_NOT_STICKY
+            }
+            ACTION_SHOW_DHIKR, null -> triggerOverlayDisplay()
+            else -> triggerOverlayDisplay()
+        }
+        return START_STICKY
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateWindowPosition(AthkarOverlayStylesCatalog.byId(uiState.value.styleId))
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onDestroy() {
-        removeOverlay()
-        isRunning = false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE)
-        else {
-            @Suppress("DEPRECATION")
-            stopForeground(true)
-        }
-        super.onDestroy()
-    }
-
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "الأذكار العائمة", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "إشعار مستمر للتحكم بنافذة الأذكار العائمة وإيقافها."
-                }
-            )
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        CHANNEL_ID,
+                        "الأذكار العائمة",
+                        NotificationManager.IMPORTANCE_LOW
+                    ).apply {
+                        description = "إشعار مستمر للتحكم بالجزيرة العائمة وإيقافها."
+                        setShowBadge(false)
+                    }
+                )
+            }
         }
     }
 
     private fun startAsForegroundService() {
-        val stopIntent = Intent(this, FloatingAdhkarOverlayService::class.java).setAction(ACTION_STOP)
-        val stopPending = PendingIntent.getService(
-            this, 8401, stopIntent,
+        val openAppIntent = Intent(this, FlutterHostActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val openPending = PendingIntent.getActivity(
+            this,
+            8402,
+            openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
+        val showNextIntent = Intent(this, FloatingAdhkarOverlayService::class.java).setAction(ACTION_SHOW_DHIKR)
+        val showNextPending = PendingIntent.getService(
+            this,
+            8403,
+            showNextIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val stopIntent = Intent(this, FloatingAdhkarOverlayService::class.java).setAction(ACTION_STOP)
+        val stopPending = PendingIntent.getService(
+            this,
+            8404,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("سَكِينَة • الأذكار العائمة")
-            .setContentText("انقر للذكر التالي، واسحب النافذة لتحريكها. أوقفها من هنا.")
+            .setContentTitle("سَكِينَة • الجزيرة العائمة")
+            .setContentText("تظهر الجزيرة للذكر تلقائياً. يمكنك عرض ذكر جديد أو إيقافها من هنا.")
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setColor(0xFFD9A05B.toInt())
+            .setContentIntent(openPending)
+            .addAction(android.R.drawable.ic_media_play, "ذكر جديد", showNextPending)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إيقاف", stopPending)
             .build()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
     }
 
-    private fun attachOverlay() {
-        val manager = getSystemService(WINDOW_SERVICE) as? WindowManager ?: return
-        windowManager = manager
-        val density = resources.displayMetrics.density
-        val metrics = resources.displayMetrics
-        val overlayWidth = minOf(
-            (metrics.widthPixels - 32 * density).toInt(),
-            (360 * density).toInt()
-        ).coerceAtLeast((1 * density).toInt())
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding((12 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
-            background = GradientDrawable().apply {
-                setColor(0xF2182434.toInt())
-                cornerRadius = 22 * density
-                setStroke((1 * density).toInt(), 0xFFD8AE86.toInt())
+    private fun triggerOverlayDisplay() {
+        repeatJob?.cancel()
+        if (overlayView == null) attachOverlayWindow()
+
+        val item = dhikrItems[dhikrCursor % dhikrItems.size]
+        dhikrCursor = (dhikrCursor + 1) % dhikrItems.size
+        overlayPreferences.edit().putInt(KEY_DHIKR_INDEX, dhikrCursor).apply()
+
+        uiState.update {
+            it.copy(
+                visible = true,
+                styleId = FloatingAdhkarOverlayDefaults.STYLE_ID,
+                dhikr = item,
+                opacity = FloatingAdhkarOverlayDefaults.OPACITY,
+                fontSizeSp = FloatingAdhkarOverlayDefaults.FONT_SIZE_SP,
+                autoDismissSeconds = FloatingAdhkarOverlayDefaults.VISIBLE_SECONDS,
+                repeatIntervalSeconds = FloatingAdhkarOverlayDefaults.HIDDEN_SECONDS,
+                expanded = false,
+                autoDismissProgress = 1f
+            )
+        }
+        updateWindowPosition(AthkarOverlayStylesCatalog.byId(FloatingAdhkarOverlayDefaults.STYLE_ID))
+        restartAutoDismissTimer()
+    }
+
+    private fun restartAutoDismissTimer() {
+        autoDismissJob?.cancel()
+        autoDismissJob = serviceScope.launch {
+            val totalSeconds = uiState.value.autoDismissSeconds.coerceIn(4, 12)
+            val stepMs = 50L
+            val totalSteps = (totalSeconds * 1000L / stepMs).toInt().coerceAtLeast(1)
+            var currentStep = totalSteps
+
+            while (currentStep > 0 && uiState.value.visible) {
+                if (!uiState.value.expanded) {
+                    currentStep--
+                    uiState.update {
+                        it.copy(autoDismissProgress = currentStep.toFloat() / totalSteps.toFloat())
+                    }
+                }
+                delay(stepMs)
+            }
+
+            if (uiState.value.visible) {
+                if (uiState.value.expanded) {
+                    uiState.update { it.copy(expanded = false) }
+                    delay(260L)
+                }
+                uiState.update { it.copy(visible = false, autoDismissProgress = 0f) }
+                scheduleNextOverlay()
             }
         }
-        val text = TextView(this).apply {
-            setText(dhikrForIndex(activeDhikrIndex))
-            setTextColor(0xFFF5F1E8.toInt())
-            textSize = 14f
-            gravity = Gravity.CENTER
-            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
-            maxLines = 14
-            setPadding((5 * density).toInt(), 0, (9 * density).toInt(), 0)
-            contentDescription = "انقر للانتقال إلى الذكر التالي، واسحب لتحريك النافذة"
-        }
-        val close = TextView(this).apply {
-            setText("×")
-            setTextColor(0xFFFFD5C8.toInt())
-            textSize = 22f
-            gravity = Gravity.CENTER
-            setPadding((8 * density).toInt(), 0, (7 * density).toInt(), 0)
-            contentDescription = "إيقاف الأذكار العائمة"
-            setOnClickListener { stopSelf() }
-        }
-        root.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        root.addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+    }
 
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+    private fun scheduleNextOverlay() {
+        repeatJob?.cancel()
+        val repeatDelayMs = uiState.value.repeatIntervalSeconds.coerceIn(15, 120) * 1000L
+        repeatJob = serviceScope.launch {
+            delay(repeatDelayMs)
+            if (isRunning && !uiState.value.visible &&
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this@FloatingAdhkarOverlayService))
+            ) {
+                triggerOverlayDisplay()
+            }
+        }
+    }
+
+    private fun attachOverlayWindow() {
+        if (overlayView != null) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) return
+        val manager = windowManager ?: return
+        val params = createBaseLayoutParams()
+        layoutParams = params
+
+        val composeView = ComposeView(this).apply {
+            setViewTreeLifecycleOwner(this@FloatingAdhkarOverlayService)
+            setViewTreeViewModelStoreOwner(this@FloatingAdhkarOverlayService)
+            setViewTreeSavedStateRegistryOwner(this@FloatingAdhkarOverlayService)
+            setContent {
+                val state by uiState.collectAsStateWithLifecycle()
+                NoorOverlayTheme {
+                    val style = AthkarOverlayStylesCatalog.byId(state.styleId)
+                    val isMagnetic = style.animationType == OverlayAnimationType.MAGNETIC_EDGE_PILL ||
+                        style.animationType == OverlayAnimationType.MAGNETIC_CHAT_HEAD
+
+                    AnimatedVisibility(
+                        visible = state.visible,
+                        enter = fadeIn() + scaleIn(initialScale = 0.9f),
+                        exit = fadeOut() + scaleOut(targetScale = 0.9f)
+                    ) {
+                        val dragModifier = if (isMagnetic && !state.expanded) {
+                            Modifier.pointerInput(state.styleId) {
+                                detectDragGestures(
+                                    onDragEnd = { snapMagneticWindowToNearestEdge() },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        dragWindowBy(dragAmount.x, dragAmount.y)
+                                    }
+                                )
+                            }
+                        } else {
+                            Modifier
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .then(dragModifier)
+                        ) {
+                            AthkarOverlayRenderer(
+                                style = style,
+                                dhikrText = state.dhikr.text,
+                                dhikrSource = state.dhikr.source,
+                                opacity = state.opacity,
+                                fontSizeSp = state.fontSizeSp,
+                                expanded = state.expanded,
+                                tasbihCount = state.tasbihCount,
+                                autoDismissProgress = state.autoDismissProgress,
+                                hapticEnabled = state.hapticEnabled,
+                                isPreviewMode = false,
+                                onToggleExpand = {
+                                    uiState.update { it.copy(expanded = !it.expanded) }
+                                },
+                                onIncrementTasbih = {
+                                    uiState.update { it.copy(tasbihCount = it.tasbihCount + 1) }
+                                    restartAutoDismissTimer()
+                                },
+                                onDismiss = {
+                                    autoDismissJob?.cancel()
+                                    uiState.update {
+                                        it.copy(visible = false, expanded = false, autoDismissProgress = 0f)
+                                    }
+                                    scheduleNextOverlay()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        overlayView = composeView
+        try {
+            manager.addView(composeView, params)
+            updateWindowPosition(AthkarOverlayStylesCatalog.byId(uiState.value.styleId))
+        } catch (_: SecurityException) {
+            hideAndStopService()
+        } catch (_: WindowManager.BadTokenException) {
+            hideAndStopService()
+        }
+    }
+
+    private fun createBaseLayoutParams(): WindowManager.LayoutParams {
+        val windowType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         } else {
             @Suppress("DEPRECATION")
             WindowManager.LayoutParams.TYPE_PHONE
         }
-        val preferences = overlayPreferences
-        val params = WindowManager.LayoutParams(
-            overlayWidth,
+
+        return WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
-            type,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            windowType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = preferences.getInt(KEY_POSITION_X, (20 * density).toInt())
-                .coerceIn(0, (metrics.widthPixels - overlayWidth).coerceAtLeast(0))
-            y = preferences.getInt(KEY_POSITION_Y, (180 * density).toInt())
-                .coerceIn(0, (metrics.heightPixels - 160 * density).toInt().coerceAtLeast(0))
-        }
-        text.setOnTouchListener(createDragAndTapListener(text, params, manager))
-        try {
-            manager.addView(root, params)
-            overlayView = root
-        } catch (_: Exception) {
-            stopSelf()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            x = 0
+            y = dpToPx(14)
         }
     }
 
-    private fun createDragAndTapListener(
-        text: TextView,
-        params: WindowManager.LayoutParams,
-        manager: WindowManager
-    ): View.OnTouchListener {
-        var downX = 0f
-        var downY = 0f
-        var originX = 0
-        var originY = 0
-        var moved = false
-        return View.OnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    downX = event.rawX
-                    downY = event.rawY
-                    originX = params.x
-                    originY = params.y
-                    moved = false
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - downX
-                    val dy = event.rawY - downY
-                    if (kotlin.math.abs(dx) > 4 || kotlin.math.abs(dy) > 4) moved = true
-                    if (moved) {
-                        params.x = originX + dx.toInt()
-                        params.y = originY + dy.toInt()
-                        overlayView?.let { runCatching { manager.updateViewLayout(it, params) } }
-                    }
-                    true
-                }
-                MotionEvent.ACTION_UP -> {
-                    val preferences = overlayPreferences.edit()
-                        .putInt(KEY_POSITION_X, params.x)
-                        .putInt(KEY_POSITION_Y, params.y)
-                    if (!moved) {
-                        activeDhikrIndex = (activeDhikrIndex + 1) % dhikrItems.size
-                        text.text = dhikrForIndex(activeDhikrIndex)
-                        preferences.putInt(KEY_DHIKR_INDEX, activeDhikrIndex)
-                    }
-                    preferences.apply()
-                    true
-                }
-                else -> true
+    private fun updateWindowPosition(style: com.example.domain.model.AthkarOverlayStyle) {
+        val params = layoutParams ?: return
+        val manager = windowManager ?: return
+        val view = overlayView ?: return
+
+        val effectivePosition = if (style.animationType == OverlayAnimationType.ADAPTIVE_SMART_MODE) {
+            val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            if (isLandscape) OverlayPosition.SIDE_EDGE else OverlayPosition.TOP_CENTER
+        } else {
+            style.position
+        }
+
+        when (effectivePosition) {
+            OverlayPosition.TOP_CENTER -> {
+                params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                params.x = 0
+                params.y = dpToPx(38)
+            }
+            OverlayPosition.SIDE_EDGE -> {
+                params.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                params.x = dpToPx(4)
+                params.y = 0
+            }
+            OverlayPosition.BOTTOM_SMART -> {
+                params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                params.x = 0
+                params.y = dpToPx(84)
             }
         }
+
+        if (view.isAttachedToWindow) {
+            runCatching { manager.updateViewLayout(view, params) }
+        }
+    }
+
+    private fun dragWindowBy(dx: Float, dy: Float) {
+        val params = layoutParams ?: return
+        val manager = windowManager ?: return
+        val view = overlayView ?: return
+        val isEndAnchored = (params.gravity and Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.END
+        params.x += if (isEndAnchored) -dx.roundToInt() else dx.roundToInt()
+        params.y += dy.roundToInt()
+        if (view.isAttachedToWindow) runCatching { manager.updateViewLayout(view, params) }
+    }
+
+    private fun snapMagneticWindowToNearestEdge() {
+        val params = layoutParams ?: return
+        val manager = windowManager ?: return
+        val view = overlayView ?: return
+        params.x = dpToPx(6)
+        if (view.isAttachedToWindow) runCatching { manager.updateViewLayout(view, params) }
+    }
+
+    private fun dpToPx(dp: Int): Int =
+        (dp * resources.displayMetrics.density).roundToInt()
+
+    private fun hideAndStopService() {
+        autoDismissJob?.cancel()
+        repeatJob?.cancel()
+        uiState.update { it.copy(visible = false) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
+        stopSelf()
     }
 
     private fun removeOverlay() {
@@ -218,19 +486,23 @@ class FloatingAdhkarOverlayService : Service() {
         overlayView = null
     }
 
-    private fun dhikrForIndex(index: Int): String =
-        dhikrItems[Math.floorMod(index, dhikrItems.size)].text
-
-    companion object {
-        const val ACTION_STOP = "com.aistudio.nooralabad.qmrkzt.action.STOP_FLOATING_ADHKAR"
-        private const val CHANNEL_ID = "sakeenah_floating_adhkar"
-        private const val NOTIFICATION_ID = 8410
-        private const val PREFERENCES_NAME = "floating_adhkar_overlay"
-        private const val KEY_DHIKR_INDEX = "active_dhikr_index"
-        private const val KEY_POSITION_X = "position_x"
-        private const val KEY_POSITION_Y = "position_y"
-
-        @Volatile var isRunning: Boolean = false
-            private set
+    override fun onDestroy() {
+        super.onDestroy()
+        isRunning = false
+        autoDismissJob?.cancel()
+        repeatJob?.cancel()
+        uiState.update { it.copy(visible = false) }
+        removeOverlay()
+        serviceScope.cancel()
+        viewModelStore.clear()
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
     }
 }
