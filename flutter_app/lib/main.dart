@@ -4,59 +4,74 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/theme/sakeenah_theme.dart';
 import 'ui/screens/sakeenah_shell.dart';
 
-void main() {
+const _localePreferenceKey = 'app_locale';
+const _themePreferenceKey = 'app_theme_mode';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const SakeenahFlutterApp());
+
+  // Read preferences before the first frame. This prevents the app from briefly
+  // starting in the default light theme and avoids racing a user's first change.
+  Locale initialLocale = const Locale('ar');
+  SakeenahThemeMode initialThemeMode = SakeenahThemeMode.clayLight;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final savedLang = prefs.getString(_localePreferenceKey);
+    final savedTheme = prefs.getString(_themePreferenceKey);
+    if (savedLang != null && const ['ar', 'en', 'tr'].contains(savedLang)) {
+      initialLocale = Locale(savedLang);
+    }
+    if (savedTheme != null) {
+      initialThemeMode = SakeenahThemeMode.fromId(savedTheme);
+    }
+  } catch (_) {
+    // Keep safe defaults if local preferences cannot be read.
+  }
+
+  runApp(SakeenahFlutterApp(
+    initialLocale: initialLocale,
+    initialThemeMode: initialThemeMode,
+  ));
 }
 
 class SakeenahFlutterApp extends StatefulWidget {
-  const SakeenahFlutterApp({super.key});
+  final Locale initialLocale;
+  final SakeenahThemeMode initialThemeMode;
+
+  const SakeenahFlutterApp({
+    super.key,
+    this.initialLocale = const Locale('ar'),
+    this.initialThemeMode = SakeenahThemeMode.clayLight,
+  });
 
   @override
   State<SakeenahFlutterApp> createState() => _SakeenahFlutterAppState();
 }
 
 class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
-  Locale _locale = const Locale('ar');
-  SakeenahThemeMode _themeMode = SakeenahThemeMode.clayLight;
-
-  @override
-  void initState() {
-    super.initState();
-    _restoreUserPreferences();
-  }
-
-  Future<void> _restoreUserPreferences() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final savedLang = prefs.getString('app_locale');
-      final savedTheme = prefs.getString('app_theme_mode');
-      if (!mounted) return;
-      setState(() {
-        if (savedLang != null && ['ar', 'en', 'tr'].contains(savedLang)) {
-          _locale = Locale(savedLang);
-        }
-        if (savedTheme != null) {
-          _themeMode = SakeenahThemeMode.fromId(savedTheme);
-        }
-      });
-    } catch (_) {}
-  }
+  late Locale _locale = widget.initialLocale;
+  late SakeenahThemeMode _themeMode = widget.initialThemeMode;
 
   Future<void> _updateLocale(Locale locale) async {
-    setState(() => _locale = locale);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('app_locale', locale.languageCode);
-    } catch (_) {}
+      await prefs.setString(_localePreferenceKey, locale.languageCode);
+    } catch (_) {
+      // Keep the selected locale for this session if storage is unavailable.
+    }
+    if (!mounted) return;
+    setState(() => _locale = locale);
   }
 
   Future<void> _updateThemeMode(SakeenahThemeMode mode) async {
-    setState(() => _themeMode = mode);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('app_theme_mode', mode.id);
-    } catch (_) {}
+      await prefs.setString(_themePreferenceKey, mode.id);
+    } catch (_) {
+      // Keep the selected theme for this session if storage is unavailable.
+    }
+    if (!mounted) return;
+    setState(() => _themeMode = mode);
   }
 
   ThemeData _buildMaterialTheme(Brightness brightness) {
