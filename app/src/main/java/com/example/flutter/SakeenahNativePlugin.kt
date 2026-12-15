@@ -26,6 +26,7 @@ import com.example.core.astro.PrayerCalculator
 import com.example.core.i18n.AppLanguage
 import com.example.core.haptics.SmartHapticEngine
 import com.example.data.local.LocalPreferencesDataStore
+import com.example.data.update.SakeenahAppUpdateManager
 import com.example.notifications.PrayerReminderScheduler
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -71,6 +72,7 @@ class SakeenahNativePlugin :
     private lateinit var audioPlayer: QuranAudioPlayer
     private lateinit var ambientSoundEngine: AmbientSoundEngine
     private lateinit var audioDownloadManager: QuranAudioDownloadManager
+    private lateinit var appUpdateManager: SakeenahAppUpdateManager
 
     private var activity: Activity? = null
     private var pendingPermResult: MethodChannel.Result? = null
@@ -89,6 +91,7 @@ class SakeenahNativePlugin :
         audioPlayer = QuranAudioPlayer(appContext)
         ambientSoundEngine = AmbientSoundEngine(pluginScope)
         audioDownloadManager = QuranAudioDownloadManager(appContext)
+        appUpdateManager = SakeenahAppUpdateManager(appContext)
 
         methodChannel = MethodChannel(binding.binaryMessenger, "com.aistudio.sakeenah/native")
         methodChannel.setMethodCallHandler(this)
@@ -191,6 +194,30 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "checkAppUpdate" -> {
+                pluginScope.launch {
+                    result.success(appUpdateManager.checkForUpdate())
+                }
+            }
+
+            "downloadAppUpdate" -> {
+                pluginScope.launch {
+                    result.success(appUpdateManager.downloadAndVerify())
+                }
+            }
+
+            "installAppUpdate" -> {
+                try {
+                    result.success(appUpdateManager.installVerifiedApk())
+                } catch (error: Exception) {
+                    result.error(
+                        "APP_UPDATE_INSTALL_FAILED",
+                        error.localizedMessage ?: "Unable to open the Android package installer.",
+                        null
+                    )
+                }
+            }
+
             "triggerTasbihHapticPulse" -> {
                 val kindName = call.argument<String>("kind")
                     ?: SmartHapticEngine.TasbihPulseKind.SINGLE_TICK.name
