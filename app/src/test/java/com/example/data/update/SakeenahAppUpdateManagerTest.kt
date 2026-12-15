@@ -34,4 +34,51 @@ class SakeenahAppUpdateManagerTest {
 
         assertNull(selected)
     }
+    @Test
+    fun acceptsOnlySemanticVersionReleaseTags() {
+        assertEquals(true, SakeenahAppUpdateManager.isValidReleaseTag("v2.0.8"))
+        assertEquals(false, SakeenahAppUpdateManager.isValidReleaseTag("latest"))
+        assertEquals(false, SakeenahAppUpdateManager.isValidReleaseTag("v2.0.8/other"))
+    }
+
+    @Test
+    fun acceptsOnlyExactOfficialReleaseAssetUrl() {
+        assertEquals(
+            true,
+            SakeenahAppUpdateManager.isTrustedReleaseAssetUrl(
+                "https://github.com/anasgdxj/Sakina-/releases/download/v2.0.8/app-arm64-v8a-release.apk",
+                "app-arm64-v8a-release.apk",
+                "v2.0.8"
+            )
+        )
+    }
+
+    @Test
+    fun rejectsOtherHostsTagsAndPathTraversalForReleaseAssets() {
+        assertEquals(
+            false,
+            SakeenahAppUpdateManager.isTrustedReleaseAssetUrl(
+                "https://evil.example/anasgdxj/Sakina-/releases/download/v2.0.8/app-arm64-v8a-release.apk",
+                "app-arm64-v8a-release.apk",
+                "v2.0.8"
+            )
+        )
+        assertEquals(
+            false,
+            SakeenahAppUpdateManager.isTrustedReleaseAssetUrl(
+                "https://github.com/anasgdxj/Sakina-/releases/download/v2.0.7/app-arm64-v8a-release.apk",
+                "app-arm64-v8a-release.apk",
+                "v2.0.8"
+            )
+        )
+        assertEquals(
+            false,
+            SakeenahAppUpdateManager.isTrustedReleaseAssetUrl(
+                "https://github.com/anasgdxj/Sakina-/releases/download/v2.0.8/../evil.apk",
+                "app-arm64-v8a-release.apk",
+                "v2.0.8"
+            )
+        )
+    }
+
 }
