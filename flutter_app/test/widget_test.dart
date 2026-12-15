@@ -14,6 +14,13 @@ void main() {
       switch (call.method) {
         case 'getHabitLogs':
         case 'updateHabitLog':
+        case 'getCustomDhikrs':
+        case 'getDhikrBookmarks':
+        case 'addCustomDhikr':
+        case 'incrementCustomDhikr':
+        case 'deleteCustomDhikr':
+        case 'addDhikrBookmark':
+        case 'deleteDhikrBookmark':
           return <Map<String, Object?>>[];
         case 'getGoogleAccountStatus':
           return <String, Object?>{'signedIn': false};

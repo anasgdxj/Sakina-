@@ -31,6 +31,193 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
   String _selectedCategory = 'ALL';
   int _target = 33;
   int _rippleSeed = 0;
+  bool _customDhikrsLoading = true;
+  bool _customDhikrsSaving = false;
+  bool _showFavoritesOnly = false;
+  List<Map<String, dynamic>> _customDhikrs = const [];
+  List<Map<String, dynamic>> _dhikrBookmarks = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPersonalDhikrs();
+    _loadDhikrBookmarks();
+  }
+
+  Future<void> _loadPersonalDhikrs() async {
+    try {
+      final rows = await AndroidNativeBridge.getCustomDhikrs();
+      if (!mounted) return;
+      setState(() {
+        _customDhikrs = rows;
+        _customDhikrsLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _customDhikrsLoading = false);
+    }
+  }
+
+  Future<void> _loadDhikrBookmarks() async {
+    try {
+      final rows = await AndroidNativeBridge.getDhikrBookmarks();
+      if (!mounted) return;
+      setState(() => _dhikrBookmarks = rows);
+    } catch (_) {}
+  }
+
+  Set<String> get _favoriteDhikrIds => _dhikrBookmarks
+      .map((item) => item['referenceId']?.toString() ?? '')
+      .where((id) => id.isNotEmpty)
+      .toSet();
+
+  Future<void> _openAddCustomDhikrDialog() async {
+    final textController = TextEditingController();
+    final sourceController = TextEditingController();
+    final targetController = TextEditingController(text: '33');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(widget.isArabic ? 'إضافة ذكر شخصي' : 'Add a personal dhikr'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: textController,
+                maxLength: 400,
+                maxLines: 3,
+                textDirection: TextDirection.rtl,
+                decoration: InputDecoration(
+                  labelText: widget.isArabic ? 'نص الذكر' : 'Dhikr text',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: sourceController,
+                maxLength: 200,
+                decoration: InputDecoration(
+                  labelText: widget.isArabic ? 'ملاحظة أو مصدر (اختياري)' : 'Note or source (optional)',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: targetController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: widget.isArabic ? 'الهدف' : 'Target',
+                  helperText: widget.isArabic ? 'من 1 إلى 10000' : 'From 1 to 10,000',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(widget.isArabic ? 'إلغاء' : 'Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(widget.isArabic ? 'حفظ' : 'Save'),
+          ),
+        ],
+      ),
+    );
+    final text = textController.text.trim();
+    final source = sourceController.text.trim();
+    final target = int.tryParse(targetController.text.trim());
+    textController.dispose();
+    sourceController.dispose();
+    targetController.dispose();
+    if (confirmed != true) return;
+    if (text.isEmpty || text.length > 400 || source.length > 200 || target == null || target < 1 || target > 10000) {
+      _showMessage(widget.isArabic ? 'تحقق من النص والهدف (1–10000).' : 'Check the text and target (1–10,000).');
+      return;
+    }
+    setState(() => _customDhikrsSaving = true);
+    try {
+      final rows = await AndroidNativeBridge.addCustomDhikr(
+        arabicText: text,
+        sourceNote: source,
+        targetCount: target,
+      );
+      if (mounted) setState(() => _customDhikrs = rows);
+    } catch (_) {
+      _showMessage(widget.isArabic ? 'تعذّر حفظ الذكر الشخصي.' : 'Could not save this personal dhikr.');
+    } finally {
+      if (mounted) setState(() => _customDhikrsSaving = false);
+    }
+  }
+
+  Future<void> _incrementPersonalDhikr(Map<String, dynamic> dhikr) async {
+    if (_customDhikrsSaving) return;
+    final current = (dhikr['currentCount'] as num?)?.toInt() ?? 0;
+    final target = (dhikr['targetCount'] as num?)?.toInt() ?? 33;
+    if (widget.smartHapticsEnabled) {
+      unawaited(_triggerHaptic((current + 1) % target == 0 ? 'TARGET_COMPLETED' : 'SINGLE_TICK'));
+    }
+    setState(() => _customDhikrsSaving = true);
+    try {
+      final rows = await AndroidNativeBridge.incrementCustomDhikr(dhikr['id'].toString());
+      if (mounted) setState(() => _customDhikrs = rows);
+    } catch (_) {
+      _showMessage(widget.isArabic ? 'تعذّر تحديث عدّاد الذكر.' : 'Could not update this dhikr counter.');
+    } finally {
+      if (mounted) setState(() => _customDhikrsSaving = false);
+    }
+  }
+
+  Future<void> _deletePersonalDhikr(String id) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(widget.isArabic ? 'حذف الذكر؟' : 'Delete this dhikr?'),
+        content: Text(widget.isArabic ? 'سيُحذف الذكر وعدّاده من هذا الجهاز.' : 'This dhikr and its counter will be deleted from this device.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(widget.isArabic ? 'إلغاء' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(widget.isArabic ? 'حذف' : 'Delete')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _customDhikrsSaving = true);
+    try {
+      final rows = await AndroidNativeBridge.deleteCustomDhikr(id);
+      if (mounted) setState(() => _customDhikrs = rows);
+    } catch (_) {
+      _showMessage(widget.isArabic ? 'تعذّر حذف الذكر.' : 'Could not delete this dhikr.');
+    } finally {
+      if (mounted) setState(() => _customDhikrsSaving = false);
+    }
+  }
+
+  Future<void> _toggleDhikrBookmark(OfflineDhikr dhikr) async {
+    if (_customDhikrsSaving) return;
+    final existing = _dhikrBookmarks.where((item) => item['referenceId'] == dhikr.id).firstOrNull;
+    setState(() => _customDhikrsSaving = true);
+    try {
+      final rows = existing == null
+          ? await AndroidNativeBridge.addDhikrBookmark(
+              referenceId: dhikr.id,
+              title: dhikr.titleAr,
+              subtitle: dhikr.arabicText,
+            )
+          : await AndroidNativeBridge.deleteDhikrBookmark(existing['id'].toString());
+      if (mounted) setState(() => _dhikrBookmarks = rows);
+    } catch (_) {
+      _showMessage(widget.isArabic ? 'تعذّر تحديث المفضلة.' : 'Could not update saved adhkar.');
+    } finally {
+      if (mounted) setState(() => _customDhikrsSaving = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
 
   void _handleTasbihTap() {
     if (widget.smartHapticsEnabled) {
@@ -58,9 +245,11 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
-    final filtered = _selectedCategory == 'ALL'
-        ? SakeenahOfflineCorpus.verifiedAdhkar
-        : SakeenahOfflineCorpus.verifiedAdhkar.where((d) => d.category == _selectedCategory).toList();
+    final filtered = _showFavoritesOnly
+        ? SakeenahOfflineCorpus.verifiedAdhkar.where((d) => _favoriteDhikrIds.contains(d.id)).toList()
+        : _selectedCategory == 'ALL'
+            ? SakeenahOfflineCorpus.verifiedAdhkar
+            : SakeenahOfflineCorpus.verifiedAdhkar.where((d) => d.category == _selectedCategory).toList();
     final progress = (widget.tasbihCount % _target) / _target;
 
     return ListView(
@@ -183,6 +372,7 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
               ('MORNING', widget.isArabic ? 'الصباح' : 'Morning'),
               ('EVENING', widget.isArabic ? 'المساء' : 'Evening'),
               ('POST_PRAYER', widget.isArabic ? 'بعد الصلاة' : 'Post-Prayer'),
+              ('FAVORITES', widget.isArabic ? 'المفضلة' : 'Saved'),
             ].map((cat) {
               final selected = _selectedCategory == cat.$1;
               return Padding(
@@ -201,12 +391,106 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
                       fontSize: 12.5,
                     ),
                   ),
-                  onSelected: (_) => setState(() => _selectedCategory = cat.$1),
+                  onSelected: (_) => setState(() {
+                    _showFavoritesOnly = cat.$1 == 'FAVORITES';
+                    _selectedCategory = _showFavoritesOnly ? 'ALL' : cat.$1;
+                  }),
                 ),
               );
             }).toList(),
           ),
         ),
+        const SizedBox(height: 14),
+
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                widget.isArabic ? 'أذكاري الشخصية' : 'My personal adhkar',
+                style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w900),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _customDhikrsSaving ? null : _openAddCustomDhikrDialog,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(widget.isArabic ? 'إضافة ذكر' : 'Add dhikr'),
+            ),
+          ],
+        ),
+        if (_customDhikrsLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_customDhikrs.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              widget.isArabic ? 'لم تضف أذكاراً شخصية بعد.' : 'No personal adhkar yet.',
+              style: TextStyle(color: palette.inkMuted, fontSize: 12),
+            ),
+          )
+        else
+          ..._customDhikrs.map((dhikr) {
+            final current = (dhikr['currentCount'] as num?)?.toInt() ?? 0;
+            final target = (dhikr['targetCount'] as num?)?.toInt() ?? 33;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: Material(
+                color: palette.surface,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  onTap: _customDhikrsSaving ? null : () => _incrementPersonalDhikr(dhikr),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: const EdgeInsets.all(13),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: palette.hairline),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                dhikr['arabicText']?.toString() ?? '',
+                                textDirection: TextDirection.rtl,
+                                style: TextStyle(color: palette.ink, fontSize: 18, height: 1.7, fontWeight: FontWeight.w700),
+                              ),
+                              if ((dhikr['sourceNote']?.toString() ?? '').isNotEmpty)
+                                Text(dhikr['sourceNote'].toString(), style: TextStyle(color: palette.inkMuted, fontSize: 11)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('$current / $target', style: TextStyle(color: palette.terracotta, fontWeight: FontWeight.w900)),
+                            IconButton(
+                              tooltip: widget.isArabic ? 'حذف الذكر' : 'Delete dhikr',
+                              onPressed: _customDhikrsSaving ? null : () => _deletePersonalDhikr(dhikr['id'].toString()),
+                              icon: Icon(Icons.delete_outline_rounded, color: palette.inkMuted, size: 19),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        if (_showFavoritesOnly && filtered.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              widget.isArabic ? 'لا توجد أذكار محفوظة في المفضلة بعد.' : 'No saved adhkar yet.',
+              style: TextStyle(color: palette.inkMuted, fontSize: 12),
+            ),
+          ),
         const SizedBox(height: 14),
 
         // قائمة الأذكار الموثقة بتصميم سويسري صافي
@@ -231,6 +515,16 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
                             fontSize: 15.5,
                             fontWeight: FontWeight.w800,
                           ),
+                        ),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: widget.isArabic ? 'حفظ في المفضلة' : 'Save to favorites',
+                        onPressed: _customDhikrsSaving ? null : () => _toggleDhikrBookmark(dhikr),
+                        icon: Icon(
+                          _favoriteDhikrIds.contains(dhikr.id) ? Icons.bookmark_rounded : Icons.bookmark_add_outlined,
+                          size: 18,
+                          color: _favoriteDhikrIds.contains(dhikr.id) ? palette.terracotta : palette.inkMuted,
                         ),
                       ),
                       IconButton(

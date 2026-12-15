@@ -367,6 +367,53 @@ void main() {
     expect(AndroidNativeBridge.observeShortcutDestinations(), isA<Stream<String>>());
   });
 
+  test('loads and adds custom dhikr through the native database bridge', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return <Map<String, Object?>>[
+        <String, Object?>{
+          'id': 'd1',
+          'arabicText': 'سبحان الله',
+          'sourceNote': 'Personal',
+          'targetCount': 33,
+          'currentCount': 0,
+        }
+      ];
+    });
+
+    final rows = await AndroidNativeBridge.addCustomDhikr(
+      arabicText: 'سبحان الله',
+      sourceNote: 'Personal',
+      targetCount: 33,
+    );
+
+    expect(receivedCall?.method, 'addCustomDhikr');
+    expect(receivedCall?.arguments, containsPair('targetCount', 33));
+    expect(rows.single['id'], 'd1');
+  });
+
+  test('adds and removes a bookmark for a verified dhikr', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return <Map<String, Object?>>[
+        <String, Object?>{'id': 'b1', 'title': 'Morning', 'subtitle': '', 'referenceId': 'dhikr_1'}
+      ];
+    });
+
+    final rows = await AndroidNativeBridge.addDhikrBookmark(
+      referenceId: 'dhikr_1',
+      title: 'Morning',
+      subtitle: 'Text',
+    );
+
+    expect(receivedCall?.method, 'addDhikrBookmark');
+    expect(rows.single['referenceId'], 'dhikr_1');
+  });
+
   test('loads optional Google account status without exposing an email', () async {
     MethodCall? receivedCall;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

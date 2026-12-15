@@ -13,6 +13,65 @@ class AndroidNativeBridge {
   static const EventChannel _audioEvents = EventChannel('com.aistudio.sakeenah/audio_state');
   static const EventChannel _ambientSoundEvents = EventChannel('com.aistudio.sakeenah/ambient_sound');
   static const EventChannel _assistantEvents = EventChannel('com.aistudio.sakeenah/assistant_stream');
+
+  /// Personal adhkar are stored in the same Android Room database as the legacy app.
+  static Future<List<Map<String, dynamic>>> getCustomDhikrs() async {
+    if (!_isAndroid) return const [];
+    final rows = await _method.invokeListMethod<dynamic>('getCustomDhikrs') ?? const [];
+    return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> addCustomDhikr({
+    required String arabicText,
+    required String sourceNote,
+    required int targetCount,
+  }) async {
+    if (!_isAndroid) throw UnsupportedError('Custom adhkar require the Android local database.');
+    final rows = await _method.invokeListMethod<dynamic>('addCustomDhikr', {
+      'arabicText': arabicText,
+      'sourceNote': sourceNote,
+      'targetCount': targetCount,
+    }) ?? const [];
+    return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> incrementCustomDhikr(String id) async {
+    if (!_isAndroid) throw UnsupportedError('Custom adhkar require the Android local database.');
+    final rows = await _method.invokeListMethod<dynamic>('incrementCustomDhikr', {'id': id}) ?? const [];
+    return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> deleteCustomDhikr(String id) async {
+    if (!_isAndroid) throw UnsupportedError('Custom adhkar require the Android local database.');
+    final rows = await _method.invokeListMethod<dynamic>('deleteCustomDhikr', {'id': id}) ?? const [];
+    return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> getDhikrBookmarks() async {
+    if (!_isAndroid) return const [];
+    final rows = await _method.invokeListMethod<dynamic>('getDhikrBookmarks') ?? const [];
+    return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> addDhikrBookmark({
+    required String referenceId,
+    required String title,
+    required String subtitle,
+  }) async {
+    if (!_isAndroid) throw UnsupportedError('Saved adhkar require the Android local database.');
+    final rows = await _method.invokeListMethod<dynamic>('addDhikrBookmark', {
+      'referenceId': referenceId,
+      'title': title,
+      'subtitle': subtitle,
+    }) ?? const [];
+    return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> deleteDhikrBookmark(String id) async {
+    if (!_isAndroid) throw UnsupportedError('Saved adhkar require the Android local database.');
+    final rows = await _method.invokeListMethod<dynamic>('deleteDhikrBookmark', {'id': id}) ?? const [];
+    return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
+  }
   static const EventChannel _shortcutEvents = EventChannel('com.aistudio.sakeenah/shortcut_events');
 
   static bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;

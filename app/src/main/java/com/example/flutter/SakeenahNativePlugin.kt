@@ -255,6 +255,134 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "getCustomDhikrs" -> {
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        result.success(customDhikrsToMaps(repository))
+                    } catch (error: Exception) {
+                        result.error("CUSTOM_DHIKR_READ_FAILED", error.localizedMessage ?: "Unable to load custom adhkar.", null)
+                    }
+                }
+            }
+
+            "addCustomDhikr" -> {
+                val text = call.argument<String>("arabicText")?.trim().orEmpty()
+                val source = call.argument<String>("sourceNote").orEmpty().trim()
+                val target = call.argument<Int>("targetCount") ?: 33
+                if (text.isEmpty() || text.length > 400 || source.length > 200 || target !in 1..10000) {
+                    result.error("INVALID_CUSTOM_DHIKR", "Enter text up to 400 characters, source up to 200 characters and a target from 1 to 10,000.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        repository.addCustomDhikr(text, source, target)
+                        result.success(customDhikrsToMaps(repository))
+                    } catch (error: Exception) {
+                        result.error("CUSTOM_DHIKR_ADD_FAILED", error.localizedMessage ?: "Unable to save this dhikr.", null)
+                    }
+                }
+            }
+
+            "incrementCustomDhikr" -> {
+                val id = call.argument<String>("id")?.trim().orEmpty()
+                if (id.isBlank() || id.length > 80) {
+                    result.error("INVALID_CUSTOM_DHIKR_ID", "The requested custom dhikr is invalid.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        val current = repository.observeCustomDhikrs().first().firstOrNull { it.id == id }
+                            ?: throw IllegalArgumentException("This custom dhikr no longer exists.")
+                        if (current.currentCount < Long.MAX_VALUE) {
+                            repository.updateCustomDhikrCount(id, current.currentCount + 1L)
+                        }
+                        result.success(customDhikrsToMaps(repository))
+                    } catch (error: Exception) {
+                        result.error("CUSTOM_DHIKR_INCREMENT_FAILED", error.localizedMessage ?: "Unable to increment this dhikr.", null)
+                    }
+                }
+            }
+
+            "deleteCustomDhikr" -> {
+                val id = call.argument<String>("id")?.trim().orEmpty()
+                if (id.isBlank() || id.length > 80) {
+                    result.error("INVALID_CUSTOM_DHIKR_ID", "The requested custom dhikr is invalid.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        repository.deleteCustomDhikr(id)
+                        result.success(customDhikrsToMaps(repository))
+                    } catch (error: Exception) {
+                        result.error("CUSTOM_DHIKR_DELETE_FAILED", error.localizedMessage ?: "Unable to delete this dhikr.", null)
+                    }
+                }
+            }
+
+            "getDhikrBookmarks" -> {
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        result.success(dhikrBookmarksToMaps(repository))
+                    } catch (error: Exception) {
+                        result.error("DHIKR_BOOKMARK_READ_FAILED", error.localizedMessage ?: "Unable to load saved adhkar.", null)
+                    }
+                }
+            }
+
+            "addDhikrBookmark" -> {
+                val referenceId = call.argument<String>("referenceId")?.trim().orEmpty()
+                val title = call.argument<String>("title")?.trim().orEmpty()
+                val subtitle = call.argument<String>("subtitle")?.trim().orEmpty()
+                if (referenceId.isBlank() || referenceId.length > 100 || title.isBlank() || title.length > 150) {
+                    result.error("INVALID_DHIKR_BOOKMARK", "The requested saved dhikr is invalid.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        val alreadySaved = repository.observeBookmarks().first().any {
+                            it.itemType == "DHIKR" && it.referenceId == referenceId
+                        }
+                        if (!alreadySaved) {
+                            repository.addBookmark(
+                                itemType = "DHIKR",
+                                title = title,
+                                subtitle = subtitle.take(200),
+                                surahNumber = 0,
+                                ayahNumber = 0,
+                                referenceId = referenceId,
+                                note = null
+                            )
+                        }
+                        result.success(dhikrBookmarksToMaps(repository))
+                    } catch (error: Exception) {
+                        result.error("DHIKR_BOOKMARK_ADD_FAILED", error.localizedMessage ?: "Unable to save this dhikr.", null)
+                    }
+                }
+            }
+
+            "deleteDhikrBookmark" -> {
+                val id = call.argument<String>("id")?.trim().orEmpty()
+                if (id.isBlank() || id.length > 80) {
+                    result.error("INVALID_DHIKR_BOOKMARK_ID", "The requested saved dhikr is invalid.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        repository.deleteBookmark(id)
+                        result.success(dhikrBookmarksToMaps(repository))
+                    } catch (error: Exception) {
+                        result.error("DHIKR_BOOKMARK_DELETE_FAILED", error.localizedMessage ?: "Unable to remove this saved dhikr.", null)
+                    }
+                }
+            }
+
             "getLaunchDestination" -> {
                 val destination = activity?.intent?.getStringExtra(EXTRA_SHORTCUT_DESTINATION)
                 val valid = destination?.takeIf { it in SHORTCUT_DESTINATIONS }
@@ -960,6 +1088,29 @@ class SakeenahNativePlugin :
             else -> result.notImplemented()
         }
     }
+
+    private suspend fun customDhikrsToMaps(repository: GuestLocalRepository): List<Map<String, Any>> =
+        repository.observeCustomDhikrs().first().map { item ->
+            mapOf(
+                "id" to item.id,
+                "arabicText" to item.arabicText,
+                "sourceNote" to item.sourceNote,
+                "targetCount" to item.targetCount,
+                "currentCount" to item.currentCount
+            )
+        }
+
+    private suspend fun dhikrBookmarksToMaps(repository: GuestLocalRepository): List<Map<String, Any>> =
+        repository.observeBookmarks().first()
+            .filter { it.itemType == "DHIKR" }
+            .map { item ->
+                mapOf(
+                    "id" to item.id,
+                    "title" to item.title,
+                    "subtitle" to item.subtitle,
+                    "referenceId" to item.referenceId
+                )
+            }
 
     private fun configureHomeScreenShortcuts() {
         val destinations = listOf(
