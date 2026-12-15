@@ -489,15 +489,25 @@ class SakeenahNativePlugin :
                         val plansJson = withContext(Dispatchers.IO) { fetchAnasqorPlusJson("/api/plans", null) }
                         val user = Firebase.auth.currentUser
                         val idToken = user?.getIdToken(false)?.await()?.token
+                        var membershipError: String? = null
                         val membershipJson = if (!idToken.isNullOrBlank()) {
-                            runCatching {
-                                withContext(Dispatchers.IO) { fetchAnasqorPlusJson("/api/membership/me", idToken) }
-                            }.getOrNull()
-                        } else null
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    fetchAnasqorPlusJson("/api/membership/me", idToken)
+                                }
+                            } catch (error: Exception) {
+                                membershipError = error.localizedMessage ?: "Membership verification is unavailable."
+                                null
+                            }
+                        } else {
+                            if (user != null) membershipError = "No Firebase ID token was available."
+                            null
+                        }
                         result.success(
                             mapOf(
                                 "plansJson" to plansJson,
                                 "membershipJson" to membershipJson,
+                                "membershipError" to membershipError,
                                 "signedIn" to (user != null),
                                 "accountProvider" to if (user != null) "google_or_firebase" else "guest"
                             )
