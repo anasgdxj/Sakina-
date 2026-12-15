@@ -191,6 +191,26 @@ class AndroidNativeBridge {
     await _method.invokeMethod<void>('stopQuranAudio');
   }
 
+  /// Check the latest public Sakeenah GitHub release and select the best APK for this device ABI.
+  static Future<Map<String, dynamic>> checkAppUpdate() async {
+    if (!_isAndroid) return <String, dynamic>{'status': 'unsupported'};
+    final result = await _method.invokeMapMethod<String, dynamic>('checkAppUpdate');
+    return result ?? <String, dynamic>{'status': 'failed', 'message': 'No update response received.'};
+  }
+
+  /// Download the selected per-ABI update into app-private cache and verify SHA-256.
+  static Future<Map<String, dynamic>> downloadAppUpdate() async {
+    if (!_isAndroid) return <String, dynamic>{'status': 'unsupported'};
+    final result = await _method.invokeMapMethod<String, dynamic>('downloadAppUpdate');
+    return result ?? <String, dynamic>{'status': 'failed', 'message': 'No download response received.'};
+  }
+
+  /// Open Android's package installer for the verified APK.
+  static Future<String> installAppUpdate() async {
+    if (!_isAndroid) return 'unsupported';
+    return await _method.invokeMethod<String>('installAppUpdate') ?? 'failed';
+  }
+
   static Future<bool> exportBackupJson(String json) async {
     if (!_isAndroid) {
       throw UnsupportedError('Backup export currently requires Android document storage.');
