@@ -40,6 +40,13 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
   bool _plusSignedIn = false;
   bool _plusLoading = false;
   String? _plusError;
+  String? _membershipError;
+
+  bool get _hasPremiumIcons {
+    final entitlements = _membership?['entitlements'];
+    final hasEntitlement = entitlements is Map && entitlements['premiumTypographyAndIcons'] == true;
+    return hasEntitlement || _membership?['isPlus'] == true || _membership?['effectiveStatus'] == 'active';
+  }
 
 
   bool get _isAr => widget.isArabic;
@@ -92,6 +99,7 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
     setState(() {
       _plusLoading = true;
       _plusError = null;
+      _membershipError = null;
     });
     try {
       final response = await AndroidNativeBridge.getAnasqorPlusOverview();
@@ -109,14 +117,28 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
         final memberJson = jsonDecode(memberRaw);
         if (memberJson is Map) {
           final memberRoot = Map<String, dynamic>.from(memberJson);
-          final nested = memberRoot['snapshot'] ?? memberRoot['membership'] ?? memberRoot['data'];
-          member = nested is Map ? Map<String, dynamic>.from(nested) : memberRoot;
+          final snapshotRaw = memberRoot['snapshot'];
+          final snapshot = snapshotRaw is Map
+              ? Map<String, dynamic>.from(snapshotRaw)
+              : memberRoot;
+          final membershipRaw = snapshot['membership'] ?? memberRoot['membership'];
+          final membership = membershipRaw is Map
+              ? Map<String, dynamic>.from(membershipRaw)
+              : snapshot;
+          final entitlementsRaw = snapshot['entitlements'] ??
+              memberRoot['entitlements'] ??
+              membership['entitlements'];
+          member = {
+            ...membership,
+            if (entitlementsRaw is Map) 'entitlements': Map<String, dynamic>.from(entitlementsRaw),
+          };
         }
       }
       if (!mounted) return;
       setState(() {
         _plans = plans;
         _membership = member;
+        _membershipError = response['membershipError']?.toString();
         _paymentEnabled = gateway is Map && gateway['enabled'] == true;
         _plusSignedIn = response['signedIn'] == true;
       });
@@ -134,6 +156,15 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
 
   Future<void> _changeIcon(String? style) async {
     if (style == null || _busy) return;
+    if (style != 'classic' && !_hasPremiumIcons) {
+      setState(() {
+        _feedback = _isAr
+            ? 'الأيقونات الإضافية متاحة ضمن عضوية ANASQOR Plus فقط.'
+            : 'Alternate launcher icons require ANASQOR Plus.';
+        _feedbackIsError = true;
+      });
+      return;
+    }
     setState(() {
       _busy = true;
       _feedback = null;
@@ -257,10 +288,16 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
-    final membershipName = _membership?['planNameAr']?.toString() ??
-        _membership?['planName']?.toString() ?? (_isAr ? 'المجانية' : 'Free');
-    final membershipStatus = _membership?['effectiveStatus']?.toString() ??
-        _membership?['status']?.toString() ?? 'free';
+    final membershipName = !_plusSignedIn
+        ? (_isAr ? 'ضيف' : 'Guest')
+        : (_membership?['planNameAr']?.toString() ??
+            _membership?['planName']?.toString() ??
+            (_membershipError != null ? (_isAr ? 'غير متاحة' : 'Unavailable') : (_isAr ? 'المجانية' : 'Free')));
+    final membershipStatus = !_plusSignedIn
+        ? 'guest'
+        : (_membership?['effectiveStatus']?.toString() ??
+            _membership?['status']?.toString() ??
+            (_membershipError != null ? 'unverified' : 'free'));
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
@@ -321,8 +358,16 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
             decoration: const InputDecoration(border: OutlineInputBorder()),
             items: [
               DropdownMenuItem(value: 'classic', child: Text(_isAr ? 'الأيقونة الأصلية' : 'Classic')),
-              DropdownMenuItem(value: 'night', child: Text(_isAr ? 'الليل الهلالي' : 'Celestial night')),
-              DropdownMenuItem(value: 'star', child: Text(_isAr ? 'النجمة الثمانية' : 'Eight-point star')),
+              DropdownMenuItem(
+                value: 'night',
+                enabled: _hasPremiumIcons,
+                child: Text(_isAr ? 'الليل الهلالي • Plus' : 'Celestial night • Plus'),
+              ),
+              DropdownMenuItem(
+                value: 'star',
+                enabled: _hasPremiumIcons,
+                child: Text(_isAr ? 'النجمة الثمانية • Plus' : 'Eight-point star • Plus'),
+              ),
             ],
             onChanged: _busy ? null : _changeIcon,
           ),
@@ -369,16 +414,60 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
                 const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator()))
               else if (_plusError != null)
                 Text(_plusError!, style: TextStyle(color: p.terracotta, fontSize: 11.5))
+              if (_membershipError != null && _plusSignedIn) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _isAr
+                      ? 'تعذّر التحقق من حالة عضويتك من الخادم. لن نعرض حالة مجانية على أنها مؤكدة.'
+                      : 'Membership could not be verified. The app will not mislabel an unavailable result as a confirmed free account.',
+                  style: TextStyle(color: p.terracotta, fontSize: 11.5),
+                ),
+              ],
               else if (_plans.isNotEmpty) ..._plans.take(4).map((plan) {
                 final name = (plan[_isAr ? 'nameAr' : 'nameEn'] ?? plan['name'] ?? plan['id'] ?? '').toString();
+                final description = (plan[_isAr ? 'descriptionAr' : 'descriptionEn'] ?? '').toString();
                 final cents = (plan['priceCents'] as num?)?.toInt();
                 final currency = plan['currency']?.toString() ?? '';
-                final price = cents == null ? '' : (cents == 0 ? (_isAr ? 'مجانية' : 'Free') : (cents / 100).toStringAsFixed(2) + ' ' + currency);
-                return ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(name, style: TextStyle(color: p.ink, fontWeight: FontWeight.w700)),
-                  trailing: Text(price, style: TextStyle(color: p.terracotta, fontWeight: FontWeight.w800)),
+                final price = cents == null
+                    ? ''
+                    : (cents == 0
+                        ? (_isAr ? 'مجانية' : 'Free')
+                        : (cents / 100).toStringAsFixed(2) + ' ' + currency);
+                final rawFeatures = plan['features'];
+                final features = rawFeatures is List
+                    ? rawFeatures.map((v) => v.toString()).where((v) => v.isNotEmpty).take(4)
+                    : const <String>[];
+                return Padding(
+                  padding: const EdgeInsets.only(top: 7, bottom: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(name, style: TextStyle(color: p.ink, fontWeight: FontWeight.w800)),
+                          ),
+                          Text(price, style: TextStyle(color: p.terracotta, fontWeight: FontWeight.w900)),
+                        ],
+                      ),
+                      if (description.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(description, style: TextStyle(color: p.inkMuted, fontSize: 11.5, height: 1.4)),
+                      ],
+                      for (final feature in features)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.check_rounded, size: 13, color: p.terracotta),
+                              const SizedBox(width: 5),
+                              Expanded(child: Text(feature, style: TextStyle(color: p.inkMuted, fontSize: 10.8))),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 );
               }),
               const SizedBox(height: 8),
