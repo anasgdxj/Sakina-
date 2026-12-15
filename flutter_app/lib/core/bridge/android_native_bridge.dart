@@ -14,6 +14,7 @@ class AndroidNativeBridge {
   static const EventChannel _audioEvents = EventChannel('com.aistudio.sakeenah/audio_state');
   static const EventChannel _ambientSoundEvents = EventChannel('com.aistudio.sakeenah/ambient_sound');
   static const EventChannel _assistantEvents = EventChannel('com.aistudio.sakeenah/assistant_stream');
+  static const EventChannel _shortcutEvents = EventChannel('com.aistudio.sakeenah/shortcut_events');
 
   static bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
@@ -228,6 +229,20 @@ class AndroidNativeBridge {
   static Future<void> stopQuranAudio() async {
     if (!_isAndroid) return;
     await _method.invokeMethod<void>('stopQuranAudio');
+  }
+
+  /// Read the initial launcher shortcut destination for cold-start navigation.
+  static Future<String?> getLaunchDestination() async {
+    if (!_isAndroid) return null;
+    return _method.invokeMethod<String>('getLaunchDestination');
+  }
+
+  /// Listen for shortcut taps while the app is already running.
+  static Stream<String> observeShortcutDestinations() {
+    if (!_isAndroid) return const Stream.empty();
+    return _shortcutEvents
+        .receiveBroadcastStream()
+        .map((event) => event.toString());
   }
 
   /// Return the optional Google account status without exposing email or phone details.

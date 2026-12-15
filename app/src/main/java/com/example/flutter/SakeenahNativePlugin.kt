@@ -30,6 +30,9 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import com.example.audio.AmbientSoundEngine
 import com.example.audio.AmbientSoundscape
 import com.example.audio.QuranAudioDownloadManager
@@ -58,6 +61,7 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry.ActivityResultListener
+import io.flutter.plugin.common.PluginRegistry.NewIntentListener
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,7 +93,8 @@ class SakeenahNativePlugin :
     FlutterPlugin,
     ActivityAware,
     MethodChannel.MethodCallHandler,
-    ActivityResultListener {
+    ActivityResultListener,
+    NewIntentListener {
 
     private lateinit var appContext: Context
     private lateinit var methodChannel: MethodChannel
@@ -98,6 +103,7 @@ class SakeenahNativePlugin :
     private lateinit var audioDownloadChannel: EventChannel
     private lateinit var ambientSoundChannel: EventChannel
     private lateinit var assistantChannel: EventChannel
+    private lateinit var shortcutChannel: EventChannel
     private lateinit var audioPlayer: QuranAudioPlayer
     private lateinit var ambientSoundEngine: AmbientSoundEngine
     private lateinit var audioDownloadManager: QuranAudioDownloadManager
@@ -111,6 +117,7 @@ class SakeenahNativePlugin :
     private var audioDownloadJob: Job? = null
     private var audioDownloadSink: EventChannel.EventSink? = null
     private var assistantEventSink: EventChannel.EventSink? = null
+    private var shortcutEventSink: EventChannel.EventSink? = null
     private var assistantJob: Job? = null
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingDocumentResult: MethodChannel.Result? = null
@@ -126,6 +133,18 @@ class SakeenahNativePlugin :
 
         methodChannel = MethodChannel(binding.binaryMessenger, "com.aistudio.sakeenah/native")
         methodChannel.setMethodCallHandler(this)
+
+        shortcutChannel = EventChannel(binding.binaryMessenger, "com.aistudio.sakeenah/shortcut_events")
+        shortcutChannel.setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                shortcutEventSink = events
+            }
+
+            override fun onCancel(arguments: Any?) {
+                shortcutEventSink = null
+            }
+        })
+        configureHomeScreenShortcuts()
 
         qiblaChannel = EventChannel(binding.binaryMessenger, "com.aistudio.sakeenah/qibla_azimuth")
         qiblaChannel.setStreamHandler(object : EventChannel.StreamHandler {
@@ -236,6 +255,13 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "getLaunchDestination" -> {
+                val destination = activity?.intent?.getStringExtra(EXTRA_SHORTCUT_DESTINATION)
+                val valid = destination?.takeIf { it in SHORTCUT_DESTINATIONS }
+                if (valid != null) activity?.intent?.removeExtra(EXTRA_SHORTCUT_DESTINATION)
+                result.success(valid)
+            }
+
             "getHabitLogs" -> {
                 pluginScope.launch {
                     try {
@@ -935,6 +961,40 @@ class SakeenahNativePlugin :
         }
     }
 
+    private fun configureHomeScreenShortcuts() {
+        val destinations = listOf(
+            Triple("quran", "القرآن", "Open Quran"),
+            Triple("prayer", "الصلاة", "Open prayer times"),
+            Triple("adhkar", "الأذكار", "Open adhkar and tasbih"),
+            Triple("assistant", "المساعد", "Open research assistant"),
+            Triple("habits", "العادات", "Open daily habits")
+        )
+        val shortcuts = destinations.map { (key, shortLabel, longLabel) ->
+            ShortcutInfoCompat.Builder(appContext, "sakeenah_$key")
+                .setShortLabel(shortLabel)
+                .setLongLabel(longLabel)
+                .setIcon(IconCompat.createWithResource(appContext, R.mipmap.ic_launcher))
+                .setIntent(
+                    Intent(appContext, com.example.FlutterHostActivity::class.java).apply {
+                        action = Intent.ACTION_VIEW
+                        putExtra(EXTRA_SHORTCUT_DESTINATION, key)
+                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    }
+                )
+                .build()
+        }
+        ShortcutManagerCompat.setDynamicShortcuts(appContext, shortcuts)
+    }
+
+    override fun onNewIntent(intent: Intent): Boolean {
+        val destination = intent.getStringExtra(EXTRA_SHORTCUT_DESTINATION)
+            ?.takeIf { it in SHORTCUT_DESTINATIONS }
+            ?: return false
+        activity?.setIntent(intent)
+        shortcutEventSink?.success(destination)
+        return true
+    }
+
     private fun habitLogToMap(log: HabitLog): Map<String, Any> = mapOf(
         "dateKey" to log.dateKey,
         "fajrDone" to log.fajrDone,
@@ -1178,6 +1238,8 @@ class SakeenahNativePlugin :
         assistantChannel.setStreamHandler(null)
         assistantEventSink = null
         assistantJob = null
+        shortcutChannel.setStreamHandler(null)
+        shortcutEventSink = null
         audioDownloadSink = null
         pendingDocumentResult?.error(
             "BACKUP_ENGINE_DETACHED",
@@ -1197,10 +1259,12 @@ class SakeenahNativePlugin :
         activity = binding.activity
         activityBinding = binding
         binding.addActivityResultListener(this)
+        binding.addOnNewIntentListener(this)
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
         activityBinding?.removeActivityResultListener(this)
+        activityBinding?.removeOnNewIntentListener(this)
         activityBinding = null
         activity = null
     }
@@ -1209,10 +1273,12 @@ class SakeenahNativePlugin :
         activity = binding.activity
         activityBinding = binding
         binding.addActivityResultListener(this)
+        binding.addOnNewIntentListener(this)
     }
 
     override fun onDetachedFromActivity() {
         activityBinding?.removeActivityResultListener(this)
+        activityBinding?.removeOnNewIntentListener(this)
         activityBinding = null
         activity = null
     }
@@ -1220,6 +1286,8 @@ class SakeenahNativePlugin :
     companion object {
         private const val REQ_PERMISSIONS = 7041
         private const val REQ_BACKUP_DOCUMENT = 7042
+        private const val EXTRA_SHORTCUT_DESTINATION = "sakeenah_shortcut"
+        private val SHORTCUT_DESTINATIONS = setOf("quran", "prayer", "adhkar", "assistant", "habits")
         private const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
         private const val MAX_SHARE_IMAGE_BYTES = 8 * 1024 * 1024
         private val PNG_SIGNATURE = byteArrayOf(

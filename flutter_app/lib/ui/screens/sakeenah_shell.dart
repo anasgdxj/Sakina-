@@ -62,6 +62,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
 
   StreamSubscription<double>? _qiblaSub;
   StreamSubscription<Map<String, dynamic>>? _audioSub;
+  StreamSubscription<String>? _shortcutSub;
 
   @override
   void initState() {
@@ -70,6 +71,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
     _loadOfflineState();
     _loadGoogleAccountStatus();
     _initNativeStreams();
+    _initShortcutNavigation();
   }
 
   Future<void> _loadOfflineState() async {
@@ -114,6 +116,33 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         _playingAyah = (state['activeAyahNumber'] as num?)?.toInt() ?? 0;
       });
     });
+  }
+
+  void _initShortcutNavigation() {
+    _shortcutSub = AndroidNativeBridge.observeShortcutDestinations().listen(_navigateFromShortcut);
+    unawaited(_loadInitialShortcut());
+  }
+
+  Future<void> _loadInitialShortcut() async {
+    try {
+      final destination = await AndroidNativeBridge.getLaunchDestination();
+      if (destination != null) _navigateFromShortcut(destination);
+    } catch (_) {
+      // Launcher shortcuts are an optional Android capability.
+    }
+  }
+
+  void _navigateFromShortcut(String destination) {
+    final tab = switch (destination) {
+      'quran' => 1,
+      'prayer' => 2,
+      'adhkar' => 3,
+      'assistant' => 6,
+      'habits' => 7,
+      _ => null,
+    };
+    if (tab == null || !mounted) return;
+    setState(() => _tabIndex = tab);
   }
 
   @override
@@ -201,6 +230,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
     WidgetsBinding.instance.removeObserver(this);
     _qiblaSub?.cancel();
     _audioSub?.cancel();
+    _shortcutSub?.cancel();
     super.dispose();
   }
 

@@ -349,6 +349,24 @@ void main() {
     expect(status, 'installer_opened');
   });
 
+  test('reads the initial launcher shortcut destination', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return 'assistant';
+    });
+
+    final destination = await AndroidNativeBridge.getLaunchDestination();
+
+    expect(receivedCall?.method, 'getLaunchDestination');
+    expect(destination, 'assistant');
+  });
+
+  test('returns a broadcast stream for launcher shortcut destinations', () {
+    expect(AndroidNativeBridge.observeShortcutDestinations(), isA<Stream<String>>());
+  });
+
   test('loads optional Google account status without exposing an email', () async {
     MethodCall? receivedCall;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
