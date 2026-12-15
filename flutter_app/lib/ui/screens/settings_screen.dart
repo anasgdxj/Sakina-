@@ -12,6 +12,8 @@ class SettingsScreen extends StatelessWidget {
   final ValueChanged<Locale> onLocaleChanged;
   final ValueChanged<SakeenahThemeMode> onThemeModeChanged;
   final ValueChanged<bool> onToggleNotifications;
+  final bool smartHapticsEnabled;
+  final ValueChanged<bool> onToggleSmartHaptics;
   final VoidCallback onRefreshPermissions;
   final bool backupBusy;
   final String? backupFeedback;
@@ -30,6 +32,8 @@ class SettingsScreen extends StatelessWidget {
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
     required this.onToggleNotifications,
+    required this.smartHapticsEnabled,
+    required this.onToggleSmartHaptics,
     required this.onRefreshPermissions,
     required this.backupBusy,
     required this.backupFeedback,
@@ -156,6 +160,29 @@ class SettingsScreen extends StatelessWidget {
                       : palette.surfaceMuted,
                 ),
                 onChanged: onToggleNotifications,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  _isAr ? 'الاهتزاز الذكي للمسبحة' : 'Smart Tasbih Haptics',
+                  style: TextStyle(color: palette.ink, fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  _isAr
+                      ? 'نبضة خفيفة للعدّ، ونمط مميز عند ٣٣ واكتمال الهدف'
+                      : 'Light count ticks with distinct 33-count and target-complete patterns',
+                  style: TextStyle(color: palette.inkMuted, fontSize: 12),
+                ),
+                value: smartHapticsEnabled,
+                thumbColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected) ? palette.carmine : palette.inkSubtle,
+                ),
+                trackColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? palette.carmine.withValues(alpha: 0.25)
+                      : palette.surfaceMuted,
+                ),
+                onChanged: onToggleSmartHaptics,
               ),
               const SizedBox(height: 10),
               Wrap(
