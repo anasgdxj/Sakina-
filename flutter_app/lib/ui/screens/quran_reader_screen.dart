@@ -60,7 +60,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   bool _showBookmarksOnly = false;
+  bool _showHifzDueOnly = false;
   Set<String> _bookmarkedAyahKeys = <String>{};
+  Map<String, Map<String, dynamic>> _hifzProgress = <String, Map<String, dynamic>>{};
 
   @override
   void initState() {
@@ -132,10 +134,20 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       } catch (_) {
         // Quran reading remains available if local preferences are unavailable.
       }
+      var hifzRows = <Map<String, dynamic>>[];
+      try {
+        hifzRows = await AndroidNativeBridge.getHifzProgress();
+      } catch (_) {
+        // Offline Quran reading remains available without Hifz storage.
+      }
       if (!mounted) return;
       setState(() {
         _surahs = surahs;
         _bookmarkedAyahKeys = bookmarks;
+        _hifzProgress = {
+          for (final row in hifzRows)
+            if (row['ayahId'] != null) row['ayahId'].toString(): row,
+        };
         _isLoadingQuran = false;
       });
       _refreshAudioDownloadStatus();
@@ -341,25 +353,45 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           ),
         ),
         const SizedBox(height: 10),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: FilterChip(
-            selected: _showBookmarksOnly,
-            selectedColor: palette.celestial,
-            backgroundColor: palette.surface,
-            side: BorderSide(color: _showBookmarksOnly ? palette.celestial : palette.hairline),
-            avatar: Icon(
-              _showBookmarksOnly ? Icons.bookmarks_rounded : Icons.bookmark_border_rounded,
-              size: 17,
-              color: _showBookmarksOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilterChip(
+              selected: _showBookmarksOnly,
+              selectedColor: palette.celestial,
+              backgroundColor: palette.surface,
+              side: BorderSide(color: _showBookmarksOnly ? palette.celestial : palette.hairline),
+              avatar: Icon(
+                _showBookmarksOnly ? Icons.bookmarks_rounded : Icons.bookmark_border_rounded,
+                size: 17,
+                color: _showBookmarksOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+              ),
+              label: Text(
+                widget.isArabic
+                    ? 'الآيات المحفوظة (${_bookmarkedAyahKeys.length})'
+                    : 'Bookmarks (${_bookmarkedAyahKeys.length})',
+              ),
+              onSelected: (selected) => setState(() => _showBookmarksOnly = selected),
             ),
-            label: Text(
-              widget.isArabic
-                  ? 'الآيات المحفوظة (${_bookmarkedAyahKeys.length})'
-                  : 'Bookmarks (${_bookmarkedAyahKeys.length})',
+            FilterChip(
+              selected: _showHifzDueOnly,
+              selectedColor: palette.celestial,
+              backgroundColor: palette.surface,
+              side: BorderSide(color: _showHifzDueOnly ? palette.celestial : palette.hairline),
+              avatar: Icon(
+                Icons.school_outlined,
+                size: 17,
+                color: _showHifzDueOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+              ),
+              label: Text(
+                widget.isArabic
+                    ? 'مراجعة الحفظ الآن (${_hifzDueCount})'
+                    : 'Hifz due (${_hifzDueCount})',
+              ),
+              onSelected: (selected) => setState(() => _showHifzDueOnly = selected),
             ),
-            onSelected: (selected) => setState(() => _showBookmarksOnly = selected),
-          ),
+          ],
         ),
         const SizedBox(height: 14),
 
@@ -598,6 +630,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               widget.playingSurah == ayah.surahNumber &&
               widget.playingAyah == ayah.ayahNumber;
           final isBookmarked = _bookmarkedAyahKeys.contains(_ayahKey(ayah));
+          final hifzRecord = _hifzProgress[_ayahKey(ayah)];
+          final hifzLevel = hifzRecord?['masteryLevel']?.toString() ?? 'NEW';
 
           return InkWell(
             onTap: () {
@@ -707,6 +741,18 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                             ),
                           ),
                         ],
+                        const SizedBox(height: 6),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton.icon(
+                            onPressed: () => _advanceHifzMastery(ayah),
+                            icon: Icon(Icons.school_outlined, size: 16, color: palette.terracotta),
+                            label: Text(
+                              _hifzLevelLabel(hifzLevel),
+                              style: TextStyle(color: palette.terracotta, fontSize: 11.5, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -746,6 +792,59 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
   String _ayahKey(OfflineAyah ayah) => '${ayah.surahNumber}:${ayah.ayahNumber}';
 
+  int get _hifzDueCount => _hifzProgress.values.where((record) {
+        final nextReview = (record['nextReviewAtMs'] as num?)?.toInt() ?? 0;
+        return nextReview <= DateTime.now().millisecondsSinceEpoch;
+      }).length;
+
+  String _hifzLevelLabel(String level) {
+    if (widget.isArabic) {
+      return switch (level) {
+        'REVIEWING' => 'قيد التثبيت',
+        'MASTERED' => 'متقن',
+        _ => 'إضافة لخطة الحفظ',
+      };
+    }
+    return switch (level) {
+      'REVIEWING' => 'Reviewing',
+      'MASTERED' => 'Mastered',
+      _ => 'Add to Hifz',
+    };
+  }
+
+  Future<void> _advanceHifzMastery(OfflineAyah ayah) async {
+    final key = _ayahKey(ayah);
+    final current = _hifzProgress[key]?['masteryLevel']?.toString() ?? 'NEW';
+    final next = switch (current) {
+      'NEW' => 'REVIEWING',
+      'REVIEWING' => 'MASTERED',
+      _ => 'NEW',
+    };
+    try {
+      final rows = await AndroidNativeBridge.updateAyahHifzMastery(
+        surahNumber: ayah.surahNumber,
+        ayahNumber: ayah.ayahNumber,
+        level: next,
+      );
+      if (!mounted) return;
+      setState(() {
+        _hifzProgress = {
+          for (final row in rows)
+            if (row['ayahId'] != null) row['ayahId'].toString(): row,
+        };
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(widget.isArabic
+              ? 'تعذّر حفظ مستوى الحفظ لهذه الآية.'
+              : 'Could not save the memorization level for this verse.'),
+        ),
+      );
+    }
+  }
+
   String _normalizeArabicForSearch(String value) {
     return value
         .toLowerCase()
@@ -761,7 +860,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     OfflineSurah currentSurah,
   ) {
     final query = _normalizeArabicForSearch(_searchQuery);
-    final isFiltering = _showBookmarksOnly || query.length >= 2;
+    final isFiltering = _showBookmarksOnly || _showHifzDueOnly || query.length >= 2;
     if (!isFiltering) {
       return currentSurah.ayahs
           .map((ayah) => (surah: currentSurah, ayah: ayah))
@@ -773,6 +872,13 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       for (final ayah in candidateSurah.ayahs) {
         if (_showBookmarksOnly && !_bookmarkedAyahKeys.contains(_ayahKey(ayah))) {
           continue;
+        }
+        if (_showHifzDueOnly) {
+          final record = _hifzProgress[_ayahKey(ayah)];
+          final nextReview = (record?['nextReviewAtMs'] as num?)?.toInt() ?? 0;
+          if (record == null || nextReview > DateTime.now().millisecondsSinceEpoch) {
+            continue;
+          }
         }
         if (query.length >= 2 &&
             !_normalizeArabicForSearch(ayah.uthmaniText).contains(query)) {

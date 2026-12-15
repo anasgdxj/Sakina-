@@ -40,6 +40,7 @@ void main() {
     await tester.tap(find.text('القرآن'));
     await tester.pumpAndSettle();
     expect(find.text('السِفْرُ القرآني'), findsOneWidget);
+    expect(find.textContaining('مراجعة الحفظ الآن'), findsOneWidget);
 
     await tester.tap(find.text('الأذكار'));
     await tester.pumpAndSettle();
