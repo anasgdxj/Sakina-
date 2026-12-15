@@ -427,7 +427,7 @@ class FloatingAdhkarOverlayService : Service(),
             OverlayPosition.TOP_CENTER -> {
                 params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
                 params.x = 0
-                params.y = dpToPx(38)
+                params.y = dpToPx(FloatingAdhkarOverlayDefaults.TOP_OFFSET_DP)
             }
             OverlayPosition.SIDE_EDGE -> {
                 params.gravity = Gravity.END or Gravity.CENTER_VERTICAL
