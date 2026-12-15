@@ -572,6 +572,26 @@ class AndroidNativeBridge {
     return await _method.invokeMethod<bool>('stopFloatingAdhkarOverlay') ?? false;
   }
 
+  /// Read whether Khushu focus mode is supported, authorized, and currently enabled.
+  static Future<Map<String, dynamic>> getKhushuDndStatus() async {
+    if (!_isAndroid) return <String, dynamic>{'supported': false, 'permissionGranted': false, 'enabled': false};
+    return await _method.invokeMapMethod<String, dynamic>('getKhushuDndStatus') ??
+        <String, dynamic>{'supported': false, 'permissionGranted': false, 'enabled': false};
+  }
+
+  /// Open Android's special-access page; the user must grant access manually.
+  static Future<bool> openKhushuDndSettings() async {
+    if (!_isAndroid) return false;
+    return await _method.invokeMethod<bool>('openKhushuDndSettings') ?? false;
+  }
+
+  /// Enable Priority interruption filtering or restore the previous filter.
+  static Future<Map<String, dynamic>> setKhushuDndEnabled(bool enabled) async {
+    if (!_isAndroid) return <String, dynamic>{'status': 'unsupported', 'enabled': false};
+    return await _method.invokeMapMethod<String, dynamic>('setKhushuDndEnabled', {'enabled': enabled}) ??
+        <String, dynamic>{'status': 'failed', 'enabled': false};
+  }
+
   static Future<Map<String, dynamic>> getAnasqorPlusOverview() async {
     if (!_isAndroid) {
       throw UnsupportedError('ANASQOR Plus membership currently requires the Android account bridge.');
