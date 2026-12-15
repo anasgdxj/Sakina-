@@ -4,9 +4,11 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.location.Location
 import android.app.Activity
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.content.pm.PackageManager
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -34,6 +36,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.example.audio.AmbientSoundEngine
+import com.example.audio.FloatingAdhkarOverlayService
 import com.example.audio.AmbientSoundscape
 import com.example.audio.QuranAudioDownloadManager
 import com.example.audio.QuranAudioDownloadProgress
@@ -53,6 +56,9 @@ import com.example.data.repository.QuranRepository
 import com.example.data.update.SakeenahAppUpdateManager
 import com.example.notifications.PrayerReminderScheduler
 import com.example.widgets.TasbihAppWidgetProvider
+import com.example.widgets.QuranHomeWidgetProvider
+import com.example.widgets.AdhkarHomeWidgetProvider
+import com.example.icons.SakeenahAppIconManager
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -76,6 +82,9 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -410,6 +419,91 @@ class SakeenahNativePlugin :
                         result.success(dhikrBookmarksToMaps(repository))
                     } catch (error: Exception) {
                         result.error("DHIKR_BOOKMARK_DELETE_FAILED", error.localizedMessage ?: "Unable to remove this saved dhikr.", null)
+                    }
+                }
+            }
+
+            "refreshHomeWidgets" -> {
+                TasbihAppWidgetProvider.updateAll(appContext)
+                QuranHomeWidgetProvider.updateAll(appContext)
+                AdhkarHomeWidgetProvider.updateAll(appContext)
+                result.success(true)
+            }
+            "pinHomeWidget" -> {
+                val kind = call.argument<String>("kind").orEmpty()
+                val provider = when (kind) {
+                    "quran" -> QuranHomeWidgetProvider::class.java
+                    "adhkar" -> AdhkarHomeWidgetProvider::class.java
+                    else -> {
+                        result.error("INVALID_WIDGET_KIND", "Choose the Quran or adhkar widget.", null)
+                        return
+                    }
+                }
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                    result.success(false)
+                } else {
+                    val manager = AppWidgetManager.getInstance(appContext)
+                    val requested = manager.isRequestPinAppWidgetSupported &&
+                        manager.requestPinAppWidget(android.content.ComponentName(appContext, provider), null, null)
+                    result.success(requested)
+                }
+            }
+            "getAppIconStyle" -> result.success(SakeenahAppIconManager.currentStyleId(appContext))
+            "setAppIconStyle" -> result.success(SakeenahAppIconManager.applyStyle(appContext, call.argument<String>("styleId").orEmpty()))
+            "getFloatingAdhkarStatus" -> {
+                result.success(
+                    mapOf(
+                        "permissionGranted" to (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(appContext)),
+                        "running" to FloatingAdhkarOverlayService.isRunning
+                    )
+                )
+            }
+            "startFloatingAdhkarOverlay" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(appContext)) {
+                    val act = activity
+                    if (act == null) {
+                        result.error("OVERLAY_ACTIVITY_UNAVAILABLE", "Open Sakeenah before granting overlay permission.", null)
+                        return
+                    }
+                    try {
+                        act.startActivity(
+                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + appContext.packageName))
+                        )
+                        result.success(mapOf("status" to "permission_required", "running" to false))
+                    } catch (error: Exception) {
+                        result.error("OVERLAY_SETTINGS_UNAVAILABLE", error.localizedMessage ?: "Unable to open overlay permission settings.", null)
+                    }
+                    return
+                }
+                try {
+                    ContextCompat.startForegroundService(appContext, Intent(appContext, FloatingAdhkarOverlayService::class.java))
+                    result.success(mapOf("status" to "started", "running" to true))
+                } catch (error: Exception) {
+                    result.error("OVERLAY_START_FAILED", error.localizedMessage ?: "Unable to start the floating adhkar service.", null)
+                }
+            }
+            "stopFloatingAdhkarOverlay" -> result.success(appContext.stopService(Intent(appContext, FloatingAdhkarOverlayService::class.java)))
+            "getAnasqorPlusOverview" -> {
+                pluginScope.launch {
+                    try {
+                        val plansJson = withContext(Dispatchers.IO) { fetchAnasqorPlusJson("/api/plans", null) }
+                        val user = Firebase.auth.currentUser
+                        val idToken = user?.getIdToken(false)?.await()?.token
+                        val membershipJson = if (!idToken.isNullOrBlank()) {
+                            runCatching {
+                                withContext(Dispatchers.IO) { fetchAnasqorPlusJson("/api/membership/me", idToken) }
+                            }.getOrNull()
+                        } else null
+                        result.success(
+                            mapOf(
+                                "plansJson" to plansJson,
+                                "membershipJson" to membershipJson,
+                                "signedIn" to (user != null),
+                                "accountProvider" to if (user != null) "google_or_firebase" else "guest"
+                            )
+                        )
+                    } catch (error: Exception) {
+                        result.error("ANASQOR_PLUS_UNAVAILABLE", error.localizedMessage ?: "Membership information is temporarily unavailable.", null)
                     }
                 }
             }
@@ -1155,6 +1249,30 @@ class SakeenahNativePlugin :
                 )
             }
 
+    private fun fetchAnasqorPlusJson(path: String, idToken: String?): String {
+        require(path == "/api/plans" || path == "/api/membership/me") { "Unsupported ANASQOR Plus endpoint." }
+        val connection = URL(ANASQOR_PLUS_BASE_URL + path).openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 8_000
+            connection.readTimeout = 8_000
+            connection.setRequestProperty("Accept", "application/json")
+            if (!idToken.isNullOrBlank()) connection.setRequestProperty("Authorization", "Bearer " + idToken)
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (body.length > 512 * 1024) throw IOException("Membership response exceeded the allowed size.")
+            if (status !in 200..299) {
+                val message = runCatching { JSONObject(body).optString("message", "HTTP " + status) }.getOrDefault("HTTP " + status)
+                throw IOException(message)
+            }
+            JSONObject(body)
+            return body
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun configureHomeScreenShortcuts() {
         val destinations = listOf(
             Triple("quran", "القرآن", "Open Quran"),
@@ -1481,7 +1599,8 @@ class SakeenahNativePlugin :
         private const val REQ_PERMISSIONS = 7041
         private const val REQ_BACKUP_DOCUMENT = 7042
         private const val EXTRA_SHORTCUT_DESTINATION = "sakeenah_shortcut"
-        private val SHORTCUT_DESTINATIONS = setOf("quran", "prayer", "adhkar", "assistant", "habits")
+        private val SHORTCUT_DESTINATIONS = setOf("quran", "quran_resume", "prayer", "adhkar", "adhkar_morning", "adhkar_evening", "dhikr", "tasbih", "assistant", "habits", "khushu", "plus")
+        private const val ANASQOR_PLUS_BASE_URL = "https://noor-alabad.pages.dev"
         private const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
         private const val MAX_SHARE_IMAGE_BYTES = 8 * 1024 * 1024
         private val PNG_SIGNATURE = byteArrayOf(

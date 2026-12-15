@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/quran_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="16dp"
+    android:background="#141C2B">
+    <TextView
+        android:id="@+id/quran_widget_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="سَكِينَة • متابعة القرآن"
+        android:textColor="#D8AE86"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:gravity="center" />
+    <TextView
+        android:id="@+id/quran_widget_position"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="السورة 1 • الآية 1"
+        android:textColor="#F5F1E8"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:gravity="center" />
+    <TextView
+        android:id="@+id/quran_widget_action"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="متابعة القراءة"
+        android:textColor="#C5CEDC"
+        android:textSize="12sp"
+        android:gravity="center" />
+</LinearLayout>
