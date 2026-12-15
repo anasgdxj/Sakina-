@@ -119,7 +119,7 @@ class FloatingAdhkarOverlayService : Service() {
             textSize = 14f
             gravity = Gravity.CENTER
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
-            maxLines = 7
+            maxLines = 14
             setPadding((5 * density).toInt(), 0, (9 * density).toInt(), 0)
             contentDescription = "انقر للانتقال إلى الذكر التالي، واسحب لتحريك النافذة"
         }
