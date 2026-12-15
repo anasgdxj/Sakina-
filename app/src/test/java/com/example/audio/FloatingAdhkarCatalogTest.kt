@@ -14,7 +14,7 @@ class FloatingAdhkarCatalogTest {
                 {"id":"first","textArabic":"  سُبْحَانَ اللَّهِ  ","sourceArabic":"صحيح مسلم (٢٦٩٨)"},
                 {"id":"long","textArabic":"اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ\\nالْحَيُّ الْقَيُّومُ"},
                 {"id":"blank","textArabic":"   "},
-                {"id":"missing-id","textArabic":"الْحَمْدُ لِلَّهِ"},
+                {"textArabic":"الْحَمْدُ لِلَّهِ"},
                 {"id":"last","textArabic":"اللَّهُ أَكْبَرُ"}
               ]
             }
