@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
+import '../widgets/dhikr_sphere.dart';
 
 class AdhkarTasbihScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -324,33 +325,12 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // عداد التموج الحبري اللمسي
-                TweenAnimationBuilder<double>(
-                  key: ValueKey(_rippleSeed),
-                  tween: Tween(begin: 0.94, end: 1.0),
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutBack,
-                  builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
-                  child: Container(
-                    width: 152,
-                    height: 152,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: palette.terracotta.withValues(alpha: 0.35), width: 1.2),
-                      color: palette.terracottaSoft,
-                    ),
-                    child: Center(
-                      child: Text(
-                        '${widget.tasbihCount}',
-                        style: TextStyle(
-                          color: palette.ink,
-                          fontSize: 54,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                  ),
+                DhikrSphere(
+                  palette: palette,
+                  count: widget.tasbihCount,
+                  target: _target,
+                  animationSeed: _rippleSeed,
+                  onTap: _handleTasbihTap,
                 ),
                 const SizedBox(height: 18),
                 ClipRRect(
