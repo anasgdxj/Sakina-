@@ -45,6 +45,8 @@ class _SakeenahShellState extends State<SakeenahShell> {
   int _playingAyah = 0;
   int _screenRevision = 0;
   bool _backupBusy = false;
+  bool _appUpdateBusy = false;
+  Map<String, dynamic>? _appUpdateStatus;
   String? _backupFeedback;
   bool _backupFeedbackIsError = false;
   final SakeenahBackupRepository _backupRepository = SakeenahBackupRepository();
@@ -148,6 +150,95 @@ class _SakeenahShellState extends State<SakeenahShell> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('tasbih_count', 0);
     } catch (_) {}
+  }
+
+  Future<void> _checkAppUpdate() async {
+    if (_appUpdateBusy) return;
+    setState(() {
+      _appUpdateBusy = true;
+      _appUpdateStatus = null;
+    });
+    try {
+      final status = await AndroidNativeBridge.checkAppUpdate();
+      if (!mounted) return;
+      setState(() => _appUpdateStatus = status);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _appUpdateStatus = {
+        'status': 'failed',
+        'message': _isArabic
+            ? 'تعذّر فحص التحديثات. تحقق من اتصال الإنترنت.'
+            : 'Could not check for updates. Check your internet connection.',
+      });
+    } finally {
+      if (mounted) setState(() => _appUpdateBusy = false);
+    }
+  }
+
+  Future<void> _downloadAppUpdate() async {
+    if (_appUpdateBusy) return;
+    setState(() => _appUpdateBusy = true);
+    try {
+      final status = await AndroidNativeBridge.downloadAppUpdate();
+      if (!mounted) return;
+      setState(() => _appUpdateStatus = {
+        ...?_appUpdateStatus,
+        ...status,
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _appUpdateStatus = {
+        ...?_appUpdateStatus,
+        'status': 'failed',
+        'message': _isArabic
+            ? 'تعذّر تنزيل التحديث والتحقق منه.'
+            : 'The update could not be downloaded and verified.',
+      });
+    } finally {
+      if (mounted) setState(() => _appUpdateBusy = false);
+    }
+  }
+
+  Future<void> _installAppUpdate() async {
+    try {
+      final result = await AndroidNativeBridge.installAppUpdate();
+      if (!mounted) return;
+      setState(() {
+        if (result == 'permission_required') {
+          _appUpdateStatus = {
+            ...?_appUpdateStatus,
+            'status': 'downloaded',
+            'message': _isArabic
+                ? 'اسمح لسكينة بتثبيت التطبيقات من هذا المصدر، ثم اضغط تثبيت مرة أخرى.'
+                : 'Allow Sakeenah to install apps from this source, then tap Install again.',
+          };
+        } else if (result == 'installer_opened') {
+          _appUpdateStatus = {
+            ...?_appUpdateStatus,
+            'message': _isArabic
+                ? 'تم فتح مثبت أندرويد لإكمال التحديث.'
+                : 'Android package installer opened to complete the update.',
+          };
+        } else {
+          _appUpdateStatus = {
+            ...?_appUpdateStatus,
+            'message': _isArabic
+                ? 'تعذّر فتح مثبت التحديث. أعد فحص التحديث وحاول مجدداً.'
+                : 'Could not open the installer. Check for updates and try again.',
+          };
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _appUpdateStatus = {
+          ...?_appUpdateStatus,
+          'message': _isArabic
+              ? 'تعذّر فتح مثبت التحديث.'
+              : 'Could not open the update installer.',
+        };
+      });
+    }
   }
 
   Future<void> _exportBackup() async {
@@ -464,6 +555,11 @@ class _SakeenahShellState extends State<SakeenahShell> {
           onImportBackup: _importBackup,
           smartHapticsEnabled: _smartHapticsEnabled,
           onToggleSmartHaptics: _toggleSmartHaptics,
+          appUpdateBusy: _appUpdateBusy,
+          appUpdateStatus: _appUpdateStatus,
+          onCheckAppUpdate: _checkAppUpdate,
+          onDownloadAppUpdate: _downloadAppUpdate,
+          onInstallAppUpdate: _installAppUpdate,
         ),
     };
   }
