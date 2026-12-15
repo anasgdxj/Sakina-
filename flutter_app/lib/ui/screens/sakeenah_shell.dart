@@ -45,6 +45,8 @@ class _SakeenahShellState extends State<SakeenahShell> {
   int _playingAyah = 0;
   int _screenRevision = 0;
   bool _backupBusy = false;
+  bool _accountBusy = false;
+  Map<String, dynamic> _accountStatus = const <String, dynamic>{'signedIn': false};
   bool _appUpdateBusy = false;
   Map<String, dynamic>? _appUpdateStatus;
   String? _backupFeedback;
@@ -58,6 +60,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
   void initState() {
     super.initState();
     _loadOfflineState();
+    _loadGoogleAccountStatus();
     _initNativeStreams();
   }
 
@@ -150,6 +153,87 @@ class _SakeenahShellState extends State<SakeenahShell> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('tasbih_count', 0);
     } catch (_) {}
+  }
+
+  Future<void> _loadGoogleAccountStatus() async {
+    try {
+      final status = await AndroidNativeBridge.getGoogleAccountStatus();
+      if (!mounted) return;
+      setState(() => _accountStatus = status);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _accountStatus = const <String, dynamic>{'signedIn': false});
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_accountBusy) return;
+    setState(() => _accountBusy = true);
+    try {
+      final status = await AndroidNativeBridge.signInWithGoogle();
+      if (!mounted) return;
+      setState(() {
+        if (status['status'] == 'signed_in') {
+          _accountStatus = {
+            'signedIn': true,
+            'displayName': status['displayName']?.toString() ?? '',
+          };
+        } else if (status['status'] == 'cancelled') {
+          _accountStatus = {
+            ..._accountStatus,
+            'message': _isArabic ? 'تم إلغاء تسجيل الدخول.' : 'Sign-in was cancelled.',
+          };
+        } else {
+          _accountStatus = {
+            ..._accountStatus,
+            'message': _isArabic
+                ? 'تعذّر تسجيل الدخول عبر Google. حاول مجدداً.'
+                : 'Google Sign-In failed. Please try again.',
+          };
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _accountStatus = {
+          ..._accountStatus,
+          'message': _isArabic
+              ? 'تعذّر الاتصال بخدمة تسجيل الدخول.'
+              : 'Could not reach the sign-in service.',
+        };
+      });
+    } finally {
+      if (mounted) setState(() => _accountBusy = false);
+    }
+  }
+
+  Future<void> _signOutGoogle() async {
+    if (_accountBusy) return;
+    setState(() => _accountBusy = true);
+    try {
+      final signedOut = await AndroidNativeBridge.signOutGoogle();
+      if (!mounted) return;
+      setState(() {
+        if (signedOut) {
+          _accountStatus = const <String, dynamic>{'signedIn': false};
+        } else {
+          _accountStatus = {
+            ..._accountStatus,
+            'message': _isArabic ? 'تعذّر تسجيل الخروج.' : 'Could not sign out.',
+          };
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _accountStatus = {
+          ..._accountStatus,
+          'message': _isArabic ? 'تعذّر تسجيل الخروج.' : 'Could not sign out.',
+        };
+      });
+    } finally {
+      if (mounted) setState(() => _accountBusy = false);
+    }
   }
 
   Future<void> _checkAppUpdate() async {
@@ -555,6 +639,10 @@ class _SakeenahShellState extends State<SakeenahShell> {
           onImportBackup: _importBackup,
           smartHapticsEnabled: _smartHapticsEnabled,
           onToggleSmartHaptics: _toggleSmartHaptics,
+          accountBusy: _accountBusy,
+          accountStatus: _accountStatus,
+          onSignInWithGoogle: _signInWithGoogle,
+          onSignOutGoogle: _signOutGoogle,
           appUpdateBusy: _appUpdateBusy,
           appUpdateStatus: _appUpdateStatus,
           onCheckAppUpdate: _checkAppUpdate,
