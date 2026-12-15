@@ -353,4 +353,15 @@ class AndroidNativeBridge {
         .receiveBroadcastStream()
         .map((event) => Map<String, dynamic>.from(event as Map));
   }
+  /// Refresh the Android home-screen tasbih widget after the shared local count changes.
+  static Future<void> refreshTasbihWidget() async {
+    if (!_isAndroid) return;
+    try {
+      await _method.invokeMethod<bool>('refreshTasbihWidget');
+    } on PlatformException {
+      // The in-app counter remains available if a launcher does not support widgets.
+    } on MissingPluginException {
+      // Keep this bridge safe for non-hosted Flutter previews and tests.
+    }
+  }
 }

@@ -27,6 +27,7 @@ This document tracks the production candidate. It is not a declaration that the 
 - Prayer times and Qibla support a user-triggered approximate-location lookup, 12 manual city presets, and six calculation methods. Saved coordinates remain in local app storage. Preset calculations and reminder alarms use each city's IANA time zone; device-location mode follows the Android system time zone and its daylight-saving rules.
 - Android Auto Backup, cloud backup, and automatic device-transfer backups are disabled in the manifest and extraction rules. The in-app export/restore flow remains user-initiated through Android's document picker.
 - App Check initialization is performed by the active Flutter launcher activity, not only by the legacy Compose activity.
+- A native Android home-screen quick-tasbih widget is registered in the active Flutter host. Its increment/reset actions share the same local tasbih_count preference used by Flutter and refresh both directions without an overlay permission.
 
 
 ## Required gates before a public production release
@@ -36,7 +37,7 @@ This document tracks the production candidate. It is not a declaration that the 
 3. Feature acceptance: Quran reading/search/bookmarks, audio streaming and offline playback, prayer calculation/reminders after reboot and timezone change, Qibla sensor, adhkar/tasbih/haptics, Hijri display, local backup/restore, language and theme changes.
 4. Identity and privacy: optional Google/Firebase authentication is implemented in the launched Flutter experience, with guest mode available. Arabic and English privacy-policy drafts exist, but they are not publishable until the legal publisher identity, privacy contact, age scope, jurisdiction, account-deletion route, and legal review are completed. Do not enable analytics or upload local worship activity without a visible consent decision.
 5. Public distribution: publish the privacy policy and support/contact details; prepare store listing and data-safety declarations for the chosen distribution channel; publish only signed ABI APKs and their matching update manifest.
-6. Feature parity: the source application's Compose-only widgets, floating overlay, dynamic shortcuts, share-card designer, icon switching, and TV mode are not considered ported merely because their source files exist. Any feature included in the public product must be reimplemented against the Flutter host and tested there.
+6. Feature parity: the new quick-tasbih home-screen widget is implemented for the active Flutter/Kotlin host, but the remaining legacy widget suite, floating overlay, dynamic shortcuts, share-card designer, icon switching, and TV mode are not considered ported merely because their older Compose source files exist. Any feature included in the public product must be reimplemented against the Flutter host and tested there.
 
 ## Deliberately not done
 

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="14dp"
+    android:background="#101722"
+    android:gravity="center_vertical">
+
+    <TextView
+        android:id="@+id/tasbih_widget_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="سَكِينَة • المسبحة"
+        android:textColor="#E9D5B5"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:contentDescription="Sakeenah tasbih widget" />
+
+    <TextView
+        android:id="@+id/tasbih_widget_count"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="0"
+        android:textColor="#FFFFFF"
+        android:textSize="34sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:paddingVertical="4dp"
+        android:contentDescription="Tap to increment tasbih" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginTop="4dp">
+
+        <TextView
+            android:id="@+id/tasbih_widget_increment"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:background="#8D5548"
+            android:text="+ تسبيح"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:contentDescription="Increment tasbih count" />
+
+        <TextView
+            android:id="@+id/tasbih_widget_reset"
+            android:layout_width="76dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:background="#273342"
+            android:text="تصفير"
+            android:textColor="#E9D5B5"
+            android:textSize="12sp"
+            android:gravity="center"
+            android:contentDescription="Reset tasbih count" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tasbih_widget_open"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:text="فتح سكينة"
+        android:textColor="#BAC6D5"
+        android:textSize="11sp"
+        android:gravity="center"
+        android:contentDescription="Open Sakeenah" />
+</LinearLayout>

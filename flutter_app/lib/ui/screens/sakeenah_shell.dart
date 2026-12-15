@@ -136,6 +136,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('tasbih_count', next);
     } catch (_) {}
+    unawaited(AndroidNativeBridge.refreshTasbihWidget());
   }
 
   Future<void> _toggleSmartHaptics(bool enabled) async {
@@ -153,6 +154,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('tasbih_count', 0);
     } catch (_) {}
+    unawaited(AndroidNativeBridge.refreshTasbihWidget());
   }
 
   Future<void> _loadGoogleAccountStatus() async {
@@ -371,6 +373,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
         _tasbihCount = prefs.getInt('tasbih_count') ?? _tasbihCount;
         _selectedSurahNumber = prefs.getInt('last_surah') ?? _selectedSurahNumber;
         _screenRevision++;
+        unawaited(AndroidNativeBridge.refreshTasbihWidget());
         _backupFeedback = _isArabic
             ? 'اكتملت الاستعادة: ${summary.addedBookmarks} آية، ${summary.addedCompletedJuz} جزء، ${summary.mergedFavoriteNames} اسم مفضل، و${summary.addedJournalEntries} تدوينة جديدة.'
             : 'Restored ${summary.addedBookmarks} bookmarks, ${summary.addedCompletedJuz} Juz, ${summary.mergedFavoriteNames} favorite names and ${summary.addedJournalEntries} journal entries.';

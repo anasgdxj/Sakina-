@@ -44,6 +44,7 @@ import com.example.core.haptics.SmartHapticEngine
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.data.update.SakeenahAppUpdateManager
 import com.example.notifications.PrayerReminderScheduler
+import com.example.widgets.TasbihAppWidgetProvider
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -340,6 +341,11 @@ class SakeenahNativePlugin :
                     return
                 }
                 SmartHapticEngine.triggerTasbihPulse(appContext, kind)
+                result.success(true)
+            }
+
+            "refreshTasbihWidget" -> {
+                TasbihAppWidgetProvider.updateAll(appContext)
                 result.success(true)
             }
 
