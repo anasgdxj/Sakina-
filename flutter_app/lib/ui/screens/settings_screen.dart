@@ -12,6 +12,10 @@ class SettingsScreen extends StatelessWidget {
   final ValueChanged<Locale> onLocaleChanged;
   final ValueChanged<SakeenahThemeMode> onThemeModeChanged;
   final ValueChanged<bool> onToggleNotifications;
+  final bool accountBusy;
+  final Map<String, dynamic> accountStatus;
+  final VoidCallback onSignInWithGoogle;
+  final VoidCallback onSignOutGoogle;
   final bool smartHapticsEnabled;
   final ValueChanged<bool> onToggleSmartHaptics;
   final VoidCallback onRefreshPermissions;
@@ -37,6 +41,10 @@ class SettingsScreen extends StatelessWidget {
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
     required this.onToggleNotifications,
+    required this.accountBusy,
+    required this.accountStatus,
+    required this.onSignInWithGoogle,
+    required this.onSignOutGoogle,
     required this.smartHapticsEnabled,
     required this.onToggleSmartHaptics,
     required this.onRefreshPermissions,
@@ -97,6 +105,87 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         AmbientSoundCard(palette: palette, isArabic: _isAr),
+        const SizedBox(height: 14),
+        SanctuaryCanvasBlock(
+          palette: palette,
+          elevated: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.account_circle_outlined, color: palette.terracotta, size: 22),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      _isAr ? 'الحساب الاختياري' : 'Optional account',
+                      style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  if (accountBusy)
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: palette.terracotta),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Text(
+                _isAr
+                    ? 'يمكنك استخدام سكينة كضيف دون تسجيل. تسجيل Google اختياري، ولا تُرفع بياناتك المحلية تلقائياً.'
+                    : 'Use Sakeenah as a guest without signing in. Google Sign-In is optional; local data is not uploaded automatically.',
+                style: TextStyle(color: palette.inkMuted, fontSize: 12.5, height: 1.55),
+              ),
+              if (accountStatus['signedIn'] == true) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _isAr
+                      ? 'متصل عبر Google ${accountStatus['displayName']?.toString() ?? ''}'
+                      : 'Connected with Google ${accountStatus['displayName']?.toString() ?? ''}',
+                  style: TextStyle(color: palette.ink, fontWeight: FontWeight.w700, fontSize: 12.5),
+                ),
+              ] else ...[
+                const SizedBox(height: 8),
+                Text(
+                  _isAr ? 'تستخدم التطبيق حالياً كضيف.' : 'You are currently using the app as a guest.',
+                  style: TextStyle(color: palette.inkMuted, fontSize: 12),
+                ),
+              ],
+              if (accountStatus['message'] != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  accountStatus['message'].toString(),
+                  style: TextStyle(color: palette.inkMuted, fontSize: 11.5),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 9,
+                runSpacing: 9,
+                children: [
+                  if (accountStatus['signedIn'] == true)
+                    OutlinedButton.icon(
+                      onPressed: accountBusy ? null : onSignOutGoogle,
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: Text(_isAr ? 'تسجيل الخروج' : 'Sign out'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: palette.ink,
+                        side: BorderSide(color: palette.hairline),
+                      ),
+                    )
+                  else
+                    FilledButton.icon(
+                      onPressed: accountBusy ? null : onSignInWithGoogle,
+                      icon: const Icon(Icons.login_rounded, size: 18),
+                      label: Text(_isAr ? 'المتابعة باستخدام Google' : 'Continue with Google'),
+                      style: FilledButton.styleFrom(backgroundColor: palette.celestial),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 14),
 
         // اختيار الهوية اللونية (الرواق الطيني / المرصد الأوبسيدياني / النظام)
