@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -360,6 +361,21 @@ class AndroidNativeBridge {
       'content': content,
       'fileName': fileName,
     });
+  }
+
+  /// Share a locally rendered PNG through Android's chooser and FileProvider.
+  static Future<bool> shareImageBytes({
+    required String title,
+    required Uint8List pngBytes,
+  }) async {
+    if (!_isAndroid) {
+      throw UnsupportedError('Image sharing requires the native Android host.');
+    }
+    return await _method.invokeMethod<bool>('shareImageBytes', {
+          'title': title,
+          'pngBytes': pngBytes,
+        }) ??
+        false;
   }
 
   /// بث اتجاه البوصلة الفوري بالدرجات من مستشعرات أندرويد الأصلية
