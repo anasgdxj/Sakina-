@@ -6,6 +6,17 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.content.pm.PackageManager
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import com.example.R
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+import com.google.firebase.Firebase
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.auth
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -194,6 +205,100 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "getGoogleAccountStatus" -> {
+                val user = Firebase.auth.currentUser
+                result.success(
+                    if (user == null) {
+                        mapOf("signedIn" to false)
+                    } else {
+                        mapOf(
+                            "signedIn" to true,
+                            "displayName" to (user.displayName ?: ""),
+                            "photoUrl" to (user.photoUrl?.toString() ?: "")
+                        )
+                    }
+                )
+            }
+
+            "signInWithGoogle" -> {
+                val act = activity
+                if (act == null) {
+                    result.error("GOOGLE_SIGN_IN_NO_ACTIVITY", "Google Sign-In is unavailable right now.", null)
+                    return
+                }
+                val clientId = try {
+                    appContext.getString(R.string.default_web_client_id)
+                } catch (_: Exception) {
+                    result.error("GOOGLE_SIGN_IN_CONFIG_MISSING", "Google Sign-In configuration is missing.", null)
+                    return
+                }
+                if (clientId.isBlank()) {
+                    result.error("GOOGLE_SIGN_IN_CONFIG_MISSING", "Google Sign-In configuration is missing.", null)
+                    return
+                }
+                val option = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
+                val request = GetCredentialRequest.Builder()
+                    .addCredentialOption(option)
+                    .build()
+                pluginScope.launch {
+                    try {
+                        val credential = CredentialManager.create(act)
+                            .getCredential(act, request)
+                            .credential
+                        if (credential !is CustomCredential ||
+                            credential.type != TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                        ) {
+                            result.error("GOOGLE_SIGN_IN_CREDENTIAL_INVALID", "Google returned an unsupported credential.", null)
+                            return@launch
+                        }
+                        val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
+                        val authResult = Firebase.auth.signInWithCredential(
+                            GoogleAuthProvider.getCredential(token, null)
+                        ).await()
+                        val user = authResult.user
+                        if (user == null) {
+                            result.error("GOOGLE_SIGN_IN_EMPTY_USER", "Google Sign-In did not return an account.", null)
+                        } else {
+                            result.success(
+                                mapOf(
+                                    "status" to "signed_in",
+                                    "displayName" to (user.displayName ?: ""),
+                                    "photoUrl" to (user.photoUrl?.toString() ?: "")
+                                )
+                            )
+                        }
+                    } catch (_: GetCredentialCancellationException) {
+                        result.success(mapOf("status" to "cancelled"))
+                    } catch (error: Exception) {
+                        result.error(
+                            "GOOGLE_SIGN_IN_FAILED",
+                            error.localizedMessage ?: "Google Sign-In failed.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "signOutGoogle" -> {
+                pluginScope.launch {
+                    try {
+                        runCatching {
+                            CredentialManager.create(appContext).clearCredentialState(
+                                androidx.credentials.ClearCredentialStateRequest()
+                            )
+                        }
+                        Firebase.auth.signOut()
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error(
+                            "GOOGLE_SIGN_OUT_FAILED",
+                            error.localizedMessage ?: "Unable to sign out.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "checkAppUpdate" -> {
                 pluginScope.launch {
                     result.success(appUpdateManager.checkForUpdate())
