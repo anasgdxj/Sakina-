@@ -32,15 +32,15 @@ This document tracks the production candidate. It is not a declaration that the 
 
 ## Feature parity
 
-The detailed source-to-source comparison is maintained in [feature-parity-audit.md](feature-parity-audit.md). The following original features are still incomplete or not yet proven equivalent in the active Flutter experience:
+The detailed source-to-source comparison is maintained in [feature-parity-audit.md](feature-parity-audit.md). The remaining legacy feature groups now have implementations in the active Flutter/Kotlin candidate. Their physical-device acceptance and the ANASQOR Plus endpoint check remain outstanding:
 
-1. System-wide floating adhkar overlay (the in-app floating tasbih is not equivalent).
-2. Quran home-screen widget.
-3. Adhkar home-screen widget.
-4. App icon switching.
-5. Dedicated Khushu / Mihrab focus experience.
-6. ANASQOR Plus / membership integration.
-7. Full interaction parity for the Dhikr Sphere and launcher shortcuts.
+1. Quran and adhkar widgets: pin, resize, refresh and route acceptance on Android launchers.
+2. System-wide floating adhkar: overlay permission, notification stop and Android 14+ service policy.
+3. App icon aliases: launcher cache refresh on different Android launchers.
+4. Khushu timer: restore after app process recreation.
+5. ANASQOR Plus: confirm the configured API endpoint and Google-token membership payload. No email/phone signup or checkout flow was added.
+6. Dhikr Sphere: physical haptics and interaction acceptance.
+7. Legacy shortcut destinations: launch and route checks for Quran, tasbih and morning/evening adhkar.
 
 Some legacy screens have already been integrated as tabs in the Flutter Islamic Library; do not count the old Compose files as separate migrated features.
 
@@ -49,14 +49,16 @@ Some legacy screens have already been integrated as tabs in the Flutter Islamic 
 1. CI on the exact final candidate: Flutter analysis, Dart/widget tests, Kotlin unit tests, Android host build, signed release build, manifest generation, ABI/package/version/signature verification and Firestore rules tests.
 2. Device acceptance: install over 2.0.7 without clearing app data; verify data retention; test update discovery, ABI selection, download, checksum rejection for a deliberately altered test file, install permission and upgrade.
 3. Feature acceptance: Quran reading/search/bookmarks, full audio streaming/offline playback, prayer calculations/reminders after reboot and time-zone change, Qibla sensor, adhkar/tasbih/haptics, Hijri calendar, local backup/restore, language/theme changes, all widgets and any overlay/icon features included in the release.
-4. Identity and privacy: Arabic and English privacy-policy drafts are not publishable until legal publisher identity, privacy contact, age scope, jurisdiction, account-deletion route and legal review are completed. Do not enable analytics or upload local worship activity without a visible consent decision.
-5. Public distribution: publish the privacy policy and support details; prepare store listing and data-safety declarations; publish only signed ABI APKs and their matching update manifest.
-6. Do not publish or claim production readiness until all feature-parity and device-acceptance gates pass.
+4. System feature acceptance: test the two new widgets, overlay permission and foreground stop notification, launcher alias changes, focus timer restore, and legacy shortcut routes on physical Android launchers.
+5. ANASQOR Plus: confirm the service endpoint, current plans and optional Firebase ID-token membership response. Do not add phone/email registration or expose checkout while payment is disabled.
+6. Identity and privacy: Arabic and English privacy-policy drafts are not publishable until legal publisher identity, privacy contact, age scope, jurisdiction, account-deletion route and legal review are completed. Do not enable analytics or upload local worship activity without a visible consent decision.
+7. Public distribution: publish the privacy policy and support details; prepare store listing and data-safety declarations; publish only signed ABI APKs and their matching update manifest.
+8. Do not publish or claim production readiness until all feature-parity and device-acceptance gates pass.
 
 ## Deliberately not done
 
 - The `v2.0.8` public release tag has not been created.
 - No public release has been published to GitHub Releases from this branch.
 - No merge to `main` has been performed.
-- The updater has not completed an end-to-end physical-device test.
+- The updater and newly ported widgets, overlay, launcher icons, Khushu timer and shortcuts have not completed end-to-end physical-device acceptance.
 - No physical-device acceptance has been performed by CI; CI cannot validate sensors, launcher widgets, overlay permissions, installer UX or audio behavior on a user's device.
