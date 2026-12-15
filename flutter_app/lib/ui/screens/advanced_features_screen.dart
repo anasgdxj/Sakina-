@@ -422,7 +422,7 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
                       : 'Membership could not be verified. The app will not mislabel an unavailable result as a confirmed free account.',
                   style: TextStyle(color: p.terracotta, fontSize: 11.5),
                 ),
-              ],
+              ]
               else if (_plans.isNotEmpty) ..._plans.take(4).map((plan) {
                 final name = (plan[_isAr ? 'nameAr' : 'nameEn'] ?? plan['name'] ?? plan['id'] ?? '').toString();
                 final description = (plan[_isAr ? 'descriptionAr' : 'descriptionEn'] ?? '').toString();
