@@ -14,7 +14,7 @@ class FloatingAdhkarCatalogTest {
         val json = """
             {
               "entries": [
-                {"id":"first","textArabic":"  سُبْحَانَ اللَّهِ  "},
+                {"id":"first","textArabic":"  سُبْحَانَ اللَّهِ  ","sourceArabic":"صحيح مسلم (٢٦٩٨)"},
                 {"id":"long","textArabic":"اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ\\nالْحَيُّ الْقَيُّومُ"},
                 {"id":"blank","textArabic":"   "},
                 {"id":"missing-id","textArabic":"الْحَمْدُ لِلَّهِ"},
@@ -27,6 +27,7 @@ class FloatingAdhkarCatalogTest {
 
         assertEquals(listOf("first", "long", "last"), result.map { it.id })
         assertEquals("سُبْحَانَ اللَّهِ", result[0].text)
+        assertEquals("صحيح مسلم (٢٦٩٨)", result[0].source)
         assertTrue(result[1].text.contains("\n"))
         assertEquals("اللَّهُ أَكْبَرُ", result[2].text)
     }
