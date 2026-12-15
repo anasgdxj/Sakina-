@@ -134,11 +134,11 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   Widget _buildFloatingAdhkar(SakeenahSanctuaryPalette palette) {
     final maxRight = (MediaQuery.sizeOf(context).width - 178).clamp(8.0, 10000.0);
     final maxBottom = (MediaQuery.sizeOf(context).height - 150).clamp(72.0, 10000.0);
-    _floatingAdhkarRight = _floatingAdhkarRight.clamp(8.0, maxRight);
-    _floatingAdhkarBottom = _floatingAdhkarBottom.clamp(72.0, maxBottom);
+    final right = _floatingAdhkarRight.clamp(8.0, maxRight);
+    final bottom = _floatingAdhkarBottom.clamp(72.0, maxBottom);
     return Positioned(
-      right: _floatingAdhkarRight,
-      bottom: _floatingAdhkarBottom,
+      right: right,
+      bottom: bottom,
       child: GestureDetector(
         onPanUpdate: (details) {
           setState(() {
@@ -615,6 +615,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
                       ),
                     ],
                   ),
+                ),
+                  ],
                 ),
                 if (_floatingAdhkarEnabled) _buildFloatingAdhkar(palette),
               ],
