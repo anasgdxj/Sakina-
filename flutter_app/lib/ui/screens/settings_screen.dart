@@ -447,8 +447,8 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 7),
               Text(
                 _isAr
-                    ? 'احفظ بياناتك على جهازك أو استعد نسخة نور الأبد القديمة. لا تُرفع البيانات إلى خادم.'
-                    : 'Save your data locally or restore an older Noor Al-Abad backup. Nothing is uploaded to a server.',
+                    ? 'بياناتك تبقى محلية ولا يُفعّل التطبيق النسخ السحابي التلقائي. عند التصدير تختار مكان حفظ الملف بنفسك، ويمكنك استعادة نسخة نور الأبد القديمة.'
+                    : 'Your app data stays local; automatic Android backup is disabled. When exporting, you choose the file destination. You can also restore an older Noor Al-Abad backup.',
                 style: TextStyle(color: palette.inkMuted, fontSize: 12.5, height: 1.55),
               ),
               const SizedBox(height: 14),
