@@ -12,6 +12,7 @@ class AndroidNativeBridge {
   static const EventChannel _qiblaEvents = EventChannel('com.aistudio.sakeenah/qibla_azimuth');
   static const EventChannel _audioEvents = EventChannel('com.aistudio.sakeenah/audio_state');
   static const EventChannel _ambientSoundEvents = EventChannel('com.aistudio.sakeenah/ambient_sound');
+  static const EventChannel _assistantEvents = EventChannel('com.aistudio.sakeenah/assistant_stream');
 
   static bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
@@ -245,6 +246,65 @@ class AndroidNativeBridge {
   static Future<bool> signOutGoogle() async {
     if (!_isAndroid) return false;
     return await _method.invokeMethod<bool>('signOutGoogle') ?? false;
+  }
+
+  /// Read and update the guest-first habit journal stored in the Android Room database.
+  static Future<List<Map<String, dynamic>>> getHabitLogs() async {
+    if (!_isAndroid) return const <Map<String, dynamic>>[];
+    final rows = await _method.invokeListMethod<dynamic>('getHabitLogs') ?? const [];
+    return rows
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+
+  static Future<List<Map<String, dynamic>>> updateHabitLog({
+    required String field,
+    bool? enabled,
+    int? pagesDelta,
+  }) async {
+    if (!_isAndroid) {
+      throw UnsupportedError('Habit tracking currently requires the native Android database.');
+    }
+    final rows = await _method.invokeListMethod<dynamic>('updateHabitLog', {
+      'field': field,
+      if (enabled != null) 'enabled': enabled,
+      if (pagesDelta != null) 'pagesDelta': pagesDelta,
+    }) ?? const [];
+    return rows
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+
+  /// Streaming events emitted by the native Firebase AI research assistant.
+  static Stream<Map<String, dynamic>> observeAssistantEvents() {
+    if (!_isAndroid) return const Stream.empty();
+    return _assistantEvents
+        .receiveBroadcastStream()
+        .map((event) => Map<String, dynamic>.from(event as Map));
+  }
+
+  static Future<String> askIslamicAssistant({
+    required String prompt,
+    required List<Map<String, String>> history,
+    required String languageCode,
+    required bool useDeepThinking,
+  }) async {
+    if (!_isAndroid) {
+      throw UnsupportedError('The research assistant currently requires Android Firebase services.');
+    }
+    return await _method.invokeMethod<String>('askIslamicAssistant', {
+      'prompt': prompt,
+      'history': history,
+      'languageCode': languageCode,
+      'useDeepThinking': useDeepThinking,
+    }) ?? '';
+  }
+
+  static Future<void> cancelIslamicAssistant() async {
+    if (!_isAndroid) return;
+    await _method.invokeMethod<bool>('cancelIslamicAssistant');
   }
 
   /// Check the latest public Sakeenah GitHub release and select the best APK for this device ABI.
