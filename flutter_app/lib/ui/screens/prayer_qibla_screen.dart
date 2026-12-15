@@ -482,6 +482,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                     longitude: city.lng,
                     methodId: _selectedMethodId,
                     languageCode: widget.isArabic ? 'ar' : 'en',
+                    timeZoneId: city.timeZoneId,
+                    usesDeviceTimeZone: city.usesDeviceTimeZone,
                     cityName: widget.isArabic ? city.nameAr : city.nameEn,
                     enabled: widget.notificationsEnabled,
                   );

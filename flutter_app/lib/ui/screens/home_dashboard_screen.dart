@@ -36,6 +36,7 @@ class HomeDashboardScreen extends StatefulWidget {
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   late Future<List<PrayerTimeSlot>> _scheduleFuture;
   late Future<Map<String, dynamic>> _hijriFuture;
+  int _utcOffsetMinutes = 0;
 
   @override
   void initState() {
@@ -50,11 +51,16 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       final latitude = prefs.getDouble('prayer_latitude') ?? 21.4225;
       final longitude = prefs.getDouble('prayer_longitude') ?? 39.8262;
       final methodId = prefs.getString('prayer_method') ?? 'UMM_AL_QURA';
+      final timeZoneId = prefs.getString('prayer_timezone_id') ?? 'Asia/Riyadh';
+      final usesDeviceTimeZone = prefs.getBool('prayer_uses_device_timezone') ?? false;
       final raw = await AndroidNativeBridge.calculatePrayerTimes(
         latitude: latitude,
         longitude: longitude,
         methodId: methodId,
+        timeZoneId: timeZoneId,
+        usesDeviceTimeZone: usesDeviceTimeZone,
       );
+      _utcOffsetMinutes = raw.utcOffsetMinutes;
       const labels = <String, (String, String)>{
         'FAJR': ('الفجر', 'Fajr'),
         'SUNRISE': ('الشروق', 'Sunrise'),
@@ -63,7 +69,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         'MAGHRIB': ('المغرب', 'Maghrib'),
         'ISHA': ('العشاء', 'Isha'),
       };
-      final result = raw.entries.map((entry) {
+      final result = raw.prayers.entries.map((entry) {
         final names = labels[entry.key]!;
         final value = Map<String, dynamic>.from(entry.value);
         return PrayerTimeSlot(
@@ -84,8 +90,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   PrayerTimeSlot? _nextPrayer(List<PrayerTimeSlot> schedule) {
     final prayers = schedule.where((slot) => slot.id != 'SUNRISE').toList();
     if (prayers.isEmpty) return null;
-    final now = DateTime.now();
-    final nowMinutes = now.hour * 60 + now.minute;
+    final localNow = DateTime.now().toUtc().add(Duration(minutes: _utcOffsetMinutes));
+    final nowMinutes = localNow.hour * 60 + localNow.minute;
     final upcoming = prayers.where((slot) => slot.minutesOfDay > nowMinutes).toList();
     return upcoming.isNotEmpty ? upcoming.first : prayers.first;
   }

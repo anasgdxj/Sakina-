@@ -24,7 +24,7 @@ This document tracks the production candidate. It is not a declaration that the 
 - Original package name and signing-certificate checks remain mandatory in the release workflow.
 - The launched runtime is one Flutter add-to-app Android application: Flutter/Dart provides the UI and Kotlin provides native services; it is not a nested APK or a WebView wrapper.
 - Google sign-in is optional and guest mode remains available; phone-number or email registration is not required for guest use.
-- Prayer times and Qibla support a user-triggered approximate-location lookup, 12 manual city presets, and six calculation methods. Saved coordinates remain in local app storage.
+- Prayer times and Qibla support a user-triggered approximate-location lookup, 12 manual city presets, and six calculation methods. Saved coordinates remain in local app storage. Preset calculations and reminder alarms use each city's IANA time zone; device-location mode follows the Android system time zone and its daylight-saving rules.
 - Android Auto Backup, cloud backup, and automatic device-transfer backups are disabled in the manifest and extraction rules. The in-app export/restore flow remains user-initiated through Android's document picker.
 - App Check initialization is performed by the active Flutter launcher activity, not only by the legacy Compose activity.
 
