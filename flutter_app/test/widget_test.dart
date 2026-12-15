@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/main.dart';
@@ -7,6 +8,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    const native = MethodChannel('com.aistudio.sakeenah/native');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(native, (call) async {
+      switch (call.method) {
+        case 'getHabitLogs':
+        case 'updateHabitLog':
+          return <Map<String, Object?>>[];
+        case 'getGoogleAccountStatus':
+          return <String, Object?>{'signedIn': false};
+        default:
+          return null;
+      }
+    });
   });
 
   testWidgets('Fused Chrono-Swiss Clay UI renders RTL Home, Zen Quran, Observatory Qibla & Tactile Tasbih', (tester) async {

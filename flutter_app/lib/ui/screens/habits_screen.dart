@@ -107,21 +107,23 @@ class _HabitsScreenState extends State<HabitsScreen> {
   Widget build(BuildContext context) {
     final palette = widget.palette;
     if (_loading) {
-      return Center(child: CircularProgressIndicator(color: palette.terracotta));
+      return Column(
+        children: [
+          _pageHeader(palette),
+          Expanded(child: Center(child: CircularProgressIndicator(color: palette.terracotta))),
+        ],
+      );
     }
     if (_error != null && _logs.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: palette.ink)),
-              const SizedBox(height: 12),
-              FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: Text(_isAr ? 'إعادة المحاولة' : 'Retry')),
-            ],
-          ),
-        ),
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
+        children: [
+          _pageHeader(palette),
+          const SizedBox(height: 18),
+          Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: palette.ink)),
+          const SizedBox(height: 12),
+          FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: Text(_isAr ? 'إعادة المحاولة' : 'Retry')),
+        ],
       );
     }
 
@@ -137,11 +139,8 @@ class _HabitsScreenState extends State<HabitsScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
       children: [
-        Text(_isAr ? 'متابعة العادات' : 'Daily habits', style: TextStyle(color: palette.ink, fontSize: 22, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 5),
-        Text(_isAr ? 'سجلّك اليومي محفوظ محلياً على الجهاز.' : 'Your daily progress is stored locally on this device.', style: TextStyle(color: palette.inkMuted, fontSize: 12)),
-        const SizedBox(height: 16),
-        Container(
+        _pageHeader(palette),
+        const SizedBox(height: 16),        Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: palette.surface, border: Border.all(color: palette.hairline), borderRadius: BorderRadius.circular(18)),
           child: Column(
@@ -221,7 +220,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
               final row = _recordFor(day);
               final score = row == null ? 0 : _score(row);
               final label = _isAr
-                  ? ['ن', 'ث', 'ر', 'خ', 'ج', 'س', 'ح'][day.weekday % 7]
+                  ? ['إ', 'ث', 'ر', 'خ', 'ج', 'س', 'ح'][day.weekday - 1]
                   : ['M', 'T', 'W', 'T', 'F', 'S', 'S'][day.weekday - 1];
               return Column(
                 children: [
@@ -254,7 +253,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             width: 17,
             height: 17,
             decoration: BoxDecoration(
-              color: score == 0 ? palette.hairline : palette.terracotta.withOpacity(.25 + (score / 8) * .7),
+              color: score == 0 ? palette.hairline : palette.terracotta.withValues(alpha: .25 + (score / 8) * .7),
               borderRadius: BorderRadius.circular(4),
             ),
           )).toList(),
@@ -270,6 +269,18 @@ class _HabitsScreenState extends State<HabitsScreen> {
       ],
     );
   }
+
+  Widget _pageHeader(SakeenahSanctuaryPalette palette) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_isAr ? 'متابعة العادات' : 'Daily habits', style: TextStyle(color: palette.ink, fontSize: 22, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 5),
+            Text(_isAr ? 'سجلّك اليومي محفوظ محلياً على الجهاز.' : 'Your daily progress is stored locally on this device.', style: TextStyle(color: palette.inkMuted, fontSize: 12)),
+          ],
+        ),
+      );
 
   Widget _sectionTitle(String title, SakeenahSanctuaryPalette palette) => Text(
         title,
