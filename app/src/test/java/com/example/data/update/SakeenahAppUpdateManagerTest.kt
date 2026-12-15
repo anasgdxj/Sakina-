@@ -35,6 +35,15 @@ class SakeenahAppUpdateManagerTest {
         assertNull(selected)
     }
     @Test
+    fun allowsOnlyKnownHttpsGitHubDownloadHosts() {
+        assertEquals(true, SakeenahAppUpdateManager.isTrustedGitHubDownloadHost("api.github.com"))
+        assertEquals(true, SakeenahAppUpdateManager.isTrustedGitHubDownloadHost("release-assets.githubusercontent.com"))
+        assertEquals(true, SakeenahAppUpdateManager.isTrustedGitHubDownloadHost("objects.githubusercontent.com"))
+        assertEquals(false, SakeenahAppUpdateManager.isTrustedGitHubDownloadHost("evil.example"))
+        assertEquals(false, SakeenahAppUpdateManager.isTrustedGitHubDownloadHost("github.com.evil.example"))
+    }
+
+    @Test
     fun acceptsOnlySemanticVersionReleaseTags() {
         assertEquals(true, SakeenahAppUpdateManager.isValidReleaseTag("v2.0.8"))
         assertEquals(false, SakeenahAppUpdateManager.isValidReleaseTag("latest"))
