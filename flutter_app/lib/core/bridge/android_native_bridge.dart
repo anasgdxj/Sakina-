@@ -97,6 +97,22 @@ class AndroidNativeBridge {
     }
   }
 
+  /// Get a one-time approximate location only after the user grants permission.
+  /// Coordinates are returned to the local UI for on-device prayer calculations.
+  static Future<Map<String, dynamic>> getCurrentLocation() async {
+    if (!_isAndroid) {
+      throw UnsupportedError('Current location currently requires Android.');
+    }
+    final result = await _method.invokeMapMethod<String, dynamic>('getCurrentLocation');
+    if (result == null) {
+      throw PlatformException(
+        code: 'LOCATION_UNAVAILABLE',
+        message: 'The device did not provide a location.',
+      );
+    }
+    return result;
+  }
+
   /// تشغيل التلاوة في خدمة الخلفية (QuranPlaybackService) مع AudioFocusRequest
   static Future<void> playQuranAudio({
     required int surahNumber,

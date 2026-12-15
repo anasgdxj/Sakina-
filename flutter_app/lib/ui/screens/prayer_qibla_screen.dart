@@ -23,11 +23,28 @@ class PrayerQiblaScreen extends StatefulWidget {
   State<PrayerQiblaScreen> createState() => _PrayerQiblaScreenState();
 }
 
+typedef _PrayerPlace = ({
+  String nameAr,
+  String nameEn,
+  double lat,
+  double lng,
+  String method,
+});
+
 class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
   int _selectedCityIdx = 0;
+  _PrayerPlace? _deviceLocation;
+  String _selectedMethodId = 'UMM_AL_QURA';
+  bool _isLocating = false;
   List<PrayerTimeSlot> _prayerSchedule = const [];
   bool _isLoadingSchedule = true;
   String? _scheduleError;
+
+  _PrayerPlace get _activePlace => _deviceLocation ?? _cities[_selectedCityIdx];
+
+  String _validatedMethod(String? candidate, String fallback) {
+    return _methods.any((method) => method.$1 == candidate) ? candidate! : fallback;
+  }
 
   static const _prayerLabels = <String, (String, String)>{
     'FAJR': ('الفجر', 'Fajr'),
@@ -46,39 +63,163 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   Future<void> _restoreCityAndLoadSchedule() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedIndex = prefs.getInt('prayer_city_index') ?? 0;
+    final savedIndex = (prefs.getInt('prayer_city_index') ?? 0).clamp(0, _cities.length - 1).toInt();
+    final savedMethod = prefs.getString('prayer_method');
+
+    if (prefs.getBool('prayer_uses_device_location') == true) {
+      final latitude = prefs.getDouble('prayer_latitude');
+      final longitude = prefs.getDouble('prayer_longitude');
+      if (latitude != null &&
+          longitude != null &&
+          latitude.isFinite &&
+          longitude.isFinite &&
+          latitude >= -90 &&
+          latitude <= 90 &&
+          longitude >= -180 &&
+          longitude <= 180) {
+        final methodId = _validatedMethod(savedMethod, 'MWL');
+        final place = (
+          nameAr: 'موقعي الحالي',
+          nameEn: 'Current location',
+          lat: latitude,
+          lng: longitude,
+          method: methodId,
+        );
+        if (!mounted) return;
+        setState(() {
+          _selectedCityIdx = savedIndex;
+          _deviceLocation = place;
+          _selectedMethodId = methodId;
+        });
+        await _loadSchedule(place, methodId: methodId);
+        return;
+      }
+    }
+
+    final city = _cities[savedIndex];
+    final methodId = _validatedMethod(savedMethod, city.method);
     if (!mounted) return;
-    setState(() => _selectedCityIdx = savedIndex.clamp(0, _cities.length - 1).toInt());
-    final city = _cities[_selectedCityIdx];
+    setState(() {
+      _selectedCityIdx = savedIndex;
+      _deviceLocation = null;
+      _selectedMethodId = methodId;
+    });
     await prefs.setDouble('prayer_latitude', city.lat);
     await prefs.setDouble('prayer_longitude', city.lng);
-    await prefs.setString('prayer_method', city.method);
+    await prefs.setString('prayer_method', methodId);
+    await prefs.setBool('prayer_uses_device_location', false);
     await prefs.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
-    await _loadSchedule(city);
+    await _loadSchedule(city, methodId: methodId);
   }
 
   Future<void> _selectCity(int index) async {
+    final city = _cities[index];
     setState(() {
       _selectedCityIdx = index;
+      _deviceLocation = null;
+      _selectedMethodId = city.method;
       _isLoadingSchedule = true;
       _scheduleError = null;
     });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('prayer_city_index', index);
-    final city = _cities[index];
+    await prefs.setBool('prayer_uses_device_location', false);
     await prefs.setDouble('prayer_latitude', city.lat);
     await prefs.setDouble('prayer_longitude', city.lng);
     await prefs.setString('prayer_method', city.method);
     await prefs.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
-    await _loadSchedule(city);
+    await _loadSchedule(city, methodId: city.method);
   }
 
-  Future<void> _loadSchedule(dynamic city) async {
+  Future<void> _selectCalculationMethod(String? methodId) async {
+    if (methodId == null || methodId == _selectedMethodId) return;
+    final place = _activePlace;
+    setState(() {
+      _selectedMethodId = methodId;
+      _isLoadingSchedule = true;
+      _scheduleError = null;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('prayer_method', methodId);
+    await _loadSchedule(place, methodId: methodId);
+  }
+
+  Future<void> _useCurrentLocation() async {
+    if (_isLocating) return;
+    setState(() => _isLocating = true);
+    try {
+      final permissions = await AndroidNativeBridge.checkAndRequestPermissions(
+        requestLocation: true,
+      );
+      if (permissions['location'] != true) {
+        throw StateError('location_permission_denied');
+      }
+
+      final raw = await AndroidNativeBridge.getCurrentLocation();
+      final latitudeValue = raw['latitude'];
+      final longitudeValue = raw['longitude'];
+      if (latitudeValue is! num ||
+          longitudeValue is! num ||
+          !latitudeValue.toDouble().isFinite ||
+          !longitudeValue.toDouble().isFinite) {
+        throw StateError('invalid_location');
+      }
+      final latitude = latitudeValue.toDouble();
+      final longitude = longitudeValue.toDouble();
+      if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+        throw StateError('invalid_location');
+      }
+
+      const methodId = 'MWL';
+      final place = (
+        nameAr: 'موقعي الحالي',
+        nameEn: 'Current location',
+        lat: latitude,
+        lng: longitude,
+        method: methodId,
+      );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('prayer_uses_device_location', true);
+      await prefs.setDouble('prayer_latitude', latitude);
+      await prefs.setDouble('prayer_longitude', longitude);
+      await prefs.setString('prayer_method', methodId);
+      await prefs.setString('prayer_city_name', widget.isArabic ? place.nameAr : place.nameEn);
+      if (!mounted) return;
+      setState(() {
+        _deviceLocation = place;
+        _selectedMethodId = methodId;
+        _isLoadingSchedule = true;
+        _scheduleError = null;
+      });
+      await _loadSchedule(place, methodId: methodId);
+    } catch (error) {
+      if (!mounted) return;
+      final denied = error.toString().contains('location_permission_denied') ||
+          error.toString().contains('LOCATION_PERMISSION_REQUIRED');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            denied
+                ? (widget.isArabic
+                    ? 'يلزم السماح بالوصول التقريبي للموقع لحساب مواقيت مدينتك.'
+                    : 'Allow approximate location access to calculate local prayer times.')
+                : (widget.isArabic
+                    ? 'تعذّر تحديد الموقع. تأكد من تشغيل خدمات الموقع وحاول مجدداً.'
+                    : 'Could not determine your location. Turn on location services and try again.'),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLocating = false);
+    }
+  }
+
+  Future<void> _loadSchedule(_PrayerPlace city, {required String methodId}) async {
     try {
       final raw = await AndroidNativeBridge.calculatePrayerTimes(
         latitude: city.lat,
         longitude: city.lng,
-        methodId: city.method,
+        methodId: methodId,
       );
       final schedule = raw.entries.map((entry) {
         final labels = _prayerLabels[entry.key]!;
@@ -104,24 +245,40 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         _prayerSchedule = const [];
         _isLoadingSchedule = false;
         _scheduleError = widget.isArabic
-            ? 'تعذّر حساب المواقيت حالياً. تحقق من إعدادات الموقع.'
-            : 'Prayer times could not be calculated. Check location settings.';
+            ? 'تعذّر حساب المواقيت حالياً. تحقق من إعدادات المدينة وطريقة الحساب.'
+            : 'Prayer times could not be calculated. Check the selected city and calculation method.';
       });
     }
   }
 
-  static const _cities = [
+  static const List<_PrayerPlace> _cities = [
     (nameAr: 'مكة المكرمة', nameEn: 'Makkah', lat: 21.4225, lng: 39.8262, method: 'UMM_AL_QURA'),
     (nameAr: 'المدينة المنورة', nameEn: 'Madinah', lat: 24.4672, lng: 39.6112, method: 'UMM_AL_QURA'),
     (nameAr: 'الرياض', nameEn: 'Riyadh', lat: 24.7136, lng: 46.6753, method: 'UMM_AL_QURA'),
     (nameAr: 'القاهرة', nameEn: 'Cairo', lat: 30.0444, lng: 31.2357, method: 'EGYPT'),
     (nameAr: 'إسطنبول', nameEn: 'Istanbul', lat: 41.0082, lng: 28.9784, method: 'DIYANET'),
+    (nameAr: 'دبي', nameEn: 'Dubai', lat: 25.2048, lng: 55.2708, method: 'UMM_AL_QURA'),
+    (nameAr: 'عمّان', nameEn: 'Amman', lat: 31.9454, lng: 35.9284, method: 'MWL'),
+    (nameAr: 'القدس', nameEn: 'Jerusalem', lat: 31.7683, lng: 35.2137, method: 'MWL'),
+    (nameAr: 'لندن', nameEn: 'London', lat: 51.5072, lng: -0.1276, method: 'MWL'),
+    (nameAr: 'نيويورك', nameEn: 'New York', lat: 40.7128, lng: -74.0060, method: 'ISNA'),
+    (nameAr: 'كوالالمبور', nameEn: 'Kuala Lumpur', lat: 3.1390, lng: 101.6869, method: 'MWL'),
+    (nameAr: 'كراتشي', nameEn: 'Karachi', lat: 24.8607, lng: 67.0011, method: 'KARACHI'),
+  ];
+
+  static const _methods = <(String, String, String)>[
+    ('UMM_AL_QURA', 'أم القرى (مكة)', 'Umm al-Qura'),
+    ('MWL', 'رابطة العالم الإسلامي', 'Muslim World League'),
+    ('ISNA', 'أمريكا الشمالية (ISNA)', 'ISNA (North America)'),
+    ('EGYPT', 'الهيئة المصرية العامة', 'Egyptian General Authority'),
+    ('DIYANET', 'رئاسة الشؤون الدينية التركية', 'Diyanet (Turkey)'),
+    ('KARACHI', 'جامعة كراتشي', 'University of Karachi'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
-    final city = _cities[_selectedCityIdx];
+    final city = _activePlace;
     final qiblaBearing = SakeenahOfflineCorpus.qiblaBearing(city.lat, city.lng);
     final relativeAngle = ((qiblaBearing - widget.deviceAzimuth) + 360) % 360;
     final aligned = relativeAngle <= 6 || relativeAngle >= 354;
@@ -154,7 +311,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (context, idx) {
               final c = _cities[idx];
-              final active = idx == _selectedCityIdx;
+              final active = _deviceLocation == null && idx == _selectedCityIdx;
               return ChoiceChip(
                 selected: active,
                 selectedColor: palette.celestial,
@@ -173,6 +330,48 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
               );
             },
           ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          widget.isArabic
+              ? 'يمكنك اختيار مدينة يدوياً أو استخدام موقع تقريبي عند الطلب. لا يرسل التطبيق الإحداثيات إلى خوادم سكينة.'
+              : 'Choose a city or use approximate location on request. Sakeenah does not send these coordinates to its servers.',
+          style: TextStyle(color: palette.inkMuted, fontSize: 11.5, height: 1.45),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton.icon(
+            onPressed: _isLocating ? null : _useCurrentLocation,
+            icon: _isLocating
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location_rounded, size: 18),
+            label: Text(widget.isArabic ? 'استخدام موقعي الحالي' : 'Use my current location'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          value: _selectedMethodId,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: widget.isArabic ? 'طريقة حساب مواقيت الصلاة' : 'Prayer calculation method',
+            filled: true,
+            fillColor: palette.surface,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          items: _methods
+              .map(
+                (method) => DropdownMenuItem<String>(
+                  value: method.$1,
+                  child: Text(widget.isArabic ? method.$2 : method.$3),
+                ),
+              )
+              .toList(),
+          onChanged: _selectCalculationMethod,
         ),
         const SizedBox(height: 16),
 
@@ -258,7 +457,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                   final ok = await AndroidNativeBridge.schedulePrayerReminders(
                     latitude: city.lat,
                     longitude: city.lng,
-                    methodId: city.method,
+                    methodId: _selectedMethodId,
                     languageCode: widget.isArabic ? 'ar' : 'en',
                     cityName: widget.isArabic ? city.nameAr : city.nameEn,
                     enabled: widget.notificationsEnabled,

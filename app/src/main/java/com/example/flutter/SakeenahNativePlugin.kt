@@ -1,6 +1,8 @@
 package com.example.flutter
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.location.Location
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -17,6 +19,9 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Co
 import com.google.firebase.Firebase
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -369,6 +374,48 @@ class SakeenahNativePlugin :
                     )
                 } catch (_: Exception) {
                     result.error("HIJRI_CALENDAR_UNAVAILABLE", "Unable to calculate the Hijri calendar.", null)
+                }
+            }
+
+            "getCurrentLocation" -> {
+                if (!hasLocationPermission()) {
+                    result.error(
+                        "LOCATION_PERMISSION_REQUIRED",
+                        "Approximate location permission is required to calculate local prayer times.",
+                        null
+                    )
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val location = readApproximateLocation()
+                        if (location == null) {
+                            result.error(
+                                "LOCATION_UNAVAILABLE",
+                                "Could not obtain a recent device location. Turn on location services and try again.",
+                                null
+                            )
+                        } else {
+                            result.success(
+                                mapOf(
+                                    "latitude" to location.latitude,
+                                    "longitude" to location.longitude
+                                )
+                            )
+                        }
+                    } catch (error: SecurityException) {
+                        result.error(
+                            "LOCATION_PERMISSION_REQUIRED",
+                            "Approximate location permission is required.",
+                            null
+                        )
+                    } catch (error: Exception) {
+                        result.error(
+                            "LOCATION_UNAVAILABLE",
+                            error.localizedMessage ?: "Unable to determine the device location.",
+                            null
+                        )
+                    }
                 }
             }
 
@@ -846,6 +893,20 @@ class SakeenahNativePlugin :
             appContext,
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun readApproximateLocation(): Location? {
+        val client = LocationServices.getFusedLocationProviderClient(appContext)
+        val current = client.getCurrentLocation(
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+            CancellationTokenSource().token
+        ).await()
+        if (current != null) return current
+
+        val cached = client.lastLocation.await() ?: return null
+        val ageMillis = System.currentTimeMillis() - cached.time
+        return cached.takeIf { ageMillis in 0L..(30L * 60L * 1000L) }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
