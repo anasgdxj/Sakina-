@@ -7,6 +7,11 @@ pluginManagement {
         includeGroupByRegex("androidx.*")
       }
     }
+    // Use Google Cloud Storage mirror first to avoid Maven Central 429 rate limits in CI.
+    maven {
+      name = "GoogleMavenCentralMirror"
+      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+    }
     mavenCentral()
     gradlePluginPortal()
   }
@@ -17,6 +22,11 @@ dependencyResolutionManagement {
   val flutterStorageUrl = System.getenv("FLUTTER_STORAGE_BASE_URL") ?: "https://storage.googleapis.com"
   repositories {
     google()
+    // Prefer the Google-hosted Maven Central mirror; keep Maven Central as fallback.
+    maven {
+      name = "GoogleMavenCentralMirror"
+      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+    }
     mavenCentral()
     maven("$flutterStorageUrl/download.flutter.io")
   }
