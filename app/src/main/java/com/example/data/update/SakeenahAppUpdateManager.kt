@@ -182,6 +182,11 @@ class SakeenahAppUpdateManager(private val context: Context) {
                 if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                     throw IOException("APK download returned HTTP ${connection.responseCode}.")
                 }
+                if (connection.url.protocol != "https" ||
+                    !isTrustedGitHubDownloadHost(connection.url.host)
+                ) {
+                    throw SecurityException("APK download redirected to an untrusted host.")
+                }
                 val contentLength = connection.contentLengthLong
                 if (contentLength > 0L && contentLength != update.sizeBytes) {
                     throw IOException("Downloaded APK size does not match the release manifest.")
@@ -293,6 +298,11 @@ class SakeenahAppUpdateManager(private val context: Context) {
             if (connection.responseCode !in 200..299) {
                 throw IOException("Update server returned HTTP ${connection.responseCode}.")
             }
+            if (connection.url.protocol != "https" ||
+                !isTrustedGitHubDownloadHost(connection.url.host)
+            ) {
+                throw SecurityException("Update metadata redirected to an untrusted host.")
+            }
             val output = java.io.ByteArrayOutputStream()
             connection.inputStream.use { input ->
                 val buffer = ByteArray(8 * 1024)
@@ -338,6 +348,15 @@ class SakeenahAppUpdateManager(private val context: Context) {
         private const val MAX_JSON_BYTES = 512 * 1024
         private const val MAX_APK_BYTES = 45L * 1024L * 1024L
         private val SUPPORTED_ABIS = setOf("arm64-v8a", "armeabi-v7a", "x86_64")
+
+        internal fun isTrustedGitHubDownloadHost(host: String): Boolean =
+            host.lowercase() in setOf(
+                "github.com",
+                "api.github.com",
+                "objects.githubusercontent.com",
+                "release-assets.githubusercontent.com",
+                "github-releases.githubusercontent.com"
+            )
 
         internal fun isValidReleaseTag(tag: String): Boolean =
             tag.matches(Regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))
