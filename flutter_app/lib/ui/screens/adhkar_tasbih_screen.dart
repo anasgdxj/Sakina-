@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/bridge/android_native_bridge.dart';
@@ -8,6 +9,7 @@ class AdhkarTasbihScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
   final bool isArabic;
   final int tasbihCount;
+  final bool smartHapticsEnabled;
   final VoidCallback onIncrementTasbih;
   final VoidCallback onResetTasbih;
 
@@ -16,6 +18,7 @@ class AdhkarTasbihScreen extends StatefulWidget {
     required this.palette,
     required this.isArabic,
     required this.tasbihCount,
+    required this.smartHapticsEnabled,
     required this.onIncrementTasbih,
     required this.onResetTasbih,
   });
@@ -30,9 +33,26 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
   int _rippleSeed = 0;
 
   void _handleTasbihTap() {
-    HapticFeedback.lightImpact();
+    if (widget.smartHapticsEnabled) {
+      final nextCount = widget.tasbihCount + 1;
+      final kind = nextCount % _target == 0
+          ? 'TARGET_COMPLETED'
+          : nextCount % 33 == 0
+              ? 'MILESTONE_33'
+              : 'SINGLE_TICK';
+      unawaited(_triggerHaptic(kind));
+    }
     setState(() => _rippleSeed++);
     widget.onIncrementTasbih();
+  }
+
+  Future<void> _triggerHaptic(String kind) async {
+    try {
+      final handled = await AndroidNativeBridge.triggerTasbihHapticPulse(kind);
+      if (!handled) await HapticFeedback.lightImpact();
+    } catch (_) {
+      await HapticFeedback.lightImpact();
+    }
   }
 
   @override
