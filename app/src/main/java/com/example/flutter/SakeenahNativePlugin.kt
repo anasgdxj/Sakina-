@@ -890,6 +890,47 @@ class SakeenahNativePlugin :
                 result.success(null)
             }
 
+            "shareImageBytes" -> {
+                val act = activity
+                if (act == null) {
+                    result.error("SHARE_ACTIVITY_UNAVAILABLE", "The share service is not available right now.", null)
+                    return
+                }
+                val imageBytes = call.argument<ByteArray>("pngBytes")
+                val validPng = imageBytes != null &&
+                    imageBytes.size in PNG_SIGNATURE.size..MAX_SHARE_IMAGE_BYTES &&
+                    imageBytes.copyOfRange(0, PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE)
+                if (!validPng) {
+                    result.error("INVALID_SHARE_IMAGE", "The image is not a valid PNG or exceeds the allowed size.", null)
+                    return
+                }
+                try {
+                    val title = (call.argument<String>("title") ?: "Sakeenah").take(80)
+                    val shareDir = File(appContext.cacheDir, "shared_cards").apply { mkdirs() }
+                    val imageFile = File(shareDir, "sakeenah-card-${System.currentTimeMillis()}.png")
+                    imageFile.outputStream().use { it.write(imageBytes!!) }
+                    val uri = FileProvider.getUriForFile(
+                        appContext,
+                        "${appContext.packageName}.fileprovider",
+                        imageFile
+                    )
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/png"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, title)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    act.startActivity(Intent.createChooser(shareIntent, title))
+                    result.success(true)
+                } catch (error: Exception) {
+                    result.error(
+                        "SHARE_IMAGE_FAILED",
+                        error.localizedMessage ?: "Unable to share the designed card.",
+                        null
+                    )
+                }
+            }
+
             else -> result.notImplemented()
         }
     }
@@ -1180,6 +1221,10 @@ class SakeenahNativePlugin :
         private const val REQ_PERMISSIONS = 7041
         private const val REQ_BACKUP_DOCUMENT = 7042
         private const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
+        private const val MAX_SHARE_IMAGE_BYTES = 8 * 1024 * 1024
+        private val PNG_SIGNATURE = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+        )
         private const val TANZIL_SOURCE_URL = "https://tanzil.net"
     }
 }
