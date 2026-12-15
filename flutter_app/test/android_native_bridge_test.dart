@@ -213,4 +213,20 @@ void main() {
     expect(raw, contains('NoorAlAbad'));
   });
 
+
+  test('sends a milestone-aware tasbih haptic pulse to native Android', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return true;
+    });
+
+    final handled = await AndroidNativeBridge.triggerTasbihHapticPulse('MILESTONE_33');
+
+    expect(handled, isTrue);
+    expect(receivedCall?.method, 'triggerTasbihHapticPulse');
+    expect(receivedCall?.arguments, {'kind': 'MILESTONE_33'});
+  });
+
 }
