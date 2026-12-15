@@ -77,6 +77,40 @@ void main() {
     expect(find.text('الهوية البصرية المدمجة'), findsOneWidget);
   });
 
+
+  testWidgets('selected dark theme survives an app restart', (tester) async {
+    await tester.pumpWidget(const SakeenahFlutterApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('المزيد'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الإعدادات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('المرصد الليلي'));
+    await tester.pumpAndSettle();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('app_theme_mode'), 'obsidian_night');
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+
+    // Simulate a fresh Flutter process using the same persisted preferences.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(SakeenahFlutterApp(
+      initialThemeMode: SakeenahThemeMode.fromId(
+        prefs.getString('app_theme_mode'),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+  });
+
   test('SakeenahSanctuaryPalette supports clayLight and obsidianNight without green', () {
     final light = SakeenahSanctuaryPalette.resolve(
       mode: SakeenahThemeMode.clayLight,
