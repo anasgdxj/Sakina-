@@ -1,0 +1,43 @@
+name: Sakeenah Firestore security tests
+
+on:
+  push:
+    branches:
+      - feature/production-readiness-20261215
+      - feature/smart-haptics-parity-20261215
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sakeenah-firestore-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firestore-rules:
+    name: Validate Firestore access rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install isolated rules-test dependencies
+        run: |
+          set -euo pipefail
+          npm init -y
+          npm install --no-save --no-package-lock firebase-tools @firebase/rules-unit-testing firebase
+
+      - name: Run Firestore emulator security suite
+        env:
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:8085
+          GCP_PROJECT: demo-no-project
+        run: |
+          npx firebase emulators:exec --only firestore --project demo-no-project "node --test firestore.test.js"
