@@ -49,6 +49,26 @@ void main() {
     expect(schedule['ISHA']?['minutes'], 1254);
   });
 
+  test('requests a one-time approximate device location through Kotlin', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return <String, dynamic>{
+        'latitude': 41.0082,
+        'longitude': 28.9784,
+      };
+    });
+
+    final location = await AndroidNativeBridge.getCurrentLocation();
+
+    expect(receivedCall?.method, 'getCurrentLocation');
+    expect(location, {
+      'latitude': 41.0082,
+      'longitude': 28.9784,
+    });
+  });
+
   test('requests Hijri calendar snapshot from the Kotlin bridge', () async {
     MethodCall? receivedCall;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

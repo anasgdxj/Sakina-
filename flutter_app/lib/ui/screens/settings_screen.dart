@@ -327,8 +327,8 @@ class SettingsScreen extends StatelessWidget {
                   SanctuaryPill(
                     palette: palette,
                     label: _isAr
-                        ? 'الموقع: ${locPermGranted ? "تلقائي" : "يدوي"}'
-                        : 'Location: ${locPermGranted ? "Auto" : "Manual"}',
+                        ? 'إذن الموقع: ${locPermGranted ? "مسموح" : "غير ممنوح"}'
+                        : 'Location permission: ${locPermGranted ? "Granted" : "Not granted"}',
                     icon: Icons.location_on_outlined,
                   ),
                   ActionChip(

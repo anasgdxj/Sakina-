@@ -79,8 +79,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           longitude <= 180) {
         final methodId = _validatedMethod(savedMethod, 'MWL');
         final place = (
-          nameAr: 'موقعي الحالي',
-          nameEn: 'Current location',
+          nameAr: 'آخر موقع محفوظ',
+          nameEn: 'Last saved location',
           lat: latitude,
           lng: longitude,
           method: methodId,
@@ -334,8 +334,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         const SizedBox(height: 8),
         Text(
           widget.isArabic
-              ? 'يمكنك اختيار مدينة يدوياً أو استخدام موقع تقريبي عند الطلب. لا يرسل التطبيق الإحداثيات إلى خوادم سكينة.'
-              : 'Choose a city or use approximate location on request. Sakeenah does not send these coordinates to its servers.',
+              ? 'يمكنك اختيار مدينة يدوياً أو استخدام موقع تقريبي عند الطلب. يُحفظ آخر موقع على جهازك لتحديث المواقيت، ولا يُرسل إلى خوادم سكينة.'
+              : 'Choose a city or use approximate location on request. Your last selected location is stored on this device and is not sent to Sakeenah servers.',
           style: TextStyle(color: palette.inkMuted, fontSize: 11.5, height: 1.45),
         ),
         const SizedBox(height: 8),

@@ -630,7 +630,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
           onToggleNotifications: _toggleNotifications,
           onRefreshPermissions: () => _refreshPermissions(
             requestNotifications: true,
-            requestLocation: true,
+            requestLocation: false,
           ),
           backupBusy: _backupBusy,
           backupFeedback: _backupFeedback,
