@@ -7,10 +7,12 @@ on:
       - release/sakeenah-hybrid-20261214
       - feature/integrated-release-ready-20261215
       - feature/smart-haptics-parity-20261215
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: sakeenah-release-${{ github.ref }}
@@ -138,7 +140,7 @@ jobs:
             test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='31' versionName='2.0.7'" "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='32' versionName='2.0.8'" "$RUNNER_TEMP/apk-badging.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
@@ -148,10 +150,81 @@ jobs:
           fi
           echo "::notice::All $COUNT ABI APKs match the original Noor signing certificate and package/version."
 
-      - name: Upload verified APK
+      - name: Generate ABI-aware update manifest
+        id: update-manifest
+        env:
+          ANDROID_VERSION_NAME: '2.0.8'
+          ANDROID_VERSION_CODE: '32'
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/release"
+          RELEASE_TAG="v${ANDROID_VERSION_NAME}"
+          if [[ "${GITHUB_REF}" == refs/tags/* && "${GITHUB_REF_NAME}" != "${RELEASE_TAG}" ]]; then
+            echo "::error::Release tag ${GITHUB_REF_NAME} does not match APK version ${RELEASE_TAG}."
+            exit 1
+          fi
+          export RELEASE_TAG ANDROID_VERSION_NAME ANDROID_VERSION_CODE
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          apk_dir = Path("app/build/outputs/apk/release")
+          assets = []
+          for apk in sorted(apk_dir.glob("app-*-release.apk")):
+              abi = apk.name.removeprefix("app-").removesuffix("-release.apk")
+              if abi not in {"arm64-v8a", "armeabi-v7a", "x86_64"}:
+                  raise SystemExit(f"Unexpected APK ABI filename: {apk.name}")
+              digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+              assets.append({
+                  "abi": abi,
+                  "fileName": apk.name,
+                  "sha256": digest,
+                  "sizeBytes": apk.stat().st_size,
+                  "downloadUrl": (
+                      f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/"
+                      f"{os.environ['RELEASE_TAG']}/{apk.name}"
+                  ),
+              })
+
+          expected = {"arm64-v8a", "armeabi-v7a", "x86_64"}
+          if {item["abi"] for item in assets} != expected:
+              raise SystemExit("The release manifest must contain exactly the three supported ABI APKs.")
+
+          manifest = {
+              "schemaVersion": 1,
+              "packageName": "com.aistudio.nooralabad.qmrkzt",
+              "versionName": os.environ["ANDROID_VERSION_NAME"],
+              "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
+              "releaseTag": os.environ["RELEASE_TAG"],
+              "releaseNotes": "Sakeenah 2.0.8: verified in-app updates, ABI-specific downloads, and production readiness improvements.",
+              "minimumVersionCode": 31,
+              "forceUpdate": False,
+              "apks": assets,
+          }
+          target = apk_dir / "sakeenah-update.json"
+          target.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          print(target.read_text(encoding="utf-8"))
+          PY
+
+      - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.0.7-31
-          path: app/build/outputs/apk/release/app-*-release.apk
+          name: sakeenah-hybrid-release-v2.0.8-32
+          path: |
+            app/build/outputs/apk/release/app-*-release.apk
+            app/build/outputs/apk/release/sakeenah-update.json
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish official GitHub release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Sakeenah ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            app/build/outputs/apk/release/app-*-release.apk
+            app/build/outputs/apk/release/sakeenah-update.json
