@@ -147,6 +147,10 @@ jobs:
           COUNT=0
           for APK in "$APK_DIR"/app-*-release.apk; do
             test -s "$APK"
+            if ! unzip -Z1 "$APK" | grep -Fxq "assets/flutter_assets/assets/catalog/dhikr_presets.json"; then
+              echo "::error::The full adhkar catalogue is missing from $(basename "$APK")."
+              exit 1
+            fi
             COUNT=$((COUNT + 1))
             echo "Verifying $(basename "$APK")"
             "$SDK_APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apk-signature.txt"

@@ -27,6 +27,7 @@ fi
 test -s "$MODULE_DIR/assets/quran/quran-uthmani.txt"
 test -s "$MODULE_DIR/assets/quran/quran-metadata.xml"
 test -s "$MODULE_DIR/assets/quran/TANZIL_NOTICE.txt"
+test -s "$MODULE_DIR/assets/catalog/dhikr_presets.json"
 cp "$ROOT_DIR/flutter_app/pubspec.yaml" "$MODULE_DIR/pubspec.yaml"
 
 cat >> "$MODULE_DIR/pubspec.yaml" <<'YAML'
