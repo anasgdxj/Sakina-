@@ -42,6 +42,11 @@ import com.example.core.astro.PrayerCalculator
 import com.example.core.i18n.AppLanguage
 import com.example.core.haptics.SmartHapticEngine
 import com.example.data.local.LocalPreferencesDataStore
+import com.example.data.local.SakeenahDatabase
+import com.example.data.model.HabitLog
+import com.example.data.repository.GuestLocalRepository
+import com.example.data.repository.IslamicAssistantRepository
+import com.example.data.repository.QuranRepository
 import com.example.data.update.SakeenahAppUpdateManager
 import com.example.notifications.PrayerReminderScheduler
 import com.example.widgets.TasbihAppWidgetProvider
@@ -60,13 +65,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.TimeZone
 
 /**
@@ -88,6 +97,7 @@ class SakeenahNativePlugin :
     private lateinit var audioStateChannel: EventChannel
     private lateinit var audioDownloadChannel: EventChannel
     private lateinit var ambientSoundChannel: EventChannel
+    private lateinit var assistantChannel: EventChannel
     private lateinit var audioPlayer: QuranAudioPlayer
     private lateinit var ambientSoundEngine: AmbientSoundEngine
     private lateinit var audioDownloadManager: QuranAudioDownloadManager
@@ -100,6 +110,8 @@ class SakeenahNativePlugin :
     private var ambientSoundStreamJob: Job? = null
     private var audioDownloadJob: Job? = null
     private var audioDownloadSink: EventChannel.EventSink? = null
+    private var assistantEventSink: EventChannel.EventSink? = null
+    private var assistantJob: Job? = null
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingDocumentResult: MethodChannel.Result? = null
     private var pendingDocumentOperation: String? = null
@@ -194,6 +206,17 @@ class SakeenahNativePlugin :
             }
         })
 
+        assistantChannel = EventChannel(binding.binaryMessenger, "com.aistudio.sakeenah/assistant_stream")
+        assistantChannel.setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                assistantEventSink = events
+            }
+
+            override fun onCancel(arguments: Any?) {
+                assistantEventSink = null
+            }
+        })
+
         registerAudioDownloadChannel(binding.binaryMessenger)
     }
 
@@ -213,6 +236,130 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "getHabitLogs" -> {
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        val logs = repository.observeHabitLogs().first()
+                        result.success(logs.map(::habitLogToMap))
+                    } catch (error: Exception) {
+                        result.error("HABIT_LOGS_UNAVAILABLE", error.localizedMessage ?: "Unable to load habit records.", null)
+                    }
+                }
+            }
+
+            "updateHabitLog" -> {
+                val field = call.argument<String>("field").orEmpty()
+                val booleanFields = setOf(
+                    "fajrDone", "dhuhrDone", "asrDone", "maghribDone", "ishaDone",
+                    "morningAdhkarDone", "eveningAdhkarDone", "charityOrGoodDeed"
+                )
+                val pagesDelta = call.argument<Int>("pagesDelta")
+                if (field !in booleanFields && field != "quranPagesReadDelta") {
+                    result.error("INVALID_HABIT_FIELD", "The requested habit field is not supported.", null)
+                    return
+                }
+                if (field == "quranPagesReadDelta" && pagesDelta == null) {
+                    result.error("INVALID_HABIT_DELTA", "A Quran page adjustment is required.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        val dateKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                        val existing = repository.observeHabitLogs().first()
+                            .firstOrNull { it.dateKey == dateKey }
+                            ?: HabitLog(id = dateKey, userId = "guest_local", dateKey = dateKey)
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        val updated = when (field) {
+                            "fajrDone" -> existing.copy(fajrDone = enabled)
+                            "dhuhrDone" -> existing.copy(dhuhrDone = enabled)
+                            "asrDone" -> existing.copy(asrDone = enabled)
+                            "maghribDone" -> existing.copy(maghribDone = enabled)
+                            "ishaDone" -> existing.copy(ishaDone = enabled)
+                            "morningAdhkarDone" -> existing.copy(morningAdhkarDone = enabled)
+                            "eveningAdhkarDone" -> existing.copy(eveningAdhkarDone = enabled)
+                            "charityOrGoodDeed" -> existing.copy(charityOrGoodDeed = enabled)
+                            "quranPagesReadDelta" -> existing.copy(
+                                quranPagesRead = (existing.quranPagesRead + pagesDelta!!.toLong()).coerceIn(0L, 604L)
+                            )
+                            else -> existing
+                        }
+                        repository.upsertHabitLog(updated)
+                        result.success(repository.observeHabitLogs().first().map(::habitLogToMap))
+                    } catch (error: Exception) {
+                        result.error("HABIT_UPDATE_FAILED", error.localizedMessage ?: "Unable to save this habit.", null)
+                    }
+                }
+            }
+
+            "askIslamicAssistant" -> {
+                val prompt = call.argument<String>("prompt")?.trim().orEmpty()
+                if (prompt.isEmpty() || prompt.length > 4000) {
+                    result.error("INVALID_ASSISTANT_PROMPT", "Enter a question of up to 4,000 characters.", null)
+                    return
+                }
+                if (assistantJob?.isActive == true) {
+                    result.error("ASSISTANT_BUSY", "The assistant is already responding.", null)
+                    return
+                }
+                val history = call.argument<List<Map<String, Any?>>>("history").orEmpty()
+                    .takeLast(12)
+                    .mapNotNull { item ->
+                        val role = item["role"]?.toString()
+                        val text = item["text"]?.toString()?.trim()?.take(4000)
+                        if ((role == "user" || role == "model") && !text.isNullOrBlank()) role to text else null
+                    }
+                val language = AppLanguage.fromCode(call.argument<String>("languageCode") ?: "ar")
+                val useDeepThinking = call.argument<Boolean>("useDeepThinking") ?: false
+
+                assistantJob = pluginScope.launch {
+                    try {
+                        val database = SakeenahDatabase.getInstance(appContext)
+                        val quranRepository = QuranRepository(database)
+                        val matchingAyahs = quranRepository.searchAyahs(prompt).take(4)
+                        val matchingKnowledge = quranRepository.searchKnowledge(prompt).take(3)
+                        val localContext = buildString {
+                            matchingAyahs.forEach { ayah ->
+                                append("Quran ${ayah.surahNumber}:${ayah.ayahNumber}: ${ayah.uthmaniText} | Tafsir: ${ayah.tafsirAr}\n")
+                            }
+                            matchingKnowledge.forEach { article ->
+                                append("Library [${article.category}] ${article.titleAr}: ${article.summaryAr} (Sources: ${article.sources}; Status: ${article.consensusStatus})\n")
+                            }
+                        }
+                        var finalText = ""
+                        IslamicAssistantRepository().streamResponse(
+                            userPrompt = prompt,
+                            history = history,
+                            language = language,
+                            useDeepThinking = useDeepThinking,
+                            localLibraryContext = localContext
+                        ).collect { accumulated ->
+                            finalText = accumulated
+                            assistantEventSink?.success(mapOf("type" to "partial", "text" to accumulated))
+                        }
+                        if (finalText.isBlank()) throw IllegalStateException("The assistant returned an empty response.")
+                        assistantEventSink?.success(mapOf("type" to "complete", "text" to finalText))
+                        result.success(finalText)
+                    } catch (error: CancellationException) {
+                        assistantEventSink?.success(mapOf("type" to "cancelled"))
+                        result.error("ASSISTANT_CANCELLED", "The research response was cancelled.", null)
+                    } catch (error: Exception) {
+                        assistantEventSink?.success(
+                            mapOf("type" to "error", "message" to (error.localizedMessage ?: "Assistant request failed."))
+                        )
+                        result.error("ASSISTANT_FAILED", error.localizedMessage ?: "The research assistant could not complete the request.", null)
+                    } finally {
+                        assistantJob = null
+                    }
+                }
+            }
+
+            "cancelIslamicAssistant" -> {
+                assistantJob?.cancel()
+                result.success(true)
+            }
+
             "getGoogleAccountStatus" -> {
                 val user = Firebase.auth.currentUser
                 result.success(
@@ -747,6 +894,20 @@ class SakeenahNativePlugin :
         }
     }
 
+    private fun habitLogToMap(log: HabitLog): Map<String, Any> = mapOf(
+        "dateKey" to log.dateKey,
+        "fajrDone" to log.fajrDone,
+        "dhuhrDone" to log.dhuhrDone,
+        "asrDone" to log.asrDone,
+        "maghribDone" to log.maghribDone,
+        "ishaDone" to log.ishaDone,
+        "morningAdhkarDone" to log.morningAdhkarDone,
+        "eveningAdhkarDone" to log.eveningAdhkarDone,
+        "quranPagesRead" to log.quranPagesRead,
+        "tasbihCount" to log.tasbihCount,
+        "charityOrGoodDeed" to log.charityOrGoodDeed
+    )
+
     private fun launchBackupDocumentPicker(
         operation: String,
         json: String?,
@@ -963,6 +1124,7 @@ class SakeenahNativePlugin :
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         audioDownloadJob?.cancel()
+        assistantJob?.cancel()
         ambientSoundStreamJob?.cancel()
         audioPlayer.stop()
         ambientSoundEngine.release()
@@ -972,6 +1134,9 @@ class SakeenahNativePlugin :
         audioStateChannel.setStreamHandler(null)
         audioDownloadChannel.setStreamHandler(null)
         ambientSoundChannel.setStreamHandler(null)
+        assistantChannel.setStreamHandler(null)
+        assistantEventSink = null
+        assistantJob = null
         audioDownloadSink = null
         pendingDocumentResult?.error(
             "BACKUP_ENGINE_DETACHED",
