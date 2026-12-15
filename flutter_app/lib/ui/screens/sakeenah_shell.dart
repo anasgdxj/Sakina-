@@ -119,7 +119,12 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   }
 
   void _initShortcutNavigation() {
-    _shortcutSub = AndroidNativeBridge.observeShortcutDestinations().listen(_navigateFromShortcut);
+    _shortcutSub = AndroidNativeBridge.observeShortcutDestinations().listen(
+      _navigateFromShortcut,
+      onError: (_) {
+        // Unsupported launchers and previews must not interrupt normal navigation.
+      },
+    );
     unawaited(_loadInitialShortcut());
   }
 

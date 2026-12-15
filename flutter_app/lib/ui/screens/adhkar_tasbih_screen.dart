@@ -196,7 +196,13 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
 
   Future<void> _toggleDhikrBookmark(OfflineDhikr dhikr) async {
     if (_customDhikrsSaving) return;
-    final existing = _dhikrBookmarks.where((item) => item['referenceId'] == dhikr.id).firstOrNull;
+    Map<String, dynamic>? existing;
+    for (final item in _dhikrBookmarks) {
+      if (item['referenceId']?.toString() == dhikr.id) {
+        existing = item;
+        break;
+      }
+    }
     setState(() => _customDhikrsSaving = true);
     try {
       final rows = existing == null
