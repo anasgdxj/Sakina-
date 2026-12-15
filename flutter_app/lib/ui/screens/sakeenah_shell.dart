@@ -664,7 +664,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           palette: palette,
           isArabic: _isArabic,
         ),
-      8 => SettingsScreen(
+      _ => SettingsScreen(
           palette: palette,
           currentLocale: widget.currentLocale,
           themeMode: widget.themeMode,
