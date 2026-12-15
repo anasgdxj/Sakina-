@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: sakeenah-release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-release:
@@ -118,7 +118,21 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon --no-configuration-cache --console=plain --stacktrace :app:testDebugUnitTest :app:assembleRelease
+          for attempt in 1 2 3; do
+            set +e
+            ./gradlew --no-daemon --no-configuration-cache --console=plain --stacktrace :app:testDebugUnitTest :app:assembleRelease 2>&1 | tee "$RUNNER_TEMP/gradle-release-build.log"
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eqi 'HTTP 429|status code 429|Too Many Requests' "$RUNNER_TEMP/gradle-release-build.log"; then
+              exit "$status"
+            fi
+            delay=$((attempt * 30))
+            echo "::warning::Maven Central rate-limited dependency resolution; retrying Gradle build in ${delay}s (attempt $((attempt + 1))/3)."
+            sleep "$delay"
+          done
 
       - name: Verify every ABI APK, package, version and signing certificate
         run: |
