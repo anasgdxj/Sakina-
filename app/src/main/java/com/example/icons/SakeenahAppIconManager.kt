@@ -18,7 +18,7 @@ object SakeenahAppIconManager {
         val manager = context.packageManager
         styles.forEach { style ->
             val state = runCatching {
-                manager.getComponentEnabledSetting(ComponentName(context.packageName, style.alias))
+                manager.getComponentEnabledSetting(ComponentName(context.packageName, "${context.packageName}.${style.alias}"))
             }.getOrDefault(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
             if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
                 (style.id == "classic" && state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
@@ -35,7 +35,7 @@ object SakeenahAppIconManager {
                 val state = if (style == target) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                     else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
                 manager.setComponentEnabledSetting(
-                    ComponentName(context.packageName, style.alias),
+                    ComponentName(context.packageName, "${context.packageName}.${style.alias}"),
                     state,
                     PackageManager.DONT_KILL_APP
                 )
