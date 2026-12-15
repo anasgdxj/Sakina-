@@ -12,6 +12,9 @@ import 'prayer_qibla_screen.dart';
 import 'quran_reader_screen.dart';
 import 'settings_screen.dart';
 import 'islamic_library_screen.dart';
+import 'assistant_screen.dart';
+import 'habits_screen.dart';
+import 'more_hub_screen.dart';
 
 class SakeenahShell extends StatefulWidget {
   final Locale currentLocale;
@@ -483,9 +486,9 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         label: _isArabic ? 'المكتبة' : 'Library',
       ),
       (
-        icon: Icons.tune_outlined,
-        selectedIcon: Icons.tune_rounded,
-        label: _isArabic ? 'الإعدادات' : 'Settings',
+        icon: Icons.grid_view_outlined,
+        selectedIcon: Icons.grid_view_rounded,
+        label: _isArabic ? 'المزيد' : 'More',
       ),
     ];
 
@@ -501,7 +504,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
               ? null
               : FloatingOrbitalDock(
                   palette: palette,
-                  selectedIndex: _tabIndex,
+                  selectedIndex: _tabIndex >= 5 ? 5 : _tabIndex,
                   destinations: destinations,
                   onSelect: (i) => setState(() => _tabIndex = i),
                   miniPlayer: miniBar,
@@ -513,7 +516,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
                 if (useRail)
                   SanctuaryNavigationRail(
                     palette: palette,
-                    selectedIndex: _tabIndex,
+                    selectedIndex: _tabIndex >= 5 ? 5 : _tabIndex,
                     destinations: destinations,
                     onSelect: (i) => setState(() => _tabIndex = i),
                   ),
@@ -645,7 +648,23 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           isArabic: _isArabic,
           onOpenQuran: () => setState(() => _tabIndex = 1),
         ),
-      _ => SettingsScreen(
+      5 => MoreHubScreen(
+          palette: palette,
+          isArabic: _isArabic,
+          onOpenAssistant: () => setState(() => _tabIndex = 6),
+          onOpenHabits: () => setState(() => _tabIndex = 7),
+          onOpenSettings: () => setState(() => _tabIndex = 8),
+        ),
+      6 => AssistantScreen(
+          palette: palette,
+          isArabic: _isArabic,
+          languageCode: widget.currentLocale.languageCode,
+        ),
+      7 => HabitsScreen(
+          palette: palette,
+          isArabic: _isArabic,
+        ),
+      8 => SettingsScreen(
           palette: palette,
           currentLocale: widget.currentLocale,
           themeMode: widget.themeMode,
