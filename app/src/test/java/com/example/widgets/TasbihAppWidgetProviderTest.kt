@@ -15,12 +15,12 @@ import org.robolectric.annotation.Config
 class TasbihAppWidgetProviderTest {
 
     private lateinit var context: Context
-    private lateinit var provider: TasbihAppWidgetProvider
+    private lateinit var receiver: TasbihWidgetActionReceiver
 
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
-        provider = TasbihAppWidgetProvider()
+        receiver = TasbihWidgetActionReceiver()
         context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             .edit()
             .clear()
@@ -31,19 +31,19 @@ class TasbihAppWidgetProviderTest {
     fun homeScreenIncrementUpdatesTheFlutterSharedCounter() {
         context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             .edit()
-            .putLong("flutter.tasbih_count", 12L)
+            .putInt("flutter.tasbih_count", 12)
             .commit()
 
-        provider.onReceive(
+        receiver.onReceive(
             context,
-            Intent(context, TasbihAppWidgetProvider::class.java)
+            Intent(context, TasbihWidgetActionReceiver::class.java)
                 .setAction(TasbihAppWidgetProvider.ACTION_INCREMENT)
         )
 
         val actual = context.getSharedPreferences(
             "FlutterSharedPreferences",
             Context.MODE_PRIVATE
-        ).getLong("flutter.tasbih_count", 0L)
+        ).getInt("flutter.tasbih_count", 0)
         assertEquals(13L, actual)
     }
 
@@ -51,19 +51,19 @@ class TasbihAppWidgetProviderTest {
     fun homeScreenResetClearsTheFlutterSharedCounter() {
         context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             .edit()
-            .putLong("flutter.tasbih_count", 88L)
+            .putInt("flutter.tasbih_count", 88)
             .commit()
 
-        provider.onReceive(
+        receiver.onReceive(
             context,
-            Intent(context, TasbihAppWidgetProvider::class.java)
+            Intent(context, TasbihWidgetActionReceiver::class.java)
                 .setAction(TasbihAppWidgetProvider.ACTION_RESET)
         )
 
         val actual = context.getSharedPreferences(
             "FlutterSharedPreferences",
             Context.MODE_PRIVATE
-        ).getLong("flutter.tasbih_count", -1L)
+        ).getInt("flutter.tasbih_count", -1)
         assertEquals(0L, actual)
     }
 }

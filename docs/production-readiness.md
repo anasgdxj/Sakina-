@@ -27,7 +27,7 @@ This document tracks the production candidate. It is not a declaration that the 
 - Prayer times and Qibla support a user-triggered approximate-location lookup, 12 manual city presets, and six calculation methods. Saved coordinates remain in local app storage. Preset calculations and reminder alarms use each city's IANA time zone; device-location mode follows the Android system time zone and its daylight-saving rules.
 - Android Auto Backup, cloud backup, and automatic device-transfer backups are disabled in the manifest and extraction rules. The in-app export/restore flow remains user-initiated through Android's document picker.
 - App Check initialization is performed by the active Flutter launcher activity, not only by the legacy Compose activity.
-- A native Android home-screen quick-tasbih widget is registered in the active Flutter host. Its increment/reset actions share the same local tasbih_count preference used by Flutter and refresh both directions without an overlay permission.
+- A native Android home-screen quick-tasbih widget is registered in the active Flutter host. Its increment/reset actions share the same integer-valued local tasbih_count preference used by Flutter, refresh in both directions, and are handled by a non-exported receiver so other apps cannot reset or alter the counter.
 
 
 ## Required gates before a public production release

@@ -46,6 +46,10 @@
                 android:resource="@xml/sakeenah_tasbih_widget_info" />
         </receiver>
 
+        <receiver
+            android:name="com.example.widgets.TasbihWidgetActionReceiver"
+            android:exported="false" />
+
         <service
             android:name=".audio.QuranPlaybackService"
             android:exported="false"

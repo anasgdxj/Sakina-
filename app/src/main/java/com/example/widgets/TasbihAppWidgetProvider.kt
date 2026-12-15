@@ -30,26 +30,6 @@ class TasbihAppWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        when (intent.action) {
-            ACTION_INCREMENT -> {
-                val prefs = context.getSharedPreferences(PREFERENCES_FILE, Context.MODE_PRIVATE)
-                val current = (prefs.all[COUNT_KEY] as? Number)?.toLong() ?: 0L
-                prefs.edit().putLong(COUNT_KEY, (current + 1L).coerceAtMost(MAX_COUNT)).apply()
-                updateAll(context)
-            }
-
-            ACTION_RESET -> {
-                context.getSharedPreferences(PREFERENCES_FILE, Context.MODE_PRIVATE)
-                    .edit()
-                    .putLong(COUNT_KEY, 0L)
-                    .apply()
-                updateAll(context)
-            }
-        }
-    }
-
     companion object {
         const val ACTION_INCREMENT =
             "com.aistudio.nooralabad.qmrkzt.action.TASBIH_INCREMENT"
@@ -59,7 +39,6 @@ class TasbihAppWidgetProvider : AppWidgetProvider() {
         private const val PREFERENCES_FILE = "FlutterSharedPreferences"
         private const val COUNT_KEY = "flutter.tasbih_count"
         private const val LOCALE_KEY = "flutter.app_locale"
-        private const val MAX_COUNT = 1_000_000_000L
 
         /** Refresh every installed copy of the widget after Flutter changes the count. */
         fun updateAll(context: Context) {
@@ -138,7 +117,7 @@ class TasbihAppWidgetProvider : AppWidgetProvider() {
             requestCode: Int,
             action: String
         ): PendingIntent {
-            val intent = Intent(context, TasbihAppWidgetProvider::class.java).setAction(action)
+            val intent = Intent(context, TasbihWidgetActionReceiver::class.java).setAction(action)
             return PendingIntent.getBroadcast(
                 context,
                 requestCode,
