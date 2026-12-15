@@ -1,8 +1,12 @@
 package com.example.widgets
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,4 +70,39 @@ class TasbihAppWidgetProviderTest {
         ).getInt("flutter.tasbih_count", -1)
         assertEquals(0, actual)
     }
+    @Test
+    fun widgetActionReceiverIsPrivateWhileAppWidgetProviderIsSystemVisible() {
+        val actionReceiver = context.packageManager.getReceiverInfo(
+            ComponentName(context, TasbihWidgetActionReceiver::class.java),
+            PackageManager.GET_META_DATA
+        )
+        val widgetProvider = context.packageManager.getReceiverInfo(
+            ComponentName(context, TasbihAppWidgetProvider::class.java),
+            PackageManager.GET_META_DATA
+        )
+
+        assertFalse(actionReceiver.exported)
+        assertTrue(widgetProvider.exported)
+    }
+
+    @Test
+    fun homeScreenIncrementNeverOverflowsTheSupportedCounterRange() {
+        context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            .edit()
+            .putInt("flutter.tasbih_count", 1_000_000_000)
+            .commit()
+
+        receiver.onReceive(
+            context,
+            Intent(context, TasbihWidgetActionReceiver::class.java)
+                .setAction(TasbihAppWidgetProvider.ACTION_INCREMENT)
+        )
+
+        val actual = context.getSharedPreferences(
+            "FlutterSharedPreferences",
+            Context.MODE_PRIVATE
+        ).getInt("flutter.tasbih_count", -1)
+        assertEquals(1_000_000_000, actual)
+    }
+
 }
