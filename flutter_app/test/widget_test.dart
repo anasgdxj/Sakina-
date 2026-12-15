@@ -45,6 +45,7 @@ void main() {
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
     expect(find.text('المزيد من سكينة'), findsOneWidget);
+    expect(find.text('المسبحة العائمة'), findsOneWidget);
 
     await tester.tap(find.text('المساعد البحثي'));
     await tester.pumpAndSettle();

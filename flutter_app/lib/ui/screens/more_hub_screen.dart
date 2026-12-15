@@ -8,6 +8,8 @@ class MoreHubScreen extends StatelessWidget {
   final VoidCallback onOpenAssistant;
   final VoidCallback onOpenHabits;
   final VoidCallback onOpenShareCard;
+  final bool floatingAdhkarEnabled;
+  final ValueChanged<bool> onToggleFloatingAdhkar;
   final VoidCallback onOpenSettings;
 
   const MoreHubScreen({
@@ -17,6 +19,8 @@ class MoreHubScreen extends StatelessWidget {
     required this.onOpenAssistant,
     required this.onOpenHabits,
     required this.onOpenShareCard,
+    required this.floatingAdhkarEnabled,
+    required this.onToggleFloatingAdhkar,
     required this.onOpenSettings,
   });
 
@@ -62,6 +66,42 @@ class MoreHubScreen extends StatelessWidget {
           style: TextStyle(color: palette.inkMuted, fontSize: 12),
         ),
         const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          margin: const EdgeInsets.only(bottom: 11),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            border: Border.all(color: palette.hairline),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.bubble_chart_rounded, color: palette.terracotta, size: 27),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isArabic ? 'المسبحة العائمة' : 'Floating tasbih',
+                      style: TextStyle(color: palette.ink, fontWeight: FontWeight.w900, fontSize: 14),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      isArabic ? 'عداد صغير يظهر فوق شاشات سكينة فقط.' : 'A small counter shown over Sakeenah screens only.',
+                      style: TextStyle(color: palette.inkMuted, fontSize: 11, height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: floatingAdhkarEnabled,
+                activeThumbColor: palette.terracotta,
+                onChanged: onToggleFloatingAdhkar,
+              ),
+            ],
+          ),
+        ),
         ...items.map((item) => Padding(
               padding: const EdgeInsets.only(bottom: 11),
               child: Material(

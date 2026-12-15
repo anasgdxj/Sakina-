@@ -55,6 +55,9 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   Map<String, dynamic>? _appUpdateStatus;
   String? _backupFeedback;
   bool _backupFeedbackIsError = false;
+  bool _floatingAdhkarEnabled = false;
+  double _floatingAdhkarRight = 16;
+  double _floatingAdhkarBottom = 104;
   final SakeenahBackupRepository _backupRepository = SakeenahBackupRepository();
 
   StreamSubscription<double>? _qiblaSub;
@@ -78,6 +81,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         _smartHapticsEnabled = prefs.getBool('smart_haptics_enabled') ?? true;
         _selectedSurahNumber = prefs.getInt('last_surah') ?? 1;
         _notificationsEnabled = prefs.getBool('notifications_enabled') ?? true;
+        _floatingAdhkarEnabled = prefs.getBool('floating_adhkar_enabled') ?? false;
       });
     } catch (_) {}
     await _refreshPermissions(requestNotifications: false);
@@ -117,6 +121,66 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
     if (state == AppLifecycleState.resumed) {
       unawaited(_syncTasbihFromStorage());
     }
+  }
+
+  Future<void> _toggleFloatingAdhkar(bool enabled) async {
+    setState(() => _floatingAdhkarEnabled = enabled);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('floating_adhkar_enabled', enabled);
+    } catch (_) {}
+  }
+
+  Widget _buildFloatingAdhkar(SakeenahSanctuaryPalette palette) {
+    final maxRight = (MediaQuery.sizeOf(context).width - 178).clamp(8.0, 10000.0);
+    final maxBottom = (MediaQuery.sizeOf(context).height - 150).clamp(72.0, 10000.0);
+    _floatingAdhkarRight = _floatingAdhkarRight.clamp(8.0, maxRight);
+    _floatingAdhkarBottom = _floatingAdhkarBottom.clamp(72.0, maxBottom);
+    return Positioned(
+      right: _floatingAdhkarRight,
+      bottom: _floatingAdhkarBottom,
+      child: GestureDetector(
+        onPanUpdate: (details) {
+          setState(() {
+            _floatingAdhkarRight = (_floatingAdhkarRight - details.delta.dx).clamp(8.0, maxRight);
+            _floatingAdhkarBottom = (_floatingAdhkarBottom - details.delta.dy).clamp(72.0, maxBottom);
+          });
+        },
+        child: Material(
+          color: palette.surface,
+          elevation: 8,
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(7, 5, 6, 5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: palette.terracotta.withValues(alpha: .55)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: _isArabic ? 'إضافة تسبيحة' : 'Add tasbih',
+                  onPressed: _incrementTasbih,
+                  icon: Icon(Icons.add_circle_rounded, color: palette.terracotta, size: 28),
+                ),
+                Text(
+                  '$_tasbihCount',
+                  style: TextStyle(color: palette.ink, fontWeight: FontWeight.w900, fontSize: 14),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: _isArabic ? 'إخفاء العداد' : 'Hide counter',
+                  onPressed: () => _toggleFloatingAdhkar(false),
+                  icon: Icon(Icons.close_rounded, color: palette.inkMuted, size: 18),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _syncTasbihFromStorage() async {
@@ -512,8 +576,11 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
                 ),
           body: SafeArea(
             bottom: false,
-            child: Row(
+            child: Stack(
+              fit: StackFit.expand,
               children: [
+                Row(
+                  children: [
                 if (useRail)
                   SanctuaryNavigationRail(
                     palette: palette,
@@ -549,6 +616,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
                     ],
                   ),
                 ),
+                if (_floatingAdhkarEnabled) _buildFloatingAdhkar(palette),
               ],
             ),
           ),
@@ -655,6 +723,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           onOpenAssistant: () => setState(() => _tabIndex = 6),
           onOpenHabits: () => setState(() => _tabIndex = 7),
           onOpenShareCard: () => setState(() => _tabIndex = 9),
+          floatingAdhkarEnabled: _floatingAdhkarEnabled,
+          onToggleFloatingAdhkar: _toggleFloatingAdhkar,
           onOpenSettings: () => setState(() => _tabIndex = 8),
         ),
       6 => AssistantScreen(
