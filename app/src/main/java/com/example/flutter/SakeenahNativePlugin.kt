@@ -24,6 +24,7 @@ import com.example.core.astro.CalculationMethod
 import com.example.core.astro.HijriLunarEngine
 import com.example.core.astro.PrayerCalculator
 import com.example.core.i18n.AppLanguage
+import com.example.core.haptics.SmartHapticEngine
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.notifications.PrayerReminderScheduler
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -190,6 +191,19 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "triggerTasbihHapticPulse" -> {
+                val kindName = call.argument<String>("kind")
+                    ?: SmartHapticEngine.TasbihPulseKind.SINGLE_TICK.name
+                val kind = SmartHapticEngine.TasbihPulseKind.values()
+                    .firstOrNull { it.name == kindName }
+                if (kind == null) {
+                    result.error("INVALID_HAPTIC_KIND", "Choose a supported tasbih pulse kind.", null)
+                    return
+                }
+                SmartHapticEngine.triggerTasbihPulse(appContext, kind)
+                result.success(true)
+            }
+
             "getHijriSnapshot" -> {
                 try {
                     val snapshot = HijriLunarEngine.computeSnapshot()
