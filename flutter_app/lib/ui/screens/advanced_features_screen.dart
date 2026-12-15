@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
+import '../widgets/khushu_experience_panel.dart';
 
 class AdvancedFeaturesScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -41,11 +41,6 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
   bool _plusLoading = false;
   String? _plusError;
 
-  int _focusMinutes = 5;
-  int _focusRemainingSeconds = 300;
-  DateTime? _focusDeadline;
-  Timer? _focusTicker;
-  int _completedFocusSessions = 0;
 
   bool get _isAr => widget.isArabic;
 
@@ -54,14 +49,12 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_loadDeviceFeatures());
-    unawaited(_restoreFocusSession());
     unawaited(_refreshPlus());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _focusTicker?.cancel();
     super.dispose();
   }
 
@@ -69,7 +62,6 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_loadDeviceFeatures());
-      _tickFocus();
     }
   }
 
@@ -239,83 +231,6 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
     }
   }
 
-  Future<void> _restoreFocusSession() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (!mounted) return;
-      final deadlineMs = prefs.getInt('khushu_session_deadline_ms');
-      _completedFocusSessions = prefs.getInt('khushu_completed_sessions') ?? 0;
-      final deadline = deadlineMs == null ? null : DateTime.fromMillisecondsSinceEpoch(deadlineMs);
-      if (deadline != null && deadline.isAfter(DateTime.now())) {
-        _focusDeadline = deadline;
-        _tickFocus();
-        _focusTicker = Timer.periodic(const Duration(seconds: 1), (_) => _tickFocus());
-      } else {
-        await prefs.remove('khushu_session_deadline_ms');
-        if (mounted) setState(() => _focusRemainingSeconds = _focusMinutes * 60);
-      }
-      if (mounted) setState(() {});
-    } catch (_) {
-      if (mounted) setState(() => _focusRemainingSeconds = _focusMinutes * 60);
-    }
-  }
-
-  void _tickFocus() {
-    final deadline = _focusDeadline;
-    if (deadline == null || !mounted) return;
-    final remaining = deadline.difference(DateTime.now()).inSeconds;
-    if (remaining <= 0) {
-      _focusTicker?.cancel();
-      _focusTicker = null;
-      _focusDeadline = null;
-      setState(() => _focusRemainingSeconds = 0);
-      unawaited(_completeFocusSession());
-    } else {
-      setState(() => _focusRemainingSeconds = remaining);
-    }
-  }
-
-  Future<void> _completeFocusSession() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      _completedFocusSessions += 1;
-      await prefs.setInt('khushu_completed_sessions', _completedFocusSessions);
-      await prefs.remove('khushu_session_deadline_ms');
-      if (mounted) setState(() {});
-    } catch (_) {}
-  }
-
-  Future<void> _startFocusSession() async {
-    _focusTicker?.cancel();
-    final deadline = DateTime.now().add(Duration(minutes: _focusMinutes));
-    _focusDeadline = deadline;
-    try {
-      await (await SharedPreferences.getInstance()).setInt(
-        'khushu_session_deadline_ms',
-        deadline.millisecondsSinceEpoch,
-      );
-    } catch (_) {}
-    if (!mounted) return;
-    setState(() => _focusRemainingSeconds = _focusMinutes * 60);
-    _focusTicker = Timer.periodic(const Duration(seconds: 1), (_) => _tickFocus());
-  }
-
-  Future<void> _stopFocusSession() async {
-    _focusTicker?.cancel();
-    _focusTicker = null;
-    _focusDeadline = null;
-    try {
-      await (await SharedPreferences.getInstance()).remove('khushu_session_deadline_ms');
-    } catch (_) {}
-    if (mounted) setState(() => _focusRemainingSeconds = _focusMinutes * 60);
-  }
-
-  String get _focusClock {
-    final minutes = _focusRemainingSeconds ~/ 60;
-    final seconds = _focusRemainingSeconds % 60;
-    return minutes.toString().padLeft(2, '0') + ':' + seconds.toString().padLeft(2, '0');
-  }
-
   Widget _panel({required String title, required String subtitle, required Widget child}) {
     final p = widget.palette;
     return Container(
@@ -342,7 +257,6 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
-    final runningFocus = _focusDeadline != null;
     final membershipName = _membership?['planNameAr']?.toString() ??
         _membership?['planName']?.toString() ?? (_isAr ? 'المجانية' : 'Free');
     final membershipStatus = _membership?['effectiveStatus']?.toString() ??
@@ -368,47 +282,11 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
           ],
         ),
         const SizedBox(height: 16),
-        _panel(
-          title: _isAr ? 'المحراب والخشوع' : 'Mihrab & Khushu',
-          subtitle: _isAr
-              ? 'مؤقت اختياري لجلسة هادئة من القراءة والذكر. لا يحل محل مواقيت الصلاة أو التنبيهات.'
-              : 'An optional quiet-focus session for reading and remembrance. It does not replace prayer times or alarms.',
-          child: Column(
-            children: [
-              Wrap(
-                spacing: 8,
-                children: [5, 10, 15, 20].map((minutes) => ChoiceChip(
-                  label: Text(_isAr ? minutes.toString() + ' دقائق' : minutes.toString() + ' min'),
-                  selected: _focusMinutes == minutes,
-                  onSelected: runningFocus ? null : (_) => setState(() {
-                    _focusMinutes = minutes;
-                    _focusRemainingSeconds = minutes * 60;
-                  }),
-                  selectedColor: p.celestialSoft,
-                  side: BorderSide(color: _focusMinutes == minutes ? p.celestial : p.hairline),
-                  labelStyle: TextStyle(color: p.ink, fontWeight: FontWeight.w700),
-                )).toList(),
-              ),
-              const SizedBox(height: 14),
-              Text(_focusClock, style: TextStyle(color: p.terracotta, fontSize: 42, fontWeight: FontWeight.w900,
-                  fontFeatures: const [FontFeature.tabularFigures()])),
-              const SizedBox(height: 4),
-              Text(
-                _isAr ? 'جلسات مكتملة: ' + _completedFocusSessions.toString() : 'Completed sessions: ' + _completedFocusSessions.toString(),
-                style: TextStyle(color: p.inkMuted, fontSize: 11.5),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: runningFocus ? _stopFocusSession : _startFocusSession,
-                  icon: Icon(runningFocus ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                  label: Text(runningFocus ? (_isAr ? 'إنهاء الجلسة' : 'End session') : (_isAr ? 'بدء جلسة هادئة' : 'Start focus session')),
-                ),
-              ),
-            ],
-          ),
+        KhushuExperiencePanel(
+          palette: p,
+          isArabic: _isAr,
         ),
+        const SizedBox(height: 14),
         _panel(
           title: _isAr ? 'النافذة العائمة للأذكار' : 'System floating adhkar',
           subtitle: _isAr
