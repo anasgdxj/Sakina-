@@ -8,8 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import com.example.R
+import com.example.audio.FloatingAdhkarCatalog
 
-/** Quick adhkar widget with an offline, curated rotation. */
+/** Offline adhkar widget backed by the same 44-entry catalogue as the Flutter app. */
 class AdhkarHomeWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { updateWidget(context, manager, it) }
@@ -20,17 +21,33 @@ class AdhkarHomeWidgetProvider : AppWidgetProvider() {
         private const val INDEX_KEY = "sakeenah_widget_dhikr_index"
         private const val EXTRA_DESTINATION = "sakeenah_shortcut"
 
-        private data class Dhikr(val ar: String, val en: String, val source: String)
-        private val entries = listOf(
-            Dhikr("سُبْحَانَ اللَّهِ", "Subhan Allah", "من الأذكار المأثورة"),
-            Dhikr("الْحَمْدُ لِلَّهِ", "Alhamdulillah", "صحيح مسلم (٢٢٣)"),
-            Dhikr("اللَّهُ أَكْبَرُ", "Allahu Akbar", "صحيح مسلم (٥٩٧)"),
-            Dhikr("أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", "Astaghfirullah wa atubu ilayh", "صحيح البخاري (٦٣٠٧)")
+        private data class Dhikr(val ar: String, val enOrArabic: String, val source: String)
+
+        // Only provide transliterations that were already present in the previous widget.
+        // Other catalogue entries remain in their verified Arabic wording.
+        private val existingEnglishLabels = mapOf(
+            "subhanallah" to "Subhan Allah",
+            "alhamdulillah" to "Alhamdulillah",
+            "allahuakbar" to "Allahu Akbar",
+            "istighfar" to "Astaghfirullah wa atubu ilayh"
         )
 
+        private fun entries(context: Context): List<Dhikr> =
+            FloatingAdhkarCatalog.load(context).map { item ->
+                Dhikr(
+                    ar = item.text,
+                    enOrArabic = existingEnglishLabels[item.id] ?: item.text,
+                    source = item.source.ifBlank { "من الأذكار المأثورة" }
+                )
+            }
+
+        internal fun entryCount(context: Context): Int = entries(context).size
+
         fun next(context: Context) {
+            val items = entries(context)
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            prefs.edit().putInt(INDEX_KEY, (prefs.getInt(INDEX_KEY, 0) + 1) % entries.size).apply()
+            val current = prefs.getInt(INDEX_KEY, 0).coerceIn(0, items.lastIndex)
+            prefs.edit().putInt(INDEX_KEY, (current + 1) % items.size).apply()
             updateAll(context)
         }
 
@@ -42,13 +59,14 @@ class AdhkarHomeWidgetProvider : AppWidgetProvider() {
 
         private fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val selected = entries[prefs.getInt(INDEX_KEY, 0).coerceIn(0, entries.lastIndex)]
+            val items = entries(context)
+            val selected = items[prefs.getInt(INDEX_KEY, 0).coerceIn(0, items.lastIndex)]
             val language = prefs.getString("flutter.app_locale", "ar") ?: "ar"
             val isArabic = language == "ar"
             val views = RemoteViews(context.packageName, R.layout.widget_adhkar_home)
             views.setTextViewText(R.id.adhkar_widget_title, if (isArabic) "سَكِينَة • ذِكْر" else "SAKEENAH • ADHKAR")
-            views.setTextViewText(R.id.adhkar_widget_text, if (isArabic) selected.ar else selected.en)
-            views.setTextViewText(R.id.adhkar_widget_source, if (isArabic) selected.source else "Tap Next for another remembrance")
+            views.setTextViewText(R.id.adhkar_widget_text, if (isArabic) selected.ar else selected.enOrArabic)
+            views.setTextViewText(R.id.adhkar_widget_source, selected.source)
             views.setTextViewText(R.id.adhkar_widget_next, if (isArabic) "ذكر آخر" else "Next")
             views.setTextViewText(R.id.adhkar_widget_open, if (isArabic) "فتح الأذكار" else "Open adhkar")
             val nextIntent = Intent(context, AdhkarWidgetActionReceiver::class.java)
