@@ -5,21 +5,22 @@ import org.json.JSONObject
 
 internal data class FloatingDhikrItem(
     val id: String,
-    val text: String
+    val text: String,
+    val source: String = ""
 )
 
 /**
- * Loads the same curated catalogue used by Flutter, keeping the Arabic text in one source of truth.
+ * Loads the same curated catalogue used by Flutter, keeping Arabic text and citations in one source.
  * Flutter bundles its declared assets under assets/flutter_assets/.
  */
 internal object FloatingAdhkarCatalog {
     private const val ASSET_PATH = "flutter_assets/assets/catalog/dhikr_presets.json"
 
     val fallback: List<FloatingDhikrItem> = listOf(
-        FloatingDhikrItem("subhanallah", "سُبْحَانَ اللَّهِ"),
-        FloatingDhikrItem("alhamdulillah", "الْحَمْدُ لِلَّهِ"),
-        FloatingDhikrItem("allahu-akbar", "اللَّهُ أَكْبَرُ"),
-        FloatingDhikrItem("istighfar", "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ")
+        FloatingDhikrItem("subhanallah", "سُبْحَانَ اللَّهِ", "صحيح مسلم (٢٦٩٨)"),
+        FloatingDhikrItem("alhamdulillah", "الْحَمْدُ لِلَّهِ", "رواه مسلم (٢٢٣)"),
+        FloatingDhikrItem("allahuakbar", "اللَّهُ أَكْبَرُ", "صحيح مسلم (٥٩٧)"),
+        FloatingDhikrItem("istighfar", "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", "صحيح البخاري (٦٣٠٧)")
     )
 
     fun load(context: Context): List<FloatingDhikrItem> {
@@ -44,8 +45,9 @@ internal object FloatingAdhkarCatalog {
                     .replace("\\r\\n", "\n")
                     .replace("\\n", "\n")
                     .trim()
+                val source = entry.optString("sourceArabic").trim()
                 if (id.isNotEmpty() && text.isNotEmpty()) {
-                    add(FloatingDhikrItem(id, text))
+                    add(FloatingDhikrItem(id, text, source))
                 }
             }
         }
