@@ -289,18 +289,24 @@ class _HabitsScreenState extends State<HabitsScreen> {
 
   Widget _checkRow(String field, String label, SakeenahSanctuaryPalette palette) {
     final checked = _today[field] == true;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      decoration: BoxDecoration(color: palette.surface, border: Border.all(color: palette.hairline), borderRadius: BorderRadius.circular(13)),
-      child: CheckboxListTile(
-        value: checked,
-        onChanged: _saving ? null : (value) => _update(field, enabled: value ?? false),
-        activeColor: palette.terracotta,
-        title: Text(label, style: TextStyle(color: palette.ink, fontWeight: FontWeight.w600, fontSize: 13)),
-        controlAffinity: ListTileControlAffinity.leading,
-        dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: palette.surface,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: palette.hairline),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: CheckboxListTile(
+          value: checked,
+          onChanged: _saving ? null : (value) => _update(field, enabled: value ?? false),
+          activeColor: palette.terracotta,
+          title: Text(label, style: TextStyle(color: palette.ink, fontWeight: FontWeight.w600, fontSize: 13)),
+          controlAffinity: ListTileControlAffinity.leading,
+          dense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+        ),
       ),
     );
-  }
-}
+  }}
