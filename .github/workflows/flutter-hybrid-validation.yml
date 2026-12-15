@@ -10,6 +10,7 @@ on:
       - feature/backup-restore-release-20261215
       - feature/integrated-release-ready-20261215
       - feature/smart-haptics-parity-20261215
+      - feature/production-readiness-20261215
   workflow_dispatch:
 
 permissions:
