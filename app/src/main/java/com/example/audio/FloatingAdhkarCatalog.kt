@@ -40,7 +40,10 @@ internal object FloatingAdhkarCatalog {
             for (index in 0 until entries.length()) {
                 val entry = entries.optJSONObject(index) ?: continue
                 val id = entry.optString("id").trim()
-                val text = entry.optString("textArabic").replace("\\r\\n", "\\n").trim()
+                val text = entry.optString("textArabic")
+                    .replace("\\r\\n", "\n")
+                    .replace("\\n", "\n")
+                    .trim()
                 if (id.isNotEmpty() && text.isNotEmpty()) {
                     add(FloatingDhikrItem(id, text))
                 }
