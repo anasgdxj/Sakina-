@@ -35,6 +35,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
   int _tabIndex = 0;
   int _selectedSurahNumber = 1;
   int _tasbihCount = 0;
+  bool _smartHapticsEnabled = true;
   double _qiblaAzimuth = 0;
   bool _notificationsEnabled = true;
   bool _notifPermGranted = false;
@@ -64,6 +65,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
       if (!mounted) return;
       setState(() {
         _tasbihCount = prefs.getInt('tasbih_count') ?? 0;
+        _smartHapticsEnabled = prefs.getBool('smart_haptics_enabled') ?? true;
         _selectedSurahNumber = prefs.getInt('last_surah') ?? 1;
         _notificationsEnabled = prefs.getBool('notifications_enabled') ?? true;
       });
@@ -128,6 +130,15 @@ class _SakeenahShellState extends State<SakeenahShell> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('tasbih_count', next);
+    } catch (_) {}
+  }
+
+  Future<void> _toggleSmartHaptics(bool enabled) async {
+    if (!mounted) return;
+    setState(() => _smartHapticsEnabled = enabled);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('smart_haptics_enabled', enabled);
     } catch (_) {}
   }
 
@@ -423,6 +434,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
           palette: palette,
           isArabic: _isArabic,
           tasbihCount: _tasbihCount,
+          smartHapticsEnabled: _smartHapticsEnabled,
           onIncrementTasbih: _incrementTasbih,
           onResetTasbih: _resetTasbih,
         ),
@@ -450,6 +462,8 @@ class _SakeenahShellState extends State<SakeenahShell> {
           backupFeedbackIsError: _backupFeedbackIsError,
           onExportBackup: _exportBackup,
           onImportBackup: _importBackup,
+          smartHapticsEnabled: _smartHapticsEnabled,
+          onToggleSmartHaptics: _toggleSmartHaptics,
         ),
     };
   }
