@@ -14,10 +14,10 @@ class TasbihWidgetActionReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences(PREFERENCES_FILE, Context.MODE_PRIVATE)
         when (intent.action) {
             TasbihAppWidgetProvider.ACTION_INCREMENT -> {
-                val current = (prefs.all[COUNT_KEY] as? Number)?.toInt() ?: 0
-                prefs.edit()
-                    .putInt(COUNT_KEY, (current + 1).coerceAtMost(MAX_COUNT))
-                    .apply()
+                val current = ((prefs.all[COUNT_KEY] as? Number)?.toLong() ?: 0L)
+                    .coerceIn(0L, MAX_COUNT.toLong())
+                val next = (current + 1L).coerceAtMost(MAX_COUNT.toLong()).toInt()
+                prefs.edit().putInt(COUNT_KEY, next).apply()
                 TasbihAppWidgetProvider.updateAll(context)
             }
 
