@@ -229,4 +229,59 @@ void main() {
     expect(receivedCall?.arguments, {'kind': 'MILESTONE_33'});
   });
 
+  test('checks the public Sakeenah release through the native updater', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return <String, dynamic>{
+        'status': 'available',
+        'versionName': '2.0.9',
+        'versionCode': 33,
+        'abi': 'arm64-v8a',
+        'sizeBytes': 22000000,
+      };
+    });
+
+    final status = await AndroidNativeBridge.checkAppUpdate();
+
+    expect(receivedCall?.method, 'checkAppUpdate');
+    expect(status['status'], 'available');
+    expect(status['abi'], 'arm64-v8a');
+  });
+
+  test('downloads and verifies an ABI-specific update through Android', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return <String, dynamic>{
+        'status': 'downloaded',
+        'versionName': '2.0.9',
+        'versionCode': 33,
+        'sizeBytes': 22000000,
+      };
+    });
+
+    final status = await AndroidNativeBridge.downloadAppUpdate();
+
+    expect(receivedCall?.method, 'downloadAppUpdate');
+    expect(status['status'], 'downloaded');
+    expect(status['versionCode'], 33);
+  });
+
+  test('opens Android package installer only after native verification', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return 'installer_opened';
+    });
+
+    final status = await AndroidNativeBridge.installAppUpdate();
+
+    expect(receivedCall?.method, 'installAppUpdate');
+    expect(status, 'installer_opened');
+  });
+
 }
