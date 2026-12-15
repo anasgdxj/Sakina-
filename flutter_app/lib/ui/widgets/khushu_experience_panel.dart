@@ -378,6 +378,14 @@ class _KhushuExperiencePanelState extends State<KhushuExperiencePanel>
                   labelStyle: TextStyle(color: p.ink, fontWeight: FontWeight.w700, fontSize: 11.5),
                 )).toList(),
               ),
+              if (_isRunning)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    _isAr ? 'جلسة الخشوع نشطة' : 'Focus session active',
+                    style: TextStyle(color: p.terracotta, fontSize: 11, fontWeight: FontWeight.w700),
+                  ),
+                ),
               const SizedBox(height: 13),
               Text(
                 _isOpenEnded && _active ? '∞' : _clock,
