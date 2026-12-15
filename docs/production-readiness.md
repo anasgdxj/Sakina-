@@ -6,7 +6,7 @@ This document tracks the production candidate. It is not a declaration that the 
 
 - Android package: `com.aistudio.nooralabad.qmrkzt`
 - Current installed baseline: `2.0.7 (31)`
-- Current candidate artifact previously built: `2.0.8 (32)`
+- Current candidate artifact previously built: `2.0.9 (33)`
 - Android host: Kotlin
 - User interface: Flutter/Dart
 - Runtime model: one Android application and one APK per supported CPU ABI; Flutter is embedded in the Kotlin host through Flutter add-to-app.
@@ -16,7 +16,7 @@ This document tracks the production candidate. It is not a declaration that the 
 
 - ABI-aware in-app update flow with device ABI selection, APK size validation, SHA-256 verification and Android package-installer handoff.
 - Settings UI for checking, downloading and installing updates.
-- Flutter package and Android host release identity synchronized at `2.0.8+32`.
+- Flutter package and Android host release identity synchronized at `2.0.9+33`.
 - Original package name and signing-certificate checks are mandatory in the release workflow.
 - The launched runtime is one Flutter add-to-app Android application: Flutter/Dart provides the UI and Kotlin provides native services; it is not a nested APK or a WebView wrapper.
 - Google sign-in is optional and guest mode remains available; phone-number or email registration is not required for guest use.
@@ -57,7 +57,7 @@ Some legacy screens have already been integrated as tabs in the Flutter Islamic 
 
 ## Deliberately not done
 
-- The `v2.0.8` public release tag has not been created.
+- The `v2.0.9` public release tag has not been created.
 - No public release has been published to GitHub Releases from this branch.
 - No merge to `main` has been performed.
 - The updater and newly ported widgets, overlay, launcher icons, Khushu timer and shortcuts have not completed end-to-end physical-device acceptance.
