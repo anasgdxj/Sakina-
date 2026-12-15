@@ -43,6 +43,7 @@ import com.example.audio.QuranAudioDownloadManager
 import com.example.audio.QuranAudioDownloadProgress
 import com.example.audio.QuranAudioPlayer
 import com.example.audio.ReciterOption
+import com.example.audio.QuranAudioRequestPolicy
 import com.example.core.astro.CalculationMethod
 import com.example.core.astro.HijriLunarEngine
 import com.example.core.astro.PrayerCalculator
@@ -1142,8 +1143,21 @@ class SakeenahNativePlugin :
                 val audioUrl = call.argument<String>("audioUrl").orEmpty()
                 val reciterId = call.argument<String>("reciterId") ?: ReciterOption.ALAFASY.id
                 val reciter = ReciterOption.values().firstOrNull { it.id == reciterId }
-                if (audioUrl.isBlank() || reciter == null) {
-                    result.error("INVALID_AUDIO_REQUEST", "A supported reciter and audio URL are required.", null)
+                if (reciter == null) {
+                    result.error("INVALID_AUDIO_REQUEST", "A supported reciter is required.", null)
+                    return
+                }
+                val expectedAudioUrl = QuranAudioRequestPolicy.expectedUrl(
+                    reciter = reciter,
+                    surahNumber = surahNumber,
+                    ayahNumber = ayahNumber
+                )
+                if (expectedAudioUrl == null || audioUrl != expectedAudioUrl) {
+                    result.error(
+                        "INVALID_AUDIO_REQUEST",
+                        "The recitation URL does not match the selected Quran ayah and reciter.",
+                        null
+                    )
                     return
                 }
                 val repeatTarget = call.argument<Int>("repeatTarget") ?: 1
