@@ -40,9 +40,9 @@ internal object FloatingAdhkarCatalog {
         return buildList {
             for (index in 0 until entries.length()) {
                 val entry = entries.optJSONObject(index) ?: continue
-                // Android org.json may stringify a missing value as "null"; reject absent IDs explicitly.
-                if (!entry.has("id") || entry.isNull("id")) continue
-                val id = entry.optString("id").trim()
+                // Read IDs as actual JSON strings; optString can coerce absent/null values to text.
+                val id = (entry.opt("id") as? String)?.trim().orEmpty()
+                if (id.isEmpty()) continue
                 val text = entry.optString("textArabic")
                     .replace("\\r\\n", "\n")
                     .replace("\\n", "\n")
