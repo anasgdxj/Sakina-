@@ -191,6 +191,25 @@ class AndroidNativeBridge {
     await _method.invokeMethod<void>('stopQuranAudio');
   }
 
+  /// Return the optional Google account status without exposing email or phone details.
+  static Future<Map<String, dynamic>> getGoogleAccountStatus() async {
+    if (!_isAndroid) return <String, dynamic>{'signedIn': false, 'supported': false};
+    final status = await _method.invokeMapMethod<String, dynamic>('getGoogleAccountStatus');
+    return status ?? <String, dynamic>{'signedIn': false};
+  }
+
+  /// Optional Google Sign-In. Local guest usage remains available without an account.
+  static Future<Map<String, dynamic>> signInWithGoogle() async {
+    if (!_isAndroid) return <String, dynamic>{'status': 'unsupported'};
+    final status = await _method.invokeMapMethod<String, dynamic>('signInWithGoogle');
+    return status ?? <String, dynamic>{'status': 'failed'};
+  }
+
+  static Future<bool> signOutGoogle() async {
+    if (!_isAndroid) return false;
+    return await _method.invokeMethod<bool>('signOutGoogle') ?? false;
+  }
+
   /// Check the latest public Sakeenah GitHub release and select the best APK for this device ABI.
   static Future<Map<String, dynamic>> checkAppUpdate() async {
     if (!_isAndroid) return <String, dynamic>{'status': 'unsupported'};
