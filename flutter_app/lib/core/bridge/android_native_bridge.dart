@@ -246,6 +246,16 @@ class AndroidNativeBridge {
     await _method.invokeMethod<void>('setAmbientSoundscape', {'soundscape': soundscape});
   }
 
+  /// Trigger a device-native haptic pattern for a tasbih count or milestone.
+  /// Supported kinds: SINGLE_TICK, MILESTONE_33, TARGET_COMPLETED.
+  static Future<bool> triggerTasbihHapticPulse(String kind) async {
+    if (!_isAndroid) return false;
+    return await _method.invokeMethod<bool>('triggerTasbihHapticPulse', {
+          'kind': kind,
+        }) ??
+        false;
+  }
+
   /// Play a subtle confirmation pulse during a dhikr interaction when sound is enabled.
   static Future<void> playSoftDhikrPulse() async {
     if (!_isAndroid) return;
