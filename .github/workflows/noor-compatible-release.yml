@@ -156,6 +156,17 @@ jobs:
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
             grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='32' versionName='2.0.8'" "$RUNNER_TEMP/apk-badging.txt"
+
+            # Verify the new home-screen tasbih is really packaged into every ABI APK.
+            "$SDK_AAPT" dump xmltree "$APK" AndroidManifest.xml > "$RUNNER_TEMP/apk-manifest-tree.txt"
+            grep -F "com.example.widgets.TasbihAppWidgetProvider" "$RUNNER_TEMP/apk-manifest-tree.txt"
+            grep -F "com.example.widgets.TasbihWidgetActionReceiver" "$RUNNER_TEMP/apk-manifest-tree.txt"
+            grep -F "sakeenah_tasbih_widget_info" "$RUNNER_TEMP/apk-manifest-tree.txt"
+            "$SDK_AAPT" dump resources "$APK" > "$RUNNER_TEMP/apk-resources.txt"
+            grep -F "sakeenah_tasbih_widget" "$RUNNER_TEMP/apk-resources.txt"
+            unzip -p "$APK" classes.dex | strings > "$RUNNER_TEMP/apk-classes.txt"
+            grep -F "Lcom/example/widgets/TasbihAppWidgetProvider;" "$RUNNER_TEMP/apk-classes.txt"
+            grep -F "Lcom/example/widgets/TasbihWidgetActionReceiver;" "$RUNNER_TEMP/apk-classes.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
