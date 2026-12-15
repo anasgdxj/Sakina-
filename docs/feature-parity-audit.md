@@ -1,35 +1,39 @@
-# Sakeenah feature-parity audit
+# Noor Al-Abad → Sakeenah feature parity audit
 
-Audit basis: source-level comparison of the active Flutter/Kotlin branch with the Noor Al-Abad Android source. This is a migration record, not a physical-device acceptance report.
+Audit date: 2026-12-15. This is a source-level audit of the active Flutter/Kotlin branch compared with the original Noor Al-Abad repository. Source presence is not proof of runtime acceptance.
 
-## Ported into the active Flutter experience
+## Eight feature groups requested for migration
 
-| Noor feature | Sakeenah implementation | What remains to verify |
+| Feature | Current Sakeenah implementation | Status / remaining parity |
 |---|---|---|
-| Quran home-screen widget | Native `QuranHomeWidgetProvider`, reading position shared from Flutter preferences; launcher pin request and refresh bridge | Pin, click, resize and update on a physical launcher. |
-| Adhkar home-screen widget | Native `AdhkarHomeWidgetProvider`, offline curated remembrance rotation and private Next receiver | Pin, click and refresh on a physical launcher. |
-| System-wide floating adhkar overlay | User-started native WindowManager overlay, explicit overlay permission, drag/tap and ongoing notification with Stop action | Permission flow, foreground-service policy and stop behavior on Android 14+. |
-| Launcher icon switching | Three activity aliases (classic, night, star) plus native PackageManager manager | Verify icon refresh on common launchers. |
-| Mihrab / Khushu | Flutter focus-session timer with selectable lengths and persisted wall-clock deadline | Verify timer restoration after process death/backgrounding. |
-| ANASQOR Plus | Reads public plans and optional signed-in membership status with existing Firebase session; no email/phone signup or checkout flow is added | Confirm the configured legacy API endpoint and current server response shape. |
-| Dhikr Sphere | Dedicated circular progress sphere with animation, ring and shared tasbih counter/haptics | Verify device haptics and tactile behavior. |
-| Legacy shortcut routing | Existing five Android shortcuts preserved; old Quran, tasbih and morning/evening route IDs accepted by Flutter | Tap each shortcut from an actual launcher. |
+| 1. System floating adhkar | Kotlin `FloatingAdhkarOverlayService`; MethodChannel permission/start/stop/status; foreground notification with stop action; Flutter controls in `AdvancedFeaturesScreen`. | Integrated baseline. The service currently cycles a small fixed sample rather than the full legacy adhkar catalogue and does not restore the last overlay position/content. Needs content-source integration, permission/lifecycle tests and device test. It must remain explicitly user-started. |
+| 2. Quran home-screen widget | `QuranHomeWidgetProvider`, `widget_quran_home.xml`, manifest receiver, Flutter reading-position keys, refresh after saving the last read ayah, add-widget request from Advanced Features. | Integrated baseline. Verify the actual launcher pin flow, long text/RTL layout and reading-position refresh on device. |
+| 3. Adhkar home-screen widget | `AdhkarHomeWidgetProvider`, private `AdhkarWidgetActionReceiver`, `widget_adhkar_home.xml`, manifest registration, next-action rotation, add-widget request from Advanced Features. | Integrated baseline with a small offline curated rotation. Not yet full legacy parity for all categories/favorites/custom adhkar. Tests added for rotation, wraparound, invalid action and receiver visibility. |
+| 4. App icon switching | `SakeenahAppIconManager`, launcher aliases in AndroidManifest, Flutter bridge and Advanced Features UI. | Fixed a package-name resolution defect: aliases are now qualified using the installed application ID rather than the Kotlin namespace. Tests added for classic/night switching and invalid style. Actual launcher refresh still needs device test. |
+| 5. Khushu / Mihrab focus | `KhushuExperiencePanel` embedded in Advanced Features; saved focus timer, pause/resume, session count, dimming, verse reflections and ambient sound controls. | Integrated focus experience, but not equivalent to Android Do Not Disturb / system interruption control. No DND permission is requested. Validate timer restoration, audio behavior and screen lifecycle on device. |
+| 6. ANASQOR Plus | Flutter Advanced Features reads plan catalogue and optional Firebase-authenticated membership snapshot through Kotlin; premium icon entitlement gate; guest mode remains supported. | Partial/read-only. Plans and membership status can be displayed; in-app checkout, subscription purchase/restore/cancellation and full entitlement lifecycle are not implemented. The UI explicitly states no purchase is initiated. Do not claim membership commerce is complete or enable charges until provider configuration, server endpoints and legal review exist. |
+| 7. Dhikr Sphere / tasbih parity | `DhikrSphere` is used by `AdhkarTasbihScreen`; animated progress ring, shared counter, tactile/haptic action, custom adhkar and favorites; native Tasbih widget also syncs the same local count. | Core sphere/counter integrated. Compare legacy gestures, visual states, haptics, targets and completion behavior; device acceptance required. |
+| 8. Launcher shortcuts | Kotlin dynamic shortcuts for Quran, tasbih, morning adhkar, evening adhkar and prayer; native event/intent bridge; Flutter routes also recognize legacy destinations and assistant/habits/khushu/plus. | Integrated baseline. Validate cold-start and warm-start routing on common Android launchers; legacy routes for every destination should be checked against the original app. |
 
-## Other migrated functionality
+## Corrective work in this migration pass
 
-- Quran reader, all 114 surahs / 6,236 ayahs, search, bookmarks, tafsir and audio controls.
-- Prayer times, Qibla, local location selection and reminders.
-- Curated and personal adhkar, favorites, custom counters and tasbih.
-- Asma Allah, Khatmah tracker, Islamic knowledge, daily wird, journal and Hijri calendar tabs.
-- Assistant, habits, share-card designer, optional Google sign-in, guest mode, manual backup/restore and ABI-aware updater.
-- Native quick-tasbih widget.
+- Fixed the launcher alias component names to use `context.packageName`, matching the final Android manifest's application ID (`com.aistudio.nooralabad.qmrkzt`) rather than the Kotlin namespace (`com.example`).
+- Added Robolectric tests for icon alias selection, classic restoration, and invalid style rejection.
+- Added Robolectric tests for adhkar widget next rotation, wraparound, invalid action isolation, private receiver visibility and Quran/adhkar widget manifest registration.
+- Fixed a Dart collection syntax error in `advanced_features_screen.dart` that caused `flutter analyze` to fail before Flutter tests and the Android host build could run.
 
-## Acceptance and release gates
+## Verification status
 
-1. Physical Android tests for Quran and adhkar widgets, including pinning, resize, click routing, language and refresh.
-2. Overlay permission flow, explicit start/stop, notification stop action, drag/tap and Android 14+ foreground-service behavior.
-3. Icon alias changes and launcher cache refresh.
-4. Khushu timer persistence after screen lock, app background and process recreation.
-5. Verify ANASQOR Plus plans/membership endpoint and response, token acceptance and privacy. Payment remains unavailable unless server and separately reviewed checkout flow are enabled.
-6. Run CI on exact candidate and install signed APK over 2.0.7 without clearing app data.
-7. Keep `main` untouched; do not publish until device tests and privacy/distribution blockers are cleared.
+- The CI run before the Dart syntax fix failed at `flutter analyze` with syntax errors at lines 417 and 426 of `advanced_features_screen.dart`; downstream Flutter tests and Android host build were skipped.
+- A corrected commit was pushed to this branch. Its new CI result must be checked before treating the fix as verified.
+- No physical Android launcher, overlay, sensor, DND, purchase or installer acceptance has been performed by CI.
+- No feature is certified fully equivalent to Noor until its parity items above pass acceptance.
+
+## Release gates
+
+1. Pass Flutter analysis/tests, Kotlin unit tests, Android host build, release signing and Firestore rules tests on the same final commit.
+2. Install the final APK over the previous Sakeenah build without uninstalling or clearing app data.
+3. Test both widgets, floating overlay permission and stop control, icon switching, Dhikr Sphere/haptics, shortcuts, Khushu timer/audio, Quran/audio, Google sign-in and guest mode on a physical Android device.
+4. Keep ANASQOR Plus in read-only/no-charge mode until a verified checkout and entitlement lifecycle is implemented and approved.
+5. Complete legal publisher identity, privacy contact, policy publication and store Data Safety disclosures before public distribution.
+6. Keep `main` untouched and do not publish a public release until the user accepts the physical-device tests and all release gates pass.
