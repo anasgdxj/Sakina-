@@ -919,6 +919,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         surahNumber: ayah.surahNumber,
         ayahNumber: ayah.ayahNumber,
       );
+      unawaited(AndroidNativeBridge.refreshHomeWidgets());
     } catch (_) {
       // Reading is not blocked if progress storage is unavailable.
     }
