@@ -46,8 +46,10 @@ class HomeFeatureWidgetsTest {
 
     @Test
     fun adhkarWidgetNextActionWrapsAtTheEndOfTheCuratedRotation() {
+        val catalogueSize = AdhkarHomeWidgetProvider.entryCount(context)
+        assertTrue(catalogueSize >= 4)
         context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            .edit().putInt("sakeenah_widget_dhikr_index", 3).commit()
+            .edit().putInt("sakeenah_widget_dhikr_index", catalogueSize - 1).commit()
 
         receiver.onReceive(
             context,
