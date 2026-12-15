@@ -28,6 +28,22 @@ void main() {
     await tester.pump();
     expect(find.text('1'), findsOneWidget);
 
+    await tester.tap(find.text('المزيد'));
+    await tester.pumpAndSettle();
+    expect(find.text('المزيد من سكينة'), findsOneWidget);
+
+    await tester.tap(find.text('المساعد البحثي'));
+    await tester.pumpAndSettle();
+    expect(find.text('المساعد البحثي'), findsOneWidget);
+
+    await tester.tap(find.text('المزيد'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('متابعة العادات'));
+    await tester.pumpAndSettle();
+    expect(find.text('متابعة العادات'), findsOneWidget);
+
+    await tester.tap(find.text('المزيد'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('الإعدادات'));
     await tester.pumpAndSettle();
     expect(find.text('الهوية البصرية المدمجة'), findsOneWidget);
