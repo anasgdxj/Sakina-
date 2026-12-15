@@ -1,6 +1,7 @@
 package com.example.flutter
 
 import android.Manifest
+import android.app.NotificationManager
 import android.annotation.SuppressLint
 import android.location.Location
 import android.app.Activity
@@ -483,6 +484,92 @@ class SakeenahNativePlugin :
                 }
             }
             "stopFloatingAdhkarOverlay" -> result.success(appContext.stopService(Intent(appContext, FloatingAdhkarOverlayService::class.java)))
+            "getKhushuDndStatus" -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    result.success(mapOf("supported" to false, "permissionGranted" to false, "enabled" to false))
+                    return
+                }
+                val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                val prefs = appContext.getSharedPreferences("khushu_dnd", Context.MODE_PRIVATE)
+                val granted = manager.isNotificationPolicyAccessGranted
+                result.success(
+                    mapOf(
+                        "supported" to true,
+                        "permissionGranted" to granted,
+                        "enabled" to (granted && prefs.getBoolean("enabled", false) &&
+                            manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+                    )
+                )
+            }
+            "openKhushuDndSettings" -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    result.success(false)
+                } else {
+                    try {
+                        val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        appContext.startActivity(intent)
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error("DND_SETTINGS_UNAVAILABLE", error.localizedMessage ?: "Unable to open Do Not Disturb settings.", null)
+                    }
+                }
+            }
+            "setKhushuDndEnabled" -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    result.success(mapOf("status" to "unsupported", "enabled" to false))
+                    return
+                }
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                val prefs = appContext.getSharedPreferences("khushu_dnd", Context.MODE_PRIVATE)
+                if (enabled) {
+                    if (!manager.isNotificationPolicyAccessGranted) {
+                        result.success(mapOf("status" to "permission_required", "enabled" to false))
+                        return
+                    }
+                    try {
+                        if (!prefs.getBoolean("enabled", false)) {
+                            prefs.edit()
+                                .putInt("previous_filter", manager.currentInterruptionFilter)
+                                .putBoolean("enabled", true)
+                                .apply()
+                        }
+                        manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+                        result.success(mapOf("status" to "enabled", "enabled" to true))
+                    } catch (error: Exception) {
+                        prefs.edit().remove("previous_filter").putBoolean("enabled", false).apply()
+                        result.error("DND_ENABLE_FAILED", error.localizedMessage ?: "Unable to enable focus mode.", null)
+                    }
+                } else {
+                    val wasEnabled = prefs.getBoolean("enabled", false)
+                    var restored = false
+                    try {
+                        if (wasEnabled && manager.isNotificationPolicyAccessGranted &&
+                            manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                        ) {
+                            val previous = prefs.getInt(
+                                "previous_filter",
+                                NotificationManager.INTERRUPTION_FILTER_ALL
+                            )
+                            if (previous in setOf(
+                                    NotificationManager.INTERRUPTION_FILTER_ALL,
+                                    NotificationManager.INTERRUPTION_FILTER_PRIORITY,
+                                    NotificationManager.INTERRUPTION_FILTER_NONE,
+                                    NotificationManager.INTERRUPTION_FILTER_ALARMS
+                                )
+                            ) {
+                                manager.setInterruptionFilter(previous)
+                                restored = true
+                            }
+                        }
+                        prefs.edit().remove("previous_filter").putBoolean("enabled", false).apply()
+                        result.success(mapOf("status" to "disabled", "enabled" to false, "restored" to restored))
+                    } catch (error: Exception) {
+                        result.error("DND_DISABLE_FAILED", error.localizedMessage ?: "Unable to restore the previous notification mode.", null)
+                    }
+                }
+            }
             "getAnasqorPlusOverview" -> {
                 pluginScope.launch {
                     try {
