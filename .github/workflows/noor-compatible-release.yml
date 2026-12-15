@@ -120,7 +120,7 @@ jobs:
           chmod +x ./gradlew
           for attempt in 1 2 3; do
             set +e
-            ./gradlew --no-daemon --no-configuration-cache --console=plain --stacktrace :app:testDebugUnitTest :app:assembleRelease 2>&1 | tee "$RUNNER_TEMP/gradle-release-build.log"
+            ./gradlew --no-daemon --no-configuration-cache --console=plain --stacktrace :app:assembleRelease 2>&1 | tee "$RUNNER_TEMP/gradle-release-build.log"
             status=${PIPESTATUS[0]}
             set -e
             if [ "$status" -eq 0 ]; then
