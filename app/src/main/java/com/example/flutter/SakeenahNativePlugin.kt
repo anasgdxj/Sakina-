@@ -1274,22 +1274,63 @@ class SakeenahNativePlugin :
     }
 
     private fun configureHomeScreenShortcuts() {
-        val destinations = listOf(
-            Triple("quran", "القرآن", "Open Quran"),
-            Triple("prayer", "الصلاة", "Open prayer times"),
-            Triple("adhkar", "الأذكار", "Open adhkar and tasbih"),
-            Triple("assistant", "المساعد", "Open research assistant"),
-            Triple("habits", "العادات", "Open daily habits")
+        data class ShortcutDestination(
+            val route: String,
+            val shortLabel: String,
+            val longLabel: String,
+            val iconRes: Int,
+            val rank: Int
         )
-        val shortcuts = destinations.map { (key, shortLabel, longLabel) ->
-            ShortcutInfoCompat.Builder(appContext, "sakeenah_$key")
-                .setShortLabel(shortLabel)
-                .setLongLabel(longLabel)
-                .setIcon(IconCompat.createWithResource(appContext, R.mipmap.ic_launcher))
+
+        // Preserve the four dedicated Noor shortcuts, plus prayer times.
+        val destinations = listOf(
+            ShortcutDestination(
+                route = "quran_resume",
+                shortLabel = "متابعة التلاوة",
+                longLabel = "متابعة آخر آية في المصحف الشريف",
+                iconRes = R.drawable.ic_shortcut_quran,
+                rank = 0
+            ),
+            ShortcutDestination(
+                route = "dhikr",
+                shortLabel = "مسبحة سكينة",
+                longLabel = "فتح المسبحة للتسبيح",
+                iconRes = R.drawable.ic_shortcut_tasbih,
+                rank = 1
+            ),
+            ShortcutDestination(
+                route = "adhkar_morning",
+                shortLabel = "أذكار الصباح",
+                longLabel = "قراءة أذكار الصباح المأثورة",
+                iconRes = R.drawable.ic_shortcut_morning,
+                rank = 2
+            ),
+            ShortcutDestination(
+                route = "adhkar_evening",
+                shortLabel = "أذكار المساء",
+                longLabel = "قراءة أذكار المساء المأثورة",
+                iconRes = R.drawable.ic_shortcut_evening,
+                rank = 3
+            ),
+            ShortcutDestination(
+                route = "prayer",
+                shortLabel = "مواقيت الصلاة",
+                longLabel = "مواقيت الصلاة واتجاه القبلة",
+                iconRes = R.drawable.ic_shortcut_prayer,
+                rank = 4
+            )
+        )
+
+        val shortcuts = destinations.map { destination ->
+            ShortcutInfoCompat.Builder(appContext, "sakeenah_${destination.route}")
+                .setShortLabel(destination.shortLabel)
+                .setLongLabel(destination.longLabel)
+                .setIcon(IconCompat.createWithResource(appContext, destination.iconRes))
+                .setRank(destination.rank)
                 .setIntent(
                     Intent(appContext, com.example.FlutterHostActivity::class.java).apply {
                         action = Intent.ACTION_VIEW
-                        putExtra(EXTRA_SHORTCUT_DESTINATION, key)
+                        putExtra(EXTRA_SHORTCUT_DESTINATION, destination.route)
                         addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     }
                 )
