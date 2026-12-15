@@ -7,6 +7,7 @@ on:
       - release/sakeenah-hybrid-20261214
       - feature/integrated-release-ready-20261215
       - feature/smart-haptics-parity-20261215
+      - feature/production-readiness-20261215
     tags:
       - 'v*'
   workflow_dispatch:
