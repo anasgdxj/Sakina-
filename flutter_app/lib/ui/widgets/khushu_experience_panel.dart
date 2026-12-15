@@ -68,6 +68,10 @@ class _KhushuExperiencePanelState extends State<KhushuExperiencePanel>
   String _soundscape = 'DAWN_BREEZE';
   double _dimming = 0.12;
   bool _busy = false;
+  bool _dndSupported = true;
+  bool _dndPermissionGranted = false;
+  bool _dndEnabled = false;
+  bool _dndBusy = false;
 
   bool get _isAr => widget.isArabic;
   bool get _isOpenEnded => _durationMinutes == 0;
@@ -98,6 +102,7 @@ class _KhushuExperiencePanelState extends State<KhushuExperiencePanel>
         weight: 6,
       ),
     ]).animate(_breathingController);
+    unawaited(_refreshDndStatus());
     _ambientSubscription = AndroidNativeBridge.observeAmbientSoundState().listen((state) {
       if (!mounted) return;
       setState(() {
@@ -120,7 +125,10 @@ class _KhushuExperiencePanelState extends State<KhushuExperiencePanel>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _tick();
+    if (state == AppLifecycleState.resumed) {
+      _tick();
+      unawaited(_refreshDndStatus());
+    }
   }
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
@@ -169,6 +177,71 @@ class _KhushuExperiencePanelState extends State<KhushuExperiencePanel>
       }
       await prefs.setInt('khushu_v2_completed_sessions', _completedSessions);
     } catch (_) {}
+  }
+
+  Future<void> _refreshDndStatus() async {
+    try {
+      final status = await AndroidNativeBridge.getKhushuDndStatus();
+      if (!mounted) return;
+      setState(() {
+        _dndSupported = status['supported'] == true;
+        _dndPermissionGranted = status['permissionGranted'] == true;
+        _dndEnabled = status['enabled'] == true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _dndSupported = false;
+        _dndPermissionGranted = false;
+        _dndEnabled = false;
+      });
+    }
+  }
+
+  Future<void> _setDndEnabled(bool enabled) async {
+    if (_dndBusy) return;
+    setState(() => _dndBusy = true);
+    try {
+      final result = await AndroidNativeBridge.setKhushuDndEnabled(enabled);
+      if (!mounted) return;
+      if (result['status'] == 'permission_required') {
+        await AndroidNativeBridge.openKhushuDndSettings();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(_isAr
+                ? 'امنح سكينة صلاحية عدم الإزعاج من إعدادات أندرويد، ثم عد إلى التطبيق.'
+                : 'Grant Sakeenah Do Not Disturb access in Android settings, then return to the app.')),
+          );
+        }
+      } else if (result['status'] == 'unsupported') {
+        setState(() => _dndSupported = false);
+      }
+      await _refreshDndStatus();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_isAr
+              ? 'تعذّر تغيير وضع عدم الإزعاج.'
+              : 'Could not change Do Not Disturb mode.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _dndBusy = false);
+    }
+  }
+
+  Future<void> _openDndSettings() async {
+    try {
+      await AndroidNativeBridge.openKhushuDndSettings();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_isAr
+              ? 'تعذّر فتح إعدادات عدم الإزعاج.'
+              : 'Could not open Do Not Disturb settings.')),
+        );
+      }
+    }
   }
 
   Future<void> _selectDuration(int minutes) async {
@@ -510,6 +583,44 @@ class _KhushuExperiencePanelState extends State<KhushuExperiencePanel>
                 title: Text(_isAr ? 'كتم الصوت عند انتهاء الجلسة' : 'Mute sound when the session ends',
                     style: TextStyle(color: p.ink, fontSize: 12, fontWeight: FontWeight.w700)),
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _panel(
+          title: _isAr ? 'وضع التركيز وعدم الإزعاج' : 'Focus and Do Not Disturb',
+          subtitle: _isAr
+              ? 'اختياري بالكامل. يستخدم وضع الأولوية، ويحفظ إعدادك السابق لاستعادته عند الإيقاف.'
+              : 'Entirely optional. Uses Priority mode and remembers your previous filter for restoration.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!_dndSupported)
+                Text(
+                  _isAr ? 'هذه الميزة غير مدعومة على هذا الإصدار من أندرويد.' : 'This feature is not supported on this Android version.',
+                  style: TextStyle(color: p.inkMuted, fontSize: 11.5),
+                )
+              else ...[
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: _dndEnabled,
+                  onChanged: _dndBusy || !_dndPermissionGranted ? null : _setDndEnabled,
+                  title: Text(
+                    _isAr ? 'تفعيل وضع الأولوية' : 'Enable Priority mode',
+                    style: TextStyle(color: p.ink, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    _isAr ? 'قد يقيّد بعض الإشعارات وفق إعدادات جهازك.' : 'May limit some notifications according to your device settings.',
+                    style: TextStyle(color: p.inkMuted, fontSize: 10.5),
+                  ),
+                ),
+                if (!_dndPermissionGranted)
+                  OutlinedButton.icon(
+                    onPressed: _dndBusy ? null : _openDndSettings,
+                    icon: const Icon(Icons.notifications_off_outlined),
+                    label: Text(_isAr ? 'منح صلاحية عدم الإزعاج' : 'Grant Do Not Disturb access'),
+                  ),
+              ],
             ],
           ),
         ),
