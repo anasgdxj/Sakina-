@@ -44,7 +44,7 @@ class TasbihAppWidgetProviderTest {
             "FlutterSharedPreferences",
             Context.MODE_PRIVATE
         ).getInt("flutter.tasbih_count", 0)
-        assertEquals(13L, actual)
+        assertEquals(13, actual)
     }
 
     @Test
@@ -64,6 +64,6 @@ class TasbihAppWidgetProviderTest {
             "FlutterSharedPreferences",
             Context.MODE_PRIVATE
         ).getInt("flutter.tasbih_count", -1)
-        assertEquals(0L, actual)
+        assertEquals(0, actual)
     }
 }
