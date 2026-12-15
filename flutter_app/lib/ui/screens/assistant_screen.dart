@@ -275,6 +275,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 onPressed: () => setState(() => _showArchive = true),
                 icon: Icon(Icons.bookmarks_outlined, color: _showArchive ? palette.terracotta : palette.inkMuted),
               ),
+              if (_busy)
+                TextButton(
+                  onPressed: _cancel,
+                  child: Text(_isAr ? 'إيقاف' : 'Stop'),
+                ),
             ],
           ),
         ),
