@@ -205,7 +205,7 @@ jobs:
               "apks": assets,
           }
           target = apk_dir / "sakeenah-update.json"
-          target.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          target.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(target.read_text(encoding="utf-8"))
           PY
 
