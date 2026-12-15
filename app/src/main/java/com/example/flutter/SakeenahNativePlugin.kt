@@ -255,6 +255,37 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "getHifzProgress" -> {
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        result.success(hifzProgressToMaps(repository))
+                    } catch (error: Exception) {
+                        result.error("HIFZ_READ_FAILED", error.localizedMessage ?: "Unable to load memorization progress.", null)
+                    }
+                }
+            }
+
+            "updateAyahHifzMastery" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 0
+                val ayahNumber = call.argument<Int>("ayahNumber") ?: 0
+                val level = call.argument<String>("level").orEmpty()
+                if (surahNumber !in 1..114 || ayahNumber !in 1..286 ||
+                    level !in setOf("NEW", "REVIEWING", "MASTERED")) {
+                    result.error("INVALID_HIFZ_UPDATE", "The memorization update is invalid.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        repository.updateHifzMastery(surahNumber, ayahNumber, level)
+                        result.success(hifzProgressToMaps(repository))
+                    } catch (error: Exception) {
+                        result.error("HIFZ_UPDATE_FAILED", error.localizedMessage ?: "Unable to update memorization progress.", null)
+                    }
+                }
+            }
+
             "getCustomDhikrs" -> {
                 pluginScope.launch {
                     try {
@@ -1088,6 +1119,18 @@ class SakeenahNativePlugin :
             else -> result.notImplemented()
         }
     }
+
+    private suspend fun hifzProgressToMaps(repository: GuestLocalRepository): List<Map<String, Any>> =
+        repository.observeAllHifzProgress().first().values.map { item ->
+            mapOf(
+                "ayahId" to item.ayahId,
+                "surahNumber" to item.surahNumber,
+                "ayahNumber" to item.ayahNumber,
+                "masteryLevel" to item.masteryLevel,
+                "nextReviewAtMs" to item.nextReviewAtMs,
+                "reviewCount" to item.reviewCount
+            )
+        }
 
     private suspend fun customDhikrsToMaps(repository: GuestLocalRepository): List<Map<String, Any>> =
         repository.observeCustomDhikrs().first().map { item ->

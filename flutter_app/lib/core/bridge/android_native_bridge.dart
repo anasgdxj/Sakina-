@@ -14,6 +14,27 @@ class AndroidNativeBridge {
   static const EventChannel _ambientSoundEvents = EventChannel('com.aistudio.sakeenah/ambient_sound');
   static const EventChannel _assistantEvents = EventChannel('com.aistudio.sakeenah/assistant_stream');
 
+  /// Read spaced-repetition memorization records from the shared Android Room database.
+  static Future<List<Map<String, dynamic>>> getHifzProgress() async {
+    if (!_isAndroid) return const [];
+    final rows = await _method.invokeListMethod<dynamic>('getHifzProgress') ?? const [];
+    return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> updateAyahHifzMastery({
+    required int surahNumber,
+    required int ayahNumber,
+    required String level,
+  }) async {
+    if (!_isAndroid) throw UnsupportedError('Memorization tracking requires the Android local database.');
+    final rows = await _method.invokeListMethod<dynamic>('updateAyahHifzMastery', {
+      'surahNumber': surahNumber,
+      'ayahNumber': ayahNumber,
+      'level': level,
+    }) ?? const [];
+    return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
   /// Personal adhkar are stored in the same Android Room database as the legacy app.
   static Future<List<Map<String, dynamic>>> getCustomDhikrs() async {
     if (!_isAndroid) return const [];

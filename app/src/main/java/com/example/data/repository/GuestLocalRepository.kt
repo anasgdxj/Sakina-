@@ -12,6 +12,7 @@ import com.example.data.model.CustomDhikr
 import com.example.data.model.HabitLog
 import com.example.data.model.KhatmahPlan
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 
@@ -187,6 +188,8 @@ class GuestLocalRepository(database: SakeenahDatabase) {
         dao.observeAllHifzProgress().map { list -> list.associateBy { it.ayahId } }
 
     suspend fun updateHifzMastery(surahNumber: Int, ayahNumber: Int, level: String) {
+        val ayahId = "$surahNumber:$ayahNumber"
+        val previous = observeAllHifzProgress().first()[ayahId]
         val intervalDays = when (level) {
             "MASTERED" -> 7L
             "REVIEWING" -> 3L
@@ -195,12 +198,12 @@ class GuestLocalRepository(database: SakeenahDatabase) {
         val nextReview = System.currentTimeMillis() + intervalDays * 24L * 60L * 60L * 1000L
         dao.upsertHifzProgress(
             LocalHifzProgressEntity(
-                ayahId = "$surahNumber:$ayahNumber",
+                ayahId = ayahId,
                 surahNumber = surahNumber,
                 ayahNumber = ayahNumber,
                 masteryLevel = level,
                 nextReviewAtMs = nextReview,
-                reviewCount = 1
+                reviewCount = (previous?.reviewCount ?: 0) + 1
             )
         )
     }

@@ -367,6 +367,39 @@ void main() {
     expect(AndroidNativeBridge.observeShortcutDestinations(), isA<Stream<String>>());
   });
 
+  test('reads and updates Quran memorization mastery from Room', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return <Map<String, Object?>>[
+        <String, Object?>{
+          'ayahId': '1:1',
+          'surahNumber': 1,
+          'ayahNumber': 1,
+          'masteryLevel': 'REVIEWING',
+          'nextReviewAtMs': 1800000000000,
+          'reviewCount': 2,
+        }
+      ];
+    });
+
+    final rows = await AndroidNativeBridge.updateAyahHifzMastery(
+      surahNumber: 1,
+      ayahNumber: 1,
+      level: 'REVIEWING',
+    );
+
+    expect(receivedCall?.method, 'updateAyahHifzMastery');
+    expect(receivedCall?.arguments, {
+      'surahNumber': 1,
+      'ayahNumber': 1,
+      'level': 'REVIEWING',
+    });
+    expect(rows.single['masteryLevel'], 'REVIEWING');
+    expect(rows.single['reviewCount'], 2);
+  });
+
   test('loads and adds custom dhikr through the native database bridge', () async {
     MethodCall? receivedCall;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
