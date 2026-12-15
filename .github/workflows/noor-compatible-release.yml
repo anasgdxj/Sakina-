@@ -163,7 +163,13 @@ jobs:
             grep -F "com.example.widgets.TasbihWidgetActionReceiver" "$RUNNER_TEMP/apk-manifest-tree.txt"
             "$SDK_AAPT" dump resources "$APK" > "$RUNNER_TEMP/apk-resources.txt"
             grep -F "sakeenah_tasbih_widget" "$RUNNER_TEMP/apk-resources.txt"
-            DEX_ENTRIES="$(unzip -Z1 "$APK" | grep -E '^classes([0-9]+)?\.dex
+            DEX_ENTRIES="$(unzip -Z1 "$APK" | grep -E '^classes([0-9]+)?[.]dex$')"
+            test -n "$DEX_ENTRIES"
+            while IFS= read -r DEX; do
+              unzip -p "$APK" "$DEX" | strings
+            done <<< "$DEX_ENTRIES" > "$RUNNER_TEMP/apk-classes.txt"
+            grep -F "Lcom/example/widgets/TasbihAppWidgetProvider;" "$RUNNER_TEMP/apk-classes.txt"
+            grep -F "Lcom/example/widgets/TasbihWidgetActionReceiver;" "$RUNNER_TEMP/apk-classes.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
