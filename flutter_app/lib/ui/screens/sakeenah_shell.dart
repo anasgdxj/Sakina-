@@ -16,6 +16,7 @@ import 'assistant_screen.dart';
 import 'habits_screen.dart';
 import 'more_hub_screen.dart';
 import 'share_card_designer_screen.dart';
+import 'advanced_features_screen.dart';
 
 class SakeenahShell extends StatefulWidget {
   final Locale currentLocale;
@@ -139,11 +140,12 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
 
   void _navigateFromShortcut(String destination) {
     final tab = switch (destination) {
-      'quran' => 1,
+      'quran' || 'quran_resume' => 1,
       'prayer' => 2,
-      'adhkar' => 3,
+      'adhkar' || 'adhkar_morning' || 'adhkar_evening' || 'dhikr' || 'tasbih' => 3,
       'assistant' => 6,
       'habits' => 7,
+      'khushu' || 'plus' => 10,
       _ => null,
     };
     if (tab == null || !mounted) return;
@@ -154,6 +156,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_syncTasbihFromStorage());
+      unawaited(AndroidNativeBridge.refreshHomeWidgets());
     }
   }
 
@@ -224,7 +227,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       final storedCount = prefs.getInt('tasbih_count') ?? 0;
       if (!mounted || storedCount == _tasbihCount) return;
       setState(() => _tasbihCount = storedCount);
-      unawaited(AndroidNativeBridge.refreshTasbihWidget());
+      unawaited(AndroidNativeBridge.refreshHomeWidgets());
     } catch (_) {
       // Keep the visible counter stable if local storage is temporarily unavailable.
     }
@@ -261,7 +264,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('tasbih_count', next);
     } catch (_) {}
-    unawaited(AndroidNativeBridge.refreshTasbihWidget());
+    unawaited(AndroidNativeBridge.refreshHomeWidgets());
   }
 
   Future<void> _toggleSmartHaptics(bool enabled) async {
@@ -279,7 +282,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('tasbih_count', 0);
     } catch (_) {}
-    unawaited(AndroidNativeBridge.refreshTasbihWidget());
+    unawaited(AndroidNativeBridge.refreshHomeWidgets());
   }
 
   Future<void> _loadGoogleAccountStatus() async {
@@ -498,7 +501,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         _tasbihCount = prefs.getInt('tasbih_count') ?? _tasbihCount;
         _selectedSurahNumber = prefs.getInt('last_surah') ?? _selectedSurahNumber;
         _screenRevision++;
-        unawaited(AndroidNativeBridge.refreshTasbihWidget());
+        unawaited(AndroidNativeBridge.refreshHomeWidgets());
         _backupFeedback = _isArabic
             ? 'اكتملت الاستعادة: ${summary.addedBookmarks} آية، ${summary.addedCompletedJuz} جزء، ${summary.mergedFavoriteNames} اسم مفضل، و${summary.addedJournalEntries} تدوينة جديدة.'
             : 'Restored ${summary.addedBookmarks} bookmarks, ${summary.addedCompletedJuz} Juz, ${summary.mergedFavoriteNames} favorite names and ${summary.addedJournalEntries} journal entries.';
@@ -763,6 +766,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           floatingAdhkarEnabled: _floatingAdhkarEnabled,
           onToggleFloatingAdhkar: _toggleFloatingAdhkar,
           onOpenSettings: () => setState(() => _tabIndex = 8),
+          onOpenAdvanced: () => setState(() => _tabIndex = 10),
         ),
       6 => AssistantScreen(
           palette: palette,
@@ -776,6 +780,12 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       9 => ShareCardDesignerScreen(
           palette: palette,
           isArabic: _isArabic,
+        ),
+      10 => AdvancedFeaturesScreen(
+          palette: palette,
+          isArabic: _isArabic,
+          onBack: () => setState(() => _tabIndex = 5),
+          onOpenSettings: () => setState(() => _tabIndex = 8),
         ),
       _ => SettingsScreen(
           palette: palette,
