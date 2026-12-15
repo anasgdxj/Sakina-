@@ -413,7 +413,7 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
               if (_plusLoading)
                 const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator()))
               else if (_plusError != null)
-                Text(_plusError!, style: TextStyle(color: p.terracotta, fontSize: 11.5))
+                Text(_plusError!, style: TextStyle(color: p.terracotta, fontSize: 11.5)),
               if (_membershipError != null && _plusSignedIn) ...[
                 const SizedBox(height: 6),
                 Text(
