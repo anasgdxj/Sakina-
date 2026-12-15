@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -102,6 +103,6 @@ class HomeFeatureWidgetsTest {
 
     private fun assertTrueWidgetRegistration(info: android.content.pm.ActivityInfo) {
         assertNotNull(info.metaData)
-        assertNotNull(info.metaData?.getInt("android.appwidget.provider"))
+        assertTrue(info.metaData?.containsKey("android.appwidget.provider") == true)
     }
 }
