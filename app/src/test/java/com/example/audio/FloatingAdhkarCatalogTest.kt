@@ -22,7 +22,7 @@ class FloatingAdhkarCatalogTest {
 
         val result = FloatingAdhkarCatalog.parse(json)
 
-        assertEquals(listOf("first", "long", "last"), result.map { it.id })
+        assertEquals("Unexpected parsed catalogue entries: ${result.map { it.id to it.text }}", listOf("first", "long", "last"), result.map { it.id })
         assertEquals("سُبْحَانَ اللَّهِ", result[0].text)
         assertEquals("صحيح مسلم (٢٦٩٨)", result[0].source)
         assertTrue(result[1].text.contains("\n"))
