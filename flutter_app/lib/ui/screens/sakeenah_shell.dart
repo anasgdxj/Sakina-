@@ -31,7 +31,7 @@ class SakeenahShell extends StatefulWidget {
   State<SakeenahShell> createState() => _SakeenahShellState();
 }
 
-class _SakeenahShellState extends State<SakeenahShell> {
+class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserver {
   int _tabIndex = 0;
   int _selectedSurahNumber = 1;
   int _tasbihCount = 0;
@@ -59,6 +59,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadOfflineState();
     _loadGoogleAccountStatus();
     _initNativeStreams();
@@ -108,7 +109,28 @@ class _SakeenahShellState extends State<SakeenahShell> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_syncTasbihFromStorage());
+    }
+  }
+
+  Future<void> _syncTasbihFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final storedCount = prefs.getInt('tasbih_count') ?? 0;
+      if (!mounted || storedCount == _tasbihCount) return;
+      setState(() => _tasbihCount = storedCount);
+      unawaited(AndroidNativeBridge.refreshTasbihWidget());
+    } catch (_) {
+      // Keep the visible counter stable if local storage is temporarily unavailable.
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _qiblaSub?.cancel();
     _audioSub?.cancel();
     super.dispose();
