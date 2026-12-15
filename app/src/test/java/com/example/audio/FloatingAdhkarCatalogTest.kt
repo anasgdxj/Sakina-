@@ -27,7 +27,7 @@ class FloatingAdhkarCatalogTest {
 
         assertEquals(listOf("first", "long", "last"), result.map { it.id })
         assertEquals("سُبْحَانَ اللَّهِ", result[0].text)
-        assertTrue(result[1].text.contains("\\n"))
+        assertTrue(result[1].text.contains("\n"))
         assertEquals("اللَّهُ أَكْبَرُ", result[2].text)
     }
 
