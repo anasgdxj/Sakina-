@@ -285,7 +285,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       orElse: () => _surahs.first,
     );
     final normalizedQuery = _normalizeArabicForSearch(_searchQuery);
-    final isFilteringAyahs = _showBookmarksOnly || normalizedQuery.length >= 2;
+    final isFilteringAyahs = _showBookmarksOnly || _showHifzDueOnly || normalizedQuery.length >= 2;
     final visibleAyahs = _collectVisibleAyahs(surah);
 
     return ListView(
