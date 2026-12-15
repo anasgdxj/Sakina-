@@ -40,7 +40,7 @@ class FloatingAdhkarOverlayService : Service() {
             return START_NOT_STICKY
         }
         if (overlayView == null) attachOverlay()
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
