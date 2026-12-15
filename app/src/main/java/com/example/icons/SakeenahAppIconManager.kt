@@ -9,9 +9,9 @@ object SakeenahAppIconManager {
     private data class Style(val id: String, val alias: String)
 
     private val styles = listOf(
-        Style("classic", "com.example.LauncherClassic"),
-        Style("night", "com.example.LauncherNight"),
-        Style("star", "com.example.LauncherStar")
+        Style("classic", "LauncherClassic"),
+        Style("night", "LauncherNight"),
+        Style("star", "LauncherStar")
     )
 
     fun currentStyleId(context: Context): String {
