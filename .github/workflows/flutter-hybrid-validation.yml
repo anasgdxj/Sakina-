@@ -9,6 +9,7 @@ on:
       - release/sakeenah-hybrid-20261214
       - feature/backup-restore-release-20261215
       - feature/integrated-release-ready-20261215
+      - feature/smart-haptics-parity-20261215
   workflow_dispatch:
 
 permissions:
