@@ -523,6 +523,66 @@ class AndroidNativeBridge {
         .receiveBroadcastStream()
         .map((event) => Map<String, dynamic>.from(event as Map));
   }
+  static Future<void> refreshHomeWidgets() async {
+    if (!_isAndroid) return;
+    try {
+      await _method.invokeMethod<bool>('refreshHomeWidgets');
+    } on PlatformException {
+      // A launcher may not support pinned widgets.
+    } on MissingPluginException {
+      // Safe in previews and non-hosted tests.
+    }
+  }
+
+  static Future<bool> pinHomeWidget(String kind) async {
+    if (!_isAndroid || !const {'quran', 'adhkar'}.contains(kind)) return false;
+    try {
+      return await _method.invokeMethod<bool>('pinHomeWidget', {'kind': kind}) ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  static Future<String> getAppIconStyle() async {
+    if (!_isAndroid) return 'classic';
+    return await _method.invokeMethod<String>('getAppIconStyle') ?? 'classic';
+  }
+
+  static Future<bool> setAppIconStyle(String styleId) async {
+    if (!_isAndroid || !const {'classic', 'night', 'star'}.contains(styleId)) return false;
+    return await _method.invokeMethod<bool>('setAppIconStyle', {'styleId': styleId}) ?? false;
+  }
+
+  static Future<Map<String, dynamic>> getFloatingAdhkarStatus() async {
+    if (!_isAndroid) return const {'permissionGranted': false, 'running': false};
+    final value = await _method.invokeMapMethod<String, dynamic>('getFloatingAdhkarStatus');
+    return value ?? const {'permissionGranted': false, 'running': false};
+  }
+
+  static Future<Map<String, dynamic>> startFloatingAdhkarOverlay() async {
+    if (!_isAndroid) return const {'status': 'unsupported', 'running': false};
+    final value = await _method.invokeMapMethod<String, dynamic>('startFloatingAdhkarOverlay');
+    return value ?? const {'status': 'failed', 'running': false};
+  }
+
+  static Future<bool> stopFloatingAdhkarOverlay() async {
+    if (!_isAndroid) return false;
+    return await _method.invokeMethod<bool>('stopFloatingAdhkarOverlay') ?? false;
+  }
+
+  static Future<Map<String, dynamic>> getAnasqorPlusOverview() async {
+    if (!_isAndroid) {
+      throw UnsupportedError('ANASQOR Plus membership currently requires the Android account bridge.');
+    }
+    final value = await _method.invokeMapMethod<String, dynamic>('getAnasqorPlusOverview');
+    if (value == null) {
+      throw PlatformException(code: 'EMPTY_PLUS_RESPONSE', message: 'The membership service returned no data.');
+    }
+    return value;
+  }
+
   /// Refresh the Android home-screen tasbih widget after the shared local count changes.
   static Future<void> refreshTasbihWidget() async {
     if (!_isAndroid) return;
