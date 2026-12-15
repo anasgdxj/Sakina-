@@ -35,11 +35,13 @@ class HomeDashboardScreen extends StatefulWidget {
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   late Future<List<PrayerTimeSlot>> _scheduleFuture;
+  late Future<Map<String, dynamic>> _hijriFuture;
 
   @override
   void initState() {
     super.initState();
     _scheduleFuture = _loadPrayerSchedule();
+    _hijriFuture = AndroidNativeBridge.getHijriSnapshot();
   }
 
   Future<List<PrayerTimeSlot>> _loadPrayerSchedule() async {
@@ -156,6 +158,86 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               style: TextStyle(color: palette.inkMuted),
             ),
           ),
+        const SizedBox(height: 12),
+        FutureBuilder<Map<String, dynamic>>(
+          future: _hijriFuture,
+          builder: (context, snapshot) {
+            final data = snapshot.data;
+            if (data == null) {
+              if (snapshot.hasError) return const SizedBox.shrink();
+              return SanctuaryCanvasBlock(
+                palette: palette,
+                child: Text(
+                  isArabic ? 'جارٍ حساب التاريخ الهجري…' : 'Calculating Hijri date…',
+                  style: TextStyle(color: palette.inkMuted, fontSize: 12),
+                ),
+              );
+            }
+            final date = data['formattedHijriArabic']?.toString() ?? '';
+            final phase = data['phaseLabelArabic']?.toString() ?? '';
+            final illumination = (data['illuminationPercent'] as num?)?.toInt() ?? 0;
+            final isWhiteDay = data['isWhiteDayToday'] == true;
+            final highlights = (data['upcomingHighlights'] as List?)
+                    ?.whereType<String>()
+                    .take(2)
+                    .toList() ??
+                const <String>[];
+            return SanctuaryCanvasBlock(
+              palette: palette,
+              elevated: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.nights_stay_outlined, color: palette.terracotta, size: 21),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          isArabic ? 'التقويم الهجري' : 'Hijri calendar',
+                          style: TextStyle(color: palette.inkMuted, fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      if (isWhiteDay)
+                        SanctuaryPill(
+                          palette: palette,
+                          label: isArabic ? 'من الأيام البيض' : 'White days',
+                          icon: Icons.auto_awesome_outlined,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    date,
+                    style: TextStyle(color: palette.ink, fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          phase,
+                          style: TextStyle(color: palette.terracotta, fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      Text(
+                        isArabic ? 'الإضاءة $illumination٪' : '$illumination% illumination',
+                        style: TextStyle(color: palette.inkMuted, fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                  for (final highlight in highlights) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      highlight,
+                      style: TextStyle(color: palette.inkMuted, fontSize: 11.5, height: 1.45),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
         const SizedBox(height: 22),
 
         // 3. اللوحة الطباعية الطينية لآية اليوم (مساحة رحبة مع إضاءة شعاعية وخط عقيقي جانبي)
