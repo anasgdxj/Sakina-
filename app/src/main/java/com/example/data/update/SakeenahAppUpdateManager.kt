@@ -48,6 +48,8 @@ class SakeenahAppUpdateManager(private val context: Context) {
             val release = JSONObject(
                 readText(RELEASES_LATEST_URL, "application/vnd.github+json", MAX_JSON_BYTES)
             )
+            val releaseTag = release.optString("tag_name")
+            require(isValidReleaseTag(releaseTag)) { "Invalid official release tag." }
             val assets = release.optJSONArray("assets")
                 ?: throw IOException("GitHub release has no assets list.")
             var manifestUrl: String? = null
@@ -60,9 +62,11 @@ class SakeenahAppUpdateManager(private val context: Context) {
             }
             val trustedManifestUrl = manifestUrl
                 ?: throw IOException("The latest release does not contain the update manifest.")
-            validateReleaseAssetUrl(trustedManifestUrl, MANIFEST_ASSET_NAME)
+            validateReleaseAssetUrl(trustedManifestUrl, MANIFEST_ASSET_NAME, releaseTag)
 
             val manifest = JSONObject(readText(trustedManifestUrl, "application/json", MAX_JSON_BYTES))
+            val manifestTag = manifest.optString("releaseTag")
+            require(manifestTag == releaseTag) { "Release tag and update manifest do not match." }
             val packageName = manifest.optString("packageName")
             require(packageName == context.packageName) { "Package identity mismatch." }
 
@@ -103,7 +107,7 @@ class SakeenahAppUpdateManager(private val context: Context) {
             val fileName = selected.optString("fileName")
             require(fileName == "app-$selectedAbi-release.apk") { "Unexpected APK file name." }
             val downloadUrl = selected.optString("downloadUrl")
-            validateReleaseAssetUrl(downloadUrl, fileName)
+            validateReleaseAssetUrl(downloadUrl, fileName, releaseTag)
             val sha256 = selected.optString("sha256").lowercase()
             require(sha256.matches(Regex("^[a-f0-9]{64}$"))) { "Invalid APK checksum." }
             val sizeBytes = selected.optLong("sizeBytes", 0L)
@@ -307,16 +311,10 @@ class SakeenahAppUpdateManager(private val context: Context) {
         }
     }
 
-    private fun validateReleaseAssetUrl(url: String, fileName: String) {
-        val uri = URI(url)
-        require(uri.scheme == "https" && uri.host == "github.com") { "Untrusted update download host." }
-        require(uri.userInfo == null && uri.port == -1 && uri.rawQuery == null && uri.rawFragment == null) {
-            "Invalid update download URL."
+    private fun validateReleaseAssetUrl(url: String, fileName: String, releaseTag: String) {
+        require(isTrustedReleaseAssetUrl(url, fileName, releaseTag)) {
+            "Update asset URL does not belong to the exact official Sakeenah release."
         }
-        require(
-            uri.path.startsWith("/anasgdxj/Sakina-/releases/download/") &&
-                uri.path.endsWith("/$fileName")
-        ) { "Update asset URL does not belong to the official Sakeenah repository release." }
     }
 
     private fun sha256(file: File): String {
@@ -340,6 +338,23 @@ class SakeenahAppUpdateManager(private val context: Context) {
         private const val MAX_JSON_BYTES = 512 * 1024
         private const val MAX_APK_BYTES = 45L * 1024L * 1024L
         private val SUPPORTED_ABIS = setOf("arm64-v8a", "armeabi-v7a", "x86_64")
+
+        internal fun isValidReleaseTag(tag: String): Boolean =
+            tag.matches(Regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))
+
+        internal fun isTrustedReleaseAssetUrl(url: String, fileName: String, releaseTag: String): Boolean {
+            if (!isValidReleaseTag(releaseTag)) return false
+            return runCatching {
+                val uri = URI(url)
+                uri.scheme == "https" &&
+                    uri.host == "github.com" &&
+                    uri.userInfo == null &&
+                    uri.port == -1 &&
+                    uri.rawQuery == null &&
+                    uri.rawFragment == null &&
+                    uri.path == "/anasgdxj/Sakina-/releases/download/$releaseTag/$fileName"
+            }.getOrDefault(false)
+        }
 
         internal fun selectBestAbi(supportedAbis: List<String>, availableAbis: Set<String>): String? =
             supportedAbis.firstOrNull { it in SUPPORTED_ABIS && it in availableAbis }
