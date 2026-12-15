@@ -20,6 +20,11 @@ class SettingsScreen extends StatelessWidget {
   final bool backupFeedbackIsError;
   final VoidCallback onExportBackup;
   final VoidCallback onImportBackup;
+  final bool appUpdateBusy;
+  final Map<String, dynamic>? appUpdateStatus;
+  final VoidCallback onCheckAppUpdate;
+  final VoidCallback onDownloadAppUpdate;
+  final VoidCallback onInstallAppUpdate;
 
   const SettingsScreen({
     super.key,
@@ -40,12 +45,45 @@ class SettingsScreen extends StatelessWidget {
     required this.backupFeedbackIsError,
     required this.onExportBackup,
     required this.onImportBackup,
+    required this.appUpdateBusy,
+    required this.appUpdateStatus,
+    required this.onCheckAppUpdate,
+    required this.onDownloadAppUpdate,
+    required this.onInstallAppUpdate,
   });
 
   bool get _isAr => currentLocale.languageCode == 'ar';
 
   @override
   Widget build(BuildContext context) {
+    final updateState = appUpdateStatus ?? const <String, dynamic>{};
+    final updateStatus = updateState['status']?.toString() ?? 'idle';
+    final updateAvailable = updateStatus == 'available';
+    final updateDownloaded = updateStatus == 'downloaded';
+    final updateSizeBytes = (updateState['sizeBytes'] as num?)?.toDouble() ?? 0;
+    final updateSizeLabel = updateSizeBytes > 0
+        ? '${(updateSizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB'
+        : '';
+    String? updateMessage = updateState['message']?.toString();
+    if (updateMessage == null || updateMessage.isEmpty) {
+      if (updateAvailable) {
+        updateMessage = _isAr
+            ? 'يتوفر الإصدار ${updateState['versionName'] ?? ''} لمعمارية ${updateState['abi'] ?? ''} ${updateSizeLabel.isEmpty ? '' : '• $updateSizeLabel'}'
+            : 'Version ${updateState['versionName'] ?? ''} is available for ${updateState['abi'] ?? ''} ${updateSizeLabel.isEmpty ? '' : '• $updateSizeLabel'}';
+      } else if (updateDownloaded) {
+        updateMessage = _isAr
+            ? 'تم تنزيل ملف التحديث والتحقق من سلامته. يمكنك تثبيته الآن.'
+            : 'The update was downloaded and verified. It is ready to install.';
+      } else if (updateStatus == 'up_to_date') {
+        updateMessage = _isAr ? 'التطبيق محدّث إلى آخر إصدار.' : 'The app is up to date.';
+      } else if (updateStatus == 'unsupported_abi') {
+        updateMessage = _isAr
+            ? 'هذا التحديث لا يحتوي على ملف متوافق مع معمارية هذا الجهاز.'
+            : 'This release does not include an APK compatible with this device.';
+      } else if (updateStatus == 'failed') {
+        updateMessage = _isAr ? 'تعذّر فحص التحديثات. حاول لاحقاً.' : 'Could not check for updates. Try again later.';
+      }
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
       children: [
@@ -208,6 +246,85 @@ class SettingsScreen extends StatelessWidget {
                     label: Text(_isAr ? 'فحص الأذونات' : 'Check Permissions'),
                     onPressed: onRefreshPermissions,
                   ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        SanctuaryCanvasBlock(
+          palette: palette,
+          elevated: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.system_update_alt_rounded, color: palette.terracotta, size: 22),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      _isAr ? 'تحديث التطبيق' : 'App updates',
+                      style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  if (appUpdateBusy)
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: palette.terracotta),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Text(
+                _isAr
+                    ? 'افحص الإصدار الرسمي، نزّل ملف جهازك فقط، ثم تحقّق منه قبل فتح مثبت أندرويد.'
+                    : 'Check the official release, download only the APK for this device, and verify it before opening Android Installer.',
+                style: TextStyle(color: palette.inkMuted, fontSize: 12.5, height: 1.55),
+              ),
+              if (updateMessage != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  updateMessage,
+                  style: TextStyle(color: palette.ink, fontSize: 12.5, height: 1.5),
+                ),
+              ],
+              if (updateAvailable && (updateState['releaseNotes']?.toString().isNotEmpty ?? false)) ...[
+                const SizedBox(height: 6),
+                Text(
+                  updateState['releaseNotes'].toString(),
+                  style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.45),
+                ),
+              ],
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 9,
+                runSpacing: 9,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: appUpdateBusy ? null : onCheckAppUpdate,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(_isAr ? 'فحص التحديثات' : 'Check updates'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: palette.ink,
+                      side: BorderSide(color: palette.hairline),
+                    ),
+                  ),
+                  if (updateAvailable)
+                    FilledButton.icon(
+                      onPressed: appUpdateBusy ? null : onDownloadAppUpdate,
+                      icon: const Icon(Icons.download_rounded, size: 18),
+                      label: Text(_isAr ? 'تنزيل التحديث' : 'Download update'),
+                      style: FilledButton.styleFrom(backgroundColor: palette.celestial),
+                    ),
+                  if (updateDownloaded)
+                    FilledButton.icon(
+                      onPressed: appUpdateBusy ? null : onInstallAppUpdate,
+                      icon: const Icon(Icons.install_mobile_rounded, size: 18),
+                      label: Text(_isAr ? 'تثبيت التحديث' : 'Install update'),
+                      style: FilledButton.styleFrom(backgroundColor: palette.celestial),
+                    ),
                 ],
               ),
             ],
