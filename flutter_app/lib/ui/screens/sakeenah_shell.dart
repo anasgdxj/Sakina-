@@ -413,6 +413,8 @@ class _SakeenahShellState extends State<SakeenahShell> {
         longitude: savedLongitude,
         methodId: savedMethod,
         languageCode: widget.currentLocale.languageCode,
+        timeZoneId: prefs.getString('prayer_timezone_id') ?? 'Asia/Riyadh',
+        usesDeviceTimeZone: prefs.getBool('prayer_uses_device_timezone') ?? false,
         cityName: prefs.getString('prayer_city_name') ?? 'Saved location',
         enabled: _notificationsEnabled,
       );

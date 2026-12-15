@@ -35,6 +35,8 @@ data class LocalUiPrefs(
     val guestLatitude: Double = 21.4225,
     val guestLongitude: Double = 39.8262,
     val guestCalculationMethod: String = "UMM_AL_QURA",
+    val guestTimeZoneId: String = "Asia/Riyadh",
+    val guestUsesDeviceTimeZone: Boolean = false,
     val guestDailyQuranGoalPages: Long = 4L,
     val guestLastReadSurah: Long = 1L,
     val guestLastReadAyah: Long = 1L,
@@ -81,6 +83,8 @@ class LocalPreferencesDataStore(private val context: Context) {
         val GUEST_LAT = doublePreferencesKey("guest_lat")
         val GUEST_LNG = doublePreferencesKey("guest_lng")
         val GUEST_METHOD = stringPreferencesKey("guest_method")
+        val GUEST_TIME_ZONE_ID = stringPreferencesKey("guest_timezone_id")
+        val GUEST_USES_DEVICE_TIME_ZONE = booleanPreferencesKey("guest_uses_device_timezone")
         val GUEST_GOAL = longPreferencesKey("guest_goal")
         val GUEST_SURAH = longPreferencesKey("guest_surah")
         val GUEST_AYAH = longPreferencesKey("guest_ayah")
@@ -111,6 +115,8 @@ class LocalPreferencesDataStore(private val context: Context) {
             guestLatitude = prefs[Keys.GUEST_LAT] ?: 21.4225,
             guestLongitude = prefs[Keys.GUEST_LNG] ?: 39.8262,
             guestCalculationMethod = prefs[Keys.GUEST_METHOD] ?: "UMM_AL_QURA",
+            guestTimeZoneId = prefs[Keys.GUEST_TIME_ZONE_ID] ?: "Asia/Riyadh",
+            guestUsesDeviceTimeZone = prefs[Keys.GUEST_USES_DEVICE_TIME_ZONE] ?: false,
             guestDailyQuranGoalPages = prefs[Keys.GUEST_GOAL] ?: 4L,
             guestLastReadSurah = prefs[Keys.GUEST_SURAH] ?: 1L,
             guestLastReadAyah = prefs[Keys.GUEST_AYAH] ?: 1L,
@@ -174,6 +180,8 @@ class LocalPreferencesDataStore(private val context: Context) {
         latitude: Double? = null,
         longitude: Double? = null,
         calculationMethod: String? = null,
+        timeZoneId: String? = null,
+        usesDeviceTimeZone: Boolean? = null,
         dailyQuranGoalPages: Long? = null,
         lastReadSurah: Long? = null,
         lastReadAyah: Long? = null,
@@ -185,6 +193,8 @@ class LocalPreferencesDataStore(private val context: Context) {
             latitude?.let { prefs[Keys.GUEST_LAT] = it }
             longitude?.let { prefs[Keys.GUEST_LNG] = it }
             calculationMethod?.let { prefs[Keys.GUEST_METHOD] = it }
+            timeZoneId?.let { prefs[Keys.GUEST_TIME_ZONE_ID] = it }
+            usesDeviceTimeZone?.let { prefs[Keys.GUEST_USES_DEVICE_TIME_ZONE] = it }
             dailyQuranGoalPages?.let { prefs[Keys.GUEST_GOAL] = it }
             lastReadSurah?.let { prefs[Keys.GUEST_SURAH] = it }
             lastReadAyah?.let { prefs[Keys.GUEST_AYAH] = it }

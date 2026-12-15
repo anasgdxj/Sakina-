@@ -29,6 +29,8 @@ typedef _PrayerPlace = ({
   double lat,
   double lng,
   String method,
+  String timeZoneId,
+  bool usesDeviceTimeZone,
 });
 
 class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
@@ -36,6 +38,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
   _PrayerPlace? _deviceLocation;
   String _selectedMethodId = 'UMM_AL_QURA';
   bool _isLocating = false;
+  int _utcOffsetMinutes = 0;
   List<PrayerTimeSlot> _prayerSchedule = const [];
   bool _isLoadingSchedule = true;
   String? _scheduleError;
@@ -84,6 +87,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           lat: latitude,
           lng: longitude,
           method: methodId,
+          timeZoneId: prefs.getString('prayer_timezone_id') ?? 'Etc/UTC',
+          usesDeviceTimeZone: true,
         );
         if (!mounted) return;
         setState(() {
@@ -91,6 +96,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           _deviceLocation = place;
           _selectedMethodId = methodId;
         });
+        await prefs.setString('prayer_timezone_id', place.timeZoneId);
+        await prefs.setBool('prayer_uses_device_timezone', true);
         await _loadSchedule(place, methodId: methodId);
         return;
       }
@@ -107,6 +114,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     await prefs.setDouble('prayer_latitude', city.lat);
     await prefs.setDouble('prayer_longitude', city.lng);
     await prefs.setString('prayer_method', methodId);
+    await prefs.setString('prayer_timezone_id', city.timeZoneId);
+    await prefs.setBool('prayer_uses_device_timezone', false);
     await prefs.setBool('prayer_uses_device_location', false);
     await prefs.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
     await _loadSchedule(city, methodId: methodId);
@@ -127,6 +136,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     await prefs.setDouble('prayer_latitude', city.lat);
     await prefs.setDouble('prayer_longitude', city.lng);
     await prefs.setString('prayer_method', city.method);
+    await prefs.setString('prayer_timezone_id', city.timeZoneId);
+    await prefs.setBool('prayer_uses_device_timezone', false);
     await prefs.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
     await _loadSchedule(city, methodId: city.method);
   }
@@ -171,18 +182,26 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       }
 
       const methodId = 'MWL';
+      final timeZoneId = raw['timeZoneId'];
+      if (timeZoneId is! String || timeZoneId.trim().isEmpty) {
+        throw StateError('device_timezone_unavailable');
+      }
       final place = (
         nameAr: 'موقعي الحالي',
         nameEn: 'Current location',
         lat: latitude,
         lng: longitude,
         method: methodId,
+        timeZoneId: timeZoneId,
+        usesDeviceTimeZone: true,
       );
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('prayer_uses_device_location', true);
       await prefs.setDouble('prayer_latitude', latitude);
       await prefs.setDouble('prayer_longitude', longitude);
       await prefs.setString('prayer_method', methodId);
+      await prefs.setString('prayer_timezone_id', timeZoneId);
+      await prefs.setBool('prayer_uses_device_timezone', true);
       await prefs.setString('prayer_city_name', widget.isArabic ? place.nameAr : place.nameEn);
       if (!mounted) return;
       setState(() {
@@ -216,12 +235,14 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   Future<void> _loadSchedule(_PrayerPlace city, {required String methodId}) async {
     try {
-      final raw = await AndroidNativeBridge.calculatePrayerTimes(
+      final result = await AndroidNativeBridge.calculatePrayerTimes(
         latitude: city.lat,
         longitude: city.lng,
         methodId: methodId,
+        timeZoneId: city.timeZoneId,
+        usesDeviceTimeZone: city.usesDeviceTimeZone,
       );
-      final schedule = raw.entries.map((entry) {
+      final schedule = result.prayers.entries.map((entry) {
         final labels = _prayerLabels[entry.key]!;
         final value = Map<String, dynamic>.from(entry.value);
         return PrayerTimeSlot(
@@ -236,6 +257,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       if (!mounted) return;
       setState(() {
         _prayerSchedule = schedule;
+        _utcOffsetMinutes = result.utcOffsetMinutes;
         _isLoadingSchedule = false;
         _scheduleError = null;
       });
@@ -252,18 +274,18 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
   }
 
   static const List<_PrayerPlace> _cities = [
-    (nameAr: 'مكة المكرمة', nameEn: 'Makkah', lat: 21.4225, lng: 39.8262, method: 'UMM_AL_QURA'),
-    (nameAr: 'المدينة المنورة', nameEn: 'Madinah', lat: 24.4672, lng: 39.6112, method: 'UMM_AL_QURA'),
-    (nameAr: 'الرياض', nameEn: 'Riyadh', lat: 24.7136, lng: 46.6753, method: 'UMM_AL_QURA'),
-    (nameAr: 'القاهرة', nameEn: 'Cairo', lat: 30.0444, lng: 31.2357, method: 'EGYPT'),
-    (nameAr: 'إسطنبول', nameEn: 'Istanbul', lat: 41.0082, lng: 28.9784, method: 'DIYANET'),
-    (nameAr: 'دبي', nameEn: 'Dubai', lat: 25.2048, lng: 55.2708, method: 'UMM_AL_QURA'),
-    (nameAr: 'عمّان', nameEn: 'Amman', lat: 31.9454, lng: 35.9284, method: 'MWL'),
-    (nameAr: 'القدس', nameEn: 'Jerusalem', lat: 31.7683, lng: 35.2137, method: 'MWL'),
-    (nameAr: 'لندن', nameEn: 'London', lat: 51.5072, lng: -0.1276, method: 'MWL'),
-    (nameAr: 'نيويورك', nameEn: 'New York', lat: 40.7128, lng: -74.0060, method: 'ISNA'),
-    (nameAr: 'كوالالمبور', nameEn: 'Kuala Lumpur', lat: 3.1390, lng: 101.6869, method: 'MWL'),
-    (nameAr: 'كراتشي', nameEn: 'Karachi', lat: 24.8607, lng: 67.0011, method: 'KARACHI'),
+    (nameAr: 'مكة المكرمة', nameEn: 'Makkah', lat: 21.4225, lng: 39.8262, method: 'UMM_AL_QURA', timeZoneId: 'Asia/Riyadh', usesDeviceTimeZone: false),
+    (nameAr: 'المدينة المنورة', nameEn: 'Madinah', lat: 24.4672, lng: 39.6112, method: 'UMM_AL_QURA', timeZoneId: 'Asia/Riyadh', usesDeviceTimeZone: false),
+    (nameAr: 'الرياض', nameEn: 'Riyadh', lat: 24.7136, lng: 46.6753, method: 'UMM_AL_QURA', timeZoneId: 'Asia/Riyadh', usesDeviceTimeZone: false),
+    (nameAr: 'القاهرة', nameEn: 'Cairo', lat: 30.0444, lng: 31.2357, method: 'EGYPT', timeZoneId: 'Africa/Cairo', usesDeviceTimeZone: false),
+    (nameAr: 'إسطنبول', nameEn: 'Istanbul', lat: 41.0082, lng: 28.9784, method: 'DIYANET', timeZoneId: 'Europe/Istanbul', usesDeviceTimeZone: false),
+    (nameAr: 'دبي', nameEn: 'Dubai', lat: 25.2048, lng: 55.2708, method: 'UMM_AL_QURA', timeZoneId: 'Asia/Dubai', usesDeviceTimeZone: false),
+    (nameAr: 'عمّان', nameEn: 'Amman', lat: 31.9454, lng: 35.9284, method: 'MWL', timeZoneId: 'Asia/Amman', usesDeviceTimeZone: false),
+    (nameAr: 'القدس', nameEn: 'Jerusalem', lat: 31.7683, lng: 35.2137, method: 'MWL', timeZoneId: 'Asia/Jerusalem', usesDeviceTimeZone: false),
+    (nameAr: 'لندن', nameEn: 'London', lat: 51.5072, lng: -0.1276, method: 'MWL', timeZoneId: 'Europe/London', usesDeviceTimeZone: false),
+    (nameAr: 'نيويورك', nameEn: 'New York', lat: 40.7128, lng: -74.0060, method: 'ISNA', timeZoneId: 'America/New_York', usesDeviceTimeZone: false),
+    (nameAr: 'كوالالمبور', nameEn: 'Kuala Lumpur', lat: 3.1390, lng: 101.6869, method: 'MWL', timeZoneId: 'Asia/Kuala_Lumpur', usesDeviceTimeZone: false),
+    (nameAr: 'كراتشي', nameEn: 'Karachi', lat: 24.8607, lng: 67.0011, method: 'KARACHI', timeZoneId: 'Asia/Karachi', usesDeviceTimeZone: false),
   ];
 
   static const _methods = <(String, String, String)>[
@@ -282,7 +304,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     final qiblaBearing = SakeenahOfflineCorpus.qiblaBearing(city.lat, city.lng);
     final relativeAngle = ((qiblaBearing - widget.deviceAzimuth) + 360) % 360;
     final aligned = relativeAngle <= 6 || relativeAngle >= 354;
-    final nowMinutes = DateTime.now().hour * 60 + DateTime.now().minute;
+    final localNow = DateTime.now().toUtc().add(Duration(minutes: _utcOffsetMinutes));
+    final nowMinutes = localNow.hour * 60 + localNow.minute;
     final prayerOnly = _prayerSchedule.where((slot) => slot.id != 'SUNRISE').toList();
     final upcomingPrayers = prayerOnly.where((slot) => slot.minutesOfDay > nowMinutes).toList();
     final nextPrayer = upcomingPrayers.isNotEmpty

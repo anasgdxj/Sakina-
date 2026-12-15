@@ -66,6 +66,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.util.Calendar
+import java.util.TimeZone
 
 /**
  * ملحق Kotlin المخصص فقط لوظائف أندرويد الأصلية:
@@ -399,7 +400,8 @@ class SakeenahNativePlugin :
                             result.success(
                                 mapOf(
                                     "latitude" to location.latitude,
-                                    "longitude" to location.longitude
+                                    "longitude" to location.longitude,
+                                    "timeZoneId" to TimeZone.getDefault().id
                                 )
                             )
                         }
@@ -431,11 +433,20 @@ class SakeenahNativePlugin :
                     result.error("INVALID_COORDINATES", "Coordinates are outside valid ranges", null)
                     return
                 }
+                val timeZoneId = call.argument<String>("timeZoneId")
+                val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
+                val timeZone = try {
+                    resolvePrayerTimeZone(timeZoneId, usesDeviceTimeZone)
+                } catch (error: IllegalArgumentException) {
+                    result.error("INVALID_TIME_ZONE", error.message, null)
+                    return
+                }
+                val calculationCalendar = Calendar.getInstance(timeZone)
                 val schedule = PrayerCalculator.calculateToday(
                     latitude = latitude,
                     longitude = longitude,
                     method = CalculationMethod.fromId(methodId),
-                    calendar = Calendar.getInstance()
+                    calendar = calculationCalendar
                 )
                 val minutes = mapOf(
                     "FAJR" to schedule.fajrMinutes,
@@ -445,12 +456,23 @@ class SakeenahNativePlugin :
                     "MAGHRIB" to schedule.maghribMinutes,
                     "ISHA" to schedule.ishaMinutes
                 )
-                result.success(minutes.mapValues { (_, value) ->
+                result.success(
                     mapOf(
-                        "minutes" to value,
-                        "time" to PrayerCalculator.formatMinutes(value)
+                        "prayers" to minutes.mapValues { (_, value) ->
+                            mapOf(
+                                "minutes" to value,
+                                "time" to PrayerCalculator.formatMinutes(value)
+                            )
+                        },
+                        "currentLocalMinutes" to (
+                            calculationCalendar.get(Calendar.HOUR_OF_DAY) * 60 +
+                                calculationCalendar.get(Calendar.MINUTE)
+                            ),
+                        "utcOffsetMinutes" to (
+                            timeZone.getOffset(calculationCalendar.timeInMillis) / 60_000
+                            )
                     )
-                })
+                )
             }
 
             "schedulePrayerReminders" -> {
@@ -459,6 +481,8 @@ class SakeenahNativePlugin :
                 val methodId = call.argument<String>("methodId")
                 val langCode = call.argument<String>("languageCode") ?: "ar"
                 val cityName = call.argument<String>("cityName")?.take(80) ?: "Saved location"
+                val timeZoneId = call.argument<String>("timeZoneId")
+                val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
                 val enabled = call.argument<Boolean>("enabled") ?: true
                 if (lat == null || lng == null || methodId.isNullOrBlank()) {
                     result.error("INVALID_ARGUMENTS", "latitude, longitude and methodId are required", null)
@@ -466,6 +490,12 @@ class SakeenahNativePlugin :
                 }
                 if (lat !in -90.0..90.0 || lng !in -180.0..180.0) {
                     result.error("INVALID_COORDINATES", "Coordinates are outside valid ranges", null)
+                    return
+                }
+                val prayerTimeZone = try {
+                    resolvePrayerTimeZone(timeZoneId, usesDeviceTimeZone)
+                } catch (error: IllegalArgumentException) {
+                    result.error("INVALID_TIME_ZONE", error.message, null)
                     return
                 }
 
@@ -481,6 +511,8 @@ class SakeenahNativePlugin :
                             latitude = lat,
                             longitude = lng,
                             calculationMethod = methodId,
+                            timeZoneId = prayerTimeZone.id,
+                            usesDeviceTimeZone = usesDeviceTimeZone,
                             notificationsEnabled = enabled
                         )
                         localPrefs.setLocalLanguage(langCode)
@@ -488,13 +520,14 @@ class SakeenahNativePlugin :
                             latitude = lat,
                             longitude = lng,
                             method = CalculationMethod.fromId(methodId),
-                            calendar = Calendar.getInstance()
+                            calendar = Calendar.getInstance(prayerTimeZone)
                         )
                         PrayerReminderScheduler.scheduleDailyReminders(
                             context = appContext,
                             schedule = schedule,
                             language = AppLanguage.fromCode(langCode),
-                            enabled = enabled
+                            enabled = enabled,
+                            timeZone = prayerTimeZone
                         )
                         result.success(true)
                     } catch (error: Exception) {
@@ -878,6 +911,19 @@ class SakeenahNativePlugin :
             )
             pendingPermResult = null
         }
+    }
+
+    private fun resolvePrayerTimeZone(
+        requestedTimeZoneId: String?,
+        usesDeviceTimeZone: Boolean
+    ): TimeZone {
+        if (usesDeviceTimeZone) return TimeZone.getDefault()
+
+        val zoneId = requestedTimeZoneId?.trim()
+        require(!zoneId.isNullOrEmpty() && zoneId in TimeZone.getAvailableIDs()) {
+            "A valid IANA time-zone ID is required for the selected city."
+        }
+        return TimeZone.getTimeZone(zoneId)
     }
 
     private fun hasNotificationPermission(): Boolean {

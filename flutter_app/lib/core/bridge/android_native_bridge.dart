@@ -31,10 +31,16 @@ class AndroidNativeBridge {
   }
 
   /// حساب مواقيت اليوم في Kotlin باستخدام إحداثيات المدينة وطريقة الحساب المختارة.
-  static Future<Map<String, Map<String, dynamic>>> calculatePrayerTimes({
+  static Future<({
+    Map<String, Map<String, dynamic>> prayers,
+    int currentLocalMinutes,
+    int utcOffsetMinutes,
+  })> calculatePrayerTimes({
     required double latitude,
     required double longitude,
     required String methodId,
+    required String timeZoneId,
+    required bool usesDeviceTimeZone,
   }) async {
     if (!_isAndroid) {
       throw UnsupportedError('Prayer-time calculation currently requires the native Android engine.');
@@ -43,14 +49,25 @@ class AndroidNativeBridge {
       'latitude': latitude,
       'longitude': longitude,
       'methodId': methodId,
+      'timeZoneId': timeZoneId,
+      'usesDeviceTimeZone': usesDeviceTimeZone,
     });
-    if (raw == null) {
+    if (raw == null || raw['prayers'] is! Map) {
       throw PlatformException(code: 'EMPTY_PRAYER_SCHEDULE', message: 'Native prayer calculator returned no schedule.');
     }
-    return raw.map((key, value) => MapEntry(
-      key,
-      Map<String, dynamic>.from(value as Map),
-    ));
+    final prayerMap = Map<String, dynamic>.from(raw['prayers'] as Map);
+    final currentLocalMinutes = raw['currentLocalMinutes'];
+    final utcOffsetMinutes = raw['utcOffsetMinutes'];
+    if (currentLocalMinutes is! num || utcOffsetMinutes is! num) {
+      throw PlatformException(code: 'INVALID_PRAYER_TIME_ZONE', message: 'Native prayer calculator returned no local-time metadata.');
+    }
+    return (
+      prayers: prayerMap.map(
+        (key, value) => MapEntry(key, Map<String, dynamic>.from(value as Map)),
+      ),
+      currentLocalMinutes: currentLocalMinutes.toInt(),
+      utcOffsetMinutes: utcOffsetMinutes.toInt(),
+    );
   }
 
   /// جدولة منبهات الصلوات الخمس على أندرويد عبر AlarmManager + BootRescheduleReceiver
@@ -60,6 +77,8 @@ class AndroidNativeBridge {
     required String methodId,
     required String languageCode,
     required bool enabled,
+    required String timeZoneId,
+    required bool usesDeviceTimeZone,
     String? cityName,
   }) async {
     if (!_isAndroid) return true; // على iOS تُدار عبر UNUserNotificationCenter
@@ -69,6 +88,8 @@ class AndroidNativeBridge {
         'longitude': longitude,
         'methodId': methodId,
         'languageCode': languageCode,
+        'timeZoneId': timeZoneId,
+        'usesDeviceTimeZone': usesDeviceTimeZone,
         'cityName': cityName,
         'enabled': enabled,
       });

@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.TimeZone
 
 private const val CHANNEL_ID = "sakeenah_worship_reminders"
 private const val EXTRA_TITLE = "extra_title"
@@ -93,17 +94,26 @@ private suspend fun reschedulePrayerAlarms(context: Context) {
     } else {
         true
     }
+    val timeZone = if (prefs.guestUsesDeviceTimeZone) {
+        TimeZone.getDefault()
+    } else {
+        prefs.guestTimeZoneId
+            .takeIf { it in TimeZone.getAvailableIDs() }
+            ?.let(TimeZone::getTimeZone)
+            ?: TimeZone.getDefault()
+    }
     val schedule = PrayerCalculator.calculateToday(
         latitude = prefs.guestLatitude,
         longitude = prefs.guestLongitude,
         method = CalculationMethod.fromId(prefs.guestCalculationMethod),
-        calendar = Calendar.getInstance()
+        calendar = Calendar.getInstance(timeZone)
     )
     PrayerReminderScheduler.scheduleDailyReminders(
         context = context,
         schedule = schedule,
         language = AppLanguage.fromCode(prefs.localLanguageFallback),
-        enabled = prefs.guestNotificationsEnabled && hasNotifPerm
+        enabled = prefs.guestNotificationsEnabled && hasNotifPerm,
+        timeZone = timeZone
     )
 }
 
@@ -150,7 +160,8 @@ object PrayerReminderScheduler {
         context: Context,
         schedule: DailyPrayerSchedule,
         language: AppLanguage,
-        enabled: Boolean
+        enabled: Boolean,
+        timeZone: TimeZone = TimeZone.getDefault()
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val prayers = listOf(
@@ -184,7 +195,7 @@ object PrayerReminderScheduler {
                 return@forEachIndexed
             }
 
-            val targetCal = Calendar.getInstance().apply {
+            val targetCal = Calendar.getInstance(timeZone).apply {
                 set(Calendar.HOUR_OF_DAY, minutes / 60)
                 set(Calendar.MINUTE, minutes % 60)
                 set(Calendar.SECOND, 0)

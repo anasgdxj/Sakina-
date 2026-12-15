@@ -43,6 +43,34 @@ class ExampleUnitTest {
     }
 
     @Test
+    fun `prayer times use the selected city timezone rather than the device timezone`() {
+        val instant = java.time.Instant.parse("2026-06-15T12:00:00Z").toEpochMilli()
+        val riyadhCalendar = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Riyadh")).apply {
+            timeInMillis = instant
+        }
+        val londonCalendar = Calendar.getInstance(java.util.TimeZone.getTimeZone("Europe/London")).apply {
+            timeInMillis = instant
+        }
+
+        val riyadh = PrayerCalculator.calculateToday(
+            latitude = 51.5072,
+            longitude = -0.1276,
+            method = CalculationMethod.MWL,
+            calendar = riyadhCalendar
+        )
+        val london = PrayerCalculator.calculateToday(
+            latitude = 51.5072,
+            longitude = -0.1276,
+            method = CalculationMethod.MWL,
+            calendar = londonCalendar
+        )
+
+        assertEquals(3.0, riyadhCalendar.timeZone.getOffset(instant) / 3_600_000.0, 0.0)
+        assertEquals(1.0, londonCalendar.timeZone.getOffset(instant) / 3_600_000.0, 0.0)
+        assertEquals(120, riyadh.dhuhrMinutes - london.dhuhrMinutes)
+    }
+
+    @Test
     fun `qibla bearing calculations match expected compass bearings`() {
         val cairoBearing = PrayerCalculator.calculateQiblaBearing(30.0444, 31.2357)
         assertTrue("Cairo Qibla ~136 deg, got $cairoBearing", cairoBearing in 134.0..138.0)

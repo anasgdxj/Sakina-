@@ -24,12 +24,16 @@ void main() {
         .setMockMethodCallHandler(_nativeChannel, (call) async {
       receivedCall = call;
       return <String, dynamic>{
+        'prayers': <String, dynamic>{
         'FAJR': <String, dynamic>{'minutes': 312, 'time': '05:12'},
         'SUNRISE': <String, dynamic>{'minutes': 389, 'time': '06:29'},
         'DHUHR': <String, dynamic>{'minutes': 744, 'time': '12:24'},
         'ASR': <String, dynamic>{'minutes': 966, 'time': '16:06'},
         'MAGHRIB': <String, dynamic>{'minutes': 1134, 'time': '18:54'},
         'ISHA': <String, dynamic>{'minutes': 1254, 'time': '20:54'},
+        },
+        'currentLocalMinutes': 744,
+        'utcOffsetMinutes': 180,
       };
     });
 
@@ -37,6 +41,8 @@ void main() {
       latitude: 41.0082,
       longitude: 28.9784,
       methodId: 'DIYANET',
+      timeZoneId: 'Europe/Istanbul',
+      usesDeviceTimeZone: false,
     );
 
     expect(receivedCall?.method, 'calculatePrayerTimes');
@@ -44,9 +50,13 @@ void main() {
       'latitude': 41.0082,
       'longitude': 28.9784,
       'methodId': 'DIYANET',
+      'timeZoneId': 'Europe/Istanbul',
+      'usesDeviceTimeZone': false,
     });
-    expect(schedule['FAJR']?['time'], '05:12');
-    expect(schedule['ISHA']?['minutes'], 1254);
+    expect(schedule.prayers['FAJR']?['time'], '05:12');
+    expect(schedule.prayers['ISHA']?['minutes'], 1254);
+    expect(schedule.utcOffsetMinutes, 180);
+    expect(schedule.currentLocalMinutes, 744);
   });
 
   test('requests a one-time approximate device location through Kotlin', () async {
@@ -57,6 +67,7 @@ void main() {
       return <String, dynamic>{
         'latitude': 41.0082,
         'longitude': 28.9784,
+        'timeZoneId': 'Europe/Istanbul',
       };
     });
 
@@ -66,6 +77,40 @@ void main() {
     expect(location, {
       'latitude': 41.0082,
       'longitude': 28.9784,
+      'timeZoneId': 'Europe/Istanbul',
+    });
+  });
+
+  test('schedules prayer reminders with the selected city timezone', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return true;
+    });
+
+    final scheduled = await AndroidNativeBridge.schedulePrayerReminders(
+      latitude: 51.5072,
+      longitude: -0.1276,
+      methodId: 'MWL',
+      languageCode: 'en',
+      enabled: true,
+      timeZoneId: 'Europe/London',
+      usesDeviceTimeZone: false,
+      cityName: 'London',
+    );
+
+    expect(scheduled, isTrue);
+    expect(receivedCall?.method, 'schedulePrayerReminders');
+    expect(receivedCall?.arguments, {
+      'latitude': 51.5072,
+      'longitude': -0.1276,
+      'methodId': 'MWL',
+      'languageCode': 'en',
+      'timeZoneId': 'Europe/London',
+      'usesDeviceTimeZone': false,
+      'cityName': 'London',
+      'enabled': true,
     });
   });
 
