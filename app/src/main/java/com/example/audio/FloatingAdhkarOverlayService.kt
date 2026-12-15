@@ -24,10 +24,17 @@ import com.example.R
 class FloatingAdhkarOverlayService : Service() {
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
+    private var dhikrItems: List<FloatingDhikrItem> = FloatingAdhkarCatalog.fallback
     private var activeDhikrIndex = 0
+
+    private val overlayPreferences
+        get() = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
 
     override fun onCreate() {
         super.onCreate()
+        dhikrItems = FloatingAdhkarCatalog.load(applicationContext)
+        activeDhikrIndex = overlayPreferences.getInt(KEY_DHIKR_INDEX, 0)
+            .coerceIn(0, dhikrItems.lastIndex.coerceAtLeast(0))
         isRunning = true
         createNotificationChannel()
         startAsForegroundService()
@@ -75,7 +82,7 @@ class FloatingAdhkarOverlayService : Service() {
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle("سَكِينَة • الأذكار العائمة")
-            .setContentText("النافذة تعمل بإذنك. يمكنك إيقافها من هنا.")
+            .setContentText("انقر للذكر التالي، واسحب النافذة لتحريكها. أوقفها من هنا.")
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إيقاف", stopPending)
@@ -91,6 +98,11 @@ class FloatingAdhkarOverlayService : Service() {
         val manager = getSystemService(WINDOW_SERVICE) as? WindowManager ?: return
         windowManager = manager
         val density = resources.displayMetrics.density
+        val metrics = resources.displayMetrics
+        val overlayWidth = minOf(
+            (metrics.widthPixels - 32 * density).toInt(),
+            (360 * density).toInt()
+        ).coerceAtLeast((1 * density).toInt())
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -104,10 +116,12 @@ class FloatingAdhkarOverlayService : Service() {
         val text = TextView(this).apply {
             setText(dhikrForIndex(activeDhikrIndex))
             setTextColor(0xFFF5F1E8.toInt())
-            textSize = 15f
+            textSize = 14f
             gravity = Gravity.CENTER
-            maxLines = 2
+            textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+            maxLines = 7
             setPadding((5 * density).toInt(), 0, (9 * density).toInt(), 0)
+            contentDescription = "انقر للانتقال إلى الذكر التالي، واسحب لتحريك النافذة"
         }
         val close = TextView(this).apply {
             setText("×")
@@ -127,16 +141,19 @@ class FloatingAdhkarOverlayService : Service() {
             @Suppress("DEPRECATION")
             WindowManager.LayoutParams.TYPE_PHONE
         }
+        val preferences = overlayPreferences
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            overlayWidth,
             WindowManager.LayoutParams.WRAP_CONTENT,
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = (20 * density).toInt()
-            y = (180 * density).toInt()
+            x = preferences.getInt(KEY_POSITION_X, (20 * density).toInt())
+                .coerceIn(0, (metrics.widthPixels - overlayWidth).coerceAtLeast(0))
+            y = preferences.getInt(KEY_POSITION_Y, (180 * density).toInt())
+                .coerceIn(0, (metrics.heightPixels - 160 * density).toInt().coerceAtLeast(0))
         }
         text.setOnTouchListener(createDragAndTapListener(text, params, manager))
         try {
@@ -179,10 +196,15 @@ class FloatingAdhkarOverlayService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
+                    val preferences = overlayPreferences.edit()
+                        .putInt(KEY_POSITION_X, params.x)
+                        .putInt(KEY_POSITION_Y, params.y)
                     if (!moved) {
-                        activeDhikrIndex = (activeDhikrIndex + 1) % DHIKR_SAMPLES.size
+                        activeDhikrIndex = (activeDhikrIndex + 1) % dhikrItems.size
                         text.text = dhikrForIndex(activeDhikrIndex)
+                        preferences.putInt(KEY_DHIKR_INDEX, activeDhikrIndex)
                     }
+                    preferences.apply()
                     true
                 }
                 else -> true
@@ -196,18 +218,19 @@ class FloatingAdhkarOverlayService : Service() {
         overlayView = null
     }
 
+    private fun dhikrForIndex(index: Int): String =
+        dhikrItems[Math.floorMod(index, dhikrItems.size)].text
+
     companion object {
         const val ACTION_STOP = "com.aistudio.nooralabad.qmrkzt.action.STOP_FLOATING_ADHKAR"
         private const val CHANNEL_ID = "sakeenah_floating_adhkar"
         private const val NOTIFICATION_ID = 8410
+        private const val PREFERENCES_NAME = "floating_adhkar_overlay"
+        private const val KEY_DHIKR_INDEX = "active_dhikr_index"
+        private const val KEY_POSITION_X = "position_x"
+        private const val KEY_POSITION_Y = "position_y"
+
         @Volatile var isRunning: Boolean = false
             private set
-        private val DHIKR_SAMPLES = listOf(
-            "سُبْحَانَ اللَّهِ",
-            "الْحَمْدُ لِلَّهِ",
-            "اللَّهُ أَكْبَرُ",
-            "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ"
-        )
-        internal fun dhikrForIndex(index: Int): String = DHIKR_SAMPLES[Math.floorMod(index, DHIKR_SAMPLES.size)]
     }
 }
