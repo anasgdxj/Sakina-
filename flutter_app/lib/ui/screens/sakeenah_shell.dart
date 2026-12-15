@@ -15,6 +15,7 @@ import 'islamic_library_screen.dart';
 import 'assistant_screen.dart';
 import 'habits_screen.dart';
 import 'more_hub_screen.dart';
+import 'share_card_designer_screen.dart';
 
 class SakeenahShell extends StatefulWidget {
   final Locale currentLocale;
@@ -653,6 +654,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           isArabic: _isArabic,
           onOpenAssistant: () => setState(() => _tabIndex = 6),
           onOpenHabits: () => setState(() => _tabIndex = 7),
+          onOpenShareCard: () => setState(() => _tabIndex = 9),
           onOpenSettings: () => setState(() => _tabIndex = 8),
         ),
       6 => AssistantScreen(
@@ -661,6 +663,10 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           languageCode: widget.currentLocale.languageCode,
         ),
       7 => HabitsScreen(
+          palette: palette,
+          isArabic: _isArabic,
+        ),
+      9 => ShareCardDesignerScreen(
           palette: palette,
           isArabic: _isArabic,
         ),

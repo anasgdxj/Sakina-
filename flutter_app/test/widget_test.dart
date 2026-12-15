@@ -58,6 +58,12 @@ void main() {
 
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('مصمم بطاقات المشاركة'));
+    await tester.pumpAndSettle();
+    expect(find.text('مصمم بطاقات المشاركة'), findsOneWidget);
+
+    await tester.tap(find.text('المزيد'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('الإعدادات'));
     await tester.pumpAndSettle();
     expect(find.text('الهوية البصرية المدمجة'), findsOneWidget);

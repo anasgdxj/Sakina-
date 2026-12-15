@@ -7,6 +7,7 @@ class MoreHubScreen extends StatelessWidget {
   final bool isArabic;
   final VoidCallback onOpenAssistant;
   final VoidCallback onOpenHabits;
+  final VoidCallback onOpenShareCard;
   final VoidCallback onOpenSettings;
 
   const MoreHubScreen({
@@ -15,6 +16,7 @@ class MoreHubScreen extends StatelessWidget {
     required this.isArabic,
     required this.onOpenAssistant,
     required this.onOpenHabits,
+    required this.onOpenShareCard,
     required this.onOpenSettings,
   });
 
@@ -32,6 +34,12 @@ class MoreHubScreen extends StatelessWidget {
         subtitle: isArabic ? 'سجل الصلاة والأذكار وورد القرآن' : 'Track prayers, adhkar and Quran reading',
         icon: Icons.checklist_rounded,
         action: onOpenHabits,
+      ),
+      (
+        title: isArabic ? 'مصمم بطاقات المشاركة' : 'Share card designer',
+        subtitle: isArabic ? 'صمّم بطاقة صورة وشاركها من جهازك' : 'Design an image card and share it from your device',
+        icon: Icons.palette_outlined,
+        action: onOpenShareCard,
       ),
       (
         title: isArabic ? 'الإعدادات' : 'Settings',
