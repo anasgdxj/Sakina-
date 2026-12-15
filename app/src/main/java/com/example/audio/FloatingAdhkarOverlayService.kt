@@ -102,7 +102,7 @@ class FloatingAdhkarOverlayService : Service() {
             }
         }
         val text = TextView(this).apply {
-            text = dhikrForIndex(activeDhikrIndex)
+            setText(dhikrForIndex(activeDhikrIndex))
             setTextColor(0xFFF5F1E8.toInt())
             textSize = 15f
             gravity = Gravity.CENTER
@@ -110,7 +110,7 @@ class FloatingAdhkarOverlayService : Service() {
             setPadding((5 * density).toInt(), 0, (9 * density).toInt(), 0)
         }
         val close = TextView(this).apply {
-            text = "×"
+            setText("×")
             setTextColor(0xFFFFD5C8.toInt())
             textSize = 22f
             gravity = Gravity.CENTER
