@@ -114,6 +114,49 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   Future<void> _loadHomePrayerData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // Migrate the previous Kotlin DataStore settings once when Flutter has no local city yet.
+      if (!prefs.containsKey('prayer_latitude') ||
+          !prefs.containsKey('prayer_longitude')) {
+        try {
+          final saved = await AndroidNativeBridge.getPrayerPreferences();
+          final hasExplicitLocation = saved['hasExplicitLocation'] == true;
+          final latitudeValue = saved['latitude'];
+          final longitudeValue = saved['longitude'];
+          if (hasExplicitLocation &&
+              latitudeValue is num &&
+              longitudeValue is num &&
+              latitudeValue.toDouble().isFinite &&
+              longitudeValue.toDouble().isFinite &&
+              latitudeValue >= -90 &&
+              latitudeValue <= 90 &&
+              longitudeValue >= -180 &&
+              longitudeValue <= 180) {
+            final useDeviceTimeZone = saved['usesDeviceTimeZone'] == true;
+            await prefs.setDouble('prayer_latitude', latitudeValue.toDouble());
+            await prefs.setDouble('prayer_longitude', longitudeValue.toDouble());
+            await prefs.setString(
+              'prayer_method',
+              saved['methodId']?.toString() ?? 'UMM_AL_QURA',
+            );
+            await prefs.setString(
+              'prayer_timezone_id',
+              saved['timeZoneId']?.toString() ?? 'Asia/Riyadh',
+            );
+            await prefs.setBool('prayer_uses_device_timezone', useDeviceTimeZone);
+            await prefs.setBool('prayer_uses_device_location', useDeviceTimeZone);
+            await prefs.setString(
+              'prayer_city_name',
+              saved['cityName']?.toString() ?? 'Makkah',
+            );
+            await prefs.setBool(
+              'notifications_enabled',
+              saved['notificationsEnabled'] == true,
+            );
+          }
+        } catch (migrationError) {
+          debugPrint('Prayer settings migration was skipped: $migrationError');
+        }
+      }
       final latitude = prefs.getDouble('prayer_latitude') ?? 21.4225;
       final longitude = prefs.getDouble('prayer_longitude') ?? 39.8262;
       if (!latitude.isFinite ||
