@@ -13,7 +13,9 @@ void main() {
 }
 
 class SakeenahFlutterApp extends StatefulWidget {
-  const SakeenahFlutterApp({super.key});
+  final SakeenahThemeMode? initialThemeMode;
+
+  const SakeenahFlutterApp({super.key, this.initialThemeMode});
 
   @override
   State<SakeenahFlutterApp> createState() => _SakeenahFlutterAppState();
@@ -28,6 +30,9 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialThemeMode != null) {
+      _themeMode = widget.initialThemeMode!;
+    }
     _restoreUserPreferences();
     _chronoTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() => _themeClock = DateTime.now());
