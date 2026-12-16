@@ -9,7 +9,7 @@ class PrayerCalculatorTimeZoneTest {
 
     @Test
     fun calculateTodayUsesTheSelectedTimeZoneOffset() {
-        val instant = 1_797_444_000_000L // 2026-12-16 12:00 UTC
+        val instant = 1_797_444_000_000L // 2026-12-16 18:00 UTC
         val utcCalendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
             timeInMillis = instant
         }
