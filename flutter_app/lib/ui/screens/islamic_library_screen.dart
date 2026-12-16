@@ -101,7 +101,6 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     final isArabic = widget.isArabic;
     return FutureBuilder<IslamicLibraryCatalog>(
@@ -647,6 +646,7 @@ class _KhatmahView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final remainingPages = juz
         .where((item) => !completedJuz.contains(item.number))
         .fold<int>(0, (sum, item) => sum + item.pageCount);
