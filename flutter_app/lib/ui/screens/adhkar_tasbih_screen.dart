@@ -276,6 +276,11 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
           const SizedBox(height: 12),
           if (_overlaySettingsLoading)
             const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
+          else if (_overlayStyles.isEmpty)
+            Text(
+              widget.isArabic ? 'الجزيرة العائمة متاحة على أندرويد فقط.' : 'Floating adhkar is available on Android only.',
+              style: TextStyle(color: palette.inkMuted, fontSize: 11.5),
+            )
           else ...[
             DropdownButtonFormField<int>(
               value: selectedStyleId,
