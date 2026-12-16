@@ -38,6 +38,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.example.audio.AmbientSoundEngine
 import com.example.audio.FloatingAdhkarOverlayService
+import com.example.data.local.AthkarOverlayStylesCatalog
 import com.example.audio.AmbientSoundscape
 import com.example.audio.QuranAudioDownloadManager
 import com.example.audio.QuranAudioDownloadProgress
@@ -459,6 +460,70 @@ class SakeenahNativePlugin :
                         "running" to FloatingAdhkarOverlayService.isRunning
                     )
                 )
+            }
+            "getFloatingAdhkarStyles" -> {
+                result.success(
+                    AthkarOverlayStylesCatalog.allStyles.map { style ->
+                        mapOf(
+                            "id" to style.id,
+                            "nameAr" to style.nameAr,
+                            "descriptionAr" to style.descriptionAr,
+                            "category" to style.category.titleArabic,
+                            "position" to style.position.labelArabic,
+                            "shape" to style.shapeType.labelArabic,
+                            "animation" to style.animationType.name
+                        )
+                    }
+                )
+            }
+            "getFloatingAdhkarSettings" -> {
+                pluginScope.launch {
+                    try {
+                        val settings = LocalPreferencesDataStore(appContext).overlaySettingsFlow.first()
+                        result.success(
+                            mapOf(
+                                "selectedStyleId" to settings.selectedStyleId,
+                                "opacity" to settings.opacity,
+                                "fontSizeSp" to settings.fontSizeSp,
+                                "autoDismissSeconds" to settings.autoDismissSeconds,
+                                "repeatIntervalSeconds" to settings.repeatIntervalSeconds,
+                                "hapticEnabled" to settings.hapticEnabled
+                            )
+                        )
+                    } catch (error: Exception) {
+                        result.error("OVERLAY_SETTINGS_READ_FAILED", error.localizedMessage ?: "Unable to load overlay settings.", null)
+                    }
+                }
+            }
+            "updateFloatingAdhkarSettings" -> {
+                pluginScope.launch {
+                    try {
+                        val store = LocalPreferencesDataStore(appContext)
+                        val currentSettings = store.overlaySettingsFlow.first()
+                        val updated = currentSettings.copy(
+                            selectedStyleId = call.argument<Int>("selectedStyleId") ?: currentSettings.selectedStyleId,
+                            opacity = call.argument<Double>("opacity")?.toFloat() ?: currentSettings.opacity,
+                            fontSizeSp = call.argument<Double>("fontSizeSp")?.toFloat() ?: currentSettings.fontSizeSp,
+                            autoDismissSeconds = call.argument<Int>("autoDismissSeconds") ?: currentSettings.autoDismissSeconds,
+                            repeatIntervalSeconds = call.argument<Int>("repeatIntervalSeconds") ?: currentSettings.repeatIntervalSeconds,
+                            hapticEnabled = call.argument<Boolean>("hapticEnabled") ?: currentSettings.hapticEnabled
+                        )
+                        store.updateOverlaySettings(updated)
+                        val saved = store.overlaySettingsFlow.first()
+                        result.success(
+                            mapOf(
+                                "selectedStyleId" to saved.selectedStyleId,
+                                "opacity" to saved.opacity,
+                                "fontSizeSp" to saved.fontSizeSp,
+                                "autoDismissSeconds" to saved.autoDismissSeconds,
+                                "repeatIntervalSeconds" to saved.repeatIntervalSeconds,
+                                "hapticEnabled" to saved.hapticEnabled
+                            )
+                        )
+                    } catch (error: Exception) {
+                        result.error("OVERLAY_SETTINGS_WRITE_FAILED", error.localizedMessage ?: "Unable to save overlay settings.", null)
+                    }
+                }
             }
             "startFloatingAdhkarOverlay" -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(appContext)) {
