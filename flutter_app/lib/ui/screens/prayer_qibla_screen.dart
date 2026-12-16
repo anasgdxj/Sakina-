@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
+import '../../core/services/prayer_times_service.dart';
 import '../../data/offline_corpus.dart';
 
 class PrayerQiblaScreen extends StatefulWidget {
@@ -9,6 +10,19 @@ class PrayerQiblaScreen extends StatefulWidget {
   final bool isArabic;
   final double deviceAzimuth;
   final bool notificationsEnabled;
+  final double latitude;
+  final double longitude;
+  final String locationLabel;
+  final bool isDeviceLocation;
+  final String prayerMethodId;
+  final List<PrayerTimeSlot> prayerSchedule;
+  final VoidCallback onRequestLocation;
+  final void Function({
+    required double latitude,
+    required double longitude,
+    required String label,
+    required String methodId,
+  }) onManualLocationSelected;
 
   const PrayerQiblaScreen({
     super.key,
@@ -16,6 +30,14 @@ class PrayerQiblaScreen extends StatefulWidget {
     required this.isArabic,
     required this.deviceAzimuth,
     required this.notificationsEnabled,
+    required this.latitude,
+    required this.longitude,
+    required this.locationLabel,
+    required this.isDeviceLocation,
+    required this.prayerMethodId,
+    required this.prayerSchedule,
+    required this.onRequestLocation,
+    required this.onManualLocationSelected,
   });
 
   @override
@@ -23,7 +45,7 @@ class PrayerQiblaScreen extends StatefulWidget {
 }
 
 class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
-  int _selectedCityIdx = 0;
+  int _selectedCityIdx = -1;
 
   static const _cities = [
     (nameAr: 'مكة المكرمة', nameEn: 'Makkah', lat: 21.4225, lng: 39.8262, method: 'UMM_AL_QURA'),
@@ -36,11 +58,26 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
-    final city = _cities[_selectedCityIdx];
-    final qiblaBearing = SakeenahOfflineCorpus.qiblaBearing(city.lat, city.lng);
+    final useDeviceLocation = _selectedCityIdx == -1;
+    final city = useDeviceLocation ? null : _cities[_selectedCityIdx];
+    final latitude = city?.lat ?? widget.latitude;
+    final longitude = city?.lng ?? widget.longitude;
+    final methodId = city?.method ?? widget.prayerMethodId;
+    final cityName = city == null
+        ? widget.locationLabel
+        : (widget.isArabic ? city.nameAr : city.nameEn);
+    final schedule = useDeviceLocation
+        ? widget.prayerSchedule
+        : PrayerTimesService.calculate(
+            latitude: latitude,
+            longitude: longitude,
+            date: DateTime.now(),
+            methodId: methodId,
+          );
+    final qiblaBearing = SakeenahOfflineCorpus.qiblaBearing(latitude, longitude);
     final relativeAngle = ((qiblaBearing - widget.deviceAzimuth) + 360) % 360;
     final aligned = relativeAngle <= 6 || relativeAngle >= 354;
-    final nextPrayer = SakeenahOfflineCorpus.nextPrayerForNow(DateTime.now());
+    final nextPrayer = PrayerTimesService.nextPrayerForNow(schedule, DateTime.now());
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
@@ -60,11 +97,15 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           height: 40,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: _cities.length,
+            itemCount: _cities.length + 1,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (context, idx) {
-              final c = _cities[idx];
-              final active = idx == _selectedCityIdx;
+              final isCurrentLocation = idx == 0;
+              final cityIndex = idx - 1;
+              final c = isCurrentLocation ? null : _cities[cityIndex];
+              final active = isCurrentLocation
+                  ? _selectedCityIdx == -1
+                  : cityIndex == _selectedCityIdx;
               return ChoiceChip(
                 selected: active,
                 selectedColor: palette.celestial,
@@ -72,21 +113,54 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                 side: BorderSide(color: active ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 label: Text(
-                  widget.isArabic ? c.nameAr : c.nameEn,
+                  isCurrentLocation
+                      ? (widget.isDeviceLocation
+                          ? (widget.isArabic ? 'موقعي' : 'My location')
+                          : (widget.isArabic ? 'الموقع المرجعي' : 'Reference location'))
+                      : (widget.isArabic ? c!.nameAr : c!.nameEn),
                   style: TextStyle(
                     color: active ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
                 ),
-                onSelected: (_) => setState(() => _selectedCityIdx = idx),
+                onSelected: (_) {
+                  if (isCurrentLocation) {
+                    setState(() => _selectedCityIdx = -1);
+                  } else {
+                    final selectedCity = _cities[cityIndex];
+                    setState(() => _selectedCityIdx = cityIndex);
+                    widget.onManualLocationSelected(
+                      latitude: selectedCity.lat,
+                      longitude: selectedCity.lng,
+                      label: widget.isArabic ? selectedCity.nameAr : selectedCity.nameEn,
+                      methodId: selectedCity.method,
+                    );
+                  }
+                },
               );
             },
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () {
+              setState(() => _selectedCityIdx = -1);
+              widget.onRequestLocation();
+            },
+            icon: const Icon(Icons.my_location_rounded, size: 16),
+            label: Text(widget.isArabic ? 'تحديث موقعي' : 'Refresh my location'),
+            style: TextButton.styleFrom(
+              foregroundColor: palette.carmine,
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
 
-        // بطاقة الأسطرلاب السويسري لاتجاه القبلة
+        // بطاقة الأسطرلاب لاتجاه القبلة
         Container(
           decoration: BoxDecoration(
             color: palette.surface,
@@ -122,7 +196,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        widget.isArabic ? city.nameAr : city.nameEn,
+                        cityName,
                         style: TextStyle(color: palette.ink, fontSize: 22, fontWeight: FontWeight.w800),
                       ),
                       Text(
@@ -166,9 +240,9 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
               FilledButton.icon(
                 onPressed: () async {
                   final ok = await AndroidNativeBridge.schedulePrayerReminders(
-                    latitude: city.lat,
-                    longitude: city.lng,
-                    methodId: city.method,
+                    latitude: latitude,
+                    longitude: longitude,
+                    methodId: methodId,
                     languageCode: widget.isArabic ? 'ar' : 'en',
                     enabled: widget.notificationsEnabled,
                   );
@@ -201,7 +275,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         const SizedBox(height: 20),
 
         // جدول الصلوات السويسري الدقيق
-        ...SakeenahOfflineCorpus.defaultMakkahSchedule.asMap().entries.map((entry) {
+        ...schedule.asMap().entries.map((entry) {
           final idx = entry.key;
           final slot = entry.value;
           final isNext = slot.id == nextPrayer.id;

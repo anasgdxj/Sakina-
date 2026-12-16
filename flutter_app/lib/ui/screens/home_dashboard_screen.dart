@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
+import '../../core/services/prayer_times_service.dart';
 import '../../data/offline_corpus.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
@@ -13,6 +14,11 @@ class HomeDashboardScreen extends StatefulWidget {
   final int playingAyah;
   final int lastSurahNumber;
   final int tasbihCount;
+  final List<PrayerTimeSlot> prayerSchedule;
+  final String locationLabel;
+  final bool isDeviceLocation;
+  final bool isLocating;
+  final VoidCallback onRequestLocation;
   final ValueChanged<int> onNavigateTab;
   final ValueChanged<int> onOpenSurah;
 
@@ -25,6 +31,11 @@ class HomeDashboardScreen extends StatefulWidget {
     required this.playingAyah,
     required this.lastSurahNumber,
     required this.tasbihCount,
+    required this.prayerSchedule,
+    required this.locationLabel,
+    required this.isDeviceLocation,
+    required this.isLocating,
+    required this.onRequestLocation,
     required this.onNavigateTab,
     required this.onOpenSurah,
   });
@@ -55,15 +66,20 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
-    final prayers = SakeenahOfflineCorpus.defaultMakkahSchedule
-        .where((slot) => slot.id != 'SUNRISE')
-        .toList();
-    final nextPrayer = SakeenahOfflineCorpus.nextPrayerForNow(_now);
-    final remainingMinutes =
-        (nextPrayer.minutesOfDay - (_now.hour * 60 + _now.minute) + 1440) % 1440;
+    final nextPrayer = PrayerTimesService.nextPrayerForNow(
+      widget.prayerSchedule,
+      _now,
+    );
+    final remainingMinutes = PrayerTimesService.minutesUntilNextPrayer(
+      widget.prayerSchedule,
+      _now,
+    );
     final remainingHours = remainingMinutes ~/ 60;
     final remainingRemainder = remainingMinutes % 60;
-    final progress = _prayerProgress(prayers, _now);
+    final progress = PrayerTimesService.progressBetweenPrayers(
+      widget.prayerSchedule,
+      _now,
+    );
     final verse = SakeenahOfflineCorpus.coreSurahs[3].ayahs.first;
     final lastSurah = SakeenahOfflineCorpus.coreSurahs.firstWhere(
       (surah) => surah.number == widget.lastSurahNumber,
@@ -161,6 +177,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            _buildLocationAction(palette, isArabic),
             const SizedBox(height: 18),
             SwissHairline(palette: palette),
             const SizedBox(height: 22),
@@ -175,9 +193,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       ' د'
                   : _twoDigits(remainingHours) + ' h  ' + _twoDigits(remainingRemainder) + ' m',
               progress: progress,
-              periodLabel: isArabic
-                  ? 'مواقيت مكة المرجعية · ' + SakeenahChronoColors.arabicLabel(palette.period)
-                  : 'Makkah reference · ' + SakeenahChronoColors.arabicLabel(palette.period),
+              periodLabel: widget.locationLabel +
+                  ' · ' +
+                  SakeenahChronoColors.arabicLabel(palette.period),
               onTap: () => widget.onNavigateTab(2),
               isArabic: isArabic,
             ),
@@ -467,22 +485,68 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     );
   }
 
-  double _prayerProgress(List<PrayerTimeSlot> prayers, DateTime now) {
-    if (prayers.length < 2) return 0;
-    final currentMinutes = now.hour * 60 + now.minute;
-    final nextIndex = prayers.indexWhere((slot) => slot.minutesOfDay > currentMinutes);
-    late final int previousTime;
-    late final int nextTime;
-    if (nextIndex == -1) {
-      previousTime = prayers.last.minutesOfDay;
-      nextTime = prayers.first.minutesOfDay + 1440;
-    } else {
-      previousTime = nextIndex == 0
-          ? prayers.last.minutesOfDay - 1440
-          : prayers[nextIndex - 1].minutesOfDay;
-      nextTime = prayers[nextIndex].minutesOfDay;
-    }
-    return ((currentMinutes - previousTime) / (nextTime - previousTime)).clamp(0.0, 1.0).toDouble();
+  Widget _buildLocationAction(SakeenahSanctuaryPalette palette, bool isArabic) {
+    return InkWell(
+      onTap: widget.isLocating ? null : widget.onRequestLocation,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+        child: Row(
+          children: [
+            Icon(
+              widget.isDeviceLocation ? Icons.my_location_rounded : Icons.location_searching_rounded,
+              size: 17,
+              color: palette.carmine,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.locationLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.inkMuted,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    widget.isDeviceLocation
+                        ? (isArabic ? 'المواقيت محسوبة لموقع الجهاز' : 'Times calculated for device location')
+                        : (isArabic ? 'فعّل الموقع لحساب مواقيت مدينتك' : 'Enable location for your local prayer times'),
+                    style: TextStyle(color: palette.inkSubtle, fontSize: 10.5),
+                  ),
+                ],
+              ),
+            ),
+            if (widget.isLocating)
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.8,
+                  color: palette.carmine,
+                ),
+              )
+            else
+              Text(
+                widget.isDeviceLocation
+                    ? (isArabic ? 'تحديث' : 'Refresh')
+                    : (isArabic ? 'تحديد موقعي' : 'Use my location'),
+                style: TextStyle(
+                  color: palette.carmine,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   String _hijriDate(DateTime date) {

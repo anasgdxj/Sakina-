@@ -9,7 +9,14 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.location.Criteria
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -175,6 +182,14 @@ class SakeenahNativePlugin :
                 }
             }
 
+            "getCurrentLocation" -> {
+                if (!hasLocationPermission()) {
+                    result.success(null)
+                    return
+                }
+                requestCurrentLocation(result)
+            }
+
             "playQuranAudio" -> {
                 val surahNumber = call.argument<Int>("surahNumber") ?: 1
                 val ayahNumber = call.argument<Int>("ayahNumber") ?: 1
@@ -206,6 +221,105 @@ class SakeenahNativePlugin :
 
             else -> result.notImplemented()
         }
+    }
+
+    private fun requestCurrentLocation(result: MethodChannel.Result) {
+        val locationManager = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val cachedLocation = findRecentLocation(locationManager)
+        val criteria = Criteria().apply {
+            accuracy = Criteria.ACCURACY_COARSE
+            powerRequirement = Criteria.POWER_LOW
+        }
+        val provider = try {
+            locationManager.getBestProvider(criteria, true)
+        } catch (_: SecurityException) {
+            null
+        } ?: run {
+            result.success(locationPayload(cachedLocation))
+            return
+        }
+
+        val handler = Handler(Looper.getMainLooper())
+        var completed = false
+        lateinit var listener: LocationListener
+
+        fun finish(location: Location?) {
+            if (completed) return
+            completed = true
+            handler.removeCallbacksAndMessages(null)
+            try {
+                locationManager.removeUpdates(listener)
+            } catch (_: SecurityException) {
+                // The permission may have been revoked while the request was active.
+            } catch (_: IllegalArgumentException) {
+                // The listener may already have been removed by the platform.
+            }
+            result.success(locationPayload(location))
+        }
+
+        val timeout = Runnable {
+            finish(cachedLocation)
+        }
+
+        listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                finish(location)
+            }
+
+            override fun onProviderEnabled(providerName: String) = Unit
+
+            override fun onProviderDisabled(providerName: String) {
+                finish(cachedLocation)
+            }
+
+            override fun onStatusChanged(providerName: String?, status: Int, extras: Bundle?) = Unit
+        }
+
+        handler.postDelayed(timeout, 12_000L)
+        try {
+            locationManager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+        } catch (_: SecurityException) {
+            finish(cachedLocation)
+        } catch (_: IllegalArgumentException) {
+            finish(cachedLocation)
+        }
+    }
+
+    private fun findRecentLocation(locationManager: LocationManager): Location? {
+        val now = System.currentTimeMillis()
+        val providers = listOf(
+            LocationManager.NETWORK_PROVIDER,
+            LocationManager.GPS_PROVIDER,
+            LocationManager.PASSIVE_PROVIDER
+        )
+        return providers.mapNotNull { provider ->
+            try {
+                if (locationManager.isProviderEnabled(provider)) {
+                    locationManager.getLastKnownLocation(provider)
+                } else {
+                    null
+                }
+            } catch (_: SecurityException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }.filter { location ->
+            location.time > 0L &&
+                now - location.time in 0L..(6L * 60L * 60L * 1000L)
+        }.maxByOrNull { it.time }
+    }
+
+    private fun locationPayload(location: Location?): Map<String, Any>? {
+        if (location == null) return null
+        val ageMinutes = ((System.currentTimeMillis() - location.time) / 60_000L).coerceAtLeast(0L)
+        return mapOf(
+            "latitude" to location.latitude,
+            "longitude" to location.longitude,
+            "accuracyMeters" to location.accuracy.toDouble(),
+            "ageMinutes" to ageMinutes,
+            "timestampMillis" to location.time
+        )
     }
 
     private fun shareTextOrLocalFile(title: String, content: String, fileName: String?) {

@@ -56,6 +56,19 @@ class AndroidNativeBridge {
     }
   }
 
+  /// يطلب موقعاً حديثاً بعد موافقة المستخدم، ويعيد null عند تعذّر الحصول عليه.
+  static Future<Map<String, dynamic>?> getCurrentLocation() async {
+    if (!_isAndroid) return null;
+    try {
+      final result = await _method.invokeMapMethod<String, dynamic>('getCurrentLocation');
+      return result;
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// تشغيل التلاوة في خدمة الخلفية (QuranPlaybackService) مع AudioFocusRequest
   static Future<void> playQuranAudio({
     required int surahNumber,

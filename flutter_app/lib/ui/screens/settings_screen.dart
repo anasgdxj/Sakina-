@@ -8,8 +8,10 @@ class SettingsScreen extends StatelessWidget {
   final bool notificationsEnabled;
   final bool notifPermGranted;
   final bool locPermGranted;
+  final String prayerMethodId;
   final ValueChanged<Locale> onLocaleChanged;
   final ValueChanged<SakeenahThemeMode> onThemeModeChanged;
+  final ValueChanged<String> onPrayerMethodChanged;
   final ValueChanged<bool> onToggleNotifications;
   final VoidCallback onRefreshPermissions;
 
@@ -21,8 +23,10 @@ class SettingsScreen extends StatelessWidget {
     required this.notificationsEnabled,
     required this.notifPermGranted,
     required this.locPermGranted,
+    required this.prayerMethodId,
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
+    required this.onPrayerMethodChanged,
     required this.onToggleNotifications,
     required this.onRefreshPermissions,
   });
@@ -109,6 +113,33 @@ class SettingsScreen extends StatelessWidget {
                   _langChip(_isAr ? 'التركية' : 'Türkçe', currentLocale.languageCode == 'tr', () => onLocaleChanged(const Locale('tr'))),
                 ],
               ),
+              const SizedBox(height: 18),
+              SwissHairline(palette: palette),
+              const SizedBox(height: 15),
+              Text(
+                _isAr ? 'طريقة حساب مواقيت الصلاة' : 'Prayer time calculation method',
+                style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                _isAr
+                    ? 'اختر الطريقة المعتمدة في بلدك؛ يؤثر ذلك في الفجر والعشاء.'
+                    : 'Choose the method used in your country. It affects Fajr and Isha.',
+                style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.45),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _methodChip('DIYANET', _isAr ? 'ديانت' : 'Diyanet'),
+                  _methodChip('MWL', _isAr ? 'رابطة العالم الإسلامي' : 'Muslim World League'),
+                  _methodChip('UMM_AL_QURA', _isAr ? 'أم القرى' : 'Umm al-Qura'),
+                  _methodChip('EGYPT', _isAr ? 'الهيئة المصرية' : 'Egypt'),
+                  _methodChip('ISNA', 'ISNA'),
+                  _methodChip('KARACHI', _isAr ? 'كراتشي' : 'Karachi'),
+                ],
+              ),
             ],
           ),
         ),
@@ -174,6 +205,29 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _methodChip(String methodId, String label) {
+    final selected = prayerMethodId == methodId;
+    return ChoiceChip(
+      selected: selected,
+      selectedColor: palette.celestial,
+      backgroundColor: palette.surfaceMuted,
+      side: BorderSide(
+        color: selected ? palette.celestial : palette.hairline,
+        width: 0.7,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      label: Text(
+        label,
+        style: TextStyle(
+          color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+          fontSize: 11.5,
+          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+        ),
+      ),
+      onSelected: (_) => onPrayerMethodChanged(methodId),
     );
   }
 
