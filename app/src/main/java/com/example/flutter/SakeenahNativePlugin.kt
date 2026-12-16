@@ -500,8 +500,35 @@ class SakeenahNativePlugin :
                     try {
                         val store = LocalPreferencesDataStore(appContext)
                         val currentSettings = store.overlaySettingsFlow.first()
+                        val requestedStyleId = call.argument<Int>("selectedStyleId")
+                        if (requestedStyleId != null) {
+                            val isPlusActive = if (requestedStyleId > FloatingAdhkarAccessPolicy.MAX_FREE_STYLES) {
+                                val user = Firebase.auth.currentUser
+                                val idToken = user?.getIdToken(false)?.await()?.token
+                                if (idToken.isNullOrBlank()) {
+                                    false
+                                } else {
+                                    val membershipJson = withContext(Dispatchers.IO) {
+                                        fetchAnasqorPlusJson("/api/membership/me", idToken)
+                                    }
+                                    JSONObject(membershipJson)
+                                        .optJSONObject("membership")
+                                        ?.optBoolean("isPlus", false) == true
+                                }
+                            } else {
+                                false
+                            }
+                            if (!FloatingAdhkarAccessPolicy.isStyleAllowed(requestedStyleId, isPlusActive)) {
+                                result.error(
+                                    "PLUS_REQUIRED",
+                                    "Floating overlay styles 9–30 require an active ANASQOR Plus membership.",
+                                    null
+                                )
+                                return@launch
+                            }
+                        }
                         val updated = currentSettings.copy(
-                            selectedStyleId = call.argument<Int>("selectedStyleId") ?: currentSettings.selectedStyleId,
+                            selectedStyleId = requestedStyleId ?: currentSettings.selectedStyleId,
                             opacity = call.argument<Double>("opacity")?.toFloat() ?: currentSettings.opacity,
                             fontSizeSp = call.argument<Double>("fontSizeSp")?.toFloat() ?: currentSettings.fontSizeSp,
                             autoDismissSeconds = call.argument<Int>("autoDismissSeconds") ?: currentSettings.autoDismissSeconds,
