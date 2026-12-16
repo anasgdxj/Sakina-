@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
-import '../../core/services/prayer_times_service.dart';
 import '../../data/offline_corpus.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
@@ -306,6 +305,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                               verse.globalNumber.toString() +
                               '.mp3',
                       reciterArabicName: 'مشاري راشد العفاسي',
+                      reciterId: 'ar.alafasy',
                     );
                   }
                 },
