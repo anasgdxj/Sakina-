@@ -349,7 +349,8 @@ class _AsmaNamesViewState extends State<_AsmaNamesView> {
   }
 
   @override
-  Widget build(BuildContext context) {\n    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+  Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     final query = _normalize(_query);
     final filtered = widget.entries.where((entry) {
@@ -933,7 +934,8 @@ class _CuratedAdhkarViewState extends State<_CuratedAdhkarView> {
   }
 
   @override
-  Widget build(BuildContext contex\n    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;t) {
+  Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     final query = _query.trim().toLowerCase();
     const categories = [
@@ -1096,7 +1098,8 @@ class _KnowledgeEntriesView extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext co\n    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;ntext) {
+  Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(16, 14, 16, dockClearance),
       itemCount: entries.length,
@@ -1245,7 +1248,8 @@ class _DailyWirdViewState extends State<_DailyWirdView> {
   }
 
   @override
-  Widget build(BuildContex\n    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;t context) {
+  Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     final count = _completed.length;
     final progress = widget.entries.isEmpty ? 0.0 : count / widget.entries.length;
@@ -1544,7 +1548,8 @@ class _JournalViewState extends State<_JournalView> {
   }
 
   @override
-  Widget build(BuildCo\n    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;ntext context) {
+  Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     return Column(
       children: [
@@ -1709,7 +1714,8 @@ class _HijriCalendarViewState extends State<_HijriCalendarView> {
   }
 
   @override
-  Widget build(Bui\n    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;ldContext context) {
+  Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     return FutureBuilder<Map<String, dynamic>>(
       future: _snapshotFuture,
