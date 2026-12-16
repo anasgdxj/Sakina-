@@ -4,11 +4,14 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.audio.ReciterOption
 import com.example.data.model.UserProfile
+import com.example.domain.model.OverlayCustomizationSettings
 import com.example.ui.theme.QuranFontChoice
 import com.example.ui.theme.SakeenahDesignStyle
 import com.example.ui.theme.SakeenahPalette
@@ -90,6 +93,12 @@ class LocalPreferencesDataStore(private val context: Context) {
         val GUEST_AYAH = longPreferencesKey("guest_ayah")
         val GUEST_TASBIH = longPreferencesKey("guest_tasbih")
         val GUEST_NOTIFS = booleanPreferencesKey("guest_notifs")
+        val OVERLAY_STYLE_ID = intPreferencesKey("overlay_style_id")
+        val OVERLAY_OPACITY = floatPreferencesKey("overlay_opacity")
+        val OVERLAY_FONT_SP = floatPreferencesKey("overlay_font_sp")
+        val OVERLAY_DURATION_SEC = intPreferencesKey("overlay_duration_sec")
+        val OVERLAY_REPEAT_INTERVAL_SEC = intPreferencesKey("overlay_repeat_interval_sec")
+        val OVERLAY_HAPTIC = booleanPreferencesKey("overlay_haptic")
     }
 
     val prefsFlow: Flow<LocalUiPrefs> = context.sakeenahDataStore.data.map { prefs ->
@@ -123,6 +132,30 @@ class LocalPreferencesDataStore(private val context: Context) {
             guestTasbihTotalCount = prefs[Keys.GUEST_TASBIH] ?: 0L,
             guestNotificationsEnabled = prefs[Keys.GUEST_NOTIFS] ?: true
         )
+    }
+
+    val overlaySettingsFlow: Flow<OverlayCustomizationSettings> =
+        context.sakeenahDataStore.data.map { prefs ->
+            OverlayCustomizationSettings(
+                selectedStyleId = (prefs[Keys.OVERLAY_STYLE_ID] ?: 1).coerceIn(1, 30),
+                opacity = (prefs[Keys.OVERLAY_OPACITY] ?: 0.92f).coerceIn(0.45f, 1.0f),
+                fontSizeSp = (prefs[Keys.OVERLAY_FONT_SP] ?: 15f).coerceIn(12f, 22f),
+                autoDismissSeconds = (prefs[Keys.OVERLAY_DURATION_SEC] ?: 6).coerceIn(4, 10),
+                repeatIntervalSeconds = (prefs[Keys.OVERLAY_REPEAT_INTERVAL_SEC] ?: 30).coerceIn(15, 120),
+                hapticEnabled = prefs[Keys.OVERLAY_HAPTIC] ?: true,
+                isOverlayActive = false
+            )
+        }
+
+    suspend fun updateOverlaySettings(settings: OverlayCustomizationSettings) {
+        context.sakeenahDataStore.edit { prefs ->
+            prefs[Keys.OVERLAY_STYLE_ID] = settings.selectedStyleId.coerceIn(1, 30)
+            prefs[Keys.OVERLAY_OPACITY] = settings.opacity.coerceIn(0.45f, 1.0f)
+            prefs[Keys.OVERLAY_FONT_SP] = settings.fontSizeSp.coerceIn(12f, 22f)
+            prefs[Keys.OVERLAY_DURATION_SEC] = settings.autoDismissSeconds.coerceIn(4, 10)
+            prefs[Keys.OVERLAY_REPEAT_INTERVAL_SEC] = settings.repeatIntervalSeconds.coerceIn(15, 120)
+            prefs[Keys.OVERLAY_HAPTIC] = settings.hapticEnabled
+        }
     }
 
     suspend fun setQuranFont(choice: QuranFontChoice) {
