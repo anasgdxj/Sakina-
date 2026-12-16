@@ -708,9 +708,9 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
                 if (useRail)
                   SanctuaryNavigationRail(
                     palette: palette,
-                    selectedIndex: _tabIndex >= 5 ? 5 : _tabIndex,
+                    selectedIndex: _selectedWorldIndex,
                     destinations: destinations,
-                    onSelect: (i) => setState(() => _tabIndex = i),
+                    onSelect: _selectWorld,
                   ),
                 Expanded(
                   child: Column(
