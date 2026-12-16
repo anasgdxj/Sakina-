@@ -1276,6 +1276,37 @@ class SakeenahNativePlugin :
                 result.success(null)
             }
 
+            "playQuranSurahAudio" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 0
+                val ayahs = call.argument<List<Map<String, Any?>>>("ayahs").orEmpty()
+                val reciterId = call.argument<String>("reciterId") ?: ReciterOption.ALAFASY.id
+                val reciter = ReciterOption.values().firstOrNull { it.id == reciterId }
+                if (reciter == null || surahNumber !in 1..114 || ayahs.isEmpty()) {
+                    result.error("INVALID_SURAH_AUDIO_REQUEST", "A valid surah, reciter and ayah queue are required.", null)
+                    return
+                }
+                val queue = ayahs.mapNotNull { row ->
+                    val ayahNumber = (row["ayahNumber"] as? Number)?.toInt() ?: return@mapNotNull null
+                    val expectedUrl = QuranAudioRequestPolicy.expectedUrl(reciter, surahNumber, ayahNumber)
+                        ?: return@mapNotNull null
+                    val globalNumber = (row["globalNumber"] as? Number)?.toInt() ?: return@mapNotNull null
+                    val expectedGlobal = SakeenahSeedSurahs.all114Surahs.take(surahNumber - 1).sumOf { it.ayahCount } + ayahNumber
+                    if (globalNumber != expectedGlobal) return@mapNotNull null
+                    val source = audioDownloadManager.findCachedAyahFile(reciter, surahNumber, ayahNumber)
+                        ?.absolutePath ?: expectedUrl
+                    ayahNumber to source
+                }
+                if (queue.size != ayahs.size) {
+                    result.error("INVALID_SURAH_AUDIO_QUEUE", "The surah audio queue contains an invalid ayah.", null)
+                    return
+                }
+                val repeatTarget = (call.argument<Int>("repeatTarget") ?: 1).coerceIn(1, 20)
+                audioPlayer.setReciter(reciter)
+                audioPlayer.setRepeatTarget(repeatTarget)
+                audioPlayer.playQueueFrom(surahNumber, queue, 0)
+                result.success(null)
+            }
+
             "getQuranAudioDownloadStatus" -> {
                 val surahNumber = call.argument<Int>("surahNumber") ?: 0
                 val reciterId = call.argument<String>("reciterId") ?: ReciterOption.ALAFASY.id
