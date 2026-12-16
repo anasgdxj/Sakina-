@@ -132,6 +132,14 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
               longitudeValue >= -180 &&
               longitudeValue <= 180) {
             final useDeviceTimeZone = saved['usesDeviceTimeZone'] == true;
+            final savedCityName = saved['cityName']?.toString().trim() ?? 'Makkah';
+            final normalizedCityName = savedCityName.toLowerCase();
+            final usesCurrentLocation = const {
+              'موقعي الحالي',
+              'current location',
+              'آخر موقع محفوظ',
+              'last saved location',
+            }.contains(normalizedCityName);
             await prefs.setDouble('prayer_latitude', latitudeValue.toDouble());
             await prefs.setDouble('prayer_longitude', longitudeValue.toDouble());
             await prefs.setString(
@@ -143,10 +151,10 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
               saved['timeZoneId']?.toString() ?? 'Asia/Riyadh',
             );
             await prefs.setBool('prayer_uses_device_timezone', useDeviceTimeZone);
-            await prefs.setBool('prayer_uses_device_location', useDeviceTimeZone);
+            await prefs.setBool('prayer_uses_device_location', usesCurrentLocation);
             await prefs.setString(
               'prayer_city_name',
-              saved['cityName']?.toString() ?? 'Makkah',
+              savedCityName,
             );
             await prefs.setBool(
               'notifications_enabled',
