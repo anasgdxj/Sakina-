@@ -66,7 +66,30 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   Future<void> _restoreCityAndLoadSchedule() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedIndex = (prefs.getInt('prayer_city_index') ?? 0).clamp(0, _cities.length - 1).toInt();
+    final savedCityName = prefs.getString('prayer_city_name')?.trim().toLowerCase();
+    final savedLatitude = prefs.getDouble('prayer_latitude');
+    final savedLongitude = prefs.getDouble('prayer_longitude');
+    var inferredCityIndex = -1;
+    if (savedCityName != null && savedCityName.isNotEmpty) {
+      inferredCityIndex = _cities.indexWhere((city) =>
+          city.nameAr.trim().toLowerCase() == savedCityName ||
+          city.nameEn.trim().toLowerCase() == savedCityName ||
+          (savedCityName == 'istanbul' || savedCityName == 'i̇stanbul' || savedCityName == 'إسطنبول') &&
+              city.nameEn == 'Istanbul');
+    }
+    if (inferredCityIndex < 0 &&
+        savedLatitude != null &&
+        savedLongitude != null &&
+        savedLatitude.isFinite &&
+        savedLongitude.isFinite) {
+      inferredCityIndex = _cities.indexWhere((city) =>
+          (city.lat - savedLatitude).abs() < 0.02 &&
+          (city.lng - savedLongitude).abs() < 0.02);
+    }
+    final savedIndex = (prefs.getInt('prayer_city_index') ??
+            (inferredCityIndex >= 0 ? inferredCityIndex : 0))
+        .clamp(0, _cities.length - 1)
+        .toInt();
     final savedMethod = prefs.getString('prayer_method');
 
     if (prefs.getBool('prayer_uses_device_location') == true) {
