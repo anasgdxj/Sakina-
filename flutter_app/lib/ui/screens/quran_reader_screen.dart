@@ -248,6 +248,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     if (_isLoadingQuran) {
       return Center(
@@ -289,7 +290,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     final visibleAyahs = _collectVisibleAyahs(surah);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
+      padding: EdgeInsets.fromLTRB(20, 14, 20, dockClearance),
       children: [
         // 1. رأس سويسري مع زر فتح درج القراءة الصامتة
         SwissSectionBar(
