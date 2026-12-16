@@ -25,6 +25,28 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
+internal object FirestoreBookmarkIdPolicy {
+    private val allowedId = Regex("^[A-Za-z0-9_-]{1,128}$")
+    private val invalidCharacters = Regex("[^A-Za-z0-9_-]")
+
+    fun fromReferenceId(referenceId: String): String {
+        require(referenceId.isNotBlank()) { "Bookmark reference must not be blank." }
+
+        // Preserve the historical ID for ordinary Quran references (for example, 2:255 -> 2_255).
+        val legacyCompatible = referenceId.replace(":", "_").take(120)
+        if (allowedId.matches(legacyCompatible)) return legacyCompatible
+
+        // Keep unusual references valid and avoid collisions after character replacement.
+        val normalized = referenceId.replace(invalidCharacters, "_").take(111)
+            .ifBlank { "bookmark" }
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(referenceId.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+            .take(16)
+        return "${normalized}_${digest}"
+    }
+}
+
 class UserSyncRepository(
     private val db: FirebaseFirestore,
     private val auth: FirebaseAuth = Firebase.auth
@@ -67,28 +89,29 @@ class UserSyncRepository(
             val uid = requireUserId()
             check(uid == userId)
             val docRef = db.collection("users").document(uid)
-            val snap = docRef.get().await()
-            if (!snap.exists()) {
-                val safeName = displayName.trim().ifEmpty { "Muslim" }.take(80)
-                val payload = mapOf(
-                    "userId" to uid,
-                    "displayName" to safeName,
-                    "language" to "ar",
-                    "themeMode" to "dark",
-                    "calculationMethod" to "UMM_AL_QURA",
-                    "cityName" to "Makkah",
-                    "latitude" to 21.4225,
-                    "longitude" to 39.8262,
-                    "dailyQuranGoalPages" to 4,
-                    "lastReadSurah" to 1,
-                    "lastReadAyah" to 1,
-                    "tasbihTotalCount" to 0,
-                    "notificationsEnabled" to true,
-                    "createdAt" to FieldValue.serverTimestamp(),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-                docRef.set(payload).await()
-            }
+            val safeName = displayName.trim().ifEmpty { "Muslim" }.take(80)
+            val payload = mapOf(
+                "userId" to uid,
+                "displayName" to safeName,
+                "language" to "ar",
+                "themeMode" to "dark",
+                "calculationMethod" to "UMM_AL_QURA",
+                "cityName" to "Makkah",
+                "latitude" to 21.4225,
+                "longitude" to 39.8262,
+                "dailyQuranGoalPages" to 4,
+                "lastReadSurah" to 1,
+                "lastReadAyah" to 1,
+                "tasbihTotalCount" to 0,
+                "notificationsEnabled" to true,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            db.runTransaction { transaction ->
+                if (!transaction.get(docRef).exists()) {
+                    transaction.set(docRef, payload)
+                }
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -103,6 +126,7 @@ class UserSyncRepository(
         return try {
             val uid = requireUserId()
             check(uid == userId)
+            ensureUserProfileInitialized(uid, auth.currentUser?.displayName.orEmpty()).getOrThrow()
             val sanitized = updates.toMutableMap().apply {
                 put("updatedAt", FieldValue.serverTimestamp())
             }
@@ -147,21 +171,35 @@ class UserSyncRepository(
         return try {
             val uid = requireUserId()
             check(uid == userId)
-            val safeRef = referenceId.replace(":", "_").take(120)
+            val safeRef = FirestoreBookmarkIdPolicy.fromReferenceId(referenceId)
             val docRef = db.collection("users").document(uid).collection("bookmarks").document(safeRef)
-            val payload = mapOf(
+            val payload = mutableMapOf<String, Any>(
                 "userId" to uid,
                 "itemType" to itemType,
                 "title" to title.take(160).ifBlank { "Bookmark" },
                 "subtitle" to subtitle.take(300),
                 "surahNumber" to surahNumber.coerceIn(0, 114),
                 "ayahNumber" to ayahNumber.coerceIn(0, 286),
-                "referenceId" to referenceId.take(128).ifBlank { safeRef },
-                "note" to note?.take(500),
+                "referenceId" to referenceId.take(128),
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
-            ).filterValues { it != null } as Map<String, Any>
-            docRef.set(payload).await()
+            ).apply {
+                note?.let { put("note", it.take(500)) }
+            }
+            db.runTransaction { transaction ->
+                val existing = transaction.get(docRef)
+                if (!existing.exists()) {
+                    transaction.set(docRef, payload)
+                } else if (note != null) {
+                    transaction.update(
+                        docRef,
+                        mapOf(
+                            "note" to note.take(500),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
