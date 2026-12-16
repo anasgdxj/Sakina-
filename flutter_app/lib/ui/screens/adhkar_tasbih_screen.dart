@@ -37,12 +37,317 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
   bool _showFavoritesOnly = false;
   List<Map<String, dynamic>> _customDhikrs = const [];
   List<Map<String, dynamic>> _dhikrBookmarks = const [];
+  bool _overlaySettingsLoading = true;
+  bool _overlaySettingsSaving = false;
+  bool _overlayRunning = false;
+  bool _overlayPermissionGranted = false;
+  List<Map<String, dynamic>> _overlayStyles = const [];
+  Map<String, dynamic> _overlaySettings = <String, dynamic>{
+    'selectedStyleId': 1,
+    'opacity': 0.92,
+    'fontSizeSp': 15.0,
+    'autoDismissSeconds': 6,
+    'repeatIntervalSeconds': 30,
+    'hapticEnabled': true,
+  };
 
   @override
   void initState() {
     super.initState();
     _loadPersonalDhikrs();
     _loadDhikrBookmarks();
+    _loadFloatingAdhkar();
+  }
+
+  Future<void> _loadFloatingAdhkar() async {
+    try {
+      final values = await Future.wait([
+        AndroidNativeBridge.getFloatingAdhkarSettings(),
+        AndroidNativeBridge.getFloatingAdhkarStyles(),
+        AndroidNativeBridge.getFloatingAdhkarStatus(),
+      ]);
+      if (!mounted) return;
+      final settings = Map<String, dynamic>.from(values[0] as Map);
+      final styles = (values[1] as List<Map<String, dynamic>>);
+      final status = Map<String, dynamic>.from(values[2] as Map);
+      setState(() {
+        _overlaySettings = settings;
+        _overlayStyles = styles;
+        _overlayRunning = status['running'] == true;
+        _overlayPermissionGranted = status['permissionGranted'] == true;
+        _overlaySettingsLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _overlaySettingsLoading = false);
+    }
+  }
+
+  Future<void> _saveFloatingAdhkarSettings({
+    int? selectedStyleId,
+    double? opacity,
+    double? fontSizeSp,
+    int? autoDismissSeconds,
+    int? repeatIntervalSeconds,
+    bool? hapticEnabled,
+  }) async {
+    setState(() {
+      _overlaySettings = {
+        ..._overlaySettings,
+        if (selectedStyleId != null) 'selectedStyleId': selectedStyleId,
+        if (opacity != null) 'opacity': opacity,
+        if (fontSizeSp != null) 'fontSizeSp': fontSizeSp,
+        if (autoDismissSeconds != null) 'autoDismissSeconds': autoDismissSeconds,
+        if (repeatIntervalSeconds != null) 'repeatIntervalSeconds': repeatIntervalSeconds,
+        if (hapticEnabled != null) 'hapticEnabled': hapticEnabled,
+      };
+      _overlaySettingsSaving = true;
+    });
+    try {
+      final saved = await AndroidNativeBridge.updateFloatingAdhkarSettings(
+        selectedStyleId: selectedStyleId,
+        opacity: opacity,
+        fontSizeSp: fontSizeSp,
+        autoDismissSeconds: autoDismissSeconds,
+        repeatIntervalSeconds: repeatIntervalSeconds,
+        hapticEnabled: hapticEnabled,
+      );
+      if (mounted) setState(() => _overlaySettings = saved);
+    } catch (_) {
+      _showMessage(widget.isArabic ? 'تعذّر حفظ إعدادات الجزيرة العائمة.' : 'Could not save floating overlay settings.');
+      await _loadFloatingAdhkar();
+    } finally {
+      if (mounted) setState(() => _overlaySettingsSaving = false);
+    }
+  }
+
+  Future<void> _startFloatingAdhkar() async {
+    try {
+      final result = await AndroidNativeBridge.startFloatingAdhkarOverlay();
+      final status = await AndroidNativeBridge.getFloatingAdhkarStatus();
+      if (!mounted) return;
+      setState(() {
+        _overlayRunning = status['running'] == true || result['running'] == true;
+        _overlayPermissionGranted = status['permissionGranted'] == true;
+      });
+      if (result['status'] == 'permission_required') {
+        _showMessage(widget.isArabic
+            ? 'امنح سكينة صلاحية الظهور فوق التطبيقات، ثم اضغط تشغيل مرة أخرى.'
+            : 'Allow display-over-other-apps access, then tap Start again.');
+      } else if (result['status'] == 'started') {
+        _showMessage(widget.isArabic ? 'بدأت الجزيرة العائمة.' : 'Floating adhkar started.');
+      }
+    } catch (_) {
+      _showMessage(widget.isArabic ? 'تعذّر تشغيل الجزيرة العائمة.' : 'Could not start floating adhkar.');
+    }
+  }
+
+  Future<void> _stopFloatingAdhkar() async {
+    try {
+      await AndroidNativeBridge.stopFloatingAdhkarOverlay();
+      final status = await AndroidNativeBridge.getFloatingAdhkarStatus();
+      if (mounted) setState(() {
+        _overlayRunning = status['running'] == true;
+        _overlayPermissionGranted = status['permissionGranted'] == true;
+      });
+    } catch (_) {
+      _showMessage(widget.isArabic ? 'تعذّر إيقاف الجزيرة العائمة.' : 'Could not stop floating adhkar.');
+    }
+  }
+
+  Widget _floatingAdhkarPanel(SakeenahSanctuaryPalette palette) {
+    final selectedStyleId = (_overlaySettings['selectedStyleId'] as num?)?.toInt() ?? 1;
+    final opacity = (_overlaySettings['opacity'] as num?)?.toDouble() ?? 0.92;
+    final fontSizeSp = (_overlaySettings['fontSizeSp'] as num?)?.toDouble() ?? 15.0;
+    final duration = (_overlaySettings['autoDismissSeconds'] as num?)?.toInt() ?? 6;
+    final interval = (_overlaySettings['repeatIntervalSeconds'] as num?)?.toInt() ?? 30;
+    final haptic = _overlaySettings['hapticEnabled'] == true;
+    final selectedStyle = _overlayStyles.where((style) => (style['id'] as num?)?.toInt() == selectedStyleId);
+    final selectedStyleName = selectedStyle.isEmpty
+        ? (widget.isArabic ? 'النمط الافتراضي' : 'Default style')
+        : selectedStyle.first['nameAr']?.toString() ?? '';
+    final disabled = _overlaySettingsSaving || _overlaySettingsLoading;
+
+    Widget sliderRow({
+      required String label,
+      required String valueLabel,
+      required double value,
+      required double min,
+      required double max,
+      required int divisions,
+      required ValueChanged<double> onChanged,
+      required ValueChanged<double> onChangeEnd,
+    }) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(label, style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w700)),
+              Text(valueLabel, style: TextStyle(color: palette.terracotta, fontSize: 12, fontWeight: FontWeight.w800)),
+            ],
+          ),
+          Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            divisions: divisions,
+            onChanged: disabled ? null : onChanged,
+            onChangeEnd: disabled ? null : onChangeEnd,
+            activeColor: palette.celestial,
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.hairline),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.isArabic ? 'الجزيرة العائمة للأذكار' : 'Floating adhkar island',
+                  style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w900),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: _overlayRunning ? palette.celestial.withValues(alpha: 0.16) : palette.hairline.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  _overlayRunning
+                      ? (widget.isArabic ? 'تعمل' : 'Running')
+                      : (widget.isArabic ? 'متوقفة' : 'Stopped'),
+                  style: TextStyle(color: palette.ink, fontSize: 11, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            widget.isArabic
+                ? 'اختر من 30 نمطاً واضبط الشفافية والخط ووقت الظهور والفاصل.'
+                : 'Choose from 30 styles and tune opacity, text size and timing.',
+            style: TextStyle(color: palette.inkMuted, fontSize: 11.5, height: 1.5),
+          ),
+          const SizedBox(height: 12),
+          if (_overlaySettingsLoading)
+            const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
+          else ...[
+            DropdownButtonFormField<int>(
+              value: selectedStyleId,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: widget.isArabic ? 'نمط الجزيرة' : 'Overlay style',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+              items: _overlayStyles.map((style) {
+                final id = (style['id'] as num?)?.toInt() ?? 1;
+                final name = style['nameAr']?.toString() ?? 'Style $id';
+                final category = style['category']?.toString() ?? '';
+                final suffix = category.isEmpty ? '' : '— $category';
+                return DropdownMenuItem<int>(
+                  value: id,
+                  child: Text('$id · $name  $suffix', overflow: TextOverflow.ellipsis),
+                );
+              }).toList(),
+              onChanged: disabled ? null : (value) {
+                if (value != null) _saveFloatingAdhkarSettings(selectedStyleId: value);
+              },
+            ),
+            const SizedBox(height: 4),
+            Text(selectedStyleName, style: TextStyle(color: palette.inkMuted, fontSize: 10.5)),
+            const SizedBox(height: 10),
+            sliderRow(
+              label: widget.isArabic ? 'الشفافية' : 'Opacity',
+              valueLabel: '\u0024{(opacity * 100).round()}%',
+              value: opacity,
+              min: 0.45,
+              max: 1,
+              divisions: 11,
+              onChanged: (value) => setState(() => _overlaySettings['opacity'] = value),
+              onChangeEnd: (value) => _saveFloatingAdhkarSettings(opacity: value),
+            ),
+            sliderRow(
+              label: widget.isArabic ? 'حجم الخط' : 'Font size',
+              valueLabel: '\u0024{fontSizeSp.round()} sp',
+              value: fontSizeSp,
+              min: 12,
+              max: 22,
+              divisions: 10,
+              onChanged: (value) => setState(() => _overlaySettings['fontSizeSp'] = value),
+              onChangeEnd: (value) => _saveFloatingAdhkarSettings(fontSizeSp: value),
+            ),
+            sliderRow(
+              label: widget.isArabic ? 'مدة ظهور الذكر' : 'Display duration',
+              valueLabel: widget.isArabic ? '$duration ثوانٍ' : '\u0024{duration}s',
+              value: duration.toDouble(),
+              min: 4,
+              max: 10,
+              divisions: 6,
+              onChanged: (value) => setState(() => _overlaySettings['autoDismissSeconds'] = value.round()),
+              onChangeEnd: (value) => _saveFloatingAdhkarSettings(autoDismissSeconds: value.round()),
+            ),
+            sliderRow(
+              label: widget.isArabic ? 'الفاصل بين الأذكار' : 'Repeat interval',
+              valueLabel: widget.isArabic ? '$interval ثانية' : '\u0024{interval}s',
+              value: interval.toDouble(),
+              min: 15,
+              max: 120,
+              divisions: 7,
+              onChanged: (value) => setState(() => _overlaySettings['repeatIntervalSeconds'] = value.round()),
+              onChangeEnd: (value) => _saveFloatingAdhkarSettings(repeatIntervalSeconds: value.round()),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              value: haptic,
+              onChanged: disabled ? null : (value) => _saveFloatingAdhkarSettings(hapticEnabled: value),
+              title: Text(widget.isArabic ? 'الاهتزاز اللمسي' : 'Haptic feedback', style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w700)),
+              activeColor: palette.celestial,
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: disabled || _overlayRunning ? null : _startFloatingAdhkar,
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: Text(widget.isArabic ? 'تشغيل' : 'Start'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: disabled || !_overlayRunning ? null : _stopFloatingAdhkar,
+                    icon: const Icon(Icons.stop_rounded),
+                    label: Text(widget.isArabic ? 'إيقاف' : 'Stop'),
+                  ),
+                ),
+              ],
+            ),
+            if (!_overlayPermissionGranted)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  widget.isArabic ? 'سيطلب أندرويد صلاحية الظهور فوق التطبيقات عند التشغيل الأول.' : 'Android will request display-over-other-apps access on first start.',
+                  style: TextStyle(color: palette.inkMuted, fontSize: 10.5),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
   }
 
   Future<void> _loadPersonalDhikrs() async {
@@ -346,6 +651,8 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
             ),
           ),
         ),
+        const SizedBox(height: 18),
+        _floatingAdhkarPanel(palette),
         const SizedBox(height: 18),
 
         // فلاتر الأذكار
