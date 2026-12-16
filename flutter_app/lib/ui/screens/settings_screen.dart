@@ -63,7 +63,7 @@ class SettingsScreen extends StatelessWidget {
   bool get _isAr => currentLocale.languageCode == 'ar';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) {\n    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final updateState = appUpdateStatus ?? const <String, dynamic>{};
     final updateStatus = updateState['status']?.toString() ?? 'idle';
     final updateAvailable = updateStatus == 'available';
@@ -93,7 +93,7 @@ class SettingsScreen extends StatelessWidget {
       }
     }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
+      padding: EdgeInsets.fromLTRB(20, 14, 20, dockClearance),
       children: [
         SwissSectionBar(
           palette: palette,
