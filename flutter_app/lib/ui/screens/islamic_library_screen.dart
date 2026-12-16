@@ -101,6 +101,7 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     final isArabic = widget.isArabic;
     return FutureBuilder<IslamicLibraryCatalog>(
@@ -654,7 +655,7 @@ class _KhatmahView extends StatelessWidget {
     final progress = completedJuz.length / 30;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, dockClearance),
       children: [
         if (!localStateLoaded)
           Padding(
