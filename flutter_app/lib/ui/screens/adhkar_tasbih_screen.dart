@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/bridge/android_native_bridge.dart';
@@ -41,6 +42,7 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
   bool _overlaySettingsSaving = false;
   bool _overlayRunning = false;
   bool _overlayPermissionGranted = false;
+  bool _overlayPlusActive = false;
   List<Map<String, dynamic>> _overlayStyles = const [];
   Map<String, dynamic> _overlaySettings = <String, dynamic>{
     'selectedStyleId': 1,
@@ -70,11 +72,26 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
       final settings = Map<String, dynamic>.from(values[0] as Map);
       final styles = (values[1] as List<Map<String, dynamic>>);
       final status = Map<String, dynamic>.from(values[2] as Map);
+      var plusActive = false;
+      try {
+        final overview = await AndroidNativeBridge.getAnasqorPlusOverview();
+        final membershipJson = overview['membershipJson'];
+        if (membershipJson is String && membershipJson.isNotEmpty) {
+          final root = jsonDecode(membershipJson);
+          if (root is Map) {
+            final membership = root['membership'];
+            plusActive = membership is Map && membership['isPlus'] == true;
+          }
+        }
+      } catch (_) {
+        // Premium styles remain locked if membership cannot be verified.
+      }
       setState(() {
         _overlaySettings = settings;
         _overlayStyles = styles;
         _overlayRunning = status['running'] == true;
         _overlayPermissionGranted = status['permissionGranted'] == true;
+        _overlayPlusActive = plusActive;
         _overlaySettingsLoading = false;
       });
     } catch (_) {
@@ -112,8 +129,14 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
         hapticEnabled: hapticEnabled,
       );
       if (mounted) setState(() => _overlaySettings = saved);
-    } catch (_) {
-      _showMessage(widget.isArabic ? 'تعذّر حفظ إعدادات الجزيرة العائمة.' : 'Could not save floating overlay settings.');
+    } catch (error) {
+      if (error is PlatformException && error.code == 'PLUS_REQUIRED') {
+        _showMessage(widget.isArabic
+            ? 'هذا النمط متاح ضمن عضوية ANASQOR Plus فقط.'
+            : 'This style is available with ANASQOR Plus.');
+      } else {
+        _showMessage(widget.isArabic ? 'تعذّر حفظ إعدادات الجزيرة العائمة.' : 'Could not save floating overlay settings.');
+      }
       await _loadFloatingAdhkar();
     } finally {
       if (mounted) setState(() => _overlaySettingsSaving = false);
@@ -240,6 +263,16 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
                 : 'Choose from 30 styles and tune opacity, text size and timing.',
             style: TextStyle(color: palette.inkMuted, fontSize: 11.5, height: 1.5),
           ),
+          if (!_overlayPlusActive)
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Text(
+                widget.isArabic
+                    ? 'الأنماط 9–30 تتطلب عضوية ANASQOR Plus وحساباً موثقاً.'
+                    : 'Styles 9–30 require a verified ANASQOR Plus membership.',
+                style: TextStyle(color: palette.inkMuted, fontSize: 10.5),
+              ),
+            ),
           const SizedBox(height: 12),
           if (_overlaySettingsLoading)
             const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
@@ -257,9 +290,12 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
                 final name = style['nameAr']?.toString() ?? 'Style $id';
                 final category = style['category']?.toString() ?? '';
                 final suffix = category.isEmpty ? '' : '— $category';
+                final styleAllowed = id <= 8 || _overlayPlusActive;
+                final lockedLabel = !styleAllowed ? ' · PLUS 🔒' : '';
                 return DropdownMenuItem<int>(
                   value: id,
-                  child: Text('$id · $name  $suffix', overflow: TextOverflow.ellipsis),
+                  enabled: styleAllowed,
+                  child: Text('$id · $name  $suffix$lockedLabel', overflow: TextOverflow.ellipsis),
                 );
               }).toList(),
               onChanged: disabled ? null : (value) {
