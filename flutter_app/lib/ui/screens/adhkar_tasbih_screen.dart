@@ -471,7 +471,6 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const SizedBox(height: 10),
             Theme(
               data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
