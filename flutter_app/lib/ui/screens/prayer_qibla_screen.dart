@@ -299,6 +299,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     final city = _activePlace;
     final qiblaBearing = SakeenahOfflineCorpus.qiblaBearing(city.lat, city.lng);
@@ -313,7 +314,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         : (prayerOnly.isNotEmpty ? prayerOnly.first : null);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
+      padding: EdgeInsets.fromLTRB(20, 14, 20, dockClearance),
       children: [
         SwissSectionBar(
           palette: palette,
