@@ -44,6 +44,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.FlutterHostActivity
 import com.example.R
 import com.example.data.local.AthkarOverlayStylesCatalog
+import com.example.data.local.LocalPreferencesDataStore
 import com.example.domain.model.OverlayAnimationType
 import com.example.domain.model.OverlayPosition
 import com.example.ui.components.AthkarOverlayRenderer
@@ -56,6 +57,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -115,6 +118,8 @@ class FloatingAdhkarOverlayService : Service(),
     private var dhikrCursor = 0
 
     private val uiState = MutableStateFlow(OverlayServiceState())
+    private val localPreferences by lazy { LocalPreferencesDataStore(applicationContext) }
+    private var settingsObserverJob: Job? = null
 
     private val overlayPreferences
         get() = getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -131,6 +136,27 @@ class FloatingAdhkarOverlayService : Service(),
             .coerceIn(0, dhikrItems.lastIndex.coerceAtLeast(0))
         windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
         isRunning = true
+        settingsObserverJob = serviceScope.launch {
+            localPreferences.overlaySettingsFlow.collect { settings ->
+                val previousStyleId = uiState.value.styleId
+                uiState.update {
+                    it.copy(
+                        styleId = settings.selectedStyleId,
+                        opacity = settings.opacity,
+                        fontSizeSp = settings.fontSizeSp,
+                        autoDismissSeconds = settings.autoDismissSeconds,
+                        repeatIntervalSeconds = settings.repeatIntervalSeconds,
+                        hapticEnabled = settings.hapticEnabled
+                    )
+                }
+                if (previousStyleId != settings.selectedStyleId) {
+                    updateWindowPosition(AthkarOverlayStylesCatalog.byId(settings.selectedStyleId))
+                }
+                if (!uiState.value.visible && repeatJob?.isActive == true) {
+                    scheduleNextOverlay()
+                }
+            }
+        }
 
         createNotificationChannel()
         startAsForegroundService()
@@ -236,25 +262,29 @@ class FloatingAdhkarOverlayService : Service(),
         repeatJob?.cancel()
         if (overlayView == null) attachOverlayWindow()
 
-        val item = dhikrItems[dhikrCursor % dhikrItems.size]
-        dhikrCursor = (dhikrCursor + 1) % dhikrItems.size
-        overlayPreferences.edit().putInt(KEY_DHIKR_INDEX, dhikrCursor).apply()
+        serviceScope.launch {
+            val settings = localPreferences.overlaySettingsFlow.first()
+            val item = dhikrItems[dhikrCursor % dhikrItems.size]
+            dhikrCursor = (dhikrCursor + 1) % dhikrItems.size
+            overlayPreferences.edit().putInt(KEY_DHIKR_INDEX, dhikrCursor).apply()
 
-        uiState.update {
-            it.copy(
-                visible = true,
-                styleId = FloatingAdhkarOverlayDefaults.STYLE_ID,
-                dhikr = item,
-                opacity = FloatingAdhkarOverlayDefaults.OPACITY,
-                fontSizeSp = FloatingAdhkarOverlayDefaults.FONT_SIZE_SP,
-                autoDismissSeconds = FloatingAdhkarOverlayDefaults.VISIBLE_SECONDS,
-                repeatIntervalSeconds = FloatingAdhkarOverlayDefaults.HIDDEN_SECONDS,
-                expanded = false,
-                autoDismissProgress = 1f
-            )
+            uiState.update {
+                it.copy(
+                    visible = true,
+                    styleId = settings.selectedStyleId,
+                    dhikr = item,
+                    opacity = settings.opacity,
+                    fontSizeSp = settings.fontSizeSp,
+                    autoDismissSeconds = settings.autoDismissSeconds,
+                    repeatIntervalSeconds = settings.repeatIntervalSeconds,
+                    hapticEnabled = settings.hapticEnabled,
+                    expanded = false,
+                    autoDismissProgress = 1f
+                )
+            }
+            updateWindowPosition(AthkarOverlayStylesCatalog.byId(settings.selectedStyleId))
+            restartAutoDismissTimer()
         }
-        updateWindowPosition(AthkarOverlayStylesCatalog.byId(FloatingAdhkarOverlayDefaults.STYLE_ID))
-        restartAutoDismissTimer()
     }
 
     private fun restartAutoDismissTimer() {
@@ -491,6 +521,7 @@ class FloatingAdhkarOverlayService : Service(),
         isRunning = false
         autoDismissJob?.cancel()
         repeatJob?.cancel()
+        settingsObserverJob?.cancel()
         uiState.update { it.copy(visible = false) }
         removeOverlay()
         serviceScope.cancel()
