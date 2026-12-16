@@ -350,12 +350,16 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
               onChanged: (value) => setState(() => _overlaySettings['repeatIntervalSeconds'] = value.round()),
               onChangeEnd: (value) => _saveFloatingAdhkarSettings(repeatIntervalSeconds: value.round()),
             ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              value: haptic,
-              onChanged: disabled ? null : (value) => _saveFloatingAdhkarSettings(hapticEnabled: value),
-              title: Text(widget.isArabic ? 'الاهتزاز اللمسي' : 'Haptic feedback', style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w700)),
-              activeColor: palette.celestial,
+            Material(
+              color: palette.surface,
+              borderRadius: BorderRadius.circular(12),
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                value: haptic,
+                onChanged: disabled ? null : (value) => _saveFloatingAdhkarSettings(hapticEnabled: value),
+                title: Text(widget.isArabic ? 'الاهتزاز اللمسي' : 'Haptic feedback', style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                activeColor: palette.celestial,
+              ),
             ),
             const SizedBox(height: 6),
             Row(
