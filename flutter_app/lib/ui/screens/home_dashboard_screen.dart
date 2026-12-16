@@ -19,6 +19,7 @@ class HomeDashboardScreen extends StatefulWidget {
   final bool isLocating;
   final int timeZoneOffsetMinutes;
   final VoidCallback onRequestLocation;
+  final VoidCallback onRetryPrayerTimes;
   final ValueChanged<int> onNavigateTab;
   final ValueChanged<int> onOpenSurah;
 
@@ -37,6 +38,7 @@ class HomeDashboardScreen extends StatefulWidget {
     required this.isLocating,
     required this.timeZoneOffsetMinutes,
     required this.onRequestLocation,
+    required this.onRetryPrayerTimes,
     required this.onNavigateTab,
     required this.onOpenSurah,
   });
@@ -196,12 +198,22 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             else
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 18),
-                child: Text(
-                  isArabic
-                      ? 'تعذّر تحميل مواقيت الصلاة. افتح المرصد للتحقق من المدينة وإعدادات الحساب.'
-                      : 'Prayer times are unavailable. Open the observatory to check the city and calculation settings.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.6),
+                child: Column(
+                  children: [
+                    Text(
+                      isArabic
+                          ? 'تعذّر تحميل مواقيت الصلاة. تحقق من المدينة والاتصال ثم أعد المحاولة.'
+                          : 'Prayer times are unavailable. Check the selected city and try again.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.6),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: widget.onRetryPrayerTimes,
+                      icon: const Icon(Icons.refresh_rounded, size: 17),
+                      label: Text(isArabic ? 'إعادة تحميل المواقيت' : 'Retry prayer times'),
+                    ),
+                  ],
                 ),
               ),
             const SizedBox(height: 11),
