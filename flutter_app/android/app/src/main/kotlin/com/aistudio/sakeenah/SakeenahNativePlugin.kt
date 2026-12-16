@@ -128,6 +128,8 @@ class SakeenahNativePlugin :
                 val latitude = call.argument<Double>("latitude")
                 val longitude = call.argument<Double>("longitude")
                 val methodId = call.argument<String>("methodId")
+                val requestedTimeZoneId = call.argument<String>("timeZoneId")
+                val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
                 if (latitude == null || longitude == null || methodId.isNullOrBlank()) {
                     result.error("INVALID_ARGUMENTS", "latitude, longitude and methodId are required", null)
                     return
@@ -136,11 +138,22 @@ class SakeenahNativePlugin :
                     result.error("INVALID_COORDINATES", "Coordinates are outside valid ranges", null)
                     return
                 }
+                val timeZoneId = if (usesDeviceTimeZone) {
+                    TimeZone.getDefault().id
+                } else {
+                    requestedTimeZoneId?.takeIf { id ->
+                        id.isNotBlank() && TimeZone.getAvailableIDs().contains(id)
+                    } ?: run {
+                        result.error("INVALID_TIME_ZONE", "A valid IANA time-zone ID is required", null)
+                        return
+                    }
+                }
+                val calendar = Calendar.getInstance(TimeZone.getTimeZone(timeZoneId))
                 val schedule = PrayerCalculator.calculateToday(
                     latitude = latitude,
                     longitude = longitude,
                     method = CalculationMethod.fromId(methodId),
-                    calendar = Calendar.getInstance()
+                    calendar = calendar
                 )
                 val minutes = mapOf(
                     "FAJR" to schedule.fajrMinutes,
@@ -150,12 +163,19 @@ class SakeenahNativePlugin :
                     "MAGHRIB" to schedule.maghribMinutes,
                     "ISHA" to schedule.ishaMinutes
                 )
-                result.success(minutes.mapValues { (_, value) ->
+                val prayers = minutes.mapValues { (_, value) ->
                     mapOf(
                         "minutes" to value,
                         "time" to PrayerCalculator.formatMinutes(value)
                     )
-                })
+                }
+                result.success(
+                    mapOf(
+                        "prayers" to prayers,
+                        "currentLocalMinutes" to PrayerCalculator.currentMinutesOfDay(calendar),
+                        "utcOffsetMinutes" to calendar.timeZone.getOffset(calendar.timeInMillis) / 60_000
+                    )
+                )
             }
 
             "schedulePrayerReminders" -> {
