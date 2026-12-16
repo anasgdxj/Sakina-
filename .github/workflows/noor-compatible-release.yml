@@ -52,7 +52,8 @@ jobs:
           test -x "$SDKMANAGER"
           for attempt in 1 2 3; do
             rm -rf "$ANDROID_HOME/ndk/28.2.13676358" "$ANDROID_HOME/.temp"
-            if yes | "$SDKMANAGER" --licenses >/dev/null && "$SDKMANAGER" --install "ndk;28.2.13676358"; then
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            if "$SDKMANAGER" --install "ndk;28.2.13676358"; then
               if test -s "$ANDROID_HOME/ndk/28.2.13676358/source.properties"; then
                 echo "Installed Android NDK 28.2.13676358."
                 exit 0
