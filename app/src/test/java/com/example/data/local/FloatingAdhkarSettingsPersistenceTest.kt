@@ -36,8 +36,8 @@ class FloatingAdhkarSettingsPersistenceTest {
 
         val saved = store.overlaySettingsFlow.first()
         assertEquals(30, saved.selectedStyleId)
-        assertEquals(1.0f, saved.opacity)
-        assertEquals(22f, saved.fontSizeSp)
+        assertEquals(1.0f, saved.opacity, 0.0001f)
+        assertEquals(22f, saved.fontSizeSp, 0.0001f)
         assertEquals(10, saved.autoDismissSeconds)
         assertEquals(15, saved.repeatIntervalSeconds)
         assertFalse(saved.hapticEnabled)
@@ -62,8 +62,8 @@ class FloatingAdhkarSettingsPersistenceTest {
 
         val saved = store.overlaySettingsFlow.first()
         assertEquals(1, saved.selectedStyleId)
-        assertEquals(0.45f, saved.opacity)
-        assertEquals(12f, saved.fontSizeSp)
+        assertEquals(0.45f, saved.opacity, 0.0001f)
+        assertEquals(12f, saved.fontSizeSp, 0.0001f)
         assertEquals(4, saved.autoDismissSeconds)
         assertEquals(15, saved.repeatIntervalSeconds)
         assertTrue(saved.hapticEnabled)
