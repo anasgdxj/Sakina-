@@ -163,6 +163,115 @@ void main() {
   });
 
 
+  test('loads floating adhkar styles and persisted settings from Android', () async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      calls.add(call);
+      if (call.method == 'getFloatingAdhkarStyles') {
+        return <Map<String, dynamic>>[
+          <String, dynamic>{'id': 1, 'nameAr': 'جزيرة ديناميكية', 'category': 'الجزيرة'},
+          <String, dynamic>{'id': 30, 'nameAr': 'تنبيه سفلي', 'category': 'التنبيهات'},
+        ];
+      }
+      if (call.method == 'getFloatingAdhkarSettings') {
+        return <String, dynamic>{
+          'selectedStyleId': 30,
+          'opacity': 0.85,
+          'fontSizeSp': 17.0,
+          'autoDismissSeconds': 7,
+          'repeatIntervalSeconds': 45,
+          'hapticEnabled': false,
+        };
+      }
+      return null;
+    });
+
+    final styles = await AndroidNativeBridge.getFloatingAdhkarStyles();
+    final settings = await AndroidNativeBridge.getFloatingAdhkarSettings();
+
+    expect(calls.map((call) => call.method), [
+      'getFloatingAdhkarStyles',
+      'getFloatingAdhkarSettings',
+    ]);
+    expect(styles, hasLength(2));
+    expect(styles.last['id'], 30);
+    expect(settings['selectedStyleId'], 30);
+    expect(settings['opacity'], 0.85);
+    expect(settings['hapticEnabled'], isFalse);
+  });
+
+  test('saves floating adhkar style, appearance, timing and haptic settings', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return <String, dynamic>{
+        'selectedStyleId': 12,
+        'opacity': 0.75,
+        'fontSizeSp': 18.0,
+        'autoDismissSeconds': 8,
+        'repeatIntervalSeconds': 60,
+        'hapticEnabled': true,
+      };
+    });
+
+    final saved = await AndroidNativeBridge.updateFloatingAdhkarSettings(
+      selectedStyleId: 12,
+      opacity: 0.75,
+      fontSizeSp: 18,
+      autoDismissSeconds: 8,
+      repeatIntervalSeconds: 60,
+      hapticEnabled: true,
+    );
+
+    expect(receivedCall?.method, 'updateFloatingAdhkarSettings');
+    expect(receivedCall?.arguments, {
+      'selectedStyleId': 12,
+      'opacity': 0.75,
+      'fontSizeSp': 18.0,
+      'autoDismissSeconds': 8,
+      'repeatIntervalSeconds': 60,
+      'hapticEnabled': true,
+    });
+    expect(saved['selectedStyleId'], 12);
+    expect(saved['repeatIntervalSeconds'], 60);
+  });
+
+  test('starts and stops the floating adhkar service', () async {
+    final calls = <MethodCall>[];
+    var running = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      calls.add(call);
+      if (call.method == 'startFloatingAdhkarOverlay') {
+        running = true;
+        return <String, dynamic>{'status': 'started', 'running': true};
+      }
+      if (call.method == 'getFloatingAdhkarStatus') {
+        return <String, dynamic>{'permissionGranted': true, 'running': running};
+      }
+      if (call.method == 'stopFloatingAdhkarOverlay') {
+        running = false;
+        return true;
+      }
+      return null;
+    });
+
+    final started = await AndroidNativeBridge.startFloatingAdhkarOverlay();
+    final status = await AndroidNativeBridge.getFloatingAdhkarStatus();
+    final stopped = await AndroidNativeBridge.stopFloatingAdhkarOverlay();
+
+    expect(started['status'], 'started');
+    expect(status['running'], isTrue);
+    expect(stopped, isTrue);
+    expect(calls.map((call) => call.method), [
+      'startFloatingAdhkarOverlay',
+      'getFloatingAdhkarStatus',
+      'stopFloatingAdhkarOverlay',
+    ]);
+  });
+
   test('starts Quran playback with the selected reciter edition', () async {
     MethodCall? receivedCall;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
