@@ -66,6 +66,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     final nextPrayer = _nextPrayer(widget.prayerSchedule, _now);
     final remainingMinutes = _minutesUntilNextPrayer(widget.prayerSchedule, _now);
@@ -111,7 +112,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           ),
         ),
         ListView(
-          padding: const EdgeInsetsDirectional.fromSTEB(23, 17, 23, 132),
+          padding: EdgeInsetsDirectional.fromSTEB(23, 17, 23, dockClearance),
           children: [
             _buildHeader(palette, isArabic),
             const SizedBox(height: 25),
