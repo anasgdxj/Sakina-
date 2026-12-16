@@ -289,7 +289,12 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     final visibleAyahs = _collectVisibleAyahs(surah);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        14,
+        20,
+        MediaQuery.viewPaddingOf(context).bottom + 144,
+      ),
       children: [
         // 1. رأس سويسري مع زر فتح درج القراءة الصامتة
         SwissSectionBar(

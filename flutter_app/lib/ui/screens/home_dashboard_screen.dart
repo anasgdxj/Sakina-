@@ -17,6 +17,9 @@ class HomeDashboardScreen extends StatefulWidget {
   final String locationLabel;
   final bool isDeviceLocation;
   final bool isLocating;
+  final bool prayerLoading;
+  final String? prayerError;
+  final VoidCallback onRetryPrayerTimes;
   final int timeZoneOffsetMinutes;
   final VoidCallback onRequestLocation;
   final ValueChanged<int> onNavigateTab;
@@ -35,6 +38,9 @@ class HomeDashboardScreen extends StatefulWidget {
     required this.locationLabel,
     required this.isDeviceLocation,
     required this.isLocating,
+    required this.prayerLoading,
+    required this.prayerError,
+    required this.onRetryPrayerTimes,
     required this.timeZoneOffsetMinutes,
     required this.onRequestLocation,
     required this.onNavigateTab,
@@ -111,7 +117,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           ),
         ),
         ListView(
-          padding: const EdgeInsetsDirectional.fromSTEB(23, 17, 23, 132),
+          padding: EdgeInsetsDirectional.fromSTEB(
+            20,
+            14,
+            20,
+            MediaQuery.viewPaddingOf(context).bottom + 144,
+          ),
           children: [
             _buildHeader(palette, isArabic),
             const SizedBox(height: 25),
@@ -193,14 +204,85 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 isArabic: isArabic,
               )
             else
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                child: Text(
-                  isArabic
-                      ? 'تعذّر تحميل مواقيت الصلاة. افتح المرصد للتحقق من المدينة وإعدادات الحساب.'
-                      : 'Prayer times are unavailable. Open the observatory to check the city and calculation settings.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.6),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: palette.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: palette.hairline),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          widget.prayerLoading
+                              ? Icons.schedule_rounded
+                              : Icons.location_on_outlined,
+                          color: palette.terracotta,
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            widget.prayerLoading
+                                ? (isArabic ? 'جارٍ حساب مواقيت الصلاة…' : 'Calculating prayer times…')
+                                : (isArabic ? 'مواقيت الصلاة غير متاحة' : 'Prayer times unavailable'),
+                            style: TextStyle(
+                              color: palette.ink,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        if (widget.prayerLoading)
+                          SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: palette.terracotta,
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (!widget.prayerLoading) ...[
+                      const SizedBox(height: 7),
+                      Text(
+                        isArabic
+                            ? 'تحقق من المدينة وطريقة الحساب في المرصد، ثم أعد المحاولة.'
+                            : 'Check the city and calculation method in the observatory, then retry.',
+                        style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.5),
+                      ),
+                      if (widget.prayerError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            isArabic
+                                ? 'تفاصيل التشخيص: ${widget.prayerError}'
+                                : 'Diagnostic: ${widget.prayerError}',
+                            style: TextStyle(color: palette.inkSubtle, fontSize: 10.5),
+                          ),
+                        ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: widget.onRetryPrayerTimes,
+                            icon: const Icon(Icons.refresh_rounded, size: 17),
+                            label: Text(isArabic ? 'إعادة المحاولة' : 'Retry'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => widget.onNavigateTab(2),
+                            icon: const Icon(Icons.explore_outlined, size: 17),
+                            label: Text(isArabic ? 'إعداد المدينة' : 'Set city'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ),
             const SizedBox(height: 11),
