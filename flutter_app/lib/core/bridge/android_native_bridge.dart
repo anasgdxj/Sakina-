@@ -112,6 +112,21 @@ class AndroidNativeBridge {
     return snapshot;
   }
 
+  /// Read the saved Kotlin prayer configuration so the Flutter UI can migrate it once.
+  static Future<Map<String, dynamic>> getPrayerPreferences() async {
+    if (!_isAndroid) {
+      return <String, dynamic>{'hasExplicitLocation': false};
+    }
+    final settings = await _method.invokeMapMethod<String, dynamic>('getPrayerPreferences');
+    if (settings == null) {
+      throw PlatformException(
+        code: 'EMPTY_PRAYER_SETTINGS',
+        message: 'Native prayer settings returned no data.',
+      );
+    }
+    return settings;
+  }
+
   /// حساب مواقيت اليوم في Kotlin باستخدام إحداثيات المدينة وطريقة الحساب المختارة.
   static Future<({
     Map<String, Map<String, dynamic>> prayers,
