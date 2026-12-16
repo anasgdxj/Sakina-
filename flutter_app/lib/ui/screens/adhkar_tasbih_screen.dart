@@ -710,6 +710,7 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     final filtered = _showFavoritesOnly
         ? SakeenahOfflineCorpus.verifiedAdhkar.where((d) => _favoriteDhikrIds.contains(d.id)).toList()
@@ -719,7 +720,7 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
     final progress = (widget.tasbihCount % _target) / _target;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
+      padding: EdgeInsets.fromLTRB(20, 14, 20, dockClearance),
       children: [
         SwissSectionBar(
           palette: palette,
