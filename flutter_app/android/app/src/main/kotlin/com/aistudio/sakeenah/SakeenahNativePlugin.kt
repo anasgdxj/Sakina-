@@ -185,6 +185,8 @@ class SakeenahNativePlugin :
                 val methodId = call.argument<String>("methodId")
                 val langCode = call.argument<String>("languageCode") ?: "ar"
                 val enabled = call.argument<Boolean>("enabled") ?: true
+                val requestedTimeZoneId = call.argument<String>("timeZoneId")
+                val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
                 if (lat == null || lng == null || methodId.isNullOrBlank()) {
                     result.error("INVALID_ARGUMENTS", "latitude, longitude and methodId are required", null)
                     return
@@ -193,22 +195,33 @@ class SakeenahNativePlugin :
                     result.error("INVALID_COORDINATES", "Coordinates are outside valid ranges", null)
                     return
                 }
-
+                val timeZone = if (usesDeviceTimeZone) {
+                    TimeZone.getDefault()
+                } else {
+                    requestedTimeZoneId?.takeIf { id ->
+                        id.isNotBlank() && TimeZone.getAvailableIDs().contains(id)
+                    }?.let(TimeZone::getTimeZone) ?: run {
+                        result.error("INVALID_TIME_ZONE", "A valid IANA time-zone ID is required", null)
+                        return
+                    }
+                }
                 if (enabled && !hasNotificationPermission()) {
                     result.success(false)
                     return
                 }
+                val calendar = Calendar.getInstance(timeZone)
                 val schedule = PrayerCalculator.calculateToday(
                     latitude = lat,
                     longitude = lng,
                     method = CalculationMethod.fromId(methodId),
-                    calendar = Calendar.getInstance()
+                    calendar = calendar
                 )
                 PrayerReminderScheduler.scheduleDailyReminders(
                     context = appContext,
                     schedule = schedule,
                     language = AppLanguage.fromCode(langCode),
-                    enabled = enabled
+                    enabled = enabled,
+                    timeZone = timeZone
                 )
                 result.success(true)
             }
