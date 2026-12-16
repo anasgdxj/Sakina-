@@ -177,7 +177,9 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
             prefs.getBool('prayer_uses_device_location') ?? false;
         _homePrayerUtcOffsetMinutes = result.utcOffsetMinutes;
       });
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Unable to load home prayer schedule: $error');
+      debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
       setState(() => _homePrayerSchedule = const []);
     }
@@ -913,6 +915,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           isLocating: false,
           timeZoneOffsetMinutes: _homePrayerUtcOffsetMinutes,
           onRequestLocation: () => _navigateToTab(2),
+          onRetryPrayerTimes: _loadHomePrayerData,
           onNavigateTab: _navigateToTab,
           onOpenSurah: (num) => _selectSurah(num, navigateToReader: true),
         ),
