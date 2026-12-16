@@ -18,6 +18,7 @@ import com.example.audio.ReciterOption
 import com.example.core.astro.CalculationMethod
 import com.example.core.astro.PrayerCalculator
 import com.example.core.i18n.AppLanguage
+import com.example.data.local.LocalPreferencesDataStore
 import com.example.notifications.PrayerReminderScheduler
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -32,6 +33,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Calendar
 import java.util.TimeZone
@@ -216,14 +218,36 @@ class SakeenahNativePlugin :
                     method = CalculationMethod.fromId(methodId),
                     calendar = calendar
                 )
-                PrayerReminderScheduler.scheduleDailyReminders(
-                    context = appContext,
-                    schedule = schedule,
-                    language = AppLanguage.fromCode(langCode),
-                    enabled = enabled,
-                    timeZone = timeZone
-                )
-                result.success(true)
+                val cityName = call.argument<String>("cityName")
+                pluginScope.launch {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            LocalPreferencesDataStore(appContext).updateGuestProfileFields(
+                                cityName = cityName,
+                                latitude = lat,
+                                longitude = lng,
+                                calculationMethod = methodId,
+                                timeZoneId = timeZone.id,
+                                usesDeviceTimeZone = usesDeviceTimeZone,
+                                notificationsEnabled = enabled
+                            )
+                        }
+                        PrayerReminderScheduler.scheduleDailyReminders(
+                            context = appContext,
+                            schedule = schedule,
+                            language = AppLanguage.fromCode(langCode),
+                            enabled = enabled,
+                            timeZone = timeZone
+                        )
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error(
+                            "PRAYER_REMINDER_SCHEDULE_FAILED",
+                            error.message ?: "Could not persist prayer reminder settings.",
+                            null
+                        )
+                    }
+                }
             }
 
             "checkPermissions" -> {
