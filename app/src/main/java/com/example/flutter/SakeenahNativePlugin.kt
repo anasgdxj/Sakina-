@@ -52,6 +52,7 @@ import com.example.core.i18n.AppLanguage
 import com.example.core.haptics.SmartHapticEngine
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.data.local.SakeenahDatabase
+import com.example.data.local.SakeenahSeedSurahs
 import com.example.data.model.HabitLog
 import com.example.data.repository.GuestLocalRepository
 import com.example.data.repository.IslamicAssistantRepository
