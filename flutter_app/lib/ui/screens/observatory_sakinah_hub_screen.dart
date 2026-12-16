@@ -63,7 +63,7 @@ class ObservatorySakinahHubScreen extends StatelessWidget {
           description: isArabic
               ? 'الأذكار اليومية والمسبحة اللمسية'
               : 'Daily adhkar and the tactile tasbih',
-          trailing: isArabic ? '$_arabicNumber(tasbihCount)' : '$tasbihCount',
+          trailing: isArabic ? '${_arabicNumber(tasbihCount)}' : '$tasbihCount',
           onTap: onOpenAdhkar,
         ),
         SwissHairline(palette: palette, margin: const EdgeInsets.symmetric(vertical: 4)),
