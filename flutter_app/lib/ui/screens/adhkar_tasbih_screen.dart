@@ -177,6 +177,111 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
     }
   }
 
+  Future<void> _openOverlayStylePicker(SakeenahSanctuaryPalette palette, int selectedStyleId) async {
+    final searchController = TextEditingController();
+    final selectedId = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final query = searchController.text.trim().toLowerCase();
+            final filtered = _overlayStyles.where((style) {
+              final id = (style['id'] as num?)?.toInt() ?? 1;
+              final name = style['nameAr']?.toString() ?? 'Style $id';
+              final category = style['category']?.toString() ?? '';
+              return query.isEmpty ||
+                  '$id $name $category'.toLowerCase().contains(query);
+            }).toList();
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  18, 14, 18, 18 + MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: SizedBox(
+                  height: MediaQuery.sizeOf(context).height * 0.72,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 38, height: 4,
+                          decoration: BoxDecoration(
+                            color: palette.inkMuted.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        widget.isArabic ? 'اختر نمط الجزيرة' : 'Choose overlay style',
+                        style: TextStyle(color: palette.ink, fontSize: 18, fontWeight: FontWeight.w900),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: searchController,
+                        onChanged: (_) => setSheetState(() {}),
+                        decoration: InputDecoration(
+                          hintText: widget.isArabic ? 'ابحث عن نمط أو فئة' : 'Search styles',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          filled: true,
+                          fillColor: palette.canvas,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Expanded(
+                        child: filtered.isEmpty
+                            ? Center(child: Text(widget.isArabic ? 'لا توجد نتائج' : 'No results', style: TextStyle(color: palette.inkMuted)))
+                            : ListView.separated(
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, __) => Divider(height: 1, color: palette.hairline),
+                                itemBuilder: (context, index) {
+                                  final style = filtered[index];
+                                  final id = (style['id'] as num?)?.toInt() ?? 1;
+                                  final name = style['nameAr']?.toString() ?? 'Style $id';
+                                  final category = style['category']?.toString() ?? '';
+                                  final allowed = id <= 8 || _overlayPlusActive;
+                                  return ListTile(
+                                    dense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                                    leading: CircleAvatar(
+                                      radius: 17,
+                                      backgroundColor: palette.canvas,
+                                      child: Text('$id', style: TextStyle(color: palette.ink, fontSize: 11, fontWeight: FontWeight.w800)),
+                                    ),
+                                    title: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: allowed ? palette.ink : palette.inkMuted, fontSize: 13, fontWeight: FontWeight.w700)),
+                                    subtitle: category.isEmpty ? null : Text(category, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: palette.inkMuted, fontSize: 11)),
+                                    trailing: !allowed
+                                        ? const Icon(Icons.lock_outline_rounded, size: 18)
+                                        : id == selectedStyleId
+                                            ? Icon(Icons.check_circle_rounded, color: palette.celestial)
+                                            : const Icon(Icons.chevron_left_rounded),
+                                    enabled: allowed,
+                                    onTap: allowed ? () => Navigator.of(sheetContext).pop(id) : null,
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    searchController.dispose();
+    if (selectedId != null && mounted && selectedId != selectedStyleId) {
+      await _saveFloatingAdhkarSettings(selectedStyleId: selectedId);
+    }
+  }
+
   Widget _floatingAdhkarPanel(SakeenahSanctuaryPalette palette) {
     final selectedStyleId = (_overlaySettings['selectedStyleId'] as num?)?.toInt() ?? 1;
     final opacity = (_overlaySettings['opacity'] as num?)?.toDouble() ?? 0.92;
@@ -282,30 +387,34 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
               style: TextStyle(color: palette.inkMuted, fontSize: 11.5),
             )
           else ...[
-            DropdownButtonFormField<int>(
-              value: selectedStyleId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: widget.isArabic ? 'نمط الجزيرة' : 'Overlay style',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: disabled ? null : () => _openOverlayStylePicker(palette, selectedStyleId),
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: widget.isArabic ? 'نمط الجزيرة' : 'Overlay style',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  suffixIcon: const Icon(Icons.expand_more_rounded),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$selectedStyleId · $selectedStyleName',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: palette.ink, fontSize: 13, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    if (selectedStyleId > 8 && !_overlayPlusActive)
+                      const Padding(
+                        padding: EdgeInsetsDirectional.only(start: 8),
+                        child: Icon(Icons.lock_outline_rounded, size: 16),
+                      ),
+                  ],
+                ),
               ),
-              items: _overlayStyles.map((style) {
-                final id = (style['id'] as num?)?.toInt() ?? 1;
-                final name = style['nameAr']?.toString() ?? 'Style $id';
-                final category = style['category']?.toString() ?? '';
-                final suffix = category.isEmpty ? '' : '— $category';
-                final styleAllowed = id <= 8 || _overlayPlusActive;
-                final lockedLabel = !styleAllowed ? ' · PLUS 🔒' : '';
-                return DropdownMenuItem<int>(
-                  value: id,
-                  enabled: styleAllowed,
-                  child: Text('$id · $name  $suffix$lockedLabel', overflow: TextOverflow.ellipsis),
-                );
-              }).toList(),
-              onChanged: disabled ? null : (value) {
-                if (value != null) _saveFloatingAdhkarSettings(selectedStyleId: value);
-              },
             ),
             const SizedBox(height: 4),
             Text(selectedStyleName, style: TextStyle(color: palette.inkMuted, fontSize: 10.5)),
