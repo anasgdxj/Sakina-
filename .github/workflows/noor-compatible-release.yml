@@ -241,7 +241,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.0.14: repair pass for prayer preference migration, responsive navigation and audio/adhkar usability adaptive visual identity, three-world navigation, retained native Kotlin prayer engine, hybrid Flutter/Kotlin app, offline Quran, Google sign-in, backup and update flows.",
+              "releaseNotes": "Sakeenah 2.0.14: prayer preference migration, responsive navigation, and improved audio and adhkar usability. Sanctuary Light adaptive identity, three-world navigation, offline Quran, Google sign-in, backup and update flows.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
