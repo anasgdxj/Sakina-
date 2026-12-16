@@ -975,6 +975,20 @@ class SakeenahNativePlugin :
                 result.success(true)
             }
 
+            "getPrayerPreferences" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).prayerSettingsSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "PRAYER_SETTINGS_READ_FAILED",
+                            error.localizedMessage ?: "Unable to read saved prayer settings.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getHijriSnapshot" -> {
                 try {
                     val snapshot = HijriLunarEngine.computeSnapshot()
