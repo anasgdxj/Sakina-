@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'core/theme/sakeenah_theme.dart';
 import 'ui/screens/sakeenah_shell.dart';
 
@@ -18,12 +21,23 @@ class SakeenahFlutterApp extends StatefulWidget {
 
 class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   Locale _locale = const Locale('ar');
-  SakeenahThemeMode _themeMode = SakeenahThemeMode.clayLight;
+  SakeenahThemeMode _themeMode = SakeenahThemeMode.system;
+  DateTime _themeClock = DateTime.now();
+  Timer? _chronoTimer;
 
   @override
   void initState() {
     super.initState();
     _restoreUserPreferences();
+    _chronoTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() => _themeClock = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _chronoTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _restoreUserPreferences() async {
@@ -59,17 +73,27 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     } catch (_) {}
   }
 
+  ThemeMode get _resolvedThemeMode {
+    return switch (_themeMode) {
+      SakeenahThemeMode.clayLight => ThemeMode.light,
+      SakeenahThemeMode.obsidianNight => ThemeMode.dark,
+      SakeenahThemeMode.system =>
+        SakeenahChronoColors.phaseAt(_themeClock) == SakeenahChronoPhase.night
+            ? ThemeMode.dark
+            : ThemeMode.light,
+    };
+  }
+
   ThemeData _buildMaterialTheme(Brightness brightness) {
     final palette = SakeenahSanctuaryPalette.resolve(
-      mode: brightness == Brightness.dark
-          ? SakeenahThemeMode.obsidianNight
-          : SakeenahThemeMode.clayLight,
+      mode: _themeMode,
       platformBrightness: brightness,
+      now: _themeClock,
     );
-
+    final effectiveBrightness = palette.isDark ? Brightness.dark : Brightness.light;
     final scheme = ColorScheme.fromSeed(
       seedColor: palette.terracotta,
-      brightness: brightness,
+      brightness: effectiveBrightness,
     ).copyWith(
       primary: palette.celestial,
       secondary: palette.terracotta,
@@ -81,10 +105,11 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
 
     return ThemeData(
       useMaterial3: true,
-      brightness: brightness,
+      brightness: effectiveBrightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: palette.canvas,
       dividerColor: palette.hairline,
+      splashFactory: InkSparkle.splashFactory,
     );
   }
 
@@ -93,7 +118,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     final isRtl = _locale.languageCode == 'ar';
 
     return MaterialApp(
-      title: 'سَكِينَة — Sakeenah',
+      title: 'سَكِينَة',
       debugShowCheckedModeBanner: false,
       locale: _locale,
       supportedLocales: const [Locale('ar'), Locale('en'), Locale('tr')],
@@ -102,11 +127,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      themeMode: switch (_themeMode) {
-        SakeenahThemeMode.clayLight => ThemeMode.light,
-        SakeenahThemeMode.obsidianNight => ThemeMode.dark,
-        SakeenahThemeMode.system => ThemeMode.system,
-      },
+      themeMode: _resolvedThemeMode,
       theme: _buildMaterialTheme(Brightness.light),
       darkTheme: _buildMaterialTheme(Brightness.dark),
       builder: (context, child) {

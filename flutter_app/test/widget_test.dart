@@ -9,43 +9,67 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Fused Chrono-Swiss Clay UI renders RTL Home, Zen Quran, Observatory Qibla & Tactile Tasbih', (tester) async {
+  testWidgets('The three Sakeenah worlds and their nested paths render', (tester) async {
     await tester.pumpWidget(const SakeenahFlutterApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('سَكِينَة • مِحراب اليوم'), findsOneWidget);
-    expect(find.text('القرآن'), findsOneWidget);
+    expect(find.text('سَكِينَة'), findsOneWidget);
+    expect(find.text('اللحظة'), findsOneWidget);
+    expect(find.text('المصحف والأثر'), findsOneWidget);
+    expect(find.text('المرصد والسكينة'), findsOneWidget);
 
-    await tester.tap(find.text('القرآن'));
+    await tester.tap(find.text('المصحف والأثر'));
     await tester.pumpAndSettle();
     expect(find.text('السِفْرُ القرآني'), findsOneWidget);
 
-    await tester.tap(find.text('الأذكار'));
+    await tester.tap(find.text('المرصد والسكينة'));
     await tester.pumpAndSettle();
+    expect(find.text('مرصد المواقيت والقبلة'), findsOneWidget);
+
+    await tester.tap(find.text('السكينة والذكر'));
+    await tester.pumpAndSettle();
+    expect(find.text('الأذكار والمسبحة اللمسية'), findsOneWidget);
     expect(find.text('0'), findsOneWidget);
 
     await tester.tap(find.text('0'));
     await tester.pump();
     expect(find.text('1'), findsOneWidget);
 
-    await tester.tap(find.text('الإعدادات'));
+    await tester.tap(find.text('اللحظة'));
     await tester.pumpAndSettle();
-    expect(find.text('الهوية البصرية المدمجة'), findsOneWidget);
+    await tester.tap(find.byTooltip('الإعدادات'));
+    await tester.pumpAndSettle();
+    expect(find.text('الهوية والنظام'), findsOneWidget);
+    expect(find.text('ضوء المحراب'), findsWidgets);
   });
 
-  test('SakeenahSanctuaryPalette supports clayLight and obsidianNight without green', () {
-    final light = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.clayLight,
+  test('Chrono colors shift by time while explicit themes remain available', () {
+    final dawn = SakeenahSanctuaryPalette.resolve(
+      mode: SakeenahThemeMode.system,
       platformBrightness: Brightness.light,
+      now: DateTime(2026, 6, 16, 7),
     );
-    final dark = SakeenahSanctuaryPalette.resolve(
+    final daylight = SakeenahSanctuaryPalette.resolve(
+      mode: SakeenahThemeMode.system,
+      platformBrightness: Brightness.light,
+      now: DateTime(2026, 6, 16, 13),
+    );
+    final night = SakeenahSanctuaryPalette.resolve(
+      mode: SakeenahThemeMode.system,
+      platformBrightness: Brightness.light,
+      now: DateTime(2026, 6, 16, 22),
+    );
+    final forcedNight = SakeenahSanctuaryPalette.resolve(
       mode: SakeenahThemeMode.obsidianNight,
-      platformBrightness: Brightness.dark,
+      platformBrightness: Brightness.light,
+      now: DateTime(2026, 6, 16, 13),
     );
 
-    expect(light.isDark, isFalse);
-    expect(dark.isDark, isTrue);
-    expect(light.canvas, const Color(0xFFF4EFE6));
-    expect(dark.canvas, const Color(0xFF0A0D14));
+    expect(dawn.isDark, isFalse);
+    expect(daylight.period, SakeenahChronoPhase.daylight);
+    expect(night.isDark, isTrue);
+    expect(forcedNight.isDark, isTrue);
+    expect(dawn.carmine, isNot(daylight.carmine));
+    expect(night.canvas, isNot(dawn.canvas));
   });
 }

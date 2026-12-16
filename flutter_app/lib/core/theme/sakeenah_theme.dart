@@ -1,11 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// الهوية البصرية المدمجة: «المرصد السويسري الطيني» (Chrono-Swiss Clay Sanctuary)
-/// تدمج:
-/// 1. المرصد الفلكي والزمن السماوي (الأوبسيديان والبرونز الفلكي والقوس السماوي)
-/// 2. الرواق الطيني المينيمالي (الحجر الجيري والتراكوتا والفضاءات المريحة دون صناديق مزدحمة)
-/// 3. السِفْرُ السويسري الحريري (الفواصل الشعرية 0.7px، التباين الحبري، والأرقام الضخمة)
-/// خالية تماماً من اللون الأخضر.
 enum SakeenahThemeMode {
   clayLight('clay_light'),
   obsidianNight('obsidian_night'),
@@ -17,8 +11,31 @@ enum SakeenahThemeMode {
   static SakeenahThemeMode fromId(String? id) {
     return switch (id) {
       'obsidian_night' || 'charcoal_night' => SakeenahThemeMode.obsidianNight,
-      'system' => SakeenahThemeMode.system,
-      _ => SakeenahThemeMode.clayLight,
+      'clay_light' => SakeenahThemeMode.clayLight,
+      _ => SakeenahThemeMode.system,
+    };
+  }
+}
+
+enum SakeenahChronoPhase { dawn, daylight, dusk, night }
+
+class SakeenahChronoColors {
+  const SakeenahChronoColors._();
+
+  static SakeenahChronoPhase phaseAt(DateTime moment) {
+    final hour = moment.hour;
+    if (hour >= 5 && hour < 10) return SakeenahChronoPhase.dawn;
+    if (hour >= 10 && hour < 16) return SakeenahChronoPhase.daylight;
+    if (hour >= 16 && hour < 19) return SakeenahChronoPhase.dusk;
+    return SakeenahChronoPhase.night;
+  }
+
+  static String arabicLabel(SakeenahChronoPhase phase) {
+    return switch (phase) {
+      SakeenahChronoPhase.dawn => 'ضياء الصباح',
+      SakeenahChronoPhase.daylight => 'نور الضحى',
+      SakeenahChronoPhase.dusk => 'وهج الغروب',
+      SakeenahChronoPhase.night => 'سكون الليل',
     };
   }
 }
@@ -26,6 +43,7 @@ enum SakeenahThemeMode {
 @immutable
 class SakeenahSanctuaryPalette {
   final bool isDark;
+  final SakeenahChronoPhase period;
   final Color canvas;
   final Color surface;
   final Color surfaceMuted;
@@ -40,9 +58,13 @@ class SakeenahSanctuaryPalette {
   final Color terracottaSoft;
   final Color dockBackground;
   final Color glowCenter;
+  final Color gradientTop;
+  final Color gradientBottom;
+  final Color arcTrack;
 
   const SakeenahSanctuaryPalette({
     required this.isDark,
+    required this.period,
     required this.canvas,
     required this.surface,
     required this.surfaceMuted,
@@ -57,59 +79,109 @@ class SakeenahSanctuaryPalette {
     required this.terracottaSoft,
     required this.dockBackground,
     required this.glowCenter,
+    required this.gradientTop,
+    required this.gradientBottom,
+    required this.arcTrack,
   });
 
   static SakeenahSanctuaryPalette resolve({
     required SakeenahThemeMode mode,
     required Brightness platformBrightness,
+    DateTime? now,
   }) {
-    final useDark = switch (mode) {
+    final moment = now ?? DateTime.now();
+    final period = SakeenahChronoColors.phaseAt(moment);
+    final isDark = switch (mode) {
       SakeenahThemeMode.clayLight => false,
       SakeenahThemeMode.obsidianNight => true,
-      SakeenahThemeMode.system => platformBrightness == Brightness.dark,
+      SakeenahThemeMode.system => period == SakeenahChronoPhase.night,
     };
 
-    if (useDark) {
-      return const SakeenahSanctuaryPalette(
+    final accent = switch (period) {
+      SakeenahChronoPhase.dawn => const Color(0xFF7899A0),
+      SakeenahChronoPhase.daylight => const Color(0xFF718D91),
+      SakeenahChronoPhase.dusk => const Color(0xFFB87958),
+      SakeenahChronoPhase.night => const Color(0xFFAFC1E0),
+    };
+    final warmAccent = switch (period) {
+      SakeenahChronoPhase.dawn => const Color(0xFFD3A56F),
+      SakeenahChronoPhase.daylight => const Color(0xFFC39B68),
+      SakeenahChronoPhase.dusk => const Color(0xFFD49A70),
+      SakeenahChronoPhase.night => const Color(0xFFD6B27F),
+    };
+
+    if (isDark) {
+      final nightCanvas = switch (period) {
+        SakeenahChronoPhase.dawn => const Color(0xFF101923),
+        SakeenahChronoPhase.daylight => const Color(0xFF111A20),
+        SakeenahChronoPhase.dusk => const Color(0xFF1B1718),
+        SakeenahChronoPhase.night => const Color(0xFF0B1019),
+      };
+      final nightSurface = switch (period) {
+        SakeenahChronoPhase.dawn => const Color(0xFF17232D),
+        SakeenahChronoPhase.daylight => const Color(0xFF19242A),
+        SakeenahChronoPhase.dusk => const Color(0xFF251E20),
+        SakeenahChronoPhase.night => const Color(0xFF141C29),
+      };
+      return SakeenahSanctuaryPalette(
         isDark: true,
-        canvas: Color(0xFF0A0D14),
-        surface: Color(0xFF121824),
-        surfaceMuted: Color(0xFF1A2232),
-        hairline: Color(0xFF283247),
-        ink: Color(0xFFF5F1E8),
-        inkMuted: Color(0xFFA9B2C3),
-        inkSubtle: Color(0xFF6D778B),
-        terracotta: Color(0xFFD29B6C),
-        carmine: Color(0xFFE07A68),
-        celestial: Color(0xFFB8C7E0),
-        celestialSoft: Color(0x1FB8C7E0),
-        terracottaSoft: Color(0x22D29B6C),
-        dockBackground: Color(0xEE101622),
-        glowCenter: Color(0x24D29B6C),
+        period: period,
+        canvas: nightCanvas,
+        surface: nightSurface,
+        surfaceMuted: nightSurface.withValues(alpha: 0.72),
+        hairline: const Color(0xFF34404C).withValues(alpha: 0.62),
+        ink: const Color(0xFFF4F1E9),
+        inkMuted: const Color(0xFFB6C0C9),
+        inkSubtle: const Color(0xFF83909C),
+        terracotta: warmAccent,
+        carmine: accent,
+        celestial: const Color(0xFFD7E0EF),
+        celestialSoft: accent.withValues(alpha: 0.15),
+        terracottaSoft: warmAccent.withValues(alpha: 0.14),
+        dockBackground: nightSurface.withValues(alpha: 0.94),
+        glowCenter: warmAccent.withValues(alpha: 0.13),
+        gradientTop: nightCanvas,
+        gradientBottom: const Color(0xFF111821),
+        arcTrack: const Color(0xFF485563).withValues(alpha: 0.48),
       );
     }
 
-    return const SakeenahSanctuaryPalette(
+    final lightCanvas = switch (period) {
+      SakeenahChronoPhase.dawn => const Color(0xFFF0F5F2),
+      SakeenahChronoPhase.daylight => const Color(0xFFF4F5F0),
+      SakeenahChronoPhase.dusk => const Color(0xFFF5EDE3),
+      SakeenahChronoPhase.night => const Color(0xFFEEF0F3),
+    };
+    final lightSurface = switch (period) {
+      SakeenahChronoPhase.dawn => const Color(0xFFFAFCF8),
+      SakeenahChronoPhase.daylight => const Color(0xFFFCFCF8),
+      SakeenahChronoPhase.dusk => const Color(0xFFFBF6EF),
+      SakeenahChronoPhase.night => const Color(0xFFF8F9FB),
+    };
+    return SakeenahSanctuaryPalette(
       isDark: false,
-      canvas: Color(0xFFF4EFE6),
-      surface: Color(0xFFFCF9F4),
-      surfaceMuted: Color(0xFFEAE2D4),
-      hairline: Color(0xFFD6CBB8),
-      ink: Color(0xFF161412),
-      inkMuted: Color(0xFF5A5248),
-      inkSubtle: Color(0xFF8C8173),
-      terracotta: Color(0xFFA8583B),
-      carmine: Color(0xFF8C2D2D),
-      celestial: Color(0xFF1A253B),
-      celestialSoft: Color(0x141A253B),
-      terracottaSoft: Color(0x1AA8583B),
-      dockBackground: Color(0xF5FCF9F4),
-      glowCenter: Color(0x1CA8583B),
+      period: period,
+      canvas: lightCanvas,
+      surface: lightSurface,
+      surfaceMuted: const Color(0xFFE8ECE7),
+      hairline: const Color(0xFF9CAAA7).withValues(alpha: 0.34),
+      ink: const Color(0xFF1B2427),
+      inkMuted: const Color(0xFF59676A),
+      inkSubtle: const Color(0xFF879392),
+      terracotta: warmAccent,
+      carmine: accent,
+      celestial: const Color(0xFF344E57),
+      celestialSoft: accent.withValues(alpha: 0.13),
+      terracottaSoft: warmAccent.withValues(alpha: 0.14),
+      dockBackground: lightSurface.withValues(alpha: 0.94),
+      glowCenter: warmAccent.withValues(alpha: 0.14),
+      gradientTop: lightCanvas,
+      gradientBottom: lightSurface,
+      arcTrack: const Color(0xFFAFBCB7).withValues(alpha: 0.56),
     );
   }
 }
 
-/// خط فاصل سويسري دقيق (0.7px)
 class SwissHairline extends StatelessWidget {
   final SakeenahSanctuaryPalette palette;
   final EdgeInsetsGeometry margin;
@@ -124,14 +196,13 @@ class SwissHairline extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: margin,
-      height: 0.7,
+      height: 0.65,
       width: double.infinity,
       color: palette.hairline,
     );
   }
 }
 
-/// رأس قسم تحريري بأسلوب سويسري (رقم فهرسي + عنوان حاد + وسم اختياري)
 class SwissSectionBar extends StatelessWidget {
   final SakeenahSanctuaryPalette palette;
   final String indexCode;
@@ -160,10 +231,9 @@ class SwissSectionBar extends StatelessWidget {
               indexCode,
               style: TextStyle(
                 color: palette.carmine,
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: FontWeight.w800,
                 fontFeatures: const [FontFeature.tabularFigures()],
-                letterSpacing: 1.2,
               ),
             ),
             const SizedBox(width: 10),
@@ -175,19 +245,15 @@ class SwissSectionBar extends StatelessWidget {
                     title,
                     style: TextStyle(
                       color: palette.ink,
-                      fontSize: 22,
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
                     ),
                   ),
                   if (subtitle != null && subtitle!.isNotEmpty) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       subtitle!,
-                      style: TextStyle(
-                        color: palette.inkMuted,
-                        fontSize: 12.5,
-                      ),
+                      style: TextStyle(color: palette.inkMuted, fontSize: 12),
                     ),
                   ],
                 ],
@@ -203,7 +269,6 @@ class SwissSectionBar extends StatelessWidget {
   }
 }
 
-/// مساحة طينية صامتة مع شريط ارتكاز سويسري جانبي
 class SanctuaryCanvasBlock extends StatelessWidget {
   final SakeenahSanctuaryPalette palette;
   final Widget child;
@@ -224,12 +289,14 @@ class SanctuaryCanvasBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(18);
+    final radius = BorderRadius.circular(20);
     return Material(
-      color: elevated ? palette.surface : palette.surfaceMuted.withValues(alpha: 0.55),
+      color: elevated
+          ? palette.surface.withValues(alpha: 0.78)
+          : palette.surfaceMuted.withValues(alpha: 0.35),
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: BorderSide(color: palette.hairline, width: 0.8),
+        side: BorderSide(color: palette.hairline.withValues(alpha: 0.55), width: 0.55),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -239,7 +306,7 @@ class SanctuaryCanvasBlock extends StatelessWidget {
           decoration: hasSwissCarmineRule
               ? BoxDecoration(
                   border: BorderDirectional(
-                    start: BorderSide(color: palette.carmine, width: 3.5),
+                    start: BorderSide(color: palette.carmine, width: 1.5),
                   ),
                 )
               : null,
@@ -251,7 +318,6 @@ class SanctuaryCanvasBlock extends StatelessWidget {
   }
 }
 
-/// شارة وسم مختصرة مستوحاة من الطباعة السويسرية
 class SanctuaryPill extends StatelessWidget {
   final SakeenahSanctuaryPalette palette;
   final String label;
@@ -268,29 +334,28 @@ class SanctuaryPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = accentCarmine ? palette.carmine : palette.terracotta;
-    final bg = accentCarmine
+    final foreground = accentCarmine ? palette.carmine : palette.terracotta;
+    final background = accentCarmine
         ? palette.carmine.withValues(alpha: 0.12)
         : palette.terracottaSoft;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: bg,
+        color: background,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: fg.withValues(alpha: 0.25), width: 0.7),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13, color: fg),
+            Icon(icon, size: 13, color: foreground),
             const SizedBox(width: 5),
           ],
           Text(
             label,
             style: TextStyle(
-              color: fg,
+              color: foreground,
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               fontFeatures: const [FontFeature.tabularFigures()],

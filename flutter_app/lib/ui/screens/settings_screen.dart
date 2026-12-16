@@ -39,8 +39,8 @@ class SettingsScreen extends StatelessWidget {
           indexCode: '05',
           title: _isAr ? 'الهوية والنظام' : 'Identity & System',
           subtitle: _isAr
-              ? 'المرصد السويسري الطيني • اللغة وأذونات الجهاز'
-              : 'Chrono-Swiss Clay • Language & Permissions',
+              ? 'ضوء المحراب • اللغة وأذونات الجهاز'
+              : 'Sanctuary Light • Language & Permissions',
         ),
         const SizedBox(height: 16),
 
@@ -52,7 +52,7 @@ class SettingsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _isAr ? 'الهوية البصرية المدمجة' : 'Sanctuary Appearance',
+                _isAr ? 'ضوء المحراب' : 'Sanctuary Light',
                 style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
@@ -61,9 +61,9 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: _ThemeSwatchCard(
                       palette: palette,
-                      title: _isAr ? 'الرواق الطيني' : 'Clay Light',
-                      bgPreview: const Color(0xFFF4EFE6),
-                      accentPreview: const Color(0xFFA8583B),
+                      title: _isAr ? 'دفء الصباح' : 'Morning warmth',
+                      bgPreview: const Color(0xFFF0F5F2),
+                      accentPreview: const Color(0xFF7899A0),
                       selected: themeMode == SakeenahThemeMode.clayLight,
                       onTap: () => onThemeModeChanged(SakeenahThemeMode.clayLight),
                     ),
@@ -72,9 +72,9 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: _ThemeSwatchCard(
                       palette: palette,
-                      title: _isAr ? 'المرصد الليلي' : 'Obsidian Night',
-                      bgPreview: const Color(0xFF0A0D14),
-                      accentPreview: const Color(0xFFD29B6C),
+                      title: _isAr ? 'ليل السكينة' : 'Sanctuary night',
+                      bgPreview: const Color(0xFF0B1019),
+                      accentPreview: const Color(0xFFD6B27F),
                       selected: themeMode == SakeenahThemeMode.obsidianNight,
                       onTap: () => onThemeModeChanged(SakeenahThemeMode.obsidianNight),
                     ),
@@ -83,9 +83,9 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: _ThemeSwatchCard(
                       palette: palette,
-                      title: _isAr ? 'تلقائي' : 'System',
-                      bgPreview: const Color(0xFF5A5248),
-                      accentPreview: const Color(0xFFE07A68),
+                      title: _isAr ? 'تلقائي حسب الوقت' : 'By time of day',
+                      bgPreview: const Color(0xFFF5EDE3),
+                      accentPreview: const Color(0xFFD49A70),
                       selected: themeMode == SakeenahThemeMode.system,
                       onTap: () => onThemeModeChanged(SakeenahThemeMode.system),
                     ),
@@ -96,7 +96,7 @@ class SettingsScreen extends StatelessWidget {
               SwissHairline(palette: palette),
               const SizedBox(height: 16),
               Text(
-                _isAr ? 'اللغة واتجاه الواجهة (RTL / LTR)' : 'Language & Layout Direction',
+                _isAr ? 'اللغة واتجاه الواجهة' : 'Language & Layout Direction',
                 style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 10),
@@ -104,9 +104,9 @@ class SettingsScreen extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _langChip('العربية (RTL)', currentLocale.languageCode == 'ar', () => onLocaleChanged(const Locale('ar'))),
-                  _langChip('English (LTR)', currentLocale.languageCode == 'en', () => onLocaleChanged(const Locale('en'))),
-                  _langChip('Türkçe (LTR)', currentLocale.languageCode == 'tr', () => onLocaleChanged(const Locale('tr'))),
+                  _langChip(_isAr ? 'العربية' : 'Arabic', currentLocale.languageCode == 'ar', () => onLocaleChanged(const Locale('ar'))),
+                  _langChip(_isAr ? 'الإنجليزية' : 'English', currentLocale.languageCode == 'en', () => onLocaleChanged(const Locale('en'))),
+                  _langChip(_isAr ? 'التركية' : 'Türkçe', currentLocale.languageCode == 'tr', () => onLocaleChanged(const Locale('tr'))),
                 ],
               ),
             ],
@@ -129,7 +129,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 subtitle: Text(
                   _isAr
-                      ? 'ربط مباشر مع خدمة أندرويد Kotlin وإعادة الجدولة بعد التشغيل'
+                      ? 'تنبيهات محلية يعاد جدولتها تلقائياً بعد إعادة تشغيل الجهاز'
                       : 'Native Android Kotlin alarms with boot reschedule',
                   style: TextStyle(color: palette.inkMuted, fontSize: 12),
                 ),

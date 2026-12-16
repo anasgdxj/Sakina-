@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
@@ -31,6 +33,7 @@ class SakeenahShell extends StatefulWidget {
 
 class _SakeenahShellState extends State<SakeenahShell> {
   int _tabIndex = 0;
+  int _observatorySection = 0;
   int _selectedSurahNumber = 1;
   int _tasbihCount = 0;
   double _qiblaAzimuth = 0;
@@ -38,17 +41,23 @@ class _SakeenahShellState extends State<SakeenahShell> {
   bool _notifPermGranted = false;
   bool _locPermGranted = false;
   bool _isAudioPlaying = false;
+  bool _settingsOpen = false;
   int _playingSurah = 0;
   int _playingAyah = 0;
+  DateTime _now = DateTime.now();
 
   StreamSubscription<double>? _qiblaSub;
   StreamSubscription<Map<String, dynamic>>? _audioSub;
+  Timer? _chronoTimer;
 
   @override
   void initState() {
     super.initState();
     _loadOfflineState();
     _initNativeStreams();
+    _chronoTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
   }
 
   Future<void> _loadOfflineState() async {
@@ -80,8 +89,8 @@ class _SakeenahShellState extends State<SakeenahShell> {
   }
 
   void _initNativeStreams() {
-    _qiblaSub = AndroidNativeBridge.observeQiblaAzimuth().listen((deg) {
-      if (mounted) setState(() => _qiblaAzimuth = deg);
+    _qiblaSub = AndroidNativeBridge.observeQiblaAzimuth().listen((degrees) {
+      if (mounted) setState(() => _qiblaAzimuth = degrees);
     });
     _audioSub = AndroidNativeBridge.observeAudioState().listen((state) {
       if (!mounted) return;
@@ -95,6 +104,7 @@ class _SakeenahShellState extends State<SakeenahShell> {
 
   @override
   void dispose() {
+    _chronoTimer?.cancel();
     _qiblaSub?.cancel();
     _audioSub?.cancel();
     super.dispose();
@@ -102,12 +112,35 @@ class _SakeenahShellState extends State<SakeenahShell> {
 
   bool get _isArabic => widget.currentLocale.languageCode == 'ar';
 
+  void _handleHomeNavigation(int index) {
+    setState(() {
+      _settingsOpen = index == 4;
+      if (index == 3) {
+        _tabIndex = 2;
+        _observatorySection = 1;
+      } else if (index == 2) {
+        _tabIndex = 2;
+        _observatorySection = 0;
+      } else if (index == 1) {
+        _tabIndex = 1;
+      } else if (index == 0) {
+        _tabIndex = 0;
+      }
+    });
+  }
+
+  void _selectWorld(int index) {
+    setState(() {
+      _tabIndex = index;
+      _settingsOpen = false;
+    });
+  }
+
   Future<void> _selectSurah(int surahNumber, {bool navigateToReader = false}) async {
     setState(() {
       _selectedSurahNumber = surahNumber;
-      if (navigateToReader) {
-        _tabIndex = 1;
-      }
+      _settingsOpen = false;
+      if (navigateToReader) _tabIndex = 1;
     });
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -133,11 +166,11 @@ class _SakeenahShellState extends State<SakeenahShell> {
   }
 
   Future<void> _toggleNotifications(bool enable) async {
-    final perms = await AndroidNativeBridge.checkAndRequestPermissions(
+    final permissions = await AndroidNativeBridge.checkAndRequestPermissions(
       requestNotifications: enable,
     );
     if (!mounted) return;
-    final granted = perms['notifications'] ?? false;
+    final granted = permissions['notifications'] ?? false;
     setState(() {
       _notifPermGranted = granted;
       _notificationsEnabled = enable && granted;
@@ -160,40 +193,30 @@ class _SakeenahShellState extends State<SakeenahShell> {
     final palette = SakeenahSanctuaryPalette.resolve(
       mode: widget.themeMode,
       platformBrightness: MediaQuery.platformBrightnessOf(context),
+      now: _now,
     );
-
     final destinations = <OrbitalDestination>[
       (
-        icon: Icons.wb_twilight_outlined,
-        selectedIcon: Icons.wb_twilight_rounded,
-        label: _isArabic ? 'المحراب' : 'Home',
+        icon: Icons.blur_on_outlined,
+        selectedIcon: Icons.blur_on_rounded,
+        label: _isArabic ? 'اللحظة' : 'Moment',
       ),
       (
         icon: Icons.menu_book_outlined,
         selectedIcon: Icons.menu_book_rounded,
-        label: _isArabic ? 'القرآن' : 'Quran',
+        label: _isArabic ? 'المصحف والأثر' : 'Quran & Reflections',
       ),
       (
         icon: Icons.explore_outlined,
         selectedIcon: Icons.explore_rounded,
-        label: _isArabic ? 'المرصد' : 'Prayer',
-      ),
-      (
-        icon: Icons.spa_outlined,
-        selectedIcon: Icons.spa_rounded,
-        label: _isArabic ? 'الأذكار' : 'Adhkar',
-      ),
-      (
-        icon: Icons.tune_outlined,
-        selectedIcon: Icons.tune_rounded,
-        label: _isArabic ? 'الإعدادات' : 'Settings',
+        label: _isArabic ? 'المرصد والسكينة' : 'Observatory',
       ),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final useRail = constraints.maxWidth >= 680;
-        final miniBar = _buildMiniOrbitalAudioBar(palette);
+        final miniPlayer = _buildMiniOrbitalAudioBar(palette);
 
         return Scaffold(
           backgroundColor: palette.canvas,
@@ -204,8 +227,8 @@ class _SakeenahShellState extends State<SakeenahShell> {
                   palette: palette,
                   selectedIndex: _tabIndex,
                   destinations: destinations,
-                  onSelect: (i) => setState(() => _tabIndex = i),
-                  miniPlayer: miniBar,
+                  onSelect: _selectWorld,
+                  miniPlayer: miniPlayer,
                 ),
           body: SafeArea(
             bottom: false,
@@ -216,17 +239,17 @@ class _SakeenahShellState extends State<SakeenahShell> {
                     palette: palette,
                     selectedIndex: _tabIndex,
                     destinations: destinations,
-                    onSelect: (i) => setState(() => _tabIndex = i),
+                    onSelect: _selectWorld,
                   ),
                 Expanded(
                   child: Column(
                     children: [
-                      if (useRail && miniBar != null)
+                      if (useRail && miniPlayer != null)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 880),
-                            child: miniBar,
+                            child: miniPlayer,
                           ),
                         ),
                       Expanded(
@@ -234,9 +257,11 @@ class _SakeenahShellState extends State<SakeenahShell> {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 880),
                             child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 240),
+                              duration: const Duration(milliseconds: 260),
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeInCubic,
                               child: KeyedSubtree(
-                                key: ValueKey(_tabIndex),
+                                key: ValueKey('$_tabIndex-$_observatorySection-$_settingsOpen'),
                                 child: _buildActiveScreen(palette),
                               ),
                             ),
@@ -257,16 +282,16 @@ class _SakeenahShellState extends State<SakeenahShell> {
   Widget? _buildMiniOrbitalAudioBar(SakeenahSanctuaryPalette palette) {
     if (_playingSurah <= 0 && !_isAudioPlaying) return null;
     final surah = SakeenahOfflineCorpus.coreSurahs.firstWhere(
-      (s) => s.number == _playingSurah,
+      (item) => item.number == _playingSurah,
       orElse: () => SakeenahOfflineCorpus.coreSurahs.first,
     );
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 8, 4),
       decoration: BoxDecoration(
-        color: palette.surface,
+        color: palette.dockBackground,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: palette.hairline, width: 0.8),
+        border: Border.all(color: palette.hairline, width: 0.65),
       ),
       child: Row(
         children: [
@@ -275,12 +300,12 @@ class _SakeenahShellState extends State<SakeenahShell> {
           Expanded(
             child: Text(
               _isArabic
-                  ? 'سورة ${surah.nameAr} • آية $_playingAyah'
-                  : 'Surah ${surah.nameEn} • Ayah $_playingAyah',
+                  ? 'سورة ' + surah.nameAr + ' · آية ' + _playingAyah.toString()
+                  : 'Surah ' + surah.nameEn + ' · Ayah ' + _playingAyah.toString(),
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: palette.ink,
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -292,13 +317,13 @@ class _SakeenahShellState extends State<SakeenahShell> {
               _isAudioPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
               color: palette.terracotta,
             ),
-            tooltip: _isArabic ? 'تشغيل / إيقاف مؤقت' : 'Play / Pause',
+            tooltip: _isArabic ? 'تشغيل أو إيقاف مؤقت' : 'Play or pause',
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: AndroidNativeBridge.stopQuranAudio,
             icon: Icon(Icons.close_rounded, color: palette.inkMuted),
-            tooltip: _isArabic ? 'إيقاف' : 'Stop',
+            tooltip: _isArabic ? 'إيقاف التلاوة' : 'Stop playback',
           ),
         ],
       ),
@@ -306,8 +331,27 @@ class _SakeenahShellState extends State<SakeenahShell> {
   }
 
   Widget _buildActiveScreen(SakeenahSanctuaryPalette palette) {
-    return switch (_tabIndex) {
-      0 => HomeDashboardScreen(
+    if (_settingsOpen) {
+      return SettingsScreen(
+        palette: palette,
+        currentLocale: widget.currentLocale,
+        themeMode: widget.themeMode,
+        notificationsEnabled: _notificationsEnabled,
+        notifPermGranted: _notifPermGranted,
+        locPermGranted: _locPermGranted,
+        onLocaleChanged: widget.onLocaleChanged,
+        onThemeModeChanged: widget.onThemeModeChanged,
+        onToggleNotifications: _toggleNotifications,
+        onRefreshPermissions: () => _refreshPermissions(
+          requestNotifications: true,
+          requestLocation: true,
+        ),
+      );
+    }
+
+    switch (_tabIndex) {
+      case 0:
+        return HomeDashboardScreen(
           palette: palette,
           isArabic: _isArabic,
           isAudioPlaying: _isAudioPlaying,
@@ -315,10 +359,11 @@ class _SakeenahShellState extends State<SakeenahShell> {
           playingAyah: _playingAyah,
           lastSurahNumber: _selectedSurahNumber,
           tasbihCount: _tasbihCount,
-          onNavigateTab: (idx) => setState(() => _tabIndex = idx),
-          onOpenSurah: (num) => _selectSurah(num, navigateToReader: true),
-        ),
-      1 => QuranReaderScreen(
+          onNavigateTab: _handleHomeNavigation,
+          onOpenSurah: (number) => _selectSurah(number, navigateToReader: true),
+        );
+      case 1:
+        return QuranReaderScreen(
           palette: palette,
           isArabic: _isArabic,
           selectedSurahNumber: _selectedSurahNumber,
@@ -326,35 +371,108 @@ class _SakeenahShellState extends State<SakeenahShell> {
           playingSurah: _playingSurah,
           playingAyah: _playingAyah,
           onSelectSurah: _selectSurah,
+        );
+      default:
+        return Column(
+          children: [
+            _buildObservatorySwitch(palette),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: KeyedSubtree(
+                  key: ValueKey(_observatorySection),
+                  child: _observatorySection == 0
+                      ? PrayerQiblaScreen(
+                          palette: palette,
+                          isArabic: _isArabic,
+                          deviceAzimuth: _qiblaAzimuth,
+                          notificationsEnabled: _notificationsEnabled,
+                        )
+                      : AdhkarTasbihScreen(
+                          palette: palette,
+                          isArabic: _isArabic,
+                          tasbihCount: _tasbihCount,
+                          onIncrementTasbih: _incrementTasbih,
+                          onResetTasbih: _resetTasbih,
+                        ),
+                ),
+              ),
+            ),
+          ],
+        );
+    }
+  }
+
+  Widget _buildObservatorySwitch(SakeenahSanctuaryPalette palette) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 20, 3),
+      child: Container(
+        height: 43,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: palette.surfaceMuted.withValues(alpha: 0.48),
+          borderRadius: BorderRadius.circular(999),
         ),
-      2 => PrayerQiblaScreen(
-          palette: palette,
-          isArabic: _isArabic,
-          deviceAzimuth: _qiblaAzimuth,
-          notificationsEnabled: _notificationsEnabled,
+        child: Row(
+          children: [
+            _observatoryChoice(
+              palette: palette,
+              label: _isArabic ? 'المرصد والقبلة' : 'Prayer & Qibla',
+              icon: Icons.explore_outlined,
+              selected: _observatorySection == 0,
+              onTap: () => setState(() => _observatorySection = 0),
+            ),
+            _observatoryChoice(
+              palette: palette,
+              label: _isArabic ? 'السكينة والذكر' : 'Remembrance',
+              icon: Icons.blur_circular_outlined,
+              selected: _observatorySection == 1,
+              onTap: () => setState(() => _observatorySection = 1),
+            ),
+          ],
         ),
-      3 => AdhkarTasbihScreen(
-          palette: palette,
-          isArabic: _isArabic,
-          tasbihCount: _tasbihCount,
-          onIncrementTasbih: _incrementTasbih,
-          onResetTasbih: _resetTasbih,
-        ),
-      _ => SettingsScreen(
-          palette: palette,
-          currentLocale: widget.currentLocale,
-          themeMode: widget.themeMode,
-          notificationsEnabled: _notificationsEnabled,
-          notifPermGranted: _notifPermGranted,
-          locPermGranted: _locPermGranted,
-          onLocaleChanged: widget.onLocaleChanged,
-          onThemeModeChanged: widget.onThemeModeChanged,
-          onToggleNotifications: _toggleNotifications,
-          onRefreshPermissions: () => _refreshPermissions(
-            requestNotifications: true,
-            requestLocation: true,
+      ),
+    );
+  }
+
+  Widget _observatoryChoice({
+    required SakeenahSanctuaryPalette palette,
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Material(
+        color: selected ? palette.surface : Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Center(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: selected ? palette.carmine : palette.inkMuted),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? palette.ink : palette.inkMuted,
+                      fontSize: 11,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-    };
+      ),
+    );
   }
 }
