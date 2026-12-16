@@ -27,6 +27,11 @@ class PrayerReminderPreferencesTest {
             notificationsEnabled = true
         )
 
+        val snapshot = store.prayerSettingsSnapshot()
+        assertEquals(true, snapshot["hasExplicitLocation"])
+        assertEquals("Europe/Istanbul", snapshot["timeZoneId"])
+        assertEquals("DIYANET", snapshot["methodId"])
+
         val saved = store.prefsFlow.first()
         assertEquals("إسطنبول", saved.guestCityName)
         assertEquals(41.0082, saved.guestLatitude, 0.000001)
