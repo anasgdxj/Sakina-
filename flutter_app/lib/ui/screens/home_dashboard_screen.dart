@@ -731,19 +731,43 @@ class _PrayerMoment extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       child: Column(
         children: [
-          Row(
-            children: [
-              Text(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final title = Text(
                 isArabic ? 'موعد السكينة القادم' : 'The next moment',
                 style: TextStyle(
                   color: palette.inkMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
-              ),
-              const Spacer(),
-              Text(periodLabel, style: TextStyle(color: palette.inkSubtle, fontSize: 10.5)),
-            ],
+              );
+              final period = Text(
+                periodLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: constraints.maxWidth < 400
+                    ? TextAlign.start
+                    : TextAlign.end,
+                style: TextStyle(color: palette.inkSubtle, fontSize: 10.5),
+              );
+              if (constraints.maxWidth < 400) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    title,
+                    const SizedBox(height: 4),
+                    SizedBox(width: double.infinity, child: period),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  title,
+                  const SizedBox(width: 8),
+                  Expanded(child: period),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 3),
           SizedBox(
