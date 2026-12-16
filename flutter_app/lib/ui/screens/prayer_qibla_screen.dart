@@ -313,7 +313,12 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         : (prayerOnly.isNotEmpty ? prayerOnly.first : null);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        14,
+        20,
+        MediaQuery.viewPaddingOf(context).bottom + 144,
+      ),
       children: [
         SwissSectionBar(
           palette: palette,

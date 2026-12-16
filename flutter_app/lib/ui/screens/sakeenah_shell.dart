@@ -41,6 +41,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   int _tabIndex = 0;
   List<PrayerTimeSlot> _homePrayerSchedule = const [];
   String _homePrayerLocationLabel = 'مكة المكرمة · مرجع احتياطي';
+  bool _homePrayerLoading = false;
+  String? _homePrayerError;
   bool _homePrayerUsesDeviceLocation = false;
   int _homePrayerUtcOffsetMinutes = 180;
   int _selectedSurahNumber = 1;
@@ -112,6 +114,11 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   }
 
   Future<void> _loadHomePrayerData() async {
+    if (!mounted) return;
+    setState(() {
+      _homePrayerLoading = true;
+      _homePrayerError = null;
+    });
     try {
       final prefs = await SharedPreferences.getInstance();
       final latitude = prefs.getDouble('prayer_latitude') ?? 21.4225;
@@ -176,10 +183,16 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         _homePrayerUsesDeviceLocation =
             prefs.getBool('prayer_uses_device_location') ?? false;
         _homePrayerUtcOffsetMinutes = result.utcOffsetMinutes;
+        _homePrayerLoading = false;
+        _homePrayerError = null;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      setState(() => _homePrayerSchedule = const []);
+      setState(() {
+        _homePrayerSchedule = const [];
+        _homePrayerLoading = false;
+        _homePrayerError = error.runtimeType.toString();
+      });
     }
   }
 
@@ -911,6 +924,9 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           locationLabel: _homePrayerLocationLabel,
           isDeviceLocation: _homePrayerUsesDeviceLocation,
           isLocating: false,
+          prayerLoading: _homePrayerLoading,
+          prayerError: _homePrayerError,
+          onRetryPrayerTimes: _loadHomePrayerData,
           timeZoneOffsetMinutes: _homePrayerUtcOffsetMinutes,
           onRequestLocation: () => _navigateToTab(2),
           onNavigateTab: _navigateToTab,
