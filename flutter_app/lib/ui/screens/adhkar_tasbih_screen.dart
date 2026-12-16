@@ -188,7 +188,7 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
             ],
           ),
           Slider(
-            value: value.clamp(min, max),
+            value: value.clamp(min, max).toDouble(),
             min: min,
             max: max,
             divisions: divisions,
@@ -271,7 +271,7 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
             const SizedBox(height: 10),
             sliderRow(
               label: widget.isArabic ? 'الشفافية' : 'Opacity',
-              valueLabel: '\u0024{(opacity * 100).round()}%',
+              valueLabel: '${(opacity * 100).round()}%',
               value: opacity,
               min: 0.45,
               max: 1,
@@ -281,7 +281,7 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
             ),
             sliderRow(
               label: widget.isArabic ? 'حجم الخط' : 'Font size',
-              valueLabel: '\u0024{fontSizeSp.round()} sp',
+              valueLabel: '${fontSizeSp.round()} sp',
               value: fontSizeSp,
               min: 12,
               max: 22,
@@ -291,7 +291,7 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
             ),
             sliderRow(
               label: widget.isArabic ? 'مدة ظهور الذكر' : 'Display duration',
-              valueLabel: widget.isArabic ? '$duration ثوانٍ' : '\u0024{duration}s',
+              valueLabel: widget.isArabic ? '$duration ثوانٍ' : '${duration}s',
               value: duration.toDouble(),
               min: 4,
               max: 10,
@@ -301,7 +301,7 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
             ),
             sliderRow(
               label: widget.isArabic ? 'الفاصل بين الأذكار' : 'Repeat interval',
-              valueLabel: widget.isArabic ? '$interval ثانية' : '\u0024{interval}s',
+              valueLabel: widget.isArabic ? '$interval ثانية' : '${interval}s',
               value: interval.toDouble(),
               min: 15,
               max: 120,
