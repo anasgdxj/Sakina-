@@ -561,6 +561,53 @@ class AndroidNativeBridge {
     return value ?? const {'permissionGranted': false, 'running': false};
   }
 
+  static Future<List<Map<String, dynamic>>> getFloatingAdhkarStyles() async {
+    if (!_isAndroid) return const <Map<String, dynamic>>[];
+    final rows = await _method.invokeListMethod<dynamic>('getFloatingAdhkarStyles') ?? const [];
+    return rows
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+
+  static Future<Map<String, dynamic>> getFloatingAdhkarSettings() async {
+    if (!_isAndroid) {
+      return <String, dynamic>{
+        'selectedStyleId': 1,
+        'opacity': 0.92,
+        'fontSizeSp': 15.0,
+        'autoDismissSeconds': 6,
+        'repeatIntervalSeconds': 30,
+        'hapticEnabled': true,
+      };
+    }
+    return await _method.invokeMapMethod<String, dynamic>('getFloatingAdhkarSettings') ??
+        <String, dynamic>{'selectedStyleId': 1, 'opacity': 0.92, 'fontSizeSp': 15.0, 'autoDismissSeconds': 6, 'repeatIntervalSeconds': 30, 'hapticEnabled': true};
+  }
+
+  static Future<Map<String, dynamic>> updateFloatingAdhkarSettings({
+    int? selectedStyleId,
+    double? opacity,
+    double? fontSizeSp,
+    int? autoDismissSeconds,
+    int? repeatIntervalSeconds,
+    bool? hapticEnabled,
+  }) async {
+    if (!_isAndroid) throw UnsupportedError('Floating adhkar settings require Android.');
+    final result = await _method.invokeMapMethod<String, dynamic>('updateFloatingAdhkarSettings', {
+      if (selectedStyleId != null) 'selectedStyleId': selectedStyleId,
+      if (opacity != null) 'opacity': opacity,
+      if (fontSizeSp != null) 'fontSizeSp': fontSizeSp,
+      if (autoDismissSeconds != null) 'autoDismissSeconds': autoDismissSeconds,
+      if (repeatIntervalSeconds != null) 'repeatIntervalSeconds': repeatIntervalSeconds,
+      if (hapticEnabled != null) 'hapticEnabled': hapticEnabled,
+    });
+    if (result == null) {
+      throw PlatformException(code: 'EMPTY_OVERLAY_SETTINGS', message: 'Native overlay settings returned no data.');
+    }
+    return result;
+  }
+
   static Future<Map<String, dynamic>> startFloatingAdhkarOverlay() async {
     if (!_isAndroid) return const {'status': 'unsupported', 'running': false};
     final value = await _method.invokeMapMethod<String, dynamic>('startFloatingAdhkarOverlay');
