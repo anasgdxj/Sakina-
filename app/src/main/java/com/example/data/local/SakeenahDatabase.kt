@@ -47,7 +47,6 @@ abstract class SakeenahDatabase : RoomDatabase() {
                     SakeenahDatabase::class.java,
                     "sakeenah_offline.db"
                 )
-                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
             }
