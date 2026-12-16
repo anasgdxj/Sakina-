@@ -285,8 +285,7 @@ class SakeenahNativePlugin :
                     result.error("INVALID_AUDIO_REQUEST", "A valid surah, ayah and audio URL are required.", null)
                     return
                 }
-                val reciter = ReciterOption.entries.firstOrNull { it.id == reciterId }
-                    ?: ReciterOption.ALAFASY
+                val reciter = ReciterOption.fromId(reciterId)
                 audioPlayer.setReciter(reciter)
                 audioPlayer.setRepeatTarget(repeatTarget)
                 audioPlayer.playAyah(surahNumber, ayahNumber, audioUrl)
