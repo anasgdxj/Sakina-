@@ -63,7 +63,8 @@ class SettingsScreen extends StatelessWidget {
   bool get _isAr => currentLocale.languageCode == 'ar';
 
   @override
-  Widget build(BuildContext context) {\n    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+  Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final updateState = appUpdateStatus ?? const <String, dynamic>{};
     final updateStatus = updateState['status']?.toString() ?? 'idle';
     final updateAvailable = updateStatus == 'available';
