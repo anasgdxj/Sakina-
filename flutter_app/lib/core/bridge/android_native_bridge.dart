@@ -251,6 +251,24 @@ class AndroidNativeBridge {
     });
   }
 
+  /// Play every ayah in the selected surah in order, keeping playback in Android's media service.
+  static Future<void> playQuranSurahAudio({
+    required int surahNumber,
+    required List<Map<String, int>> ayahs,
+    required String reciterArabicName,
+    required String reciterId,
+    int repeatTarget = 1,
+  }) async {
+    if (!_isAndroid) return;
+    await _method.invokeMethod<void>('playQuranSurahAudio', {
+      'surahNumber': surahNumber,
+      'ayahs': ayahs,
+      'reciterArabicName': reciterArabicName,
+      'reciterId': reciterId,
+      'repeatTarget': repeatTarget,
+    });
+  }
+
   /// Stream download progress from the Android app-private Quran audio cache.
   static Stream<Map<String, dynamic>> observeQuranAudioDownloadProgress() {
     if (!_isAndroid) return const Stream.empty();
