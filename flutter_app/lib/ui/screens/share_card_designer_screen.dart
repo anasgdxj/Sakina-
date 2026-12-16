@@ -120,7 +120,8 @@ class _ShareCardDesignerScreenState extends State<ShareCardDesignerScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {\n    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+  Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     final theme = _themes[_themeIndex];
     return ListView(
