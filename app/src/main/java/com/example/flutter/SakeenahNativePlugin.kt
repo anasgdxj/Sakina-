@@ -1295,7 +1295,8 @@ class SakeenahNativePlugin :
                     val expectedAyahNumber = index + 1
                     val ayahNumber = (row["ayahNumber"] as? Number)?.toInt()
                     val globalNumber = (row["globalNumber"] as? Number)?.toInt()
-                    if (ayahNumber != expectedAyahNumber ||
+                    if (ayahNumber == null || globalNumber == null ||
+                        ayahNumber != expectedAyahNumber ||
                         globalNumber != firstGlobalAyah + index) return@mapIndexedNotNull null
                     val expectedUrl = QuranAudioRequestPolicy.expectedUrl(reciter, surahNumber, ayahNumber)
                         ?: return@mapIndexedNotNull null
