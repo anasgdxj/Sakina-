@@ -1282,23 +1282,29 @@ class SakeenahNativePlugin :
                 val ayahs = call.argument<List<Map<String, Any?>>>("ayahs").orEmpty()
                 val reciterId = call.argument<String>("reciterId") ?: ReciterOption.ALAFASY.id
                 val reciter = ReciterOption.values().firstOrNull { it.id == reciterId }
-                if (reciter == null || surahNumber !in 1..114 || ayahs.isEmpty()) {
-                    result.error("INVALID_SURAH_AUDIO_REQUEST", "A valid surah, reciter and ayah queue are required.", null)
+                val surah = SakeenahSeedSurahs.all114Surahs.getOrNull(surahNumber - 1)
+                if (reciter == null || surah == null || surah.number != surahNumber ||
+                    ayahs.size != surah.ayahCount) {
+                    result.error("INVALID_SURAH_AUDIO_REQUEST", "A complete ayah list for a valid surah and reciter is required.", null)
                     return
                 }
-                val queue = ayahs.mapNotNull { row ->
-                    val ayahNumber = (row["ayahNumber"] as? Number)?.toInt() ?: return@mapNotNull null
+                val firstGlobalAyah = SakeenahSeedSurahs.all114Surahs
+                    .take(surahNumber - 1)
+                    .sumOf { it.ayahCount } + 1
+                val queue = ayahs.mapIndexedNotNull { index, row ->
+                    val expectedAyahNumber = index + 1
+                    val ayahNumber = (row["ayahNumber"] as? Number)?.toInt()
+                    val globalNumber = (row["globalNumber"] as? Number)?.toInt()
+                    if (ayahNumber != expectedAyahNumber ||
+                        globalNumber != firstGlobalAyah + index) return@mapIndexedNotNull null
                     val expectedUrl = QuranAudioRequestPolicy.expectedUrl(reciter, surahNumber, ayahNumber)
-                        ?: return@mapNotNull null
-                    val globalNumber = (row["globalNumber"] as? Number)?.toInt() ?: return@mapNotNull null
-                    val expectedGlobal = SakeenahSeedSurahs.all114Surahs.take(surahNumber - 1).sumOf { it.ayahCount } + ayahNumber
-                    if (globalNumber != expectedGlobal) return@mapNotNull null
+                        ?: return@mapIndexedNotNull null
                     val source = audioDownloadManager.findCachedAyahFile(reciter, surahNumber, ayahNumber)
                         ?.absolutePath ?: expectedUrl
                     ayahNumber to source
                 }
-                if (queue.size != ayahs.size) {
-                    result.error("INVALID_SURAH_AUDIO_QUEUE", "The surah audio queue contains an invalid ayah.", null)
+                if (queue.size != surah.ayahCount) {
+                    result.error("INVALID_SURAH_AUDIO_QUEUE", "The surah audio queue is incomplete or out of order.", null)
                     return
                 }
                 val repeatTarget = (call.argument<Int>("repeatTarget") ?: 1).coerceIn(1, 20)
