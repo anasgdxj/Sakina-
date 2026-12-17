@@ -8,6 +8,7 @@ on:
       - feature/integrated-release-ready-20261215
       - feature/smart-haptics-parity-20261215
       - feature/production-readiness-20261215
+      - integration/sanctuary-light-20261216
     tags:
       - 'v*'
   workflow_dispatch:
@@ -43,6 +44,29 @@ jobs:
           flutter-version: '3.50.3'
           channel: stable
           cache: true
+
+      - name: Install pinned Android NDK
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          for attempt in 1 2 3; do
+            rm -rf "$ANDROID_HOME/ndk/28.2.13676358" "$ANDROID_HOME/.temp"
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            if "$SDKMANAGER" --install "ndk;28.2.13676358"; then
+              if test -s "$ANDROID_HOME/ndk/28.2.13676358/source.properties"; then
+                echo "Installed Android NDK 28.2.13676358."
+                exit 0
+              fi
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 20))
+              echo "::warning::NDK download/install failed; retrying in ${delay}s (attempt $((attempt + 1))/3)."
+              sleep "$delay"
+            fi
+          done
+          echo "::error::Could not install Android NDK 28.2.13676358 after three attempts."
+          exit 1
 
       - name: Verify Java 21 runtime
         run: |
@@ -159,7 +183,7 @@ jobs:
             test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='36' versionName='2.0.12'" "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='39' versionName='2.0.15'" "$RUNNER_TEMP/apk-badging.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
@@ -172,8 +196,8 @@ jobs:
       - name: Generate ABI-aware update manifest
         id: update-manifest
         env:
-          ANDROID_VERSION_NAME: '2.0.12'
-          ANDROID_VERSION_CODE: '36'
+          ANDROID_VERSION_NAME: '2.0.15'
+          ANDROID_VERSION_CODE: '39'
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/release"
@@ -217,7 +241,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.0.12: shared 44-entry adhkar catalogue in the floating overlay and home-screen widget, persisted overlay state, hybrid Flutter/Kotlin app, offline Quran and user-controlled local features.",
+              "releaseNotes": "Sakeenah 2.0.15: full-surah Quran audio playback, prayer preference migration, responsive navigation, and improved audio and adhkar usability. Sanctuary Light adaptive identity, three-world navigation, offline Quran, Google sign-in, backup and update flows.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
@@ -230,7 +254,7 @@ jobs:
       - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.0.12-36
+          name: sakeenah-hybrid-release-v2.0.15-39
           path: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json

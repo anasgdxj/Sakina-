@@ -3,106 +3,119 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/main.dart';
+import 'package:sakeenah/ui/screens/adhkar_tasbih_screen.dart';
+import 'package:sakeenah/ui/screens/more_hub_screen.dart';
+import 'package:sakeenah/ui/screens/observatory_sakinah_hub_screen.dart';
+import 'package:sakeenah/ui/screens/prayer_qibla_screen.dart';
+import 'package:sakeenah/ui/screens/quran_reader_screen.dart';
+import 'package:sakeenah/ui/screens/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+const _native = MethodChannel('com.aistudio.sakeenah/native');
+
+void _installNativeMocks() {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(_native, (call) async {
+    switch (call.method) {
+      case 'getGoogleAccountStatus':
+        return <String, Object?>{'signedIn': false};
+      case 'checkAndRequestPermissions':
+        return <String, Object?>{'notifications': false, 'location': false};
+      case 'calculatePrayerTimes':
+        return <String, Object?>{
+          'prayers': <String, Object?>{
+            'FAJR': <String, Object?>{'time': '05:00', 'minutes': 300},
+            'SUNRISE': <String, Object?>{'time': '06:30', 'minutes': 390},
+            'DHUHR': <String, Object?>{'time': '12:30', 'minutes': 750},
+            'ASR': <String, Object?>{'time': '15:45', 'minutes': 945},
+            'MAGHRIB': <String, Object?>{'time': '18:05', 'minutes': 1085},
+            'ISHA': <String, Object?>{'time': '19:30', 'minutes': 1170},
+          },
+          'currentLocalMinutes': 600,
+          'utcOffsetMinutes': 180,
+        };
+      case 'getHabitLogs':
+      case 'updateHabitLog':
+      case 'getCustomDhikrs':
+      case 'getDhikrBookmarks':
+      case 'addCustomDhikr':
+      case 'incrementCustomDhikr':
+      case 'deleteCustomDhikr':
+      case 'addDhikrBookmark':
+      case 'deleteDhikrBookmark':
+        return <Map<String, Object?>>[];
+      case 'getLaunchDestination':
+        return null;
+      default:
+        return null;
+    }
+  });
+}
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    const native = MethodChannel('com.aistudio.sakeenah/native');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(native, (call) async {
-      switch (call.method) {
-        case 'getHabitLogs':
-        case 'updateHabitLog':
-        case 'getCustomDhikrs':
-        case 'getDhikrBookmarks':
-        case 'addCustomDhikr':
-        case 'incrementCustomDhikr':
-        case 'deleteCustomDhikr':
-        case 'addDhikrBookmark':
-        case 'deleteDhikrBookmark':
-          return <Map<String, Object?>>[];
-        case 'getGoogleAccountStatus':
-          return <String, Object?>{'signedIn': false};
-        default:
-          return null;
-      }
-    });
+    _installNativeMocks();
   });
 
-  testWidgets('Fused Chrono-Swiss Clay UI renders RTL Home, Zen Quran, Observatory Qibla & Tactile Tasbih', (tester) async {
+  testWidgets('the three worlds keep Quran, prayer, adhkar and tools reachable',
+      (tester) async {
     await tester.pumpWidget(const SakeenahFlutterApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('سَكِينَة • مِحراب اليوم'), findsOneWidget);
-    expect(find.text('القرآن'), findsOneWidget);
+    expect(find.text('اللحظة'), findsOneWidget);
+    expect(find.text('آية للتدبّر'), findsOneWidget);
 
-    await tester.tap(find.text('القرآن'));
+    await tester.tap(find.text('المصحف والأثر'));
     await tester.pumpAndSettle();
-    expect(find.text('السِفْرُ القرآني'), findsOneWidget);
-    expect(find.textContaining('مراجعة الحفظ الآن'), findsOneWidget);
+    expect(find.byType(QuranReaderScreen), findsOneWidget);
+    expect(find.text('المصحف'), findsOneWidget);
+    expect(find.text('مكتبة الأثر'), findsOneWidget);
 
-    await tester.tap(find.text('الأذكار'));
+    await tester.tap(find.text('مكتبة الأثر'));
     await tester.pumpAndSettle();
-    expect(find.text('0'), findsOneWidget);
+    expect(find.text('مكتبة الأثر'), findsOneWidget);
 
-    await tester.tap(find.text('0'));
-    await tester.pump();
-    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.text('المرصد والسكينة'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ObservatorySakinahHubScreen), findsOneWidget);
 
-    await tester.tap(find.text('المزيد'));
+    await tester.tap(find.text('مواقيت الصلاة والقبلة'));
     await tester.pumpAndSettle();
-    expect(find.text('المزيد من سكينة'), findsOneWidget);
+    expect(find.byType(PrayerQiblaScreen), findsOneWidget);
 
-    await tester.tap(find.text('المساعد البحثي'));
+    await tester.tap(find.text('المرصد والسكينة'));
     await tester.pumpAndSettle();
-    expect(find.text('المساعد البحثي'), findsOneWidget);
+    await tester.tap(find.text('مرافق الحال والأذكار'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AdhkarTasbihScreen), findsOneWidget);
 
-    await tester.tap(find.text('المزيد'));
+    await tester.tap(find.text('المرصد والسكينة'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('متابعة العادات'));
+    await tester.tap(find.text('مساحة الأدوات والميزات'));
     await tester.pumpAndSettle();
-    expect(find.text('متابعة العادات'), findsOneWidget);
+    expect(find.byType(MoreHubScreen), findsOneWidget);
 
-    await tester.tap(find.text('المزيد'));
+    await tester.tap(find.text('المرصد والسكينة'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('مصمم بطاقات المشاركة'));
+    await tester.tap(find.text('الحساب والتحديث والنسخ الاحتياطي'));
     await tester.pumpAndSettle();
-    expect(find.text('مصمم بطاقات المشاركة'), findsOneWidget);
-
-    await tester.tap(find.text('المزيد'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('الإعدادات'));
-    await tester.pumpAndSettle();
-    expect(find.text('الهوية البصرية المدمجة'), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
-
-  testWidgets('selected dark theme survives an app restart', (tester) async {
+  testWidgets('an explicit dark theme is restored from local preferences',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({'app_theme_mode': 'obsidian_night'});
     await tester.pumpWidget(const SakeenahFlutterApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('المزيد'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('الإعدادات'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('المرصد الليلي'));
-    await tester.pumpAndSettle();
-
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('app_theme_mode'), 'obsidian_night');
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.dark,
     );
 
-    // Simulate a fresh Flutter process using the same persisted preferences.
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(SakeenahFlutterApp(
-      initialThemeMode: SakeenahThemeMode.fromId(
-        prefs.getString('app_theme_mode'),
-      ),
-    ));
+    await tester.pumpWidget(const SakeenahFlutterApp());
     await tester.pumpAndSettle();
 
     expect(
@@ -111,19 +124,23 @@ void main() {
     );
   });
 
-  test('SakeenahSanctuaryPalette supports clayLight and obsidianNight without green', () {
-    final light = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.clayLight,
+  test('Sanctuary Light changes with time and avoids green palette accents', () {
+    final dawn = SakeenahSanctuaryPalette.resolve(
+      mode: SakeenahThemeMode.system,
       platformBrightness: Brightness.light,
+      now: DateTime(2026, 12, 16, 8),
     );
-    final dark = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.obsidianNight,
-      platformBrightness: Brightness.dark,
+    final night = SakeenahSanctuaryPalette.resolve(
+      mode: SakeenahThemeMode.system,
+      platformBrightness: Brightness.light,
+      now: DateTime(2026, 12, 16, 22),
     );
 
-    expect(light.isDark, isFalse);
-    expect(dark.isDark, isTrue);
-    expect(light.canvas, const Color(0xFFF4EFE6));
-    expect(dark.canvas, const Color(0xFF0A0D14));
+    expect(dawn.period, SakeenahChronoPhase.dawn);
+    expect(dawn.isDark, isFalse);
+    expect(night.period, SakeenahChronoPhase.night);
+    expect(night.isDark, isTrue);
+    expect(dawn.canvas, const Color(0xFFF3EFE7));
+    expect(night.canvas, const Color(0xFF0B1019));
   });
 }

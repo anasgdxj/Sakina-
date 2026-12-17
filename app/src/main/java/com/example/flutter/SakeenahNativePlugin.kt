@@ -52,6 +52,7 @@ import com.example.core.i18n.AppLanguage
 import com.example.core.haptics.SmartHapticEngine
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.data.local.SakeenahDatabase
+import com.example.data.local.SakeenahSeedSurahs
 import com.example.data.model.HabitLog
 import com.example.data.repository.GuestLocalRepository
 import com.example.data.repository.IslamicAssistantRepository
@@ -975,6 +976,20 @@ class SakeenahNativePlugin :
                 result.success(true)
             }
 
+            "getPrayerPreferences" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).prayerSettingsSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "PRAYER_SETTINGS_READ_FAILED",
+                            error.localizedMessage ?: "Unable to read saved prayer settings.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getHijriSnapshot" -> {
                 try {
                     val snapshot = HijriLunarEngine.computeSnapshot()
@@ -1259,6 +1274,44 @@ class SakeenahNativePlugin :
                     .findCachedAyahFile(reciter, surahNumber, ayahNumber)
                     ?.absolutePath ?: audioUrl
                 audioPlayer.playAyah(surahNumber, ayahNumber, playableSource)
+                result.success(null)
+            }
+
+            "playQuranSurahAudio" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 0
+                val ayahs = call.argument<List<Map<String, Any?>>>("ayahs").orEmpty()
+                val reciterId = call.argument<String>("reciterId") ?: ReciterOption.ALAFASY.id
+                val reciter = ReciterOption.values().firstOrNull { it.id == reciterId }
+                val surah = SakeenahSeedSurahs.all114Surahs.getOrNull(surahNumber - 1)
+                if (reciter == null || surah == null || surah.number != surahNumber ||
+                    ayahs.size != surah.ayahCount) {
+                    result.error("INVALID_SURAH_AUDIO_REQUEST", "A complete ayah list for a valid surah and reciter is required.", null)
+                    return
+                }
+                val firstGlobalAyah = SakeenahSeedSurahs.all114Surahs
+                    .take(surahNumber - 1)
+                    .sumOf { it.ayahCount } + 1
+                val queue = ayahs.mapIndexedNotNull { index, row ->
+                    val expectedAyahNumber = index + 1
+                    val ayahNumber = (row["ayahNumber"] as? Number)?.toInt()
+                    val globalNumber = (row["globalNumber"] as? Number)?.toInt()
+                    if (ayahNumber == null || globalNumber == null ||
+                        ayahNumber != expectedAyahNumber ||
+                        globalNumber != firstGlobalAyah + index) return@mapIndexedNotNull null
+                    val expectedUrl = QuranAudioRequestPolicy.expectedUrl(reciter, surahNumber, ayahNumber)
+                        ?: return@mapIndexedNotNull null
+                    val source = audioDownloadManager.findCachedAyahFile(reciter, surahNumber, ayahNumber)
+                        ?.absolutePath ?: expectedUrl
+                    ayahNumber to source
+                }
+                if (queue.size != surah.ayahCount) {
+                    result.error("INVALID_SURAH_AUDIO_QUEUE", "The surah audio queue is incomplete or out of order.", null)
+                    return
+                }
+                val repeatTarget = (call.argument<Int>("repeatTarget") ?: 1).coerceIn(1, 20)
+                audioPlayer.setReciter(reciter)
+                audioPlayer.setRepeatTarget(repeatTarget)
+                audioPlayer.playQueueFrom(surahNumber, queue, 0)
                 result.success(null)
             }
 

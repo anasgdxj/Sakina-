@@ -287,6 +287,7 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
 
   @override
   Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final p = widget.palette;
     final membershipName = !_plusSignedIn
         ? (_isAr ? 'ضيف' : 'Guest')
@@ -300,7 +301,7 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
             (_membershipError != null ? 'unverified' : 'free'));
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
+      padding: EdgeInsets.fromLTRB(20, 14, 20, dockClearance),
       children: [
         Row(
           children: [

@@ -64,6 +64,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final updateState = appUpdateStatus ?? const <String, dynamic>{};
     final updateStatus = updateState['status']?.toString() ?? 'idle';
     final updateAvailable = updateStatus == 'available';
@@ -93,7 +94,7 @@ class SettingsScreen extends StatelessWidget {
       }
     }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
+      padding: EdgeInsets.fromLTRB(20, 14, 20, dockClearance),
       children: [
         SwissSectionBar(
           palette: palette,
@@ -188,7 +189,7 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 14),
 
-        // اختيار الهوية اللونية (الرواق الطيني / المرصد الأوبسيدياني / النظام)
+        // Sanctuary Light: fixed light/dark modes plus time-responsive automatic mode.
         SanctuaryCanvasBlock(
           palette: palette,
           elevated: true,
@@ -196,7 +197,7 @@ class SettingsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _isAr ? 'الهوية البصرية المدمجة' : 'Sanctuary Appearance',
+                _isAr ? 'ضوء المحراب' : 'Sanctuary Light',
                 style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
@@ -205,9 +206,9 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: _ThemeSwatchCard(
                       palette: palette,
-                      title: _isAr ? 'الرواق الطيني' : 'Clay Light',
-                      bgPreview: const Color(0xFFF4EFE6),
-                      accentPreview: const Color(0xFFA8583B),
+                      title: _isAr ? 'ضوء النهار' : 'Daylight',
+                      bgPreview: const Color(0xFFF3EFE7),
+                      accentPreview: const Color(0xFF927B62),
                       selected: themeMode == SakeenahThemeMode.clayLight,
                       onTap: () => onThemeModeChanged(SakeenahThemeMode.clayLight),
                     ),
@@ -216,9 +217,9 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: _ThemeSwatchCard(
                       palette: palette,
-                      title: _isAr ? 'المرصد الليلي' : 'Obsidian Night',
-                      bgPreview: const Color(0xFF0A0D14),
-                      accentPreview: const Color(0xFFD29B6C),
+                      title: _isAr ? 'ليل السكينة' : 'Sanctuary Night',
+                      bgPreview: const Color(0xFF0B1019),
+                      accentPreview: const Color(0xFFD6B27F),
                       selected: themeMode == SakeenahThemeMode.obsidianNight,
                       onTap: () => onThemeModeChanged(SakeenahThemeMode.obsidianNight),
                     ),
@@ -227,9 +228,9 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: _ThemeSwatchCard(
                       palette: palette,
-                      title: _isAr ? 'تلقائي' : 'System',
-                      bgPreview: const Color(0xFF5A5248),
-                      accentPreview: const Color(0xFFE07A68),
+                      title: _isAr ? 'حسب وقت اليوم' : 'By time of day',
+                      bgPreview: const Color(0xFFF5F1E8),
+                      accentPreview: const Color(0xFFB87958),
                       selected: themeMode == SakeenahThemeMode.system,
                       onTap: () => onThemeModeChanged(SakeenahThemeMode.system),
                     ),

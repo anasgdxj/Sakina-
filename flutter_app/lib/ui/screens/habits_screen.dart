@@ -105,6 +105,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     if (_loading) {
       return Column(
@@ -116,7 +117,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
     }
     if (_error != null && _logs.isEmpty) {
       return ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
+        padding: EdgeInsets.fromLTRB(18, 14, 18, dockClearance),
         children: [
           _pageHeader(palette),
           const SizedBox(height: 18),
@@ -137,7 +138,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
     final activeDays = thirtyDayScores.where((score) => score > 0).length;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 110),
+      padding: EdgeInsets.fromLTRB(18, 14, 18, dockClearance),
       children: [
         _pageHeader(palette),
         const SizedBox(height: 16),        Container(

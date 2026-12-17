@@ -17,6 +17,7 @@ import com.example.ui.theme.SakeenahDesignStyle
 import com.example.ui.theme.SakeenahPalette
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 
 private val Context.sakeenahDataStore by preferencesDataStore(name = "sakeenah_ui_prefs")
 
@@ -206,6 +207,27 @@ class LocalPreferencesDataStore(private val context: Context) {
 
     suspend fun setDesignStyle(style: SakeenahDesignStyle) {
         context.sakeenahDataStore.edit { it[Keys.DESIGN_STYLE] = style.id }
+    }
+
+    /**
+     * Read the persisted guest prayer configuration for one-time migration into Flutter
+     * SharedPreferences. The explicit-location flag prevents default Makkah values from
+     * overwriting a user's actual city when no location was ever saved.
+     */
+    suspend fun prayerSettingsSnapshot(): Map<String, Any> {
+        val stored = context.sakeenahDataStore.data.first()
+        val hasExplicitLocation =
+            stored[Keys.GUEST_LAT] != null && stored[Keys.GUEST_LNG] != null
+        return mapOf(
+            "hasExplicitLocation" to hasExplicitLocation,
+            "cityName" to (stored[Keys.GUEST_CITY] ?: "Makkah"),
+            "latitude" to (stored[Keys.GUEST_LAT] ?: 21.4225),
+            "longitude" to (stored[Keys.GUEST_LNG] ?: 39.8262),
+            "methodId" to (stored[Keys.GUEST_METHOD] ?: "UMM_AL_QURA"),
+            "timeZoneId" to (stored[Keys.GUEST_TIME_ZONE_ID] ?: "Asia/Riyadh"),
+            "usesDeviceTimeZone" to (stored[Keys.GUEST_USES_DEVICE_TIME_ZONE] ?: false),
+            "notificationsEnabled" to (stored[Keys.GUEST_NOTIFS] ?: true)
+        )
     }
 
     suspend fun updateGuestProfileFields(

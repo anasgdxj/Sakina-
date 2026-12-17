@@ -327,9 +327,12 @@ class _KhushuExperiencePanelState extends State<KhushuExperiencePanel>
   Future<void> _toggleAmbient() async {
     try {
       if (_ambientMuted || !_ambientPlaying) {
+        // setAmbientSoundscape() already unmutes and starts the selected soundscape.
+        // Toggling again here would immediately mute it and make the control appear broken.
         await AndroidNativeBridge.setAmbientSoundscape(_soundscape);
+      } else {
+        await AndroidNativeBridge.toggleAmbientSound();
       }
-      await AndroidNativeBridge.toggleAmbientSound();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -18,6 +18,7 @@ import com.example.audio.ReciterOption
 import com.example.core.astro.CalculationMethod
 import com.example.core.astro.PrayerCalculator
 import com.example.core.i18n.AppLanguage
+import com.example.data.local.LocalPreferencesDataStore
 import com.example.notifications.PrayerReminderScheduler
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -32,8 +33,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Calendar
+import java.util.TimeZone
 
 /**
  * ملحق Kotlin المخصص فقط لوظائف أندرويد الأصلية:
@@ -128,6 +131,8 @@ class SakeenahNativePlugin :
                 val latitude = call.argument<Double>("latitude")
                 val longitude = call.argument<Double>("longitude")
                 val methodId = call.argument<String>("methodId")
+                val requestedTimeZoneId = call.argument<String>("timeZoneId")
+                val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
                 if (latitude == null || longitude == null || methodId.isNullOrBlank()) {
                     result.error("INVALID_ARGUMENTS", "latitude, longitude and methodId are required", null)
                     return
@@ -136,11 +141,22 @@ class SakeenahNativePlugin :
                     result.error("INVALID_COORDINATES", "Coordinates are outside valid ranges", null)
                     return
                 }
+                val timeZoneId = if (usesDeviceTimeZone) {
+                    TimeZone.getDefault().id
+                } else {
+                    requestedTimeZoneId?.takeIf { id ->
+                        id.isNotBlank() && TimeZone.getAvailableIDs().contains(id)
+                    } ?: run {
+                        result.error("INVALID_TIME_ZONE", "A valid IANA time-zone ID is required", null)
+                        return
+                    }
+                }
+                val calendar = Calendar.getInstance(TimeZone.getTimeZone(timeZoneId))
                 val schedule = PrayerCalculator.calculateToday(
                     latitude = latitude,
                     longitude = longitude,
                     method = CalculationMethod.fromId(methodId),
-                    calendar = Calendar.getInstance()
+                    calendar = calendar
                 )
                 val minutes = mapOf(
                     "FAJR" to schedule.fajrMinutes,
@@ -150,12 +166,19 @@ class SakeenahNativePlugin :
                     "MAGHRIB" to schedule.maghribMinutes,
                     "ISHA" to schedule.ishaMinutes
                 )
-                result.success(minutes.mapValues { (_, value) ->
+                val prayers = minutes.mapValues { (_, value) ->
                     mapOf(
                         "minutes" to value,
                         "time" to PrayerCalculator.formatMinutes(value)
                     )
-                })
+                }
+                result.success(
+                    mapOf(
+                        "prayers" to prayers,
+                        "currentLocalMinutes" to PrayerCalculator.currentMinutesOfDay(calendar),
+                        "utcOffsetMinutes" to calendar.timeZone.getOffset(calendar.timeInMillis) / 60_000
+                    )
+                )
             }
 
             "schedulePrayerReminders" -> {
@@ -164,6 +187,8 @@ class SakeenahNativePlugin :
                 val methodId = call.argument<String>("methodId")
                 val langCode = call.argument<String>("languageCode") ?: "ar"
                 val enabled = call.argument<Boolean>("enabled") ?: true
+                val requestedTimeZoneId = call.argument<String>("timeZoneId")
+                val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
                 if (lat == null || lng == null || methodId.isNullOrBlank()) {
                     result.error("INVALID_ARGUMENTS", "latitude, longitude and methodId are required", null)
                     return
@@ -172,24 +197,57 @@ class SakeenahNativePlugin :
                     result.error("INVALID_COORDINATES", "Coordinates are outside valid ranges", null)
                     return
                 }
-
+                val timeZone = if (usesDeviceTimeZone) {
+                    TimeZone.getDefault()
+                } else {
+                    requestedTimeZoneId?.takeIf { id ->
+                        id.isNotBlank() && TimeZone.getAvailableIDs().contains(id)
+                    }?.let(TimeZone::getTimeZone) ?: run {
+                        result.error("INVALID_TIME_ZONE", "A valid IANA time-zone ID is required", null)
+                        return
+                    }
+                }
                 if (enabled && !hasNotificationPermission()) {
                     result.success(false)
                     return
                 }
+                val calendar = Calendar.getInstance(timeZone)
                 val schedule = PrayerCalculator.calculateToday(
                     latitude = lat,
                     longitude = lng,
                     method = CalculationMethod.fromId(methodId),
-                    calendar = Calendar.getInstance()
+                    calendar = calendar
                 )
-                PrayerReminderScheduler.scheduleDailyReminders(
-                    context = appContext,
-                    schedule = schedule,
-                    language = AppLanguage.fromCode(langCode),
-                    enabled = enabled
-                )
-                result.success(true)
+                val cityName = call.argument<String>("cityName")
+                pluginScope.launch {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            LocalPreferencesDataStore(appContext).updateGuestProfileFields(
+                                cityName = cityName,
+                                latitude = lat,
+                                longitude = lng,
+                                calculationMethod = methodId,
+                                timeZoneId = timeZone.id,
+                                usesDeviceTimeZone = usesDeviceTimeZone,
+                                notificationsEnabled = enabled
+                            )
+                        }
+                        PrayerReminderScheduler.scheduleDailyReminders(
+                            context = appContext,
+                            schedule = schedule,
+                            language = AppLanguage.fromCode(langCode),
+                            enabled = enabled,
+                            timeZone = timeZone
+                        )
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error(
+                            "PRAYER_REMINDER_SCHEDULE_FAILED",
+                            error.message ?: "Could not persist prayer reminder settings.",
+                            null
+                        )
+                    }
+                }
             }
 
             "checkPermissions" -> {
@@ -221,8 +279,14 @@ class SakeenahNativePlugin :
                 val surahNumber = call.argument<Int>("surahNumber") ?: 1
                 val ayahNumber = call.argument<Int>("ayahNumber") ?: 1
                 val audioUrl = call.argument<String>("audioUrl").orEmpty()
+                val reciterId = call.argument<String>("reciterId")
                 val repeatTarget = call.argument<Int>("repeatTarget") ?: 1
-                audioPlayer.setReciter(ReciterOption.ALAFASY)
+                if (surahNumber !in 1..114 || ayahNumber < 1 || audioUrl.isBlank()) {
+                    result.error("INVALID_AUDIO_REQUEST", "A valid surah, ayah and audio URL are required.", null)
+                    return
+                }
+                val reciter = ReciterOption.fromId(reciterId)
+                audioPlayer.setReciter(reciter)
                 audioPlayer.setRepeatTarget(repeatTarget)
                 audioPlayer.playAyah(surahNumber, ayahNumber, audioUrl)
                 result.success(null)

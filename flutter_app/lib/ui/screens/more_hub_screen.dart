@@ -28,6 +28,7 @@ class MoreHubScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final items = [
       (
         title: isArabic ? 'المساعد البحثي' : 'Research assistant',
@@ -62,7 +63,7 @@ class MoreHubScreen extends StatelessWidget {
     ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 110),
+      padding: EdgeInsets.fromLTRB(18, 18, 18, dockClearance),
       children: [
         Text(
           isArabic ? 'المزيد من سكينة' : 'More from Sakeenah',

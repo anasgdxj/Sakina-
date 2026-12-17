@@ -17,6 +17,7 @@ import 'habits_screen.dart';
 import 'more_hub_screen.dart';
 import 'share_card_designer_screen.dart';
 import 'advanced_features_screen.dart';
+import 'observatory_sakinah_hub_screen.dart';
 
 class SakeenahShell extends StatefulWidget {
   final Locale currentLocale;
@@ -38,6 +39,10 @@ class SakeenahShell extends StatefulWidget {
 
 class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserver {
   int _tabIndex = 0;
+  List<PrayerTimeSlot> _homePrayerSchedule = const [];
+  String _homePrayerLocationLabel = 'مكة المكرمة · مرجع احتياطي';
+  bool _homePrayerUsesDeviceLocation = false;
+  int _homePrayerUtcOffsetMinutes = 180;
   int _selectedSurahNumber = 1;
   int _tasbihCount = 0;
   bool _smartHapticsEnabled = true;
@@ -88,6 +93,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       });
     } catch (_) {}
     await _refreshPermissions(requestNotifications: false);
+    await _loadHomePrayerData();
   }
 
   Future<void> _refreshPermissions({
@@ -103,6 +109,131 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       _notifPermGranted = perms['notifications'] ?? false;
       _locPermGranted = perms['location'] ?? false;
     });
+  }
+
+  Future<void> _loadHomePrayerData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      // Migrate the previous Kotlin DataStore settings once when Flutter has no local city yet.
+      if (!prefs.containsKey('prayer_latitude') ||
+          !prefs.containsKey('prayer_longitude')) {
+        try {
+          final saved = await AndroidNativeBridge.getPrayerPreferences();
+          final hasExplicitLocation = saved['hasExplicitLocation'] == true;
+          final latitudeValue = saved['latitude'];
+          final longitudeValue = saved['longitude'];
+          if (hasExplicitLocation &&
+              latitudeValue is num &&
+              longitudeValue is num &&
+              latitudeValue.toDouble().isFinite &&
+              longitudeValue.toDouble().isFinite &&
+              latitudeValue >= -90 &&
+              latitudeValue <= 90 &&
+              longitudeValue >= -180 &&
+              longitudeValue <= 180) {
+            final useDeviceTimeZone = saved['usesDeviceTimeZone'] == true;
+            final savedCityName = saved['cityName']?.toString().trim() ?? 'Makkah';
+            final normalizedCityName = savedCityName.toLowerCase();
+            final usesCurrentLocation = const {
+              'موقعي الحالي',
+              'current location',
+              'آخر موقع محفوظ',
+              'last saved location',
+            }.contains(normalizedCityName);
+            await prefs.setDouble('prayer_latitude', latitudeValue.toDouble());
+            await prefs.setDouble('prayer_longitude', longitudeValue.toDouble());
+            await prefs.setString(
+              'prayer_method',
+              saved['methodId']?.toString() ?? 'UMM_AL_QURA',
+            );
+            await prefs.setString(
+              'prayer_timezone_id',
+              saved['timeZoneId']?.toString() ?? 'Asia/Riyadh',
+            );
+            await prefs.setBool('prayer_uses_device_timezone', useDeviceTimeZone);
+            await prefs.setBool('prayer_uses_device_location', usesCurrentLocation);
+            await prefs.setString(
+              'prayer_city_name',
+              savedCityName,
+            );
+            await prefs.setBool(
+              'notifications_enabled',
+              saved['notificationsEnabled'] == true,
+            );
+          }
+        } catch (migrationError) {
+          debugPrint('Prayer settings migration was skipped: $migrationError');
+        }
+      }
+      final latitude = prefs.getDouble('prayer_latitude') ?? 21.4225;
+      final longitude = prefs.getDouble('prayer_longitude') ?? 39.8262;
+      if (!latitude.isFinite ||
+          !longitude.isFinite ||
+          latitude < -90 ||
+          latitude > 90 ||
+          longitude < -180 ||
+          longitude > 180) {
+        throw const FormatException('Saved prayer coordinates are invalid.');
+      }
+
+      final methodId = prefs.getString('prayer_method') ?? 'UMM_AL_QURA';
+      final timeZoneId = prefs.getString('prayer_timezone_id') ?? 'Asia/Riyadh';
+      final usesDeviceTimeZone =
+          prefs.getBool('prayer_uses_device_timezone') ?? false;
+      final result = await AndroidNativeBridge.calculatePrayerTimes(
+        latitude: latitude,
+        longitude: longitude,
+        methodId: methodId,
+        timeZoneId: timeZoneId,
+        usesDeviceTimeZone: usesDeviceTimeZone,
+      );
+
+      const labels = <String, (String, String)>{
+        'FAJR': ('الفجر', 'Fajr'),
+        'SUNRISE': ('الشروق', 'Sunrise'),
+        'DHUHR': ('الظهر', 'Dhuhr'),
+        'ASR': ('العصر', 'Asr'),
+        'MAGHRIB': ('المغرب', 'Maghrib'),
+        'ISHA': ('العشاء', 'Isha'),
+      };
+      final schedule = result.prayers.entries.map((entry) {
+        final label = labels[entry.key];
+        if (label == null) {
+          throw FormatException('Unexpected prayer key: ${entry.key}');
+        }
+        final time = entry.value['time'];
+        final minutes = entry.value['minutes'];
+        if (time is! String || minutes is! num) {
+          throw const FormatException('Native prayer time payload is invalid.');
+        }
+        return PrayerTimeSlot(
+          id: entry.key,
+          nameAr: label.$1,
+          nameEn: label.$2,
+          formattedTime: time,
+          minutesOfDay: minutes.toInt(),
+        );
+      }).toList()
+        ..sort((a, b) => a.minutesOfDay.compareTo(b.minutesOfDay));
+
+      if (schedule.where((slot) => slot.id != 'SUNRISE').length != 5) {
+        throw const FormatException('Native prayer schedule is incomplete.');
+      }
+      if (!mounted) return;
+      setState(() {
+        _homePrayerSchedule = schedule;
+        _homePrayerLocationLabel = prefs.getString('prayer_city_name') ??
+            (_isArabic ? 'مكة المكرمة · مرجع احتياطي' : 'Makkah · fallback');
+        _homePrayerUsesDeviceLocation =
+            prefs.getBool('prayer_uses_device_location') ?? false;
+        _homePrayerUtcOffsetMinutes = result.utcOffsetMinutes;
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Unable to load home prayer schedule: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      setState(() => _homePrayerSchedule = const []);
+    }
   }
 
   void _initNativeStreams() {
@@ -156,6 +287,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_syncTasbihFromStorage());
+      unawaited(_loadHomePrayerData());
       unawaited(AndroidNativeBridge.refreshHomeWidgets());
     }
   }
@@ -240,6 +372,28 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
     _audioSub?.cancel();
     _shortcutSub?.cancel();
     super.dispose();
+  }
+
+  void _navigateToTab(int index) {
+    if (!mounted) return;
+    setState(() => _tabIndex = index);
+    if (index == 0) unawaited(_loadHomePrayerData());
+  }
+
+  void _selectWorld(int index) {
+    final nextPage = switch (index) {
+      0 => 0,
+      1 => 1,
+      _ => 11,
+    };
+    setState(() => _tabIndex = nextPage);
+    if (nextPage == 0) unawaited(_loadHomePrayerData());
+  }
+
+  int get _selectedWorldIndex {
+    if (_tabIndex == 0) return 0;
+    if (_tabIndex == 1 || _tabIndex == 4) return 1;
+    return 2;
   }
 
   bool get _isArabic => widget.currentLocale.languageCode == 'ar';
@@ -564,34 +718,19 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
 
     final destinations = <OrbitalDestination>[
       (
-        icon: Icons.wb_twilight_outlined,
-        selectedIcon: Icons.wb_twilight_rounded,
-        label: _isArabic ? 'المحراب' : 'Home',
+        icon: Icons.blur_on_outlined,
+        selectedIcon: Icons.blur_on_rounded,
+        label: _isArabic ? 'اللحظة' : 'Moment',
       ),
       (
         icon: Icons.menu_book_outlined,
         selectedIcon: Icons.menu_book_rounded,
-        label: _isArabic ? 'القرآن' : 'Quran',
+        label: _isArabic ? 'المصحف والأثر' : 'Quran & Legacy',
       ),
       (
         icon: Icons.explore_outlined,
         selectedIcon: Icons.explore_rounded,
-        label: _isArabic ? 'المرصد' : 'Prayer',
-      ),
-      (
-        icon: Icons.spa_outlined,
-        selectedIcon: Icons.spa_rounded,
-        label: _isArabic ? 'الأذكار' : 'Adhkar',
-      ),
-      (
-        icon: Icons.auto_awesome_outlined,
-        selectedIcon: Icons.auto_awesome_rounded,
-        label: _isArabic ? 'المكتبة' : 'Library',
-      ),
-      (
-        icon: Icons.grid_view_outlined,
-        selectedIcon: Icons.grid_view_rounded,
-        label: _isArabic ? 'المزيد' : 'More',
+        label: _isArabic ? 'المرصد والسكينة' : 'Observatory',
       ),
     ];
 
@@ -607,9 +746,9 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
               ? null
               : FloatingOrbitalDock(
                   palette: palette,
-                  selectedIndex: _tabIndex >= 5 ? 5 : _tabIndex,
+                  selectedIndex: _selectedWorldIndex,
                   destinations: destinations,
-                  onSelect: (i) => setState(() => _tabIndex = i),
+                  onSelect: _selectWorld,
                   miniPlayer: miniBar,
                 ),
           body: SafeArea(
@@ -622,9 +761,9 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
                 if (useRail)
                   SanctuaryNavigationRail(
                     palette: palette,
-                    selectedIndex: _tabIndex >= 5 ? 5 : _tabIndex,
+                    selectedIndex: _selectedWorldIndex,
                     destinations: destinations,
-                    onSelect: (i) => setState(() => _tabIndex = i),
+                    onSelect: _selectWorld,
                   ),
                 Expanded(
                   child: Column(
@@ -716,6 +855,101 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
     );
   }
 
+  Widget _buildScriptureWorld(SakeenahSanctuaryPalette palette) {
+    final showLibrary = _tabIndex == 4;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(22, 10, 22, 8),
+          child: Container(
+            height: 43,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: palette.surfaceMuted.withValues(alpha: 0.42),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              children: [
+                _scriptureChoice(
+                  palette: palette,
+                  label: _isArabic ? 'المصحف' : 'Quran',
+                  icon: Icons.menu_book_outlined,
+                  selected: !showLibrary,
+                  onTap: () => _navigateToTab(1),
+                ),
+                _scriptureChoice(
+                  palette: palette,
+                  label: _isArabic ? 'مكتبة الأثر' : 'Legacy library',
+                  icon: Icons.auto_stories_outlined,
+                  selected: showLibrary,
+                  onTap: () => _navigateToTab(4),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: showLibrary
+              ? IslamicLibraryScreen(
+                  palette: palette,
+                  isArabic: _isArabic,
+                  onOpenQuran: () => _navigateToTab(1),
+                )
+              : QuranReaderScreen(
+                  palette: palette,
+                  isArabic: _isArabic,
+                  selectedSurahNumber: _selectedSurahNumber,
+                  isAudioPlaying: _isAudioPlaying,
+                  playingSurah: _playingSurah,
+                  playingAyah: _playingAyah,
+                  onSelectSurah: _selectSurah,
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _scriptureChoice({
+    required SakeenahSanctuaryPalette palette,
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Material(
+        color: selected ? palette.surface : Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Center(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: selected ? palette.carmine : palette.inkMuted),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? palette.ink : palette.inkMuted,
+                      fontSize: 11.5,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildActiveScreen(SakeenahSanctuaryPalette palette) {
     return switch (_tabIndex) {
       0 => HomeDashboardScreen(
@@ -726,18 +960,17 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           playingAyah: _playingAyah,
           lastSurahNumber: _selectedSurahNumber,
           tasbihCount: _tasbihCount,
-          onNavigateTab: (idx) => setState(() => _tabIndex = idx),
+          prayerSchedule: _homePrayerSchedule,
+          locationLabel: _homePrayerLocationLabel,
+          isDeviceLocation: _homePrayerUsesDeviceLocation,
+          isLocating: false,
+          timeZoneOffsetMinutes: _homePrayerUtcOffsetMinutes,
+          onRequestLocation: () => _navigateToTab(2),
+          onRetryPrayerTimes: _loadHomePrayerData,
+          onNavigateTab: _navigateToTab,
           onOpenSurah: (num) => _selectSurah(num, navigateToReader: true),
         ),
-      1 => QuranReaderScreen(
-          palette: palette,
-          isArabic: _isArabic,
-          selectedSurahNumber: _selectedSurahNumber,
-          isAudioPlaying: _isAudioPlaying,
-          playingSurah: _playingSurah,
-          playingAyah: _playingAyah,
-          onSelectSurah: _selectSurah,
-        ),
+      1 => _buildScriptureWorld(palette),
       2 => PrayerQiblaScreen(
           palette: palette,
           isArabic: _isArabic,
@@ -752,11 +985,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           onIncrementTasbih: _incrementTasbih,
           onResetTasbih: _resetTasbih,
         ),
-      4 => IslamicLibraryScreen(
-          palette: palette,
-          isArabic: _isArabic,
-          onOpenQuran: () => setState(() => _tabIndex = 1),
-        ),
+      4 => _buildScriptureWorld(palette),
       5 => MoreHubScreen(
           palette: palette,
           isArabic: _isArabic,
@@ -786,6 +1015,15 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           isArabic: _isArabic,
           onBack: () => setState(() => _tabIndex = 5),
           onOpenSettings: () => setState(() => _tabIndex = 8),
+        ),
+      11 => ObservatorySakinahHubScreen(
+          palette: palette,
+          isArabic: _isArabic,
+          tasbihCount: _tasbihCount,
+          onOpenPrayer: () => _navigateToTab(2),
+          onOpenAdhkar: () => _navigateToTab(3),
+          onOpenMore: () => _navigateToTab(5),
+          onOpenSettings: () => _navigateToTab(8),
         ),
       _ => SettingsScreen(
           palette: palette,
