@@ -1806,11 +1806,21 @@ class SakeenahNativePlugin :
     ): TimeZone {
         if (usesDeviceTimeZone) return TimeZone.getDefault()
 
-        val zoneId = requestedTimeZoneId?.trim()
-        require(!zoneId.isNullOrEmpty() && zoneId in TimeZone.getAvailableIDs()) {
-            "A valid IANA time-zone ID is required for the selected city."
+        val zoneId = requestedTimeZoneId?.trim().orEmpty()
+        if (zoneId.isEmpty()) return TimeZone.getDefault()
+
+        // Android's available-ID list can differ between OS/ICU versions.
+        // Accept known IANA IDs and explicit GMT/UTC offsets. If a stale or
+        // unsupported saved ID is encountered, use the device zone instead
+        // of failing the entire prayer schedule.
+        if (zoneId in TimeZone.getAvailableIDs() || zoneId == "UTC" || zoneId == "GMT") {
+            return TimeZone.getTimeZone(zoneId)
         }
-        return TimeZone.getTimeZone(zoneId)
+        if (zoneId.startsWith("GMT+") || zoneId.startsWith("GMT-")) {
+            val parsedOffset = TimeZone.getTimeZone(zoneId)
+            if (parsedOffset.id == zoneId) return parsedOffset
+        }
+        return TimeZone.getDefault()
     }
 
     private fun hasNotificationPermission(): Boolean {

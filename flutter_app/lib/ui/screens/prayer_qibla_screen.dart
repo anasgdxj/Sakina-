@@ -45,6 +45,16 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   _PrayerPlace get _activePlace => _deviceLocation ?? _cities[_selectedCityIdx];
 
+  double? _readStoredDouble(SharedPreferences prefs, String key) {
+    final value = prefs.get(key);
+    return value is num ? value.toDouble() : null;
+  }
+
+  String? _readStoredString(SharedPreferences prefs, String key) {
+    final value = prefs.get(key);
+    return value is String ? value : null;
+  }
+
   String _validatedMethod(String? candidate, String fallback) {
     return _methods.any((method) => method.$1 == candidate) ? candidate! : fallback;
   }
@@ -66,9 +76,9 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   Future<void> _restoreCityAndLoadSchedule() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedCityName = prefs.getString('prayer_city_name')?.trim().toLowerCase();
-    final savedLatitude = prefs.getDouble('prayer_latitude');
-    final savedLongitude = prefs.getDouble('prayer_longitude');
+    final savedCityName = _readStoredString(prefs, 'prayer_city_name')?.trim().toLowerCase();
+    final savedLatitude = _readStoredDouble(prefs, 'prayer_latitude');
+    final savedLongitude = _readStoredDouble(prefs, 'prayer_longitude');
     var inferredCityIndex = -1;
     if (savedCityName != null && savedCityName.isNotEmpty) {
       inferredCityIndex = _cities.indexWhere((city) =>
@@ -86,15 +96,15 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           (city.lat - savedLatitude).abs() < 0.02 &&
           (city.lng - savedLongitude).abs() < 0.02);
     }
-    final savedIndex = (prefs.getInt('prayer_city_index') ??
+    final savedIndex = ((prefs.get('prayer_city_index') is int ? prefs.get('prayer_city_index') as int : null) ??
             (inferredCityIndex >= 0 ? inferredCityIndex : 0))
         .clamp(0, _cities.length - 1)
         .toInt();
-    final savedMethod = prefs.getString('prayer_method');
+    final savedMethod = _readStoredString(prefs, 'prayer_method');
 
-    if (prefs.getBool('prayer_uses_device_location') == true) {
-      final latitude = prefs.getDouble('prayer_latitude');
-      final longitude = prefs.getDouble('prayer_longitude');
+    if (prefs.get('prayer_uses_device_location') == true) {
+      final latitude = _readStoredDouble(prefs, 'prayer_latitude');
+      final longitude = _readStoredDouble(prefs, 'prayer_longitude');
       if (latitude != null &&
           longitude != null &&
           latitude.isFinite &&
@@ -110,7 +120,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           lat: latitude,
           lng: longitude,
           method: methodId,
-          timeZoneId: prefs.getString('prayer_timezone_id') ?? 'Etc/UTC',
+          timeZoneId: _readStoredString(prefs, 'prayer_timezone_id') ?? 'Etc/UTC',
           usesDeviceTimeZone: true,
         );
         if (!mounted) return;

@@ -92,7 +92,13 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         _floatingAdhkarEnabled = prefs.getBool('floating_adhkar_enabled') ?? false;
       });
     } catch (_) {}
-    await _refreshPermissions(requestNotifications: false);
+    try {
+      await _refreshPermissions(requestNotifications: false);
+    } catch (error, stackTrace) {
+      // Permission status is optional; it must never block offline prayer calculations.
+      debugPrint('Permission status is temporarily unavailable: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
     await _loadHomePrayerData();
   }
 
@@ -165,8 +171,11 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           debugPrint('Prayer settings migration was skipped: $migrationError');
         }
       }
-      final latitude = prefs.getDouble('prayer_latitude') ?? 21.4225;
-      final longitude = prefs.getDouble('prayer_longitude') ?? 39.8262;
+      // Older builds may have stored coordinates as ints. Read any numeric type safely.
+      final latitudeValue = prefs.get('prayer_latitude');
+      final longitudeValue = prefs.get('prayer_longitude');
+      final latitude = latitudeValue is num ? latitudeValue.toDouble() : 21.4225;
+      final longitude = longitudeValue is num ? longitudeValue.toDouble() : 39.8262;
       if (!latitude.isFinite ||
           !longitude.isFinite ||
           latitude < -90 ||
@@ -176,17 +185,46 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         throw const FormatException('Saved prayer coordinates are invalid.');
       }
 
-      final methodId = prefs.getString('prayer_method') ?? 'UMM_AL_QURA';
-      final timeZoneId = prefs.getString('prayer_timezone_id') ?? 'Asia/Riyadh';
-      final usesDeviceTimeZone =
-          prefs.getBool('prayer_uses_device_timezone') ?? false;
-      final result = await AndroidNativeBridge.calculatePrayerTimes(
-        latitude: latitude,
-        longitude: longitude,
-        methodId: methodId,
-        timeZoneId: timeZoneId,
-        usesDeviceTimeZone: usesDeviceTimeZone,
-      );
+      const supportedMethods = <String>{
+        'UMM_AL_QURA', 'MWL', 'ISNA', 'EGYPT', 'DIYANET', 'KARACHI',
+      };
+      final savedMethod = prefs.get('prayer_method');
+      final methodId = savedMethod is String && supportedMethods.contains(savedMethod)
+          ? savedMethod
+          : 'MWL';
+      final savedTimeZone = prefs.get('prayer_timezone_id');
+      var timeZoneId = savedTimeZone is String && savedTimeZone.trim().isNotEmpty
+          ? savedTimeZone.trim()
+          : 'UTC';
+      var usesDeviceTimeZone = prefs.get('prayer_uses_device_timezone') == true;
+
+      late final ({
+        Map<String, Map<String, dynamic>> prayers,
+        int currentLocalMinutes,
+        int utcOffsetMinutes,
+      }) result;
+      try {
+        result = await AndroidNativeBridge.calculatePrayerTimes(
+          latitude: latitude,
+          longitude: longitude,
+          methodId: methodId,
+          timeZoneId: timeZoneId,
+          usesDeviceTimeZone: usesDeviceTimeZone,
+        );
+      } catch (primaryError) {
+        debugPrint('Prayer calculation with saved time zone failed: $primaryError');
+        // Retry with Android's current device zone, preserving the selected coordinates.
+        result = await AndroidNativeBridge.calculatePrayerTimes(
+          latitude: latitude,
+          longitude: longitude,
+          methodId: methodId,
+          timeZoneId: 'UTC',
+          usesDeviceTimeZone: true,
+        );
+        usesDeviceTimeZone = true;
+        timeZoneId = 'UTC';
+        await prefs.setBool('prayer_uses_device_timezone', true);
+      }
 
       const labels = <String, (String, String)>{
         'FAJR': ('الفجر', 'Fajr'),
@@ -222,10 +260,12 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       if (!mounted) return;
       setState(() {
         _homePrayerSchedule = schedule;
-        _homePrayerLocationLabel = prefs.getString('prayer_city_name') ??
-            (_isArabic ? 'مكة المكرمة · مرجع احتياطي' : 'Makkah · fallback');
+        final savedLocationName = prefs.get('prayer_city_name');
+        _homePrayerLocationLabel = savedLocationName is String && savedLocationName.trim().isNotEmpty
+            ? savedLocationName
+            : (_isArabic ? 'مكة المكرمة · مرجع احتياطي' : 'Makkah · fallback');
         _homePrayerUsesDeviceLocation =
-            prefs.getBool('prayer_uses_device_location') ?? false;
+            prefs.get('prayer_uses_device_location') == true;
         _homePrayerUtcOffsetMinutes = result.utcOffsetMinutes;
       });
     } catch (error, stackTrace) {
