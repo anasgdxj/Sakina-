@@ -193,7 +193,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           ? savedMethod
           : 'MWL';
       final savedTimeZone = prefs.get('prayer_timezone_id');
-      var timeZoneId = savedTimeZone is String && savedTimeZone.trim().isNotEmpty
+      final timeZoneId = savedTimeZone is String && savedTimeZone.trim().isNotEmpty
           ? savedTimeZone.trim()
           : 'UTC';
       var usesDeviceTimeZone = prefs.get('prayer_uses_device_timezone') == true;
@@ -221,8 +221,6 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           timeZoneId: 'UTC',
           usesDeviceTimeZone: true,
         );
-        usesDeviceTimeZone = true;
-        timeZoneId = 'UTC';
         await prefs.setBool('prayer_uses_device_timezone', true);
       }
 

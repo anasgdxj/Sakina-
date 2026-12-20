@@ -202,8 +202,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   children: [
                     Text(
                       isArabic
-                          ? 'تعذّر تحميل مواقيت الصلاة. تحقق من المدينة والاتصال ثم أعد المحاولة.'
-                          : 'Prayer times are unavailable. Check the selected city and try again.',
+                          ? 'تعذّر حساب مواقيت الصلاة على الجهاز. أعد المحاولة أو اختر مدينة أخرى.'
+                          : 'Prayer times could not be calculated on this device. Retry or choose another city.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.6),
                     ),
