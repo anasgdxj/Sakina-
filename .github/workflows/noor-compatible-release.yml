@@ -183,7 +183,7 @@ jobs:
             test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='39' versionName='2.0.15'" "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='42' versionName='2.0.18'" "$RUNNER_TEMP/apk-badging.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
@@ -196,8 +196,8 @@ jobs:
       - name: Generate ABI-aware update manifest
         id: update-manifest
         env:
-          ANDROID_VERSION_NAME: '2.0.15'
-          ANDROID_VERSION_CODE: '39'
+          ANDROID_VERSION_NAME: '2.0.18'
+          ANDROID_VERSION_CODE: '42'
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/release"
@@ -241,7 +241,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.0.15: full-surah Quran audio playback, prayer preference migration, responsive navigation, and improved audio and adhkar usability. Sanctuary Light adaptive identity, three-world navigation, offline Quran, Google sign-in, backup and update flows.",
+              "releaseNotes": "Sakeenah 2.0.18: local prayer times using saved coordinates, calculation method and time-zone settings; location-aware Qibla; improved prayer preferences migration and update reliability. Retains the Noor-compatible package and signing certificate.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
@@ -254,7 +254,7 @@ jobs:
       - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.0.15-39
+          name: sakeenah-hybrid-release-v2.0.18-42
           path: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
