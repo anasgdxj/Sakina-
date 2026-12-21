@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/sakeenah_theme.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class ObservatorySakinahHubScreen extends StatelessWidget {
   final SakeenahSanctuaryPalette palette;
@@ -25,7 +26,7 @@ class ObservatorySakinahHubScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsetsDirectional.fromSTEB(23, 18, 23, 124),
+      padding: sanctuaryScreenListPadding(context, horizontal: 23, top: 18),
       children: [
         SwissSectionBar(
           palette: palette,
@@ -63,7 +64,7 @@ class ObservatorySakinahHubScreen extends StatelessWidget {
           description: isArabic
               ? 'الأذكار اليومية والمسبحة اللمسية'
               : 'Daily adhkar and the tactile tasbih',
-          trailing: isArabic ? '${_arabicNumber(tasbihCount)}' : '$tasbihCount',
+          trailing: isArabic ? 'الأذكار' : 'Adhkar',
           onTap: onOpenAdhkar,
         ),
         SwissHairline(palette: palette, margin: const EdgeInsets.symmetric(vertical: 4)),
@@ -158,19 +159,25 @@ class _HubEntry extends StatelessWidget {
                 children: [
                   Text(
                     title,
+                    maxLines: 2,
+                    softWrap: true,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: palette.ink,
-                      fontSize: 14,
+                      fontSize: 13.2,
+                      height: 1.3,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: palette.inkMuted,
-                      fontSize: 11.5,
-                      height: 1.5,
+                      fontSize: 11.2,
+                      height: 1.45,
                     ),
                   ),
                 ],
