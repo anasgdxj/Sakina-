@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../widgets/ambient_sound_card.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
+import '../widgets/sanctuary_section_card.dart';
 
 class SettingsScreen extends StatelessWidget {
   final SakeenahSanctuaryPalette palette;
@@ -64,7 +66,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final updateState = appUpdateStatus ?? const <String, dynamic>{};
     final updateStatus = updateState['status']?.toString() ?? 'idle';
     final updateAvailable = updateStatus == 'available';
