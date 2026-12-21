@@ -354,7 +354,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                 label: Text(
                   widget.isArabic ? c.nameAr : c.nameEn,
                   style: TextStyle(
-                    color: active ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                    color: active ? (palette.isDark ? Colors.white : palette.ink) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
