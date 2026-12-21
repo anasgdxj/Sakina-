@@ -30,11 +30,13 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
   late final PageController _pageController;
   final Map<int, Future<String>> _pageRequests = <int, Future<String>>{};
   late int _currentPage;
+  late double _sliderValue;
 
   @override
   void initState() {
     super.initState();
     _currentPage = widget.initialPage.clamp(1, _pageCount).toInt();
+    _sliderValue = _currentPage.toDouble();
     _pageController = PageController(initialPage: _currentPage - 1);
   }
 
@@ -96,7 +98,10 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
   void _handlePageChanged(int index) {
     final page = index + 1;
     if (!mounted) return;
-    setState(() => _currentPage = page);
+    setState(() {
+      _currentPage = page;
+      _sliderValue = page.toDouble();
+    });
 
     // Keep only a small in-memory window around the current page.
     if (_pageRequests.length > 9) {
@@ -287,10 +292,11 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
                           min: 1,
                           max: _pageCount.toDouble(),
                           divisions: _pageCount - 1,
-                          value: _currentPage.toDouble(),
+                          value: _sliderValue,
                           activeColor: palette.terracotta,
                           inactiveColor: palette.hairline,
-                          onChanged: (value) => _jumpToPage(value.round()),
+                          onChanged: (value) => setState(() => _sliderValue = value),
+                          onChangeEnd: (value) => _jumpToPage(value.round()),
                         ),
                       ),
                       IconButton(
