@@ -117,6 +117,10 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
   void _jumpToPage(int page) {
     final target = page.clamp(1, _pageCount).toInt();
     if (!_pageController.hasClients) return;
+    setState(() {
+      _currentPage = target;
+      _sliderValue = target.toDouble();
+    });
     _pageController.jumpToPage(target - 1);
   }
 
