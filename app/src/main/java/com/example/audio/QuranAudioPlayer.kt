@@ -142,6 +142,8 @@ class QuranAudioPlayer(
             return
         }
         if (!focusGranted) {
+            abandonAudioFocus()
+            unregisterNoisyReceiver()
             _state.value = _state.value.copy(
                 activeSurahNumber = surahNumber,
                 activeAyahNumber = ayahNumber,
