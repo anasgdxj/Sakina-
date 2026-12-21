@@ -114,6 +114,10 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       colorScheme: scheme,
       scaffoldBackgroundColor: palette.canvas,
       dividerColor: palette.hairline,
+      chipTheme: ChipThemeData(
+        checkmarkColor: palette.isDark ? Colors.white : palette.ink,
+        labelStyle: TextStyle(color: palette.ink),
+      ),
       splashFactory: InkSparkle.splashFactory,
     );
   }
