@@ -423,6 +423,8 @@ class SakeenahNativePlugin :
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         audioPlayer.stop()
+        QuranPlaybackService.activeToggleHandler = null
+        QuranPlaybackService.activeStopHandler = null
         QuranPlaybackService.activeServiceErrorHandler = null
         pluginScope.cancel()
         methodChannel.setMethodCallHandler(null)
