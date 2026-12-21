@@ -265,12 +265,12 @@ class QuranAudioPlayer(
         runCatching {
             QuranPlaybackService.syncNotification(ctx, title, subtitle, isPlaying)
         }.onFailure { error ->
-            Log.e(TAG, "Unable to synchronize Quran playback notification", error)
+            Log.e("QuranAudioPlayer", "Unable to synchronize Quran playback notification", error)
         }
     }
 
     private fun failPlayback(stage: String, error: Throwable) {
-        Log.e(TAG, "Quran playback failed during $stage", error)
+        Log.e("QuranAudioPlayer", "Quran playback failed during $stage", error)
         releasePlayer(abandonFocus = true)
         appContext?.let { QuranPlaybackService.stopService(it) }
         _state.value = _state.value.copy(
@@ -305,7 +305,7 @@ class QuranAudioPlayer(
                 ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
             }
         }.getOrElse { error ->
-            Log.e(TAG, "Unable to request audio focus", error)
+            Log.e("QuranAudioPlayer", "Unable to request audio focus", error)
             _state.value = _state.value.copy(
                 isPlaying = false,
                 isBuffering = false,
