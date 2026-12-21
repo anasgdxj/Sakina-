@@ -527,7 +527,7 @@ class SettingsScreen extends StatelessWidget {
       label: Text(
         label,
         style: TextStyle(
-          color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+          color: selected ? (palette.isDark ? Colors.white : palette.ink) : palette.ink,
           fontWeight: FontWeight.w700,
         ),
       ),
