@@ -18,6 +18,7 @@ class QuranReaderScreen extends StatefulWidget {
   final int playingSurah;
   final int playingAyah;
   final String? audioErrorMessage;
+  final VoidCallback onDismissAudioError;
   final ValueChanged<int> onSelectSurah;
 
   const QuranReaderScreen({
@@ -29,6 +30,7 @@ class QuranReaderScreen extends StatefulWidget {
     required this.playingSurah,
     required this.playingAyah,
     required this.audioErrorMessage,
+    required this.onDismissAudioError,
     required this.onSelectSurah,
   });
 
@@ -358,7 +360,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   tooltip: widget.isArabic ? 'إخفاء رسالة الخطأ' : 'Dismiss error',
-                  onPressed: () => AndroidNativeBridge.stopQuranAudio(),
+                  onPressed: widget.onDismissAudioError,
                   icon: Icon(Icons.close_rounded, color: palette.inkMuted, size: 18),
                 ),
               ],
