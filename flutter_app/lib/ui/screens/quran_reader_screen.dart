@@ -340,7 +340,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.isArabic ? 'تعذّر تشغيل التلاوة' : 'Quran playback failed',
+                        widget.isArabic ? 'تنبيه مشغل القرآن' : 'Quran playback notice',
                         style: TextStyle(
                           color: palette.ink,
                           fontWeight: FontWeight.w800,
