@@ -248,7 +248,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     if (_isLoadingQuran) {
       return Center(
@@ -290,7 +289,12 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     final visibleAyahs = _collectVisibleAyahs(surah);
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, dockClearance),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        14,
+        20,
+        MediaQuery.viewPaddingOf(context).bottom + 144,
+      ),
       children: [
         // 1. رأس سويسري مع زر فتح درج القراءة الصامتة
         SwissSectionBar(
@@ -512,50 +516,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: () async {
-              if (widget.isAudioPlaying && widget.playingSurah == surah.number) {
-                await AndroidNativeBridge.toggleQuranAudio();
-                return;
-              }
-              await AndroidNativeBridge.playQuranSurahAudio(
-                surahNumber: surah.number,
-                ayahs: surah.ayahs
-                    .map((ayah) => <String, int>{
-                          'ayahNumber': ayah.ayahNumber,
-                          'globalNumber': ayah.globalNumber,
-                        })
-                    .toList(growable: false),
-                reciterId: _selectedReciterId,
-                reciterArabicName: _reciterName(_selectedReciterId),
-                repeatTarget: _repeatTarget,
-              );
-            },
-            icon: Icon(
-              widget.isAudioPlaying && widget.playingSurah == surah.number
-                  ? Icons.pause_circle_filled_rounded
-                  : Icons.play_circle_fill_rounded,
-            ),
-            label: Text(
-              widget.isArabic
-                  ? (widget.isAudioPlaying && widget.playingSurah == surah.number
-                      ? 'إيقاف مؤقت'
-                      : 'تشغيل السورة كاملة')
-                  : (widget.isAudioPlaying && widget.playingSurah == surah.number
-                      ? 'Pause surah'
-                      : 'Play full surah'),
-            ),
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.celestial,
-              foregroundColor: palette.isDark ? palette.canvas : Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
           ),
         ),
         const SizedBox(height: 9),
