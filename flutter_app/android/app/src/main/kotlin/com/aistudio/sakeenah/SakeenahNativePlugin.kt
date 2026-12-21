@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.audio.QuranAudioPlayer
 import com.example.audio.QuranAudioRequestPolicy
+import com.example.audio.QuranPlaybackService
 import com.example.audio.ReciterOption
 import com.example.core.astro.CalculationMethod
 import com.example.core.astro.PrayerCalculator
