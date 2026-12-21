@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
+import '../widgets/sanctuary_state_card.dart';
 
 class HabitsScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -105,13 +107,26 @@ class _HabitsScreenState extends State<HabitsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     if (_loading) {
       return Column(
         children: [
           _pageHeader(palette),
-          Expanded(child: Center(child: CircularProgressIndicator(color: palette.terracotta))),
+          Expanded(
+            child: Center(
+              child: SanctuaryStateCard.loading(
+                title: _isAr ? 'جارٍ تحميل سجل العادات' : 'Loading habit records',
+                message: _isAr ? 'يتم تجهيز بياناتك المحلية.' : 'Preparing your local data.',
+                isArabic: _isAr,
+                accentColor: palette.terracotta,
+                surfaceColor: palette.surface,
+                borderColor: palette.hairline,
+                inkColor: palette.ink,
+                mutedInkColor: palette.inkMuted,
+              ),
+            ),
+          ),
         ],
       );
     }
@@ -121,9 +136,18 @@ class _HabitsScreenState extends State<HabitsScreen> {
         children: [
           _pageHeader(palette),
           const SizedBox(height: 18),
-          Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: palette.ink)),
-          const SizedBox(height: 12),
-          FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: Text(_isAr ? 'إعادة المحاولة' : 'Retry')),
+          SanctuaryStateCard.error(
+            title: _isAr ? 'تعذّر تحميل سجل العادات' : 'Could not load habit records',
+            message: _error,
+            isArabic: _isAr,
+            primaryActionLabel: _isAr ? 'إعادة المحاولة' : 'Retry',
+            onPrimaryAction: _load,
+            accentColor: palette.terracotta,
+            surfaceColor: palette.surface,
+            borderColor: palette.hairline,
+            inkColor: palette.ink,
+            mutedInkColor: palette.inkMuted,
+          ),
         ],
       );
     }
