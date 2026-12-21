@@ -144,6 +144,11 @@ class QuranAudioPlayer(
         if (!focusGranted) {
             abandonAudioFocus()
             unregisterNoisyReceiver()
+            currentQueue = emptyList()
+            currentIndex = 0
+            appContext?.let { context ->
+                runCatching { QuranPlaybackService.stopService(context) }
+            }
             _state.value = _state.value.copy(
                 activeSurahNumber = surahNumber,
                 activeAyahNumber = ayahNumber,
@@ -290,6 +295,8 @@ class QuranAudioPlayer(
             errorMessage = error.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
         )
         releasePlayer(abandonFocus = true)
+        currentQueue = emptyList()
+        currentIndex = 0
         appContext?.let { context ->
             runCatching { QuranPlaybackService.stopService(context) }
         }
