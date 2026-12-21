@@ -182,7 +182,9 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
     int currentStyleId,
   ) async {
     final searchController = TextEditingController();
-    final selectedStyleId = await showModalBottomSheet<int>(
+    int? selectedStyleId;
+    try {
+      selectedStyleId = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -322,7 +324,10 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
         },
       ),
     );
-    searchController.dispose();
+    } finally {
+      searchController.dispose();
+    }
+    if (!mounted) return;
     if (selectedStyleId != null && selectedStyleId != currentStyleId) {
       await _saveFloatingAdhkarSettings(selectedStyleId: selectedStyleId);
     }
