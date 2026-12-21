@@ -48,7 +48,24 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   double? _readStoredDouble(SharedPreferences prefs, String key) {
     final value = prefs.get(key);
-    return value is num ? value.toDouble() : null;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value.trim());
+    return null;
+  }
+
+  int? _readStoredInt(SharedPreferences prefs, String key) {
+    final value = prefs.get(key);
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim());
+    return null;
+  }
+
+  bool _readStoredBool(SharedPreferences prefs, String key) {
+    final value = prefs.get(key);
+    if (value is bool) return value;
+    if (value is String) return value.trim().toLowerCase() == 'true';
+    return false;
   }
 
   String? _readStoredString(SharedPreferences prefs, String key) {
@@ -97,14 +114,13 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           (city.lat - savedLatitude).abs() < 0.02 &&
           (city.lng - savedLongitude).abs() < 0.02);
     }
-    final rawSavedIndex = prefs.get('prayer_city_index');
-    final savedIndex = ((rawSavedIndex is int ? rawSavedIndex : null) ??
+    final savedIndex = ((_readStoredInt(prefs, 'prayer_city_index')) ??
             (inferredCityIndex >= 0 ? inferredCityIndex : 0))
         .clamp(0, _cities.length - 1)
         .toInt();
     final savedMethod = _readStoredString(prefs, 'prayer_method');
 
-    if (prefs.get('prayer_uses_device_location') == true) {
+    if (_readStoredBool(prefs, 'prayer_uses_device_location')) {
       final latitude = savedLatitude;
       final longitude = savedLongitude;
       if (latitude != null &&
@@ -254,7 +270,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           margin: EdgeInsetsDirectional.fromSTEB(
-            16, 8, 16, sanctuaryDockBottomPadding(context) - 56,
+            16, 8, 16, sanctuaryDockBottomPadding(context).clamp(0.0, double.infinity).toDouble(),
           ),
           content: Text(
             denied
@@ -536,7 +552,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                     SnackBar(
           behavior: SnackBarBehavior.floating,
           margin: EdgeInsetsDirectional.fromSTEB(
-            16, 8, 16, sanctuaryDockBottomPadding(context) - 56,
+            16, 8, 16, sanctuaryDockBottomPadding(context).clamp(0.0, double.infinity).toDouble(),
           ),
           content: Text(
                         ok
