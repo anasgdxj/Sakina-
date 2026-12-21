@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
+import '../widgets/sanctuary_state_card.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -17,6 +18,8 @@ class HomeDashboardScreen extends StatefulWidget {
   final String locationLabel;
   final bool isDeviceLocation;
   final bool isLocating;
+  final bool prayerLoading;
+  final String? prayerError;
   final int timeZoneOffsetMinutes;
   final VoidCallback onRequestLocation;
   final VoidCallback onRetryPrayerTimes;
@@ -36,6 +39,8 @@ class HomeDashboardScreen extends StatefulWidget {
     required this.locationLabel,
     required this.isDeviceLocation,
     required this.isLocating,
+    required this.prayerLoading,
+    required this.prayerError,
     required this.timeZoneOffsetMinutes,
     required this.onRequestLocation,
     required this.onRetryPrayerTimes,
@@ -196,26 +201,35 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 isArabic: isArabic,
               )
             else
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                child: Column(
-                  children: [
-                    Text(
-                      isArabic
-                          ? 'تعذّر حساب مواقيت الصلاة على الجهاز. أعد المحاولة أو اختر مدينة أخرى.'
-                          : 'Prayer times could not be calculated on this device. Retry or choose another city.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.6),
+              widget.prayerLoading
+                  ? SanctuaryStateCard.loading(
+                      title: isArabic ? 'جارٍ حساب مواقيت الصلاة…' : 'Calculating prayer times…',
+                      message: isArabic ? 'نستخدم إعدادات المدينة والمنطقة الزمنية المحفوظة.' : 'Using your saved city and time-zone settings.',
+                      isArabic: isArabic,
+                      accentColor: palette.terracotta,
+                      surfaceColor: palette.surface,
+                      borderColor: palette.hairline,
+                      inkColor: palette.ink,
+                      mutedInkColor: palette.inkMuted,
+                    )
+                  : SanctuaryStateCard.error(
+                      title: isArabic ? 'مواقيت الصلاة غير متاحة' : 'Prayer times unavailable',
+                      message: isArabic
+                          ? 'تحقق من المدينة وطريقة الحساب في المرصد، ثم أعد المحاولة.'
+                          : 'Check the city and calculation method in the observatory, then retry.',
+                      diagnostic: widget.prayerError,
+                      isArabic: isArabic,
+                      primaryActionLabel: isArabic ? 'إعادة المحاولة' : 'Retry',
+                      onPrimaryAction: widget.onRetryPrayerTimes,
+                      secondaryActionLabel: isArabic ? 'إعداد المدينة' : 'Set city',
+                      secondaryActionIcon: Icons.explore_outlined,
+                      onSecondaryAction: () => widget.onNavigateTab(2),
+                      accentColor: palette.terracotta,
+                      surfaceColor: palette.surface,
+                      borderColor: palette.hairline,
+                      inkColor: palette.ink,
+                      mutedInkColor: palette.inkMuted,
                     ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: widget.onRetryPrayerTimes,
-                      icon: const Icon(Icons.refresh_rounded, size: 17),
-                      label: Text(isArabic ? 'إعادة تحميل المواقيت' : 'Retry prayer times'),
-                    ),
-                  ],
-                ),
-              ),
             const SizedBox(height: 11),
             Align(
               alignment: AlignmentDirectional.centerStart,
