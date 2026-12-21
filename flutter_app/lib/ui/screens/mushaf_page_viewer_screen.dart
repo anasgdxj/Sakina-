@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/theme/sakeenah_theme.dart';
@@ -31,6 +32,7 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
   final Map<int, Future<String>> _pageRequests = <int, Future<String>>{};
   late int _currentPage;
   late double _sliderValue;
+  bool _isImmersive = false;
 
   @override
   void initState() {
@@ -40,8 +42,31 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
     _pageController = PageController(initialPage: _currentPage - 1);
   }
 
+  Future<void> _toggleImmersiveMode() async {
+    final enable = !_isImmersive;
+    try {
+      await SystemChrome.setEnabledSystemUIMode(
+        enable ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+      );
+      if (!mounted) return;
+      setState(() => _isImmersive = enable);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(widget.isArabic
+              ? 'تعذّر تغيير وضع ملء الشاشة على هذا الجهاز.'
+              : 'Could not change full-screen mode on this device.'),
+        ),
+      );
+    }
+  }
+
   @override
   void dispose() {
+    if (_isImmersive) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
     _pageController.dispose();
     _pageRequests.clear();
     super.dispose();
@@ -239,6 +264,16 @@ class _MushafPageViewerScreenState extends State<MushafPageViewerScreen> {
                           style: TextStyle(color: palette.inkMuted, fontSize: 11.5),
                         ),
                       ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: _isImmersive
+                        ? (isArabic ? 'إظهار أشرطة النظام' : 'Show system bars')
+                        : (isArabic ? 'ملء الشاشة' : 'Full screen'),
+                    onPressed: _toggleImmersiveMode,
+                    icon: Icon(
+                      _isImmersive ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+                      color: palette.terracotta,
                     ),
                   ),
                   Container(
