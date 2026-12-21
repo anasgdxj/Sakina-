@@ -10,7 +10,13 @@ double sanctuaryDockBottomPadding(
   BuildContext context, {
   double extra = kSanctuaryDockExtraClearance,
 }) {
-  return MediaQuery.viewPaddingOf(context).bottom + extra;
+  final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+  // The floating bottom dock is replaced by a side navigation rail on wide layouts.
+  // Keep a small comfortable scroll tail without reserving the hidden dock's full height.
+  final effectiveExtra = MediaQuery.sizeOf(context).width >= 680
+      ? 32.0
+      : extra;
+  return bottomInset + effectiveExtra;
 }
 
 /// Builds consistent directional padding for top-level scrollable Sanctuary
