@@ -1854,6 +1854,8 @@ class SakeenahNativePlugin :
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         audioDownloadJob?.cancel()
+        audioStreamJob?.cancel()
+        audioStreamJob = null
         assistantJob?.cancel()
         ambientSoundStreamJob?.cancel()
         audioPlayer.stop()
