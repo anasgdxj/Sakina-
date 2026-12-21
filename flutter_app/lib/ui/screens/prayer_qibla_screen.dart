@@ -270,7 +270,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           margin: EdgeInsetsDirectional.fromSTEB(
-            16, 8, 16, sanctuaryDockBottomPadding(context).clamp(0.0, double.infinity).toDouble(),
+            16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
           ),
           content: Text(
             denied
@@ -552,7 +552,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                     SnackBar(
           behavior: SnackBarBehavior.floating,
           margin: EdgeInsetsDirectional.fromSTEB(
-            16, 8, 16, sanctuaryDockBottomPadding(context).clamp(0.0, double.infinity).toDouble(),
+            16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
           ),
           content: Text(
                         ok
