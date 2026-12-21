@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/sakeenah_theme.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class MoreHubScreen extends StatelessWidget {
   final SakeenahSanctuaryPalette palette;
@@ -28,7 +29,7 @@ class MoreHubScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final items = [
       (
         title: isArabic ? 'المساعد البحثي' : 'Research assistant',
