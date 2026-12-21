@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
@@ -99,7 +100,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
     } catch (error, stackTrace) {
       // Permission status is optional; it must never block offline prayer calculations.
       debugPrint('Permission status is temporarily unavailable: $error');
-      debugPrintStack(stackTrace: stackTrace);
+      if (kDebugMode) debugPrintStack(stackTrace: stackTrace);
     }
     await _loadHomePrayerData();
   }
@@ -277,7 +278,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       });
     } catch (error, stackTrace) {
       debugPrint('Unable to load home prayer schedule: $error');
-      debugPrintStack(stackTrace: stackTrace);
+      if (kDebugMode) debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
       setState(() {
         _homePrayerSchedule = const [];
