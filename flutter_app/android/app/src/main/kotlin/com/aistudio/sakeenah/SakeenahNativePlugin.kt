@@ -14,6 +14,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.audio.QuranAudioPlayer
+import com.example.audio.QuranAudioRequestPolicy
 import com.example.audio.ReciterOption
 import com.example.core.astro.CalculationMethod
 import com.example.core.astro.PrayerCalculator
@@ -285,10 +286,65 @@ class SakeenahNativePlugin :
                     result.error("INVALID_AUDIO_REQUEST", "A valid surah, ayah and audio URL are required.", null)
                     return
                 }
-                val reciter = ReciterOption.fromId(reciterId)
+                val reciter = ReciterOption.values().firstOrNull { it.id == reciterId }
+                if (reciter == null) {
+                    result.error("INVALID_RECITER", "Choose a supported Quran reciter.", null)
+                    return
+                }
+                val expectedUrl = QuranAudioRequestPolicy.expectedUrl(reciter, surahNumber, ayahNumber)
+                if (expectedUrl == null || audioUrl != expectedUrl) {
+                    result.error("INVALID_AUDIO_SOURCE", "The requested ayah audio URL is not the canonical source for this reciter.", null)
+                    return
+                }
                 audioPlayer.setReciter(reciter)
                 audioPlayer.setRepeatTarget(repeatTarget)
                 audioPlayer.playAyah(surahNumber, ayahNumber, audioUrl)
+                result.success(null)
+            }
+
+            "playQuranSurahAudio" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 0
+                val reciterId = call.argument<String>("reciterId")
+                val repeatTarget = call.argument<Int>("repeatTarget") ?: 1
+                val rawRows = call.argument<List<*>>("ayahs")
+                if (surahNumber !in 1..114 || rawRows.isNullOrEmpty()) {
+                    result.error("INVALID_SURAH_AUDIO_REQUEST", "A surah and its complete ayah list are required.", null)
+                    return
+                }
+                val reciter = ReciterOption.values().firstOrNull { it.id == reciterId }
+                if (reciter == null) {
+                    result.error("INVALID_RECITER", "Choose a supported Quran reciter.", null)
+                    return
+                }
+
+                val ayahNumbers = mutableListOf<Int>()
+                val globalAyahNumbers = mutableListOf<Int>()
+                for (rawRow in rawRows) {
+                    val row = rawRow as? Map<*, *>
+                    val ayahNumber = (row?.get("ayahNumber") as? Number)?.toInt()
+                    val globalAyahNumber = (row?.get("globalNumber") as? Number)?.toInt()
+                    if (ayahNumber == null || globalAyahNumber == null) {
+                        result.error("INVALID_SURAH_AUDIO_QUEUE", "The ayah queue contains an invalid entry.", null)
+                        return
+                    }
+                    ayahNumbers += ayahNumber
+                    globalAyahNumbers += globalAyahNumber
+                }
+
+                val queue = QuranAudioRequestPolicy.expectedSurahQueue(
+                    reciter = reciter,
+                    surahNumber = surahNumber,
+                    requestedAyahNumbers = ayahNumbers,
+                    requestedGlobalAyahNumbers = globalAyahNumbers
+                )
+                if (queue == null) {
+                    result.error("INVALID_SURAH_AUDIO_QUEUE", "The ayah list is incomplete, out of order, or does not match the selected surah.", null)
+                    return
+                }
+
+                audioPlayer.setReciter(reciter)
+                audioPlayer.setRepeatTarget(repeatTarget)
+                audioPlayer.playQueueFrom(surahNumber, queue, startIndex = 0)
                 result.success(null)
             }
 
