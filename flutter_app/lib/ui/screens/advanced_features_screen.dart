@@ -430,13 +430,15 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
               ]
               else if (_plans.isNotEmpty) ..._plans.take(4).map((plan) {
                 final rawName = (plan[_isAr ? 'nameAr' : 'nameEn'] ?? plan['name'] ?? plan['id'] ?? '').toString();
-                final planKey = (plan['key'] ?? plan['id'] ?? '').toString().toLowerCase();
+                final planKey = (plan['key'] ?? plan['tier'] ?? plan['id'] ?? '')
+                    .toString()
+                    .toLowerCase();
+                final normalizedName = rawName.toLowerCase();
                 final isPlusPlan = planKey.contains('plus') ||
-                    rawName.toLowerCase().contains('plus') ||
-                    rawName.contains('نور الأبد') ||
-                    rawName.contains('نور للأبد') ||
-                    rawName.contains('سكينة بلس') ||
-                    rawName.contains('أنسقور');
+                    planKey.contains('premium') ||
+                    normalizedName.contains('plus') ||
+                    rawName.contains('بلس') ||
+                    rawName.contains('بريميوم');
                 final name = isPlusPlan ? (_isAr ? 'أنسقور بلس' : 'ANASQOR Plus') : rawName;
                 final description = (plan[_isAr ? 'descriptionAr' : 'descriptionEn'] ?? '').toString();
                 final cents = (plan['priceCents'] as num?)?.toInt();
