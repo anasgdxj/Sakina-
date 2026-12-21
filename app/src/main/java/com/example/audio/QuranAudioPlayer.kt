@@ -12,6 +12,7 @@ import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.atomic.AtomicLong
 
 enum class ReciterOption(
     val id: String,
@@ -45,6 +46,7 @@ class QuranAudioPlayer(
     private val appContext: Context? = null
 ) {
     private var mediaPlayer: MediaPlayer? = null
+    private val playbackGeneration = AtomicLong(0L)
 
     private val _state = MutableStateFlow(AudioPlaybackState())
     val state: StateFlow<AudioPlaybackState> = _state.asStateFlow()
@@ -73,7 +75,7 @@ class QuranAudioPlayer(
                 pauseIfPlaying()
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                if (mediaPlayer?.isPlaying == true) {
+                if (runCatching { mediaPlayer?.isPlaying == true }.getOrDefault(false)) {
                     pausedByTransientFocus = true
                     pauseIfPlaying()
                 }
@@ -129,11 +131,14 @@ class QuranAudioPlayer(
     }
 
     private fun startItem(surahNumber: Int, ayahNumber: Int, audioUrl: String, repeatIteration: Int) {
+        val generation = playbackGeneration.incrementAndGet()
         releasePlayer(abandonFocus = false)
         pausedByTransientFocus = false
 
-        val focusGranted = runCatching { requestAudioFocus() }.getOrElse { error ->
-            reportError(error.localizedMessage ?: "Unable to acquire audio focus")
+        val focusGranted = try {
+            requestAudioFocus()
+        } catch (error: Exception) {
+            failPlayback(error, "Unable to acquire audio focus", generation)
             return
         }
         if (!focusGranted) {
@@ -157,99 +162,170 @@ class QuranAudioPlayer(
             errorMessage = null
         )
 
+        val mp = try {
+            MediaPlayer()
+        } catch (error: Exception) {
+            failPlayback(error, "Unable to initialize audio", generation)
+            return
+        }
+        mediaPlayer = mp
+
         try {
-            val mp = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .build()
-                )
-                setDataSource(audioUrl)
-                setOnPreparedListener { player ->
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .build()
+            )
+            mp.setDataSource(audioUrl)
+
+            mp.setOnPreparedListener { preparedPlayer ->
+                if (!isCurrentPlayer(preparedPlayer, generation)) {
+                    releaseStalePlayer(preparedPlayer)
+                } else {
                     runCatching {
-                        player.start()
+                        preparedPlayer.start()
                         _state.value = _state.value.copy(isBuffering = false, isPlaying = true)
                         syncForegroundService(isPlaying = true)
                     }.onFailure { error ->
-                        failPlayback(error, "Unable to start audio")
+                        failPlayback(error, "Unable to start audio", generation, preparedPlayer)
                     }
                 }
-                setOnCompletionListener {
-                    runCatching {
-                        val s = _state.value
-                        if (s.currentRepeatIteration < s.repeatTarget) {
+            }
+
+            mp.setOnCompletionListener { completedPlayer ->
+                if (!isCurrentPlayer(completedPlayer, generation)) {
+                    return@setOnCompletionListener
+                }
+                runCatching {
+                    val s = _state.value
+                    when {
+                        s.currentRepeatIteration < s.repeatTarget -> {
                             startItem(surahNumber, ayahNumber, audioUrl, s.currentRepeatIteration + 1)
-                        } else if (currentIndex + 1 < currentQueue.size) {
+                        }
+                        currentIndex + 1 < currentQueue.size -> {
                             currentIndex += 1
                             val (nextAyah, nextUrl) = currentQueue[currentIndex]
                             startItem(surahNumber, nextAyah, nextUrl, repeatIteration = 1)
-                        } else {
+                        }
+                        else -> {
+                            playbackGeneration.incrementAndGet()
+                            releasePlayer(abandonFocus = false)
+                            currentQueue = emptyList()
+                            currentIndex = 0
                             _state.value = _state.value.copy(isPlaying = false, isBuffering = false)
                             abandonAudioFocus()
                             unregisterNoisyReceiver()
-                            appContext?.let { QuranPlaybackService.stopService(it) }
+                            appContext?.let { context ->
+                                runCatching { QuranPlaybackService.stopService(context) }
+                            }
                         }
-                    }.onFailure { error -> failPlayback(error, "Audio completion failed") }
+                    }
+                }.onFailure { error ->
+                    failPlayback(error, "Audio completion failed", generation, completedPlayer)
                 }
-                setOnErrorListener { _, what, extra ->
-                    failPlayback(IllegalStateException("MediaPlayer error $what/$extra"), "Audio playback unavailable")
-                    true
-                }
-                prepareAsync()
             }
-            mediaPlayer = mp
-        } catch (e: Exception) {
-            _state.value = _state.value.copy(
-                isPlaying = false,
-                isBuffering = false,
-                errorMessage = e.localizedMessage ?: "Audio error"
-            )
-            abandonAudioFocus()
-            unregisterNoisyReceiver()
+
+            mp.setOnErrorListener { failedPlayer, what, extra ->
+                if (isCurrentPlayer(failedPlayer, generation)) {
+                    failPlayback(
+                        IllegalStateException("MediaPlayer error $what/$extra"),
+                        "Audio playback unavailable",
+                        generation,
+                        failedPlayer
+                    )
+                } else {
+                    releaseStalePlayer(failedPlayer)
+                }
+                true
+            }
+
+            mp.prepareAsync()
+        } catch (error: Exception) {
+            failPlayback(error, "Unable to prepare audio", generation, mp)
         }
     }
 
     fun togglePlayPause() {
         val mp = mediaPlayer ?: return
-        if (mp.isPlaying) {
+        val generation = playbackGeneration.get()
+        val isPlaying = runCatching { mp.isPlaying }.getOrElse { error ->
+            failPlayback(error, "Audio player state is unavailable", generation, mp)
+            return
+        }
+        if (isPlaying) {
             pauseIfPlaying()
+            return
+        }
+
+        val focusGranted = runCatching { requestAudioFocus() }.getOrElse { error ->
+            failPlayback(error, "Unable to resume audio focus", generation, mp)
+            return
+        }
+        if (focusGranted) {
+            resumeIfPrepared()
         } else {
-            if (requestAudioFocus()) {
-                resumeIfPrepared()
-            }
+            _state.value = _state.value.copy(
+                isPlaying = false,
+                errorMessage = "Audio focus is busy with another app"
+            )
         }
     }
 
-    private fun failPlayback(error: Throwable, fallback: String) {
+    private fun failPlayback(
+        error: Throwable,
+        fallback: String,
+        expectedGeneration: Long? = null,
+        expectedPlayer: MediaPlayer? = null
+    ) {
+        if (expectedGeneration != null && playbackGeneration.get() != expectedGeneration) return
+        if (expectedPlayer != null && mediaPlayer !== expectedPlayer) return
+
+        playbackGeneration.incrementAndGet()
         _state.value = _state.value.copy(
             isPlaying = false,
             isBuffering = false,
             errorMessage = error.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
         )
         releasePlayer(abandonFocus = true)
-        appContext?.let { context -> runCatching { QuranPlaybackService.stopService(context) } }
+        appContext?.let { context ->
+            runCatching { QuranPlaybackService.stopService(context) }
+        }
     }
 
     private fun pauseIfPlaying() {
         val mp = mediaPlayer ?: return
-        if (runCatching { mp.isPlaying }.getOrDefault(false)) {
-            runCatching { mp.pause() }
+        val generation = playbackGeneration.get()
+        val isPlaying = runCatching { mp.isPlaying }.getOrElse { error ->
+            failPlayback(error, "Audio player state is unavailable", generation, mp)
+            return
+        }
+        if (!isPlaying) return
+
+        runCatching {
+            mp.pause()
             _state.value = _state.value.copy(isPlaying = false)
             syncForegroundService(isPlaying = false)
+        }.onFailure { error ->
+            failPlayback(error, "Unable to pause audio", generation, mp)
         }
     }
 
     private fun resumeIfPrepared() {
         val mp = mediaPlayer ?: return
+        val generation = playbackGeneration.get()
+        if (!isCurrentPlayer(mp, generation)) return
         runCatching {
             mp.start()
-            _state.value = _state.value.copy(isPlaying = true)
+            _state.value = _state.value.copy(isPlaying = true, isBuffering = false, errorMessage = null)
             syncForegroundService(isPlaying = true)
+        }.onFailure { error ->
+            failPlayback(error, "Unable to resume audio", generation, mp)
         }
     }
 
     fun stop() {
+        playbackGeneration.incrementAndGet()
         pausedByTransientFocus = false
         releasePlayer(abandonFocus = true)
         appContext?.let { QuranPlaybackService.stopService(it) }
@@ -272,11 +348,11 @@ class QuranAudioPlayer(
         QuranPlaybackService.syncNotification(ctx, title, subtitle, isPlaying)
     }
 
+    @Suppress("DEPRECATION")
     private fun requestAudioFocus(): Boolean {
         val am = audioManager ?: return true
-        return runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(
                     AudioAttributes.Builder()
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
@@ -286,20 +362,15 @@ class QuranAudioPlayer(
                 .setAcceptsDelayedFocusGain(true)
                 .setOnAudioFocusChangeListener(focusChangeListener)
                 .build()
-            audioFocusRequest = req
-            am.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        } else {
-            @Suppress("DEPRECATION")
-            am.requestAudioFocus(
-                focusChangeListener,
-                AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN
-            ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-            }
-        }.getOrElse { error ->
-            reportError(error.localizedMessage ?: "Audio focus request failed")
-            false
+            audioFocusRequest = request
+            return am.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         }
+
+        return am.requestAudioFocus(
+            focusChangeListener,
+            AudioManager.STREAM_MUSIC,
+            AudioManager.AUDIOFOCUS_GAIN
+        ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
     }
 
     private fun abandonAudioFocus() {
@@ -334,19 +405,31 @@ class QuranAudioPlayer(
         noisyReceiverRegistered = false
     }
 
+    private fun isCurrentPlayer(player: MediaPlayer, generation: Long): Boolean {
+        return playbackGeneration.get() == generation && mediaPlayer === player
+    }
+
+    private fun releaseStalePlayer(player: MediaPlayer) {
+        runCatching { player.setOnPreparedListener(null) }
+        runCatching { player.setOnCompletionListener(null) }
+        runCatching { player.setOnErrorListener(null) }
+        runCatching { player.release() }
+    }
+
     private fun releasePlayer(abandonFocus: Boolean = true) {
-        try {
-            mediaPlayer?.stop()
-        } catch (_: Exception) {
-        }
-        try {
-            mediaPlayer?.release()
-        } catch (_: Exception) {
-        }
+        val oldPlayer = mediaPlayer
         mediaPlayer = null
+        if (oldPlayer != null) {
+            runCatching { oldPlayer.setOnPreparedListener(null) }
+            runCatching { oldPlayer.setOnCompletionListener(null) }
+            runCatching { oldPlayer.setOnErrorListener(null) }
+            runCatching { oldPlayer.stop() }
+            runCatching { oldPlayer.release() }
+        }
         if (abandonFocus) {
             abandonAudioFocus()
             unregisterNoisyReceiver()
         }
     }
+
 }
