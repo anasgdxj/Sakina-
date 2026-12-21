@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../widgets/khushu_experience_panel.dart';
+import '../widgets/sanctuary_feature_label.dart';
 
 class AdvancedFeaturesScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -425,7 +426,15 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
                 ),
               ]
               else if (_plans.isNotEmpty) ..._plans.take(4).map((plan) {
-                final name = (plan[_isAr ? 'nameAr' : 'nameEn'] ?? plan['name'] ?? plan['id'] ?? '').toString();
+                final rawName = (plan[_isAr ? 'nameAr' : 'nameEn'] ?? plan['name'] ?? plan['id'] ?? '').toString();
+                final planKey = (plan['key'] ?? plan['id'] ?? '').toString().toLowerCase();
+                final isPlusPlan = planKey.contains('plus') ||
+                    rawName.toLowerCase().contains('plus') ||
+                    rawName.contains('نور الأبد') ||
+                    rawName.contains('نور للأبد') ||
+                    rawName.contains('سكينة بلس') ||
+                    rawName.contains('أنسقور');
+                final name = isPlusPlan ? (_isAr ? 'أنسقور بلس' : 'ANASQOR Plus') : rawName;
                 final description = (plan[_isAr ? 'descriptionAr' : 'descriptionEn'] ?? '').toString();
                 final cents = (plan['priceCents'] as num?)?.toInt();
                 final currency = plan['currency']?.toString() ?? '';
@@ -436,7 +445,11 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
                         : (cents / 100).toStringAsFixed(2) + ' ' + currency);
                 final rawFeatures = plan['features'];
                 final features = rawFeatures is List
-                    ? rawFeatures.map((v) => v.toString()).where((v) => v.isNotEmpty).take(4)
+                    ? extractPlanFeatureLabels(
+                        rawFeatures,
+                        isArabic: _isAr,
+                        isPlusPlan: isPlusPlan,
+                      ).take(4).toList(growable: false)
                     : const <String>[];
                 return Padding(
                   padding: const EdgeInsets.only(top: 7, bottom: 8),
