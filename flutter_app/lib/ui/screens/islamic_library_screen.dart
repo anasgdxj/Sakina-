@@ -5,6 +5,7 @@ import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/islamic_library_catalog.dart';
 import '../../data/local_journal_repository.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class IslamicLibraryScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -350,7 +351,7 @@ class _AsmaNamesViewState extends State<_AsmaNamesView> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     final query = _normalize(_query);
     final filtered = widget.entries.where((entry) {
@@ -647,7 +648,7 @@ class _KhatmahView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final remainingPages = juz
         .where((item) => !completedJuz.contains(item.number))
         .fold<int>(0, (sum, item) => sum + item.pageCount);
@@ -935,7 +936,7 @@ class _CuratedAdhkarViewState extends State<_CuratedAdhkarView> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     final query = _query.trim().toLowerCase();
     const categories = [
@@ -1099,7 +1100,7 @@ class _KnowledgeEntriesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(16, 14, 16, dockClearance),
       itemCount: entries.length,
@@ -1249,7 +1250,7 @@ class _DailyWirdViewState extends State<_DailyWirdView> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     final count = _completed.length;
     final progress = widget.entries.isEmpty ? 0.0 : count / widget.entries.length;
@@ -1549,7 +1550,7 @@ class _JournalViewState extends State<_JournalView> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     return Column(
       children: [
@@ -1715,7 +1716,7 @@ class _HijriCalendarViewState extends State<_HijriCalendarView> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     return FutureBuilder<Map<String, dynamic>>(
       future: _snapshotFuture,
