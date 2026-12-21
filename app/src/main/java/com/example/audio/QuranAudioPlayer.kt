@@ -330,6 +330,8 @@ class QuranAudioPlayer(
         playbackGeneration.incrementAndGet()
         pausedByTransientFocus = false
         releasePlayer(abandonFocus = true)
+        currentQueue = emptyList()
+        currentIndex = 0
         appContext?.let { QuranPlaybackService.stopService(it) }
         _state.value = _state.value.copy(
             activeSurahNumber = 0,
