@@ -7,6 +7,7 @@ import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../widgets/khushu_experience_panel.dart';
 import '../widgets/sanctuary_feature_label.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class AdvancedFeaturesScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -288,7 +289,9 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = MediaQuery.sizeOf(context).width >= 680
+        ? 32.0
+        : sanctuaryDockBottomPadding(context);
     final p = widget.palette;
     final membershipName = !_plusSignedIn
         ? (_isAr ? 'ضيف' : 'Guest')
