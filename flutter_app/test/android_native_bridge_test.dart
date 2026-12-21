@@ -327,6 +327,44 @@ void main() {
   });
 
 
+  test('starts a complete surah audio queue through the Kotlin bridge', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return null;
+    });
+
+    await AndroidNativeBridge.playQuranSurahAudio(
+      surahNumber: 1,
+      ayahs: List<Map<String, int>>.generate(
+        7,
+        (index) => <String, int>{
+          'ayahNumber': index + 1,
+          'globalNumber': index + 1,
+        },
+      ),
+      reciterArabicName: 'مشاري راشد العفاسي',
+      reciterId: 'ar.alafasy',
+      repeatTarget: 2,
+    );
+
+    expect(receivedCall?.method, 'playQuranSurahAudio');
+    expect(receivedCall?.arguments, {
+      'surahNumber': 1,
+      'ayahs': List<Map<String, int>>.generate(
+        7,
+        (index) => <String, int>{
+          'ayahNumber': index + 1,
+          'globalNumber': index + 1,
+        },
+      ),
+      'reciterArabicName': 'مشاري راشد العفاسي',
+      'reciterId': 'ar.alafasy',
+      'repeatTarget': 2,
+    });
+  });
+
   test('reads Quran audio download progress from Android', () async {
     MethodCall? receivedCall;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
