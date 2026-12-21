@@ -97,6 +97,12 @@ class QuranAudioPlayer(
         if (appContext != null) {
             QuranPlaybackService.activeToggleHandler = { togglePlayPause() }
             QuranPlaybackService.activeStopHandler = { stop() }
+            QuranPlaybackService.activeServiceErrorHandler = { error ->
+                reportServiceWarning(
+                    error.localizedMessage?.takeIf { it.isNotBlank() }
+                        ?: "Background playback notification could not be started"
+                )
+            }
         }
     }
 
@@ -114,6 +120,10 @@ class QuranAudioPlayer(
             isBuffering = false,
             errorMessage = message
         )
+    }
+
+    fun reportServiceWarning(message: String) {
+        _state.value = _state.value.copy(errorMessage = message)
     }
 
     fun playAyah(surahNumber: Int, ayahNumber: Int, audioUrl: String) {
