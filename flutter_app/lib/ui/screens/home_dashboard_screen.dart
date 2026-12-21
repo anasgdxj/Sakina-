@@ -5,6 +5,7 @@ import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../widgets/sanctuary_state_card.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -73,7 +74,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     final nextPrayer = _nextPrayer(widget.prayerSchedule, _now);
     final remainingMinutes = _minutesUntilNextPrayer(widget.prayerSchedule, _now);
@@ -119,7 +120,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           ),
         ),
         ListView(
-          padding: EdgeInsetsDirectional.fromSTEB(23, 17, 23, dockClearance),
+          padding: EdgeInsetsDirectional.fromSTEB(20, 14, 20, dockClearance),
           children: [
             _buildHeader(palette, isArabic),
             const SizedBox(height: 25),
