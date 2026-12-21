@@ -965,6 +965,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
                   playingSurah: _playingSurah,
                   playingAyah: _playingAyah,
                   audioErrorMessage: _audioErrorMessage,
+                  onDismissAudioError: () => setState(() => _audioErrorMessage = null),
                   onSelectSurah: _selectSurah,
                 ),
         ),
