@@ -427,7 +427,7 @@ class _AsmaNamesViewState extends State<_AsmaNamesView> {
                   label: Text(_categoryLabel(category)),
                   onSelected: (_) => setState(() => _category = category),
                   labelStyle: TextStyle(
-                    color: selected ? (palette.isDark ? Colors.white : palette.ink) : palette.ink,
+                    color: selected ? (palette.isDark ? palette.canvas : palette.ink) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 11.5,
                   ),
@@ -730,7 +730,7 @@ class _KhatmahView extends StatelessWidget {
                     label: Text(plan.labelArabic),
                     onSelected: (_) => onTargetDaysChanged(plan.days),
                     labelStyle: TextStyle(
-                      color: selected ? (palette.isDark ? Colors.white : palette.ink) : palette.ink,
+                      color: selected ? (palette.isDark ? palette.canvas : palette.ink) : palette.ink,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
@@ -1012,7 +1012,7 @@ class _CuratedAdhkarViewState extends State<_CuratedAdhkarView> {
                   label: Text(_label(category)),
                   onSelected: (_) => setState(() => _category = category),
                   labelStyle: TextStyle(
-                    color: selected ? (palette.isDark ? Colors.white : palette.ink) : palette.ink,
+                    color: selected ? (palette.isDark ? palette.canvas : palette.ink) : palette.ink,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
