@@ -1857,6 +1857,9 @@ class SakeenahNativePlugin :
         assistantJob?.cancel()
         ambientSoundStreamJob?.cancel()
         audioPlayer.stop()
+        QuranPlaybackService.activeToggleHandler = null
+        QuranPlaybackService.activeStopHandler = null
+        QuranPlaybackService.activeServiceErrorHandler = null
         ambientSoundEngine.release()
         pluginScope.cancel()
         methodChannel.setMethodCallHandler(null)
