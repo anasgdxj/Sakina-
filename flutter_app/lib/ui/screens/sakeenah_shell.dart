@@ -41,6 +41,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   int _tabIndex = 0;
   List<PrayerTimeSlot> _homePrayerSchedule = const [];
   String _homePrayerLocationLabel = 'مكة المكرمة · مرجع احتياطي';
+  bool _homePrayerLoading = true;
+  String? _homePrayerError;
   bool _homePrayerUsesDeviceLocation = false;
   int _homePrayerUtcOffsetMinutes = 180;
   int _selectedSurahNumber = 1;
@@ -118,6 +120,11 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   }
 
   Future<void> _loadHomePrayerData() async {
+    if (!mounted) return;
+    setState(() {
+      _homePrayerLoading = true;
+      _homePrayerError = null;
+    });
     try {
       final prefs = await SharedPreferences.getInstance();
       // Migrate the previous Kotlin DataStore settings once when Flutter has no local city yet.
@@ -265,12 +272,18 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         _homePrayerUsesDeviceLocation =
             prefs.get('prayer_uses_device_location') == true;
         _homePrayerUtcOffsetMinutes = result.utcOffsetMinutes;
+        _homePrayerLoading = false;
+        _homePrayerError = null;
       });
     } catch (error, stackTrace) {
       debugPrint('Unable to load home prayer schedule: $error');
       debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
-      setState(() => _homePrayerSchedule = const []);
+      setState(() {
+        _homePrayerSchedule = const [];
+        _homePrayerLoading = false;
+        _homePrayerError = error.runtimeType.toString();
+      });
     }
   }
 
@@ -1002,6 +1015,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           locationLabel: _homePrayerLocationLabel,
           isDeviceLocation: _homePrayerUsesDeviceLocation,
           isLocating: false,
+          prayerLoading: _homePrayerLoading,
+          prayerError: _homePrayerError,
           timeZoneOffsetMinutes: _homePrayerUtcOffsetMinutes,
           onRequestLocation: () => _navigateToTab(2),
           onRetryPrayerTimes: _loadHomePrayerData,
