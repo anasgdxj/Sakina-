@@ -1,6 +1,9 @@
 name: Build Sakeenah hybrid Android release
 
 on:
+  pull_request:
+    branches:
+      - integration/sanctuary-light-20261216
   push:
     branches:
       - release/google-ai-studio-audio-20261214
