@@ -555,7 +555,7 @@ class _KhushuExperiencePanelState extends State<KhushuExperiencePanel>
                 runSpacing: 7,
                 children: const [
                   ('DAWN_BREEZE', 'نسيم الفجر', 'Dawn'),
-                  ('TRANQUIL_WATER', 'خرير الماء', 'Water'),
+                  ('TRANQUIL_WATER', 'خرير السكينة', 'Water'),
                   ('SACRED_HARMONIC', 'رنين السكون', 'Harmony'),
                 ].map((item) => ChoiceChip(
                   label: Text(_isAr ? item.$2 : item.$3),
