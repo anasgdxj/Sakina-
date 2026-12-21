@@ -371,7 +371,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               avatar: Icon(
                 _showBookmarksOnly ? Icons.bookmarks_rounded : Icons.bookmark_border_rounded,
                 size: 17,
-                color: _showBookmarksOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+                color: _showBookmarksOnly ? (palette.isDark ? Colors.white : palette.terracotta) : palette.terracotta,
               ),
               label: Text(
                 widget.isArabic
@@ -388,7 +388,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               avatar: Icon(
                 Icons.school_outlined,
                 size: 17,
-                color: _showHifzDueOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+                color: _showHifzDueOnly ? (palette.isDark ? Colors.white : palette.terracotta) : palette.terracotta,
               ),
               label: Text(
                 widget.isArabic
@@ -420,7 +420,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 label: Text(
                   '${item.number.toString().padLeft(2, '0')} · ${widget.isArabic ? item.nameAr : item.nameEn}',
                   style: TextStyle(
-                    color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                    color: selected ? (palette.isDark ? Colors.white : palette.ink) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
@@ -1010,7 +1010,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                           label: Text(
                             '${count}x',
                             style: TextStyle(
-                              color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                              color: selected ? (palette.isDark ? Colors.white : palette.ink) : palette.ink,
                             ),
                           ),
                           onSelected: (_) {
