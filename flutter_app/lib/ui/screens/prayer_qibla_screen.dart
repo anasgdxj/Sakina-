@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class PrayerQiblaScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -217,6 +218,10 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           error.toString().contains('LOCATION_PERMISSION_REQUIRED');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsetsDirectional.fromSTEB(
+            16, 8, 16, sanctuaryDockBottomPadding(context) - 56,
+          ),
           content: Text(
             denied
                 ? (widget.isArabic
@@ -317,7 +322,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         20,
         14,
         20,
-        MediaQuery.viewPaddingOf(context).bottom + 144,
+        sanctuaryDockBottomPadding(context),
       ),
       children: [
         SwissSectionBar(
@@ -495,7 +500,11 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsetsDirectional.fromSTEB(
+            16, 8, 16, sanctuaryDockBottomPadding(context) - 56,
+          ),
+          content: Text(
                         ok
                             ? (widget.isArabic
                                 ? 'تمت مزامنة منبهات الصلاة الموثوقة عبر أندرويد'
