@@ -265,7 +265,15 @@ class SettingsScreen extends StatelessWidget {
         SanctuaryCanvasBlock(
           palette: palette,
           elevated: true,
-          child: Column(
+          child: SanctuaryCollapsibleSection(
+            icon: Icons.notifications_active_outlined,
+            title: _isAr ? 'التنبيهات والاهتزاز' : 'Alerts & haptics',
+            subtitle: _isAr ? 'إعدادات ثانوية قابلة للطي' : 'Secondary controls in a compact section',
+            inkColor: palette.ink,
+            mutedInkColor: palette.inkMuted,
+            accentColor: palette.terracotta,
+            children: [
+              Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SwitchListTile(
@@ -339,6 +347,8 @@ class SettingsScreen extends StatelessWidget {
                     onPressed: onRefreshPermissions,
                   ),
                 ],
+              ),
+            ],
               ),
             ],
           ),
