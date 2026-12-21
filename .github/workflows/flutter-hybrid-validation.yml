@@ -125,6 +125,62 @@ jobs:
             sleep "$delay"
           done
 
+      - name: Create CI-only release validation keystore
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/sakeenah-ci-release.jks" \
+            -storepass "ci-validation-only" \
+            -alias upload \
+            -keypass "ci-validation-only" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 3650 \
+            -dname "CN=Sakeenah CI Validation,O=OpenAI CI,C=US"
+          test -s "$RUNNER_TEMP/sakeenah-ci-release.jks"
+
+      - name: Build minified release APKs with CI-only key
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/sakeenah-ci-release.jks
+          STORE_PASSWORD: ci-validation-only
+          KEY_PASSWORD: ci-validation-only
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --no-configuration-cache --console=plain --stacktrace :app:assembleRelease
+
+      - name: Verify optimized release APK package and report sizes
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/release"
+          SDK_APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          SDK_AAPT="$(dirname "$SDK_APKSIGNER")/aapt"
+          test -x "$SDK_APKSIGNER"
+          test -x "$SDK_AAPT"
+          COUNT=0
+          for APK in "$APK_DIR"/app-*-release.apk; do
+            test -s "$APK"
+            "$SDK_APKSIGNER" verify --verbose "$APK"
+            "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/release-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='44' versionName='2.0.20'" "$RUNNER_TEMP/release-badging.txt"
+            printf '%s  ' "$(basename "$APK")"
+            stat -c '%s bytes' "$APK"
+            COUNT=$((COUNT + 1))
+          done
+          test "$COUNT" -eq 3
+          echo "::notice::All three optimized ABI release APKs built and passed package/signature verification using a CI-only key."
+
+      - name: Upload CI-only optimized release validation APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakeenah-release-validation-ci-key-only
+          path: app/build/outputs/apk/release/app-*-release.apk
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Clean up CI-only release validation keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sakeenah-ci-release.jks"
+
       - name: Upload Kotlin unit test reports
         if: always()
         uses: actions/upload-artifact@v4
