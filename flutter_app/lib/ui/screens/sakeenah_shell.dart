@@ -54,6 +54,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   bool _notifPermGranted = false;
   bool _locPermGranted = false;
   bool _isAudioPlaying = false;
+  String? _audioErrorMessage;
   int _playingSurah = 0;
   int _playingAyah = 0;
   int _screenRevision = 0;
@@ -298,6 +299,15 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         _isAudioPlaying = state['isPlaying'] == true;
         _playingSurah = (state['activeSurahNumber'] as num?)?.toInt() ?? 0;
         _playingAyah = (state['activeAyahNumber'] as num?)?.toInt() ?? 0;
+        final error = state['errorMessage'];
+        _audioErrorMessage = error is String && error.trim().isNotEmpty
+            ? error.trim()
+            : null;
+      });
+    }, onError: (Object error, StackTrace stackTrace) {
+      if (!mounted) return;
+      setState(() {
+        _audioErrorMessage = 'Audio state channel failed: $error';
       });
     });
   }
@@ -954,6 +964,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
                   isAudioPlaying: _isAudioPlaying,
                   playingSurah: _playingSurah,
                   playingAyah: _playingAyah,
+                  audioErrorMessage: _audioErrorMessage,
                   onSelectSurah: _selectSurah,
                 ),
         ),
