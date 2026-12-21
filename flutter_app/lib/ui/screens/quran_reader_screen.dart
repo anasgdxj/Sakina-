@@ -17,6 +17,7 @@ class QuranReaderScreen extends StatefulWidget {
   final bool isAudioPlaying;
   final int playingSurah;
   final int playingAyah;
+  final String? audioErrorMessage;
   final ValueChanged<int> onSelectSurah;
 
   const QuranReaderScreen({
@@ -27,6 +28,7 @@ class QuranReaderScreen extends StatefulWidget {
     required this.isAudioPlaying,
     required this.playingSurah,
     required this.playingAyah,
+    required this.audioErrorMessage,
     required this.onSelectSurah,
   });
 
@@ -319,6 +321,49 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           ),
         ),
         const SizedBox(height: 14),
+        if (widget.audioErrorMessage?.trim().isNotEmpty == true)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: palette.terracottaSoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: palette.terracotta.withValues(alpha: 0.45)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.error_outline_rounded, color: palette.terracotta, size: 20),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.isArabic ? 'تعذّر تشغيل التلاوة' : 'Quran playback failed',
+                        style: TextStyle(
+                          color: palette.ink,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        widget.audioErrorMessage!,
+                        style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: widget.isArabic ? 'إخفاء رسالة الخطأ' : 'Dismiss error',
+                  onPressed: () => AndroidNativeBridge.stopQuranAudio(),
+                  icon: Icon(Icons.close_rounded, color: palette.inkMuted, size: 18),
+                ),
+              ],
+            ),
+          ),
 
         // Search and saved verses operate over the complete local Quran corpus.
         Container(
