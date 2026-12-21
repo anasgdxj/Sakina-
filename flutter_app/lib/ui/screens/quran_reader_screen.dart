@@ -8,6 +8,7 @@ import '../../data/offline_corpus.dart';
 import '../../data/quran_asset_repository.dart';
 import '../../data/quran_reader_store.dart';
 import '../../data/quran_tafsir_repository.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class QuranReaderScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -293,7 +294,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         20,
         14,
         20,
-        MediaQuery.viewPaddingOf(context).bottom + 144,
+        sanctuaryDockBottomPadding(context),
       ),
       children: [
         // 1. رأس سويسري مع زر فتح درج القراءة الصامتة
