@@ -304,7 +304,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
             ? error.trim()
             : null;
       });
-    }, onError: (Object error, StackTrace stackTrace) {
+    }, onError: (Object error, [StackTrace? stackTrace]) {
       if (!mounted) return;
       setState(() {
         _audioErrorMessage = 'Audio state channel failed: $error';
