@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - integration/sanctuary-light-20261216
+      - work/sanctuary-v2.0.20
   push:
     branches:
       - release/google-ai-studio-audio-20261214
