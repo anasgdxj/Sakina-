@@ -284,4 +284,4 @@ jobs:
           files: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
-            RELEASE_NOTES_2.0.20.md
+            RELEASE_NOTES_2.0.21.md
