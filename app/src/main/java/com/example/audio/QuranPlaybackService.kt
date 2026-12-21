@@ -93,6 +93,7 @@ class QuranPlaybackService : Service() {
             }
         }.onFailure { error ->
             activeServiceErrorHandler?.invoke(error)
+            stopSelf()
         }
     }
 
