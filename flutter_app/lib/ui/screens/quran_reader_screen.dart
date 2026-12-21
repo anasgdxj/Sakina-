@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
@@ -43,6 +44,34 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   double _fontSize = 26;
   bool _showTranslation = false;
   int _repeatTarget = 1;
+  String? _localAudioErrorMessage;
+
+  String? get _visibleAudioErrorMessage {
+    final nativeMessage = widget.audioErrorMessage?.trim();
+    if (nativeMessage != null && nativeMessage.isNotEmpty) return nativeMessage;
+    return _localAudioErrorMessage;
+  }
+
+  Future<void> _runAudioAction(Future<void> Function() action) async {
+    try {
+      await action();
+      if (!mounted) return;
+      setState(() => _localAudioErrorMessage = null);
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      final message = error.message?.trim();
+      setState(() {
+        _localAudioErrorMessage = message != null && message.isNotEmpty
+            ? message
+            : (widget.isArabic
+                ? 'تعذّر بدء تشغيل التلاوة (${error.code}).'
+                : 'Could not start Quran playback (${error.code}).');
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _localAudioErrorMessage = error.toString());
+    }
+  }
   static const Map<String, String> _reciterNamesArabic = {
     'ar.alafasy': 'مشاري راشد العفاسي',
     'ar.abdulbasitmurattal': 'عبد الباسط عبد الصمد',
@@ -348,7 +377,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        if (widget.audioErrorMessage?.trim().isNotEmpty == true)
+        if (_visibleAudioErrorMessage?.isNotEmpty == true)
           Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -376,7 +405,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        widget.audioErrorMessage!,
+                        _visibleAudioErrorMessage!,
                         style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.4),
                       ),
                     ],
@@ -385,7 +414,10 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   tooltip: widget.isArabic ? 'إخفاء رسالة الخطأ' : 'Dismiss error',
-                  onPressed: widget.onDismissAudioError,
+                  onPressed: () {
+                    setState(() => _localAudioErrorMessage = null);
+                    widget.onDismissAudioError();
+                  },
                   icon: Icon(Icons.close_rounded, color: palette.inkMuted, size: 18),
                 ),
               ],
@@ -595,7 +627,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            onPressed: () async {
+            onPressed: () => _runAudioAction(() async {
               if (widget.isAudioPlaying && widget.playingSurah == surah.number) {
                 await AndroidNativeBridge.toggleQuranAudio();
                 return;
@@ -612,7 +644,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 reciterArabicName: _reciterName(_selectedReciterId),
                 repeatTarget: _repeatTarget,
               );
-            },
+            }),
             icon: Icon(
               widget.isAudioPlaying && widget.playingSurah == surah.number
                   ? Icons.pause_circle_filled_rounded
@@ -798,19 +830,21 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                           padding: EdgeInsets.zero,
                           onPressed: () {
                             _saveLastRead(ayah);
-                            if (isPlayingThis) {
-                              AndroidNativeBridge.toggleQuranAudio();
-                            } else {
-                              AndroidNativeBridge.playQuranAudio(
-                                surahNumber: ayah.surahNumber,
-                                ayahNumber: ayah.ayahNumber,
-                                audioUrl:
-                                    'https://cdn.islamic.network/quran/audio/128/$_selectedReciterId/${ayah.globalNumber}.mp3',
-                                reciterId: _selectedReciterId,
-                                reciterArabicName: _reciterName(_selectedReciterId),
-                                repeatTarget: _repeatTarget,
-                              );
-                            }
+                            _runAudioAction(() async {
+                              if (isPlayingThis) {
+                                await AndroidNativeBridge.toggleQuranAudio();
+                              } else {
+                                await AndroidNativeBridge.playQuranAudio(
+                                  surahNumber: ayah.surahNumber,
+                                  ayahNumber: ayah.ayahNumber,
+                                  audioUrl:
+                                      'https://cdn.islamic.network/quran/audio/128/$_selectedReciterId/${ayah.globalNumber}.mp3',
+                                  reciterId: _selectedReciterId,
+                                  reciterArabicName: _reciterName(_selectedReciterId),
+                                  repeatTarget: _repeatTarget,
+                                );
+                              }
+                            });
                           },
                           icon: Icon(
                             isPlayingThis
@@ -1264,19 +1298,21 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   FilledButton.icon(
                     onPressed: () {
                       Navigator.pop(ctx);
-                      if (isPlayingThis) {
-                        AndroidNativeBridge.toggleQuranAudio();
-                      } else {
-                        AndroidNativeBridge.playQuranAudio(
-                          surahNumber: ayah.surahNumber,
-                          ayahNumber: ayah.ayahNumber,
-                          audioUrl:
-                              'https://cdn.islamic.network/quran/audio/128/$_selectedReciterId/${ayah.globalNumber}.mp3',
-                                reciterId: _selectedReciterId,
-                                reciterArabicName: _reciterName(_selectedReciterId),
-                                repeatTarget: _repeatTarget,
-                        );
-                      }
+                      _runAudioAction(() async {
+                        if (isPlayingThis) {
+                          await AndroidNativeBridge.toggleQuranAudio();
+                        } else {
+                          await AndroidNativeBridge.playQuranAudio(
+                            surahNumber: ayah.surahNumber,
+                            ayahNumber: ayah.ayahNumber,
+                            audioUrl:
+                                'https://cdn.islamic.network/quran/audio/128/$_selectedReciterId/${ayah.globalNumber}.mp3',
+                            reciterId: _selectedReciterId,
+                            reciterArabicName: _reciterName(_selectedReciterId),
+                            repeatTarget: _repeatTarget,
+                          );
+                        }
+                      });
                     },
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.celestial,
