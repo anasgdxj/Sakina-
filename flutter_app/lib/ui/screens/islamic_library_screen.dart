@@ -5,6 +5,7 @@ import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/islamic_library_catalog.dart';
 import '../../data/local_journal_repository.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class IslamicLibraryScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -350,7 +351,7 @@ class _AsmaNamesViewState extends State<_AsmaNamesView> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     final query = _normalize(_query);
     final filtered = widget.entries.where((entry) {
@@ -421,12 +422,13 @@ class _AsmaNamesViewState extends State<_AsmaNamesView> {
                 child: ChoiceChip(
                   selected: selected,
                   selectedColor: palette.celestial,
+                  checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                   backgroundColor: palette.surface,
                   side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                   label: Text(_categoryLabel(category)),
                   onSelected: (_) => setState(() => _category = category),
                   labelStyle: TextStyle(
-                    color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                    color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 11.5,
                   ),
@@ -647,7 +649,7 @@ class _KhatmahView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final remainingPages = juz
         .where((item) => !completedJuz.contains(item.number))
         .fold<int>(0, (sum, item) => sum + item.pageCount);
@@ -724,12 +726,13 @@ class _KhatmahView extends StatelessWidget {
                   return ChoiceChip(
                     selected: selected,
                     selectedColor: palette.celestial,
+                    checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                     backgroundColor: palette.surfaceMuted,
                     side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                     label: Text(plan.labelArabic),
                     onSelected: (_) => onTargetDaysChanged(plan.days),
                     labelStyle: TextStyle(
-                      color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                      color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
@@ -750,7 +753,7 @@ class _KhatmahView extends StatelessWidget {
                   label: Text(isArabic ? 'فتح المصحف' : 'Open Quran'),
                   style: FilledButton.styleFrom(
                     backgroundColor: palette.celestial,
-                    foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                    foregroundColor: palette.isDark ? Colors.white : palette.canvas,
                   ),
                 ),
               ),
@@ -935,7 +938,7 @@ class _CuratedAdhkarViewState extends State<_CuratedAdhkarView> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     final query = _query.trim().toLowerCase();
     const categories = [
@@ -1006,12 +1009,13 @@ class _CuratedAdhkarViewState extends State<_CuratedAdhkarView> {
                 child: ChoiceChip(
                   selected: selected,
                   selectedColor: palette.celestial,
+                  checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                   backgroundColor: palette.surface,
                   side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                   label: Text(_label(category)),
                   onSelected: (_) => setState(() => _category = category),
                   labelStyle: TextStyle(
-                    color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                    color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1099,7 +1103,7 @@ class _KnowledgeEntriesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(16, 14, 16, dockClearance),
       itemCount: entries.length,
@@ -1249,7 +1253,7 @@ class _DailyWirdViewState extends State<_DailyWirdView> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     final count = _completed.length;
     final progress = widget.entries.isEmpty ? 0.0 : count / widget.entries.length;
@@ -1549,7 +1553,7 @@ class _JournalViewState extends State<_JournalView> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     return Column(
       children: [
@@ -1579,7 +1583,7 @@ class _JournalViewState extends State<_JournalView> {
                 label: Text(widget.isArabic ? 'تدوينة' : 'Entry'),
                 style: FilledButton.styleFrom(
                   backgroundColor: palette.celestial,
-                  foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                  foregroundColor: palette.isDark ? Colors.white : palette.canvas,
                 ),
               ),
             ],
@@ -1715,7 +1719,7 @@ class _HijriCalendarViewState extends State<_HijriCalendarView> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     return FutureBuilder<Map<String, dynamic>>(
       future: _snapshotFuture,
@@ -1885,7 +1889,7 @@ class _HijriCalendarViewState extends State<_HijriCalendarView> {
                         Text(
                           '$dayNumber',
                           style: TextStyle(
-                            color: isToday ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                            color: isToday ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                             fontWeight: isToday ? FontWeight.w900 : FontWeight.w700,
                             fontSize: 13,
                           ),
@@ -1894,7 +1898,7 @@ class _HijriCalendarViewState extends State<_HijriCalendarView> {
                           Icon(
                             isWhite ? Icons.star_rounded : Icons.circle,
                             size: 7,
-                            color: isToday ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+                            color: isToday ? (palette.isDark ? Colors.white : palette.canvas) : palette.terracotta,
                           ),
                       ],
                     ),

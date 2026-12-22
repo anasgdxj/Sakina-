@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.nooralabad.qmrkzt"
     minSdk = 24
     targetSdk = 36
-    versionCode = 43
-    versionName = "2.0.19"
+    versionCode = 47
+    versionName = "2.0.23"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -29,6 +29,14 @@ android {
       reset()
       include("arm64-v8a", "armeabi-v7a", "x86_64")
       isUniversalApk = false
+    }
+  }
+
+  // Extract native shared libraries so Android's dynamic linker can resolve
+  // FFI/JNI libraries reliably in each ABI-specific APK at runtime.
+  packaging {
+    jniLibs {
+      useLegacyPackaging = true
     }
   }
 

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class AssistantScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -324,7 +325,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ];
       return ListView(
         controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+        padding: EdgeInsets.fromLTRB(18, 8, 18, sanctuaryDockBottomPadding(context)),
         children: [
           const SizedBox(height: 12),
           Icon(Icons.auto_awesome_rounded, size: 42, color: palette.terracotta),
@@ -362,7 +363,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     }
     return ListView.builder(
       controller: _scrollController,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, sanctuaryDockBottomPadding(context)),
       itemCount: _messages.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -450,7 +451,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, sanctuaryDockBottomPadding(context)),
       itemCount: _archive.length,
       itemBuilder: (context, index) {
         final note = _archive[index];

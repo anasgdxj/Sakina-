@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class ShareCardDesignerScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -121,7 +122,7 @@ class _ShareCardDesignerScreenState extends State<ShareCardDesignerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final palette = widget.palette;
     final theme = _themes[_themeIndex];
     return ListView(

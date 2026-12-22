@@ -1,6 +1,10 @@
 name: Build Sakeenah hybrid Android release
 
 on:
+  pull_request:
+    branches:
+      - integration/sanctuary-light-20261216
+      - work/sanctuary-v2.0.20
   push:
     branches:
       - release/google-ai-studio-audio-20261214
@@ -9,6 +13,7 @@ on:
       - feature/smart-haptics-parity-20261215
       - feature/production-readiness-20261215
       - integration/sanctuary-light-20261216
+      - work/sanctuary-v2.0.20
     tags:
       - 'v*'
   workflow_dispatch:
@@ -22,6 +27,7 @@ concurrency:
 
 jobs:
   build-release:
+    if: github.event_name != 'pull_request'
     name: Build and verify signed APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -31,6 +37,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -183,7 +190,7 @@ jobs:
             test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='43' versionName='2.0.19'" "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='47' versionName='2.0.23'" "$RUNNER_TEMP/apk-badging.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
@@ -196,8 +203,8 @@ jobs:
       - name: Generate ABI-aware update manifest
         id: update-manifest
         env:
-          ANDROID_VERSION_NAME: '2.0.19'
-          ANDROID_VERSION_CODE: '43'
+          ANDROID_VERSION_NAME: '2.0.23'
+          ANDROID_VERSION_CODE: '47'
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/release"
@@ -241,7 +248,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.0.19: local prayer times using saved coordinates, calculation method and time-zone settings; location-aware Qibla; improved prayer preferences migration and update reliability. Retains the Noor-compatible package and signing certificate.",
+              "releaseNotes": "Sakeenah 2.0.23: dark-theme selected-chip contrast and responsive UI refinements; retains the Noor-compatible package, original signing certificate, offline Quran text reader and ayah audio.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
@@ -254,23 +261,27 @@ jobs:
       - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.0.19-43
+          name: sakeenah-hybrid-release-v2.0.23-47
           path: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
           if-no-files-found: error
           retention-days: 14
 
+      - name: Clean up temporary signing keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/noor-upload.jks"
+
       - name: Publish official GitHub release assets
-        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/integration/sanctuary-light-20261216'
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.0.19' }}
+          tag_name: ${{ github.ref_name }}
           target_commitish: ${{ github.sha }}
-          name: Sakeenah ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v2.0.19' }}
+          name: Sakeenah ${{ github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
-            RELEASE_NOTES_2.0.19.md
+            RELEASE_NOTES_2.0.23.md

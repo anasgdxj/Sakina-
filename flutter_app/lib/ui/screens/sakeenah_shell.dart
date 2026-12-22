@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
@@ -41,6 +42,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   int _tabIndex = 0;
   List<PrayerTimeSlot> _homePrayerSchedule = const [];
   String _homePrayerLocationLabel = 'مكة المكرمة · مرجع احتياطي';
+  bool _homePrayerLoading = true;
+  String? _homePrayerError;
   bool _homePrayerUsesDeviceLocation = false;
   int _homePrayerUtcOffsetMinutes = 180;
   int _selectedSurahNumber = 1;
@@ -51,6 +54,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   bool _notifPermGranted = false;
   bool _locPermGranted = false;
   bool _isAudioPlaying = false;
+  String? _audioErrorMessage;
   int _playingSurah = 0;
   int _playingAyah = 0;
   int _screenRevision = 0;
@@ -97,7 +101,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
     } catch (error, stackTrace) {
       // Permission status is optional; it must never block offline prayer calculations.
       debugPrint('Permission status is temporarily unavailable: $error');
-      debugPrintStack(stackTrace: stackTrace);
+      if (kDebugMode) debugPrintStack(stackTrace: stackTrace);
     }
     await _loadHomePrayerData();
   }
@@ -118,6 +122,11 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   }
 
   Future<void> _loadHomePrayerData() async {
+    if (!mounted) return;
+    setState(() {
+      _homePrayerLoading = true;
+      _homePrayerError = null;
+    });
     try {
       final prefs = await SharedPreferences.getInstance();
       // Migrate the previous Kotlin DataStore settings once when Flutter has no local city yet.
@@ -191,11 +200,11 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       final savedMethod = prefs.get('prayer_method');
       final methodId = savedMethod is String && supportedMethods.contains(savedMethod)
           ? savedMethod
-          : 'MWL';
+          : 'UMM_AL_QURA';
       final savedTimeZone = prefs.get('prayer_timezone_id');
       final timeZoneId = savedTimeZone is String && savedTimeZone.trim().isNotEmpty
           ? savedTimeZone.trim()
-          : 'UTC';
+          : 'Asia/Riyadh';
       var usesDeviceTimeZone = prefs.get('prayer_uses_device_timezone') == true;
 
       late final ({
@@ -265,12 +274,21 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         _homePrayerUsesDeviceLocation =
             prefs.get('prayer_uses_device_location') == true;
         _homePrayerUtcOffsetMinutes = result.utcOffsetMinutes;
+        _homePrayerLoading = false;
+        _homePrayerError = null;
       });
     } catch (error, stackTrace) {
       debugPrint('Unable to load home prayer schedule: $error');
-      debugPrintStack(stackTrace: stackTrace);
+      if (kDebugMode) debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
-      setState(() => _homePrayerSchedule = const []);
+      setState(() {
+        _homePrayerSchedule = const [];
+        _homePrayerLoading = false;
+        final diagnostic = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+        _homePrayerError = diagnostic.isEmpty
+            ? error.runtimeType.toString()
+            : (diagnostic.length > 180 ? diagnostic.substring(0, 180) : diagnostic);
+      });
     }
   }
 
@@ -284,6 +302,15 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         _isAudioPlaying = state['isPlaying'] == true;
         _playingSurah = (state['activeSurahNumber'] as num?)?.toInt() ?? 0;
         _playingAyah = (state['activeAyahNumber'] as num?)?.toInt() ?? 0;
+        final error = state['errorMessage'];
+        _audioErrorMessage = error is String && error.trim().isNotEmpty
+            ? error.trim()
+            : null;
+      });
+    }, onError: (Object error, [StackTrace? stackTrace]) {
+      if (!mounted) return;
+      setState(() {
+        _audioErrorMessage = 'Audio state channel failed: $error';
       });
     });
   }
@@ -940,6 +967,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
                   isAudioPlaying: _isAudioPlaying,
                   playingSurah: _playingSurah,
                   playingAyah: _playingAyah,
+                  audioErrorMessage: _audioErrorMessage,
+                  onDismissAudioError: () => setState(() => _audioErrorMessage = null),
                   onSelectSurah: _selectSurah,
                 ),
         ),
@@ -1002,6 +1031,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           locationLabel: _homePrayerLocationLabel,
           isDeviceLocation: _homePrayerUsesDeviceLocation,
           isLocating: false,
+          prayerLoading: _homePrayerLoading,
+          prayerError: _homePrayerError,
           timeZoneOffsetMinutes: _homePrayerUtcOffsetMinutes,
           onRequestLocation: () => _navigateToTab(2),
           onRetryPrayerTimes: _loadHomePrayerData,

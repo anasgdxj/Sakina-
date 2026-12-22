@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
@@ -8,6 +9,7 @@ import '../../data/offline_corpus.dart';
 import '../../data/quran_asset_repository.dart';
 import '../../data/quran_reader_store.dart';
 import '../../data/quran_tafsir_repository.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class QuranReaderScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -16,6 +18,8 @@ class QuranReaderScreen extends StatefulWidget {
   final bool isAudioPlaying;
   final int playingSurah;
   final int playingAyah;
+  final String? audioErrorMessage;
+  final VoidCallback onDismissAudioError;
   final ValueChanged<int> onSelectSurah;
 
   const QuranReaderScreen({
@@ -26,6 +30,8 @@ class QuranReaderScreen extends StatefulWidget {
     required this.isAudioPlaying,
     required this.playingSurah,
     required this.playingAyah,
+    required this.audioErrorMessage,
+    required this.onDismissAudioError,
     required this.onSelectSurah,
   });
 
@@ -37,6 +43,34 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   double _fontSize = 26;
   bool _showTranslation = false;
   int _repeatTarget = 1;
+  String? _localAudioErrorMessage;
+
+  String? get _visibleAudioErrorMessage {
+    final nativeMessage = widget.audioErrorMessage?.trim();
+    if (nativeMessage != null && nativeMessage.isNotEmpty) return nativeMessage;
+    return _localAudioErrorMessage;
+  }
+
+  Future<void> _runAudioAction(Future<void> Function() action) async {
+    try {
+      await action();
+      if (!mounted) return;
+      setState(() => _localAudioErrorMessage = null);
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      final message = error.message?.trim();
+      setState(() {
+        _localAudioErrorMessage = message != null && message.isNotEmpty
+            ? message
+            : (widget.isArabic
+                ? 'تعذّر بدء تشغيل التلاوة (${error.code}).'
+                : 'Could not start Quran playback (${error.code}).');
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _localAudioErrorMessage = error.toString());
+    }
+  }
   static const Map<String, String> _reciterNamesArabic = {
     'ar.alafasy': 'مشاري راشد العفاسي',
     'ar.abdulbasitmurattal': 'عبد الباسط عبد الصمد',
@@ -248,7 +282,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     if (_isLoadingQuran) {
       return Center(
@@ -290,7 +323,12 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     final visibleAyahs = _collectVisibleAyahs(surah);
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, dockClearance),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        14,
+        20,
+        sanctuaryDockBottomPadding(context),
+      ),
       children: [
         // 1. رأس سويسري مع زر فتح درج القراءة الصامتة
         SwissSectionBar(
@@ -314,6 +352,52 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           ),
         ),
         const SizedBox(height: 14),
+        if (_visibleAudioErrorMessage?.isNotEmpty == true)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: palette.terracottaSoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: palette.terracotta.withValues(alpha: 0.45)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.error_outline_rounded, color: palette.terracotta, size: 20),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.isArabic ? 'تنبيه مشغل القرآن' : 'Quran playback notice',
+                        style: TextStyle(
+                          color: palette.ink,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        _visibleAudioErrorMessage!,
+                        style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: widget.isArabic ? 'إخفاء رسالة الخطأ' : 'Dismiss error',
+                  onPressed: () {
+                    setState(() => _localAudioErrorMessage = null);
+                    widget.onDismissAudioError();
+                  },
+                  icon: Icon(Icons.close_rounded, color: palette.inkMuted, size: 18),
+                ),
+              ],
+            ),
+          ),
 
         // Search and saved verses operate over the complete local Quran corpus.
         Container(
@@ -353,48 +437,67 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        const SizedBox(height: 7),
+        Row(
           children: [
-            FilterChip(
-              selected: _showBookmarksOnly,
-              selectedColor: palette.celestial,
-              backgroundColor: palette.surface,
-              side: BorderSide(color: _showBookmarksOnly ? palette.celestial : palette.hairline),
-              avatar: Icon(
-                _showBookmarksOnly ? Icons.bookmarks_rounded : Icons.bookmark_border_rounded,
-                size: 17,
-                color: _showBookmarksOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+            Expanded(
+              child: FilterChip(
+                selected: _showBookmarksOnly,
+                selectedColor: palette.celestial,
+                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                backgroundColor: palette.surface,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 3),
+                side: BorderSide(color: _showBookmarksOnly ? palette.celestial : palette.hairline),
+                label: Text(
+                  widget.isArabic
+                      ? 'المحفوظة (${_bookmarkedAyahKeys.length})'
+                      : 'Saved (${_bookmarkedAyahKeys.length})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _showBookmarksOnly
+                        ? (palette.isDark ? Colors.white : palette.canvas)
+                        : palette.ink,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onSelected: (selected) => setState(() => _showBookmarksOnly = selected),
               ),
-              label: Text(
-                widget.isArabic
-                    ? 'الآيات المحفوظة (${_bookmarkedAyahKeys.length})'
-                    : 'Bookmarks (${_bookmarkedAyahKeys.length})',
-              ),
-              onSelected: (selected) => setState(() => _showBookmarksOnly = selected),
             ),
-            FilterChip(
-              selected: _showHifzDueOnly,
-              selectedColor: palette.celestial,
-              backgroundColor: palette.surface,
-              side: BorderSide(color: _showHifzDueOnly ? palette.celestial : palette.hairline),
-              avatar: Icon(
-                Icons.school_outlined,
-                size: 17,
-                color: _showHifzDueOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+            const SizedBox(width: 7),
+            Expanded(
+              child: FilterChip(
+                selected: _showHifzDueOnly,
+                selectedColor: palette.celestial,
+                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                backgroundColor: palette.surface,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 3),
+                side: BorderSide(color: _showHifzDueOnly ? palette.celestial : palette.hairline),
+                label: Text(
+                  widget.isArabic
+                      ? 'للمراجعة (${_hifzDueCount})'
+                      : 'Review (${_hifzDueCount})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _showHifzDueOnly
+                        ? (palette.isDark ? Colors.white : palette.canvas)
+                        : palette.ink,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onSelected: (selected) => setState(() => _showHifzDueOnly = selected),
               ),
-              label: Text(
-                widget.isArabic
-                    ? 'مراجعة الحفظ الآن (${_hifzDueCount})'
-                    : 'Hifz due (${_hifzDueCount})',
-              ),
-              onSelected: (selected) => setState(() => _showHifzDueOnly = selected),
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
 
         // 2. شريط السور الأوفلاين
         SizedBox(
@@ -409,13 +512,14 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               return ChoiceChip(
                 selected: selected,
                 selectedColor: palette.celestial,
+                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                 backgroundColor: palette.surface,
                 side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 label: Text(
                   '${item.number.toString().padLeft(2, '0')} · ${widget.isArabic ? item.nameAr : item.nameEn}',
                   style: TextStyle(
-                    color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                    color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
@@ -425,11 +529,11 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             },
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 10),
 
         // 3. التقسيم اللامتناظر السويسري لرأس السورة (رقم ضخم + بيانات السورة)
         Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
           decoration: BoxDecoration(
             color: palette.surface,
             borderRadius: BorderRadius.circular(18),
@@ -441,7 +545,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 surah.number.toString().padLeft(3, '0'),
                 style: TextStyle(
                   color: palette.carmine,
-                  fontSize: 48,
+                  fontSize: 40,
                   height: 1.0,
                   fontWeight: FontWeight.w800,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -518,7 +622,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            onPressed: () async {
+            onPressed: () => _runAudioAction(() async {
               if (widget.isAudioPlaying && widget.playingSurah == surah.number) {
                 await AndroidNativeBridge.toggleQuranAudio();
                 return;
@@ -535,7 +639,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 reciterArabicName: _reciterName(_selectedReciterId),
                 repeatTarget: _repeatTarget,
               );
-            },
+            }),
             icon: Icon(
               widget.isAudioPlaying && widget.playingSurah == surah.number
                   ? Icons.pause_circle_filled_rounded
@@ -552,7 +656,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             ),
             style: FilledButton.styleFrom(
               backgroundColor: palette.celestial,
-              foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+              foregroundColor: palette.isDark ? Colors.white : palette.canvas,
               padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
@@ -721,19 +825,21 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                           padding: EdgeInsets.zero,
                           onPressed: () {
                             _saveLastRead(ayah);
-                            if (isPlayingThis) {
-                              AndroidNativeBridge.toggleQuranAudio();
-                            } else {
-                              AndroidNativeBridge.playQuranAudio(
-                                surahNumber: ayah.surahNumber,
-                                ayahNumber: ayah.ayahNumber,
-                                audioUrl:
-                                    'https://cdn.islamic.network/quran/audio/128/$_selectedReciterId/${ayah.globalNumber}.mp3',
-                                reciterId: _selectedReciterId,
-                                reciterArabicName: _reciterName(_selectedReciterId),
-                                repeatTarget: _repeatTarget,
-                              );
-                            }
+                            _runAudioAction(() async {
+                              if (isPlayingThis) {
+                                await AndroidNativeBridge.toggleQuranAudio();
+                              } else {
+                                await AndroidNativeBridge.playQuranAudio(
+                                  surahNumber: ayah.surahNumber,
+                                  ayahNumber: ayah.ayahNumber,
+                                  audioUrl:
+                                      'https://cdn.islamic.network/quran/audio/128/$_selectedReciterId/${ayah.globalNumber}.mp3',
+                                  reciterId: _selectedReciterId,
+                                  reciterArabicName: _reciterName(_selectedReciterId),
+                                  repeatTarget: _repeatTarget,
+                                );
+                              }
+                            });
                           },
                           icon: Icon(
                             isPlayingThis
@@ -1046,10 +1152,11 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                         return ChoiceChip(
                           selected: selected,
                           selectedColor: palette.celestial,
+                          checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                           label: Text(
                             '${count}x',
                             style: TextStyle(
-                              color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                              color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                             ),
                           ),
                           onSelected: (_) {
@@ -1187,23 +1294,25 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   FilledButton.icon(
                     onPressed: () {
                       Navigator.pop(ctx);
-                      if (isPlayingThis) {
-                        AndroidNativeBridge.toggleQuranAudio();
-                      } else {
-                        AndroidNativeBridge.playQuranAudio(
-                          surahNumber: ayah.surahNumber,
-                          ayahNumber: ayah.ayahNumber,
-                          audioUrl:
-                              'https://cdn.islamic.network/quran/audio/128/$_selectedReciterId/${ayah.globalNumber}.mp3',
-                                reciterId: _selectedReciterId,
-                                reciterArabicName: _reciterName(_selectedReciterId),
-                                repeatTarget: _repeatTarget,
-                        );
-                      }
+                      _runAudioAction(() async {
+                        if (isPlayingThis) {
+                          await AndroidNativeBridge.toggleQuranAudio();
+                        } else {
+                          await AndroidNativeBridge.playQuranAudio(
+                            surahNumber: ayah.surahNumber,
+                            ayahNumber: ayah.ayahNumber,
+                            audioUrl:
+                                'https://cdn.islamic.network/quran/audio/128/$_selectedReciterId/${ayah.globalNumber}.mp3',
+                            reciterId: _selectedReciterId,
+                            reciterArabicName: _reciterName(_selectedReciterId),
+                            repeatTarget: _repeatTarget,
+                          );
+                        }
+                      });
                     },
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.celestial,
-                      foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                      foregroundColor: palette.isDark ? Colors.white : palette.canvas,
                     ),
                     icon: Icon(isPlayingThis ? Icons.pause_rounded : Icons.play_arrow_rounded),
                     label: Text(widget.isArabic ? 'استماع' : 'Listen'),

@@ -91,6 +91,9 @@ class QuranPlaybackService : Service() {
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
+        }.onFailure { error ->
+            activeServiceErrorHandler?.invoke(error)
+            stopSelf()
         }
     }
 
@@ -126,6 +129,9 @@ class QuranPlaybackService : Service() {
         @Volatile
         var activeStopHandler: (() -> Unit)? = null
 
+        @Volatile
+        var activeServiceErrorHandler: ((Throwable) -> Unit)? = null
+
         fun syncNotification(
             context: Context,
             title: String,
@@ -144,6 +150,8 @@ class QuranPlaybackService : Service() {
                 } else {
                     context.startService(intent)
                 }
+            }.onFailure { error ->
+                activeServiceErrorHandler?.invoke(error)
             }
         }
 

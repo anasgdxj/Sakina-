@@ -43,6 +43,7 @@ import com.example.audio.AmbientSoundscape
 import com.example.audio.QuranAudioDownloadManager
 import com.example.audio.QuranAudioDownloadProgress
 import com.example.audio.QuranAudioPlayer
+import com.example.audio.QuranPlaybackService
 import com.example.audio.ReciterOption
 import com.example.audio.QuranAudioRequestPolicy
 import com.example.core.astro.CalculationMethod
@@ -1080,46 +1081,49 @@ class SakeenahNativePlugin :
                     result.error("INVALID_COORDINATES", "Coordinates are outside valid ranges", null)
                     return
                 }
-                val timeZoneId = call.argument<String>("timeZoneId")
-                val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
-                val timeZone = try {
-                    resolvePrayerTimeZone(timeZoneId, usesDeviceTimeZone)
-                } catch (error: IllegalArgumentException) {
-                    result.error("INVALID_TIME_ZONE", error.message, null)
-                    return
-                }
-                val calculationCalendar = Calendar.getInstance(timeZone)
-                val schedule = PrayerCalculator.calculateToday(
-                    latitude = latitude,
-                    longitude = longitude,
-                    method = CalculationMethod.fromId(methodId),
-                    calendar = calculationCalendar
-                )
-                val minutes = mapOf(
-                    "FAJR" to schedule.fajrMinutes,
-                    "SUNRISE" to schedule.sunriseMinutes,
-                    "DHUHR" to schedule.dhuhrMinutes,
-                    "ASR" to schedule.asrMinutes,
-                    "MAGHRIB" to schedule.maghribMinutes,
-                    "ISHA" to schedule.ishaMinutes
-                )
-                result.success(
-                    mapOf(
-                        "prayers" to minutes.mapValues { (_, value) ->
-                            mapOf(
-                                "minutes" to value,
-                                "time" to PrayerCalculator.formatMinutes(value)
-                            )
-                        },
-                        "currentLocalMinutes" to (
-                            calculationCalendar.get(Calendar.HOUR_OF_DAY) * 60 +
-                                calculationCalendar.get(Calendar.MINUTE)
-                            ),
-                        "utcOffsetMinutes" to (
-                            timeZone.getOffset(calculationCalendar.timeInMillis) / 60_000
-                            )
+                try {
+                    val timeZoneId = call.argument<String>("timeZoneId")
+                    val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
+                    val timeZone = resolvePrayerTimeZone(timeZoneId, usesDeviceTimeZone)
+                    val calculationCalendar = Calendar.getInstance(timeZone)
+                    val schedule = PrayerCalculator.calculateToday(
+                        latitude = latitude,
+                        longitude = longitude,
+                        method = CalculationMethod.fromId(methodId),
+                        calendar = calculationCalendar
                     )
-                )
+                    val minutes = mapOf(
+                        "FAJR" to schedule.fajrMinutes,
+                        "SUNRISE" to schedule.sunriseMinutes,
+                        "DHUHR" to schedule.dhuhrMinutes,
+                        "ASR" to schedule.asrMinutes,
+                        "MAGHRIB" to schedule.maghribMinutes,
+                        "ISHA" to schedule.ishaMinutes
+                    )
+                    result.success(
+                        mapOf(
+                            "prayers" to minutes.mapValues { (_, value) ->
+                                mapOf(
+                                    "minutes" to value,
+                                    "time" to PrayerCalculator.formatMinutes(value)
+                                )
+                            },
+                            "currentLocalMinutes" to (
+                                calculationCalendar.get(Calendar.HOUR_OF_DAY) * 60 +
+                                    calculationCalendar.get(Calendar.MINUTE)
+                                ),
+                            "utcOffsetMinutes" to (
+                                timeZone.getOffset(calculationCalendar.timeInMillis) / 60_000
+                                )
+                        )
+                    )
+                } catch (error: Exception) {
+                    result.error(
+                        "PRAYER_CALCULATION_FAILED",
+                        error.localizedMessage ?: "The native prayer calculator failed.",
+                        mapOf("cause" to error.javaClass.simpleName)
+                    )
+                }
             }
 
             "schedulePrayerReminders" -> {
@@ -1854,9 +1858,14 @@ class SakeenahNativePlugin :
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         audioDownloadJob?.cancel()
+        audioStreamJob?.cancel()
+        audioStreamJob = null
         assistantJob?.cancel()
         ambientSoundStreamJob?.cancel()
         audioPlayer.stop()
+        QuranPlaybackService.activeToggleHandler = null
+        QuranPlaybackService.activeStopHandler = null
+        QuranPlaybackService.activeServiceErrorHandler = null
         ambientSoundEngine.release()
         pluginScope.cancel()
         methodChannel.setMethodCallHandler(null)

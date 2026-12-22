@@ -129,9 +129,10 @@ class _AmbientSoundCardState extends State<AmbientSoundCard> {
                     selected: selected,
                     onSelected: (_) => _select(entry.key),
                     selectedColor: palette.celestial,
+                    checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                     backgroundColor: palette.canvas,
                     labelStyle: TextStyle(
-                      color: selected ? palette.ink : palette.inkMuted,
+                      color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.inkMuted,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                     ),

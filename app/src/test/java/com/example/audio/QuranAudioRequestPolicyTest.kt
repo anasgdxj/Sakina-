@@ -37,4 +37,48 @@ class QuranAudioRequestPolicyTest {
             )
         }
     }
+    @Test
+    fun buildsCompleteAlBaqarahSurahQueueInCanonicalOrder() {
+        val ayahNumbers = (1..286).toList()
+        val globalNumbers = (8..293).toList()
+        val queue = QuranAudioRequestPolicy.expectedSurahQueue(
+            ReciterOption.ALAFASY,
+            2,
+            ayahNumbers,
+            globalNumbers
+        )
+
+        assertEquals(286, queue?.size)
+        assertEquals(1, queue?.first()?.first)
+        assertEquals(
+            "https://cdn.islamic.network/quran/audio/128/ar.alafasy/8.mp3",
+            queue?.first()?.second
+        )
+        assertEquals(286, queue?.last()?.first)
+        assertEquals(
+            "https://cdn.islamic.network/quran/audio/128/ar.alafasy/293.mp3",
+            queue?.last()?.second
+        )
+    }
+
+    @Test
+    fun rejectsIncompleteOrReorderedSurahQueue() {
+        assertNull(
+            QuranAudioRequestPolicy.expectedSurahQueue(
+                ReciterOption.ALAFASY,
+                2,
+                listOf(1, 2),
+                listOf(8, 9)
+            )
+        )
+        assertNull(
+            QuranAudioRequestPolicy.expectedSurahQueue(
+                ReciterOption.ALAFASY,
+                2,
+                (1..286).toList(),
+                (9..294).toList()
+            )
+        )
+    }
+
 }

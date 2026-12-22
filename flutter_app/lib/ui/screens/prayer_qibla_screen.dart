@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 class PrayerQiblaScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -47,7 +48,24 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   double? _readStoredDouble(SharedPreferences prefs, String key) {
     final value = prefs.get(key);
-    return value is num ? value.toDouble() : null;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value.trim());
+    return null;
+  }
+
+  int? _readStoredInt(SharedPreferences prefs, String key) {
+    final value = prefs.get(key);
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim());
+    return null;
+  }
+
+  bool _readStoredBool(SharedPreferences prefs, String key) {
+    final value = prefs.get(key);
+    if (value is bool) return value;
+    if (value is String) return value.trim().toLowerCase() == 'true';
+    return false;
   }
 
   String? _readStoredString(SharedPreferences prefs, String key) {
@@ -96,15 +114,15 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           (city.lat - savedLatitude).abs() < 0.02 &&
           (city.lng - savedLongitude).abs() < 0.02);
     }
-    final savedIndex = ((prefs.get('prayer_city_index') is int ? prefs.get('prayer_city_index') as int : null) ??
+    final savedIndex = ((_readStoredInt(prefs, 'prayer_city_index')) ??
             (inferredCityIndex >= 0 ? inferredCityIndex : 0))
         .clamp(0, _cities.length - 1)
         .toInt();
     final savedMethod = _readStoredString(prefs, 'prayer_method');
 
-    if (prefs.get('prayer_uses_device_location') == true) {
-      final latitude = _readStoredDouble(prefs, 'prayer_latitude');
-      final longitude = _readStoredDouble(prefs, 'prayer_longitude');
+    if (_readStoredBool(prefs, 'prayer_uses_device_location')) {
+      final latitude = savedLatitude;
+      final longitude = savedLongitude;
       if (latitude != null &&
           longitude != null &&
           latitude.isFinite &&
@@ -250,6 +268,11 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           error.toString().contains('LOCATION_PERMISSION_REQUIRED');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: widget.palette.surface,
+          margin: EdgeInsetsDirectional.fromSTEB(
+            16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
+          ),
           content: Text(
             denied
                 ? (widget.isArabic
@@ -258,6 +281,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                 : (widget.isArabic
                     ? 'تعذّر تحديد الموقع. تأكد من تشغيل خدمات الموقع وحاول مجدداً.'
                     : 'Could not determine your location. Turn on location services and try again.'),
+            style: TextStyle(color: widget.palette.ink),
           ),
         ),
       );
@@ -294,14 +318,18 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         _isLoadingSchedule = false;
         _scheduleError = null;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
+      final diagnostic = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+      final detail = diagnostic.isEmpty
+          ? error.runtimeType.toString()
+          : (diagnostic.length > 150 ? diagnostic.substring(0, 150) : diagnostic);
       setState(() {
         _prayerSchedule = const [];
         _isLoadingSchedule = false;
         _scheduleError = widget.isArabic
-            ? 'تعذّر حساب المواقيت حالياً. تحقق من إعدادات المدينة وطريقة الحساب.'
-            : 'Prayer times could not be calculated. Check the selected city and calculation method.';
+            ? 'تعذّر حساب المواقيت حالياً. $detail'
+            : 'Prayer times could not be calculated. $detail';
       });
     }
   }
@@ -332,7 +360,6 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     final city = _activePlace;
     final qiblaBearing = SakeenahOfflineCorpus.qiblaBearing(city.lat, city.lng);
@@ -347,7 +374,12 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         : (prayerOnly.isNotEmpty ? prayerOnly.first : null);
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, dockClearance),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        14,
+        20,
+        sanctuaryDockBottomPadding(context),
+      ),
       children: [
         SwissSectionBar(
           palette: palette,
@@ -372,13 +404,14 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
               return ChoiceChip(
                 selected: active,
                 selectedColor: palette.celestial,
-                backgroundColor: palette.surface,
+                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                backgroundColor: widget.palette.surface,
                 side: BorderSide(color: active ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 label: Text(
                   widget.isArabic ? c.nameAr : c.nameEn,
                   style: TextStyle(
-                    color: active ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                    color: active ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
@@ -524,7 +557,12 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(
+                      behavior: SnackBarBehavior.floating,
+                      backgroundColor: widget.palette.surface,
+                                  margin: EdgeInsetsDirectional.fromSTEB(
+            16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
+          ),
+          content: Text(
                         ok
                             ? (widget.isArabic
                                 ? 'تمت مزامنة منبهات الصلاة الموثوقة عبر أندرويد'
@@ -532,13 +570,14 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                             : (widget.isArabic
                                 ? 'يرجى السماح بالإشعارات أولاً من الإعدادات'
                                 : 'Please enable notification permission in Settings'),
+                        style: TextStyle(color: widget.palette.ink),
                       ),
                     ),
                   );
                 },
                 style: FilledButton.styleFrom(
                   backgroundColor: palette.celestial,
-                  foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                  foregroundColor: palette.isDark ? Colors.white : palette.canvas,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 ),
                 icon: const Icon(Icons.notifications_active_outlined),

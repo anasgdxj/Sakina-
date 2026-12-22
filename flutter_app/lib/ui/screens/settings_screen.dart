@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../widgets/ambient_sound_card.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
+import '../widgets/sanctuary_section_card.dart';
 
 class SettingsScreen extends StatelessWidget {
   final SakeenahSanctuaryPalette palette;
@@ -64,7 +66,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
+    final dockClearance = sanctuaryDockBottomPadding(context);
     final updateState = appUpdateStatus ?? const <String, dynamic>{};
     final updateStatus = updateState['status']?.toString() ?? 'idle';
     final updateAvailable = updateStatus == 'available';
@@ -101,8 +103,8 @@ class SettingsScreen extends StatelessWidget {
           indexCode: '05',
           title: _isAr ? 'الهوية والنظام' : 'Identity & System',
           subtitle: _isAr
-              ? 'المرصد السويسري الطيني • اللغة وأذونات الجهاز'
-              : 'Chrono-Swiss Clay • Language & Permissions',
+              ? 'المظهر واللغة وأذونات الجهاز'
+               : 'Appearance, language & device permissions',
         ),
         const SizedBox(height: 16),
         AmbientSoundCard(palette: palette, isArabic: _isAr),
@@ -263,7 +265,15 @@ class SettingsScreen extends StatelessWidget {
         SanctuaryCanvasBlock(
           palette: palette,
           elevated: true,
-          child: Column(
+          child: SanctuaryCollapsibleSection(
+            icon: Icons.notifications_active_outlined,
+            title: _isAr ? 'التنبيهات والاهتزاز' : 'Alerts & haptics',
+            subtitle: _isAr ? 'خيارات التنبيهات والاهتزاز' : 'Secondary controls in a compact section',
+            inkColor: palette.ink,
+            mutedInkColor: palette.inkMuted,
+            accentColor: palette.terracotta,
+            children: [
+              Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SwitchListTile(
@@ -337,6 +347,8 @@ class SettingsScreen extends StatelessWidget {
                     onPressed: onRefreshPermissions,
                   ),
                 ],
+              ),
+            ],
               ),
             ],
           ),
@@ -472,7 +484,7 @@ class SettingsScreen extends StatelessWidget {
                     label: Text(_isAr ? 'استعادة نسخة' : 'Restore backup'),
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.celestial,
-                      foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                      foregroundColor: palette.isDark ? Colors.white : palette.canvas,
                     ),
                   ),
                 ],
@@ -509,13 +521,14 @@ class SettingsScreen extends StatelessWidget {
     return ChoiceChip(
       selected: selected,
       selectedColor: palette.celestial,
+      checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
       backgroundColor: palette.surfaceMuted,
       side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       label: Text(
         label,
         style: TextStyle(
-          color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+          color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -576,11 +589,14 @@ class _ThemeSwatchCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+              softWrap: true,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.fade,
               style: TextStyle(
                 color: palette.ink,
-                fontSize: 11.5,
+                fontSize: 10.8,
+                height: 1.25,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               ),
             ),

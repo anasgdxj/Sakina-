@@ -177,108 +177,159 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
     }
   }
 
-  Future<void> _openOverlayStylePicker(SakeenahSanctuaryPalette palette, int selectedStyleId) async {
+  Future<void> _chooseFloatingAdhkarStyle(
+    SakeenahSanctuaryPalette palette,
+    int currentStyleId,
+  ) async {
     final searchController = TextEditingController();
-    final selectedId = await showModalBottomSheet<int>(
+    int? selectedStyleId;
+    try {
+      selectedStyleId = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: palette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final query = searchController.text.trim().toLowerCase();
-            final filtered = _overlayStyles.where((style) {
-              final id = (style['id'] as num?)?.toInt() ?? 1;
-              final name = style['nameAr']?.toString() ?? 'Style $id';
-              final category = style['category']?.toString() ?? '';
-              return query.isEmpty ||
-                  '$id $name $category'.toLowerCase().contains(query);
-            }).toList();
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  18, 14, 18, 18 + MediaQuery.viewInsetsOf(context).bottom,
-                ),
-                child: SizedBox(
-                  height: MediaQuery.sizeOf(context).height * 0.72,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final query = searchController.text.trim().toLowerCase();
+          final visibleStyles = _overlayStyles.where((style) {
+            final id = (style['id'] as num?)?.toInt() ?? 1;
+            final name = style['nameAr']?.toString() ?? '';
+            final category = style['category']?.toString() ?? '';
+            return query.isEmpty ||
+                '$id $name $category'.toLowerCase().contains(query);
+          }).toList(growable: false);
+          return SizedBox(
+            height: MediaQuery.sizeOf(sheetContext).height * 0.78,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                  child: Row(
                     children: [
-                      Center(
-                        child: Container(
-                          width: 38, height: 4,
-                          decoration: BoxDecoration(
-                            color: palette.inkMuted.withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular(99),
+                      Expanded(
+                        child: Text(
+                          widget.isArabic ? 'اختر نمط الجزيرة' : 'Choose an overlay style',
+                          style: TextStyle(
+                            color: palette.ink,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        widget.isArabic ? 'اختر نمط الجزيرة' : 'Choose overlay style',
-                        style: TextStyle(color: palette.ink, fontSize: 18, fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: searchController,
-                        onChanged: (_) => setSheetState(() {}),
-                        decoration: InputDecoration(
-                          hintText: widget.isArabic ? 'ابحث عن نمط أو فئة' : 'Search styles',
-                          prefixIcon: const Icon(Icons.search_rounded),
-                          filled: true,
-                          fillColor: palette.canvas,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Expanded(
-                        child: filtered.isEmpty
-                            ? Center(child: Text(widget.isArabic ? 'لا توجد نتائج' : 'No results', style: TextStyle(color: palette.inkMuted)))
-                            : ListView.separated(
-                                itemCount: filtered.length,
-                                separatorBuilder: (_, __) => Divider(height: 1, color: palette.hairline),
-                                itemBuilder: (context, index) {
-                                  final style = filtered[index];
-                                  final id = (style['id'] as num?)?.toInt() ?? 1;
-                                  final name = style['nameAr']?.toString() ?? 'Style $id';
-                                  final category = style['category']?.toString() ?? '';
-                                  final allowed = id <= 8 || _overlayPlusActive;
-                                  return ListTile(
-                                    dense: true,
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                                    leading: CircleAvatar(
-                                      radius: 17,
-                                      backgroundColor: palette.canvas,
-                                      child: Text('$id', style: TextStyle(color: palette.ink, fontSize: 11, fontWeight: FontWeight.w800)),
-                                    ),
-                                    title: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: allowed ? palette.ink : palette.inkMuted, fontSize: 13, fontWeight: FontWeight.w700)),
-                                    subtitle: category.isEmpty ? null : Text(category, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: palette.inkMuted, fontSize: 11)),
-                                    trailing: !allowed
-                                        ? const Icon(Icons.lock_outline_rounded, size: 18)
-                                        : id == selectedStyleId
-                                            ? Icon(Icons.check_circle_rounded, color: palette.celestial)
-                                            : const Icon(Icons.chevron_left_rounded),
-                                    enabled: allowed,
-                                    onTap: allowed ? () => Navigator.of(sheetContext).pop(id) : null,
-                                  );
-                                },
-                              ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: Icon(Icons.close_rounded, color: palette.inkMuted),
                       ),
                     ],
                   ),
                 ),
-              ),
-            );
-          },
-        );
-      },
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: TextField(
+                    controller: searchController,
+                    onChanged: (_) => setSheetState(() {}),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      hintText: widget.isArabic ? 'ابحث باسم النمط أو فئته' : 'Search styles or categories',
+                      filled: true,
+                      fillColor: palette.surfaceMuted,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: palette.hairline),
+                      ),
+                    ),
+                    style: TextStyle(color: palette.ink),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: visibleStyles.isEmpty
+                      ? Center(
+                          child: Text(
+                            widget.isArabic ? 'لا توجد أنماط مطابقة.' : 'No matching styles.',
+                            style: TextStyle(color: palette.inkMuted),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 20),
+                          itemCount: visibleStyles.length,
+                          separatorBuilder: (_, __) => Divider(
+                            height: 1,
+                            color: palette.hairline,
+                          ),
+                          itemBuilder: (context, index) {
+                            final style = visibleStyles[index];
+                            final id = (style['id'] as num?)?.toInt() ?? 1;
+                            final name = style['nameAr']?.toString() ??
+                                (widget.isArabic ? 'نمط $id' : 'Style $id');
+                            final category = style['category']?.toString() ?? '';
+                            final allowed = id <= 8 || _overlayPlusActive;
+                            final selected = id == currentStyleId;
+                            return ListTile(
+                              enabled: allowed,
+                              onTap: allowed
+                                  ? () => Navigator.pop(sheetContext, id)
+                                  : null,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              leading: CircleAvatar(
+                                radius: 17,
+                                backgroundColor: selected
+                                    ? palette.celestialSoft
+                                    : palette.surfaceMuted,
+                                child: Text(
+                                  '$id',
+                                  style: TextStyle(
+                                    color: palette.ink,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                              title: Text(
+                                name,
+                                maxLines: 2,
+                                softWrap: true,
+                                overflow: TextOverflow.ellipsis,
+                                textDirection: TextDirection.rtl,
+                                style: TextStyle(
+                                  color: allowed ? palette.ink : palette.inkSubtle,
+                                  fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              subtitle: Text(
+                                allowed
+                                    ? category
+                                    : (widget.isArabic ? 'متاح ضمن ANASQOR Plus' : 'ANASQOR Plus required'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: palette.inkMuted, fontSize: 11),
+                              ),
+                              trailing: selected
+                                  ? Icon(Icons.check_circle_rounded, color: palette.terracotta)
+                                  : !allowed
+                                      ? Icon(Icons.lock_outline_rounded, color: palette.inkSubtle, size: 18)
+                                      : Icon(Icons.chevron_right_rounded, color: palette.inkSubtle),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
-    searchController.dispose();
-    if (selectedId != null && mounted && selectedId != selectedStyleId) {
-      await _saveFloatingAdhkarSettings(selectedStyleId: selectedId);
+    } finally {
+      searchController.dispose();
+    }
+    if (!mounted) return;
+    if (selectedStyleId != null && selectedStyleId != currentStyleId) {
+      await _saveFloatingAdhkarSettings(selectedStyleId: selectedStyleId);
     }
   }
 
@@ -387,87 +438,111 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
               style: TextStyle(color: palette.inkMuted, fontSize: 11.5),
             )
           else ...[
-            InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: disabled ? null : () => _openOverlayStylePicker(palette, selectedStyleId),
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: widget.isArabic ? 'نمط الجزيرة' : 'Overlay style',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  suffixIcon: const Icon(Icons.expand_more_rounded),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '$selectedStyleId · $selectedStyleName',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: palette.ink, fontSize: 13, fontWeight: FontWeight.w700),
-                      ),
+            OutlinedButton(
+              onPressed: disabled
+                  ? null
+                  : () => _chooseFloatingAdhkarStyle(palette, selectedStyleId),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
+                padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 12, 10),
+                side: BorderSide(color: palette.hairline),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.palette_outlined, color: palette.terracotta, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.isArabic ? 'النمط الحالي' : 'Current style',
+                          style: TextStyle(color: palette.inkMuted, fontSize: 10.5),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '$selectedStyleId · $selectedStyleName',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: palette.ink, fontSize: 13, fontWeight: FontWeight.w800),
+                        ),
+                      ],
                     ),
-                    if (selectedStyleId > 8 && !_overlayPlusActive)
-                      const Padding(
-                        padding: EdgeInsetsDirectional.only(start: 8),
-                        child: Icon(Icons.lock_outline_rounded, size: 16),
-                      ),
-                  ],
-                ),
+                  ),
+                  Icon(Icons.expand_more_rounded, color: palette.inkMuted),
+                ],
               ),
             ),
-            const SizedBox(height: 4),
-            Text(selectedStyleName, style: TextStyle(color: palette.inkMuted, fontSize: 10.5)),
-            const SizedBox(height: 10),
-            sliderRow(
-              label: widget.isArabic ? 'الشفافية' : 'Opacity',
-              valueLabel: '${(opacity * 100).round()}%',
-              value: opacity,
-              min: 0.45,
-              max: 1,
-              divisions: 11,
-              onChanged: (value) => setState(() => _overlaySettings['opacity'] = value),
-              onChangeEnd: (value) => _saveFloatingAdhkarSettings(opacity: value),
-            ),
-            sliderRow(
-              label: widget.isArabic ? 'حجم الخط' : 'Font size',
-              valueLabel: '${fontSizeSp.round()} sp',
-              value: fontSizeSp,
-              min: 12,
-              max: 22,
-              divisions: 10,
-              onChanged: (value) => setState(() => _overlaySettings['fontSizeSp'] = value),
-              onChangeEnd: (value) => _saveFloatingAdhkarSettings(fontSizeSp: value),
-            ),
-            sliderRow(
-              label: widget.isArabic ? 'مدة ظهور الذكر' : 'Display duration',
-              valueLabel: widget.isArabic ? '$duration ثوانٍ' : '${duration}s',
-              value: duration.toDouble(),
-              min: 4,
-              max: 10,
-              divisions: 6,
-              onChanged: (value) => setState(() => _overlaySettings['autoDismissSeconds'] = value.round()),
-              onChangeEnd: (value) => _saveFloatingAdhkarSettings(autoDismissSeconds: value.round()),
-            ),
-            sliderRow(
-              label: widget.isArabic ? 'الفاصل بين الأذكار' : 'Repeat interval',
-              valueLabel: widget.isArabic ? '$interval ثانية' : '${interval}s',
-              value: interval.toDouble(),
-              min: 15,
-              max: 120,
-              divisions: 7,
-              onChanged: (value) => setState(() => _overlaySettings['repeatIntervalSeconds'] = value.round()),
-              onChangeEnd: (value) => _saveFloatingAdhkarSettings(repeatIntervalSeconds: value.round()),
-            ),
-            Material(
-              color: palette.surface,
-              borderRadius: BorderRadius.circular(12),
-              child: SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                value: haptic,
-                onChanged: disabled ? null : (value) => _saveFloatingAdhkarSettings(hapticEnabled: value),
-                title: Text(widget.isArabic ? 'الاهتزاز اللمسي' : 'Haptic feedback', style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w700)),
-                activeColor: palette.celestial,
+            const SizedBox(height: 12),
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(top: 8),
+                leading: Icon(Icons.tune_rounded, color: palette.terracotta),
+                title: Text(
+                  widget.isArabic ? 'إعدادات المظهر والتوقيت' : 'Appearance & timing',
+                  style: TextStyle(color: palette.ink, fontSize: 13, fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  widget.isArabic ? 'الشفافية والخط ومدة العرض والفاصل' : 'Opacity, font size and timing',
+                  style: TextStyle(color: palette.inkMuted, fontSize: 10.5),
+                ),
+                children: [
+                              sliderRow(
+                                label: widget.isArabic ? 'الشفافية' : 'Opacity',
+                                valueLabel: '${(opacity * 100).round()}%',
+                                value: opacity,
+                                min: 0.45,
+                                max: 1,
+                                divisions: 11,
+                                onChanged: (value) => setState(() => _overlaySettings['opacity'] = value),
+                                onChangeEnd: (value) => _saveFloatingAdhkarSettings(opacity: value),
+                              ),
+                              sliderRow(
+                                label: widget.isArabic ? 'حجم الخط' : 'Font size',
+                                valueLabel: '${fontSizeSp.round()} sp',
+                                value: fontSizeSp,
+                                min: 12,
+                                max: 22,
+                                divisions: 10,
+                                onChanged: (value) => setState(() => _overlaySettings['fontSizeSp'] = value),
+                                onChangeEnd: (value) => _saveFloatingAdhkarSettings(fontSizeSp: value),
+                              ),
+                              sliderRow(
+                                label: widget.isArabic ? 'مدة ظهور الذكر' : 'Display duration',
+                                valueLabel: widget.isArabic ? '$duration ثوانٍ' : '${duration}s',
+                                value: duration.toDouble(),
+                                min: 4,
+                                max: 10,
+                                divisions: 6,
+                                onChanged: (value) => setState(() => _overlaySettings['autoDismissSeconds'] = value.round()),
+                                onChangeEnd: (value) => _saveFloatingAdhkarSettings(autoDismissSeconds: value.round()),
+                              ),
+                              sliderRow(
+                                label: widget.isArabic ? 'الفاصل بين الأذكار' : 'Repeat interval',
+                                valueLabel: widget.isArabic ? '$interval ثانية' : '${interval}s',
+                                value: interval.toDouble(),
+                                min: 15,
+                                max: 120,
+                                divisions: 7,
+                                onChanged: (value) => setState(() => _overlaySettings['repeatIntervalSeconds'] = value.round()),
+                                onChangeEnd: (value) => _saveFloatingAdhkarSettings(repeatIntervalSeconds: value.round()),
+                              ),
+                              Material(
+                                color: palette.surface,
+                                borderRadius: BorderRadius.circular(12),
+                                child: SwitchListTile.adaptive(
+                                  contentPadding: EdgeInsets.zero,
+                                  value: haptic,
+                                  onChanged: disabled ? null : (value) => _saveFloatingAdhkarSettings(hapticEnabled: value),
+                                  title: Text(widget.isArabic ? 'الاهتزاز اللمسي' : 'Haptic feedback', style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                                  activeColor: palette.celestial,
+                                ),
+                              )
+                ],
               ),
             ),
             const SizedBox(height: 6),
@@ -710,7 +785,6 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dockClearance = MediaQuery.sizeOf(context).width >= 680 ? 32.0 : 176.0;
     final palette = widget.palette;
     final filtered = _showFavoritesOnly
         ? SakeenahOfflineCorpus.verifiedAdhkar.where((d) => _favoriteDhikrIds.contains(d.id)).toList()
@@ -720,7 +794,12 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
     final progress = (widget.tasbihCount % _target) / _target;
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, dockClearance),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        14,
+        20,
+        MediaQuery.viewPaddingOf(context).bottom + 144,
+      ),
       children: [
         SwissSectionBar(
           palette: palette,
@@ -828,6 +907,7 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
                 child: ChoiceChip(
                   selected: selected,
                   selectedColor: palette.celestial,
+                  checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                   backgroundColor: palette.surface,
                   side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
