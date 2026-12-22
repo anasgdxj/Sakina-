@@ -422,12 +422,13 @@ class _AsmaNamesViewState extends State<_AsmaNamesView> {
                 child: ChoiceChip(
                   selected: selected,
                   selectedColor: palette.celestial,
+                  checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                   backgroundColor: palette.surface,
                   side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                   label: Text(_categoryLabel(category)),
                   onSelected: (_) => setState(() => _category = category),
                   labelStyle: TextStyle(
-                    color: selected ? (palette.isDark ? palette.canvas : palette.ink) : palette.ink,
+                    color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 11.5,
                   ),
@@ -725,12 +726,13 @@ class _KhatmahView extends StatelessWidget {
                   return ChoiceChip(
                     selected: selected,
                     selectedColor: palette.celestial,
+                  checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                     backgroundColor: palette.surfaceMuted,
                     side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                     label: Text(plan.labelArabic),
                     onSelected: (_) => onTargetDaysChanged(plan.days),
                     labelStyle: TextStyle(
-                      color: selected ? (palette.isDark ? palette.canvas : palette.ink) : palette.ink,
+                      color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
@@ -1007,12 +1009,13 @@ class _CuratedAdhkarViewState extends State<_CuratedAdhkarView> {
                 child: ChoiceChip(
                   selected: selected,
                   selectedColor: palette.celestial,
+                  checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                   backgroundColor: palette.surface,
                   side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                   label: Text(_label(category)),
                   onSelected: (_) => setState(() => _category = category),
                   labelStyle: TextStyle(
-                    color: selected ? (palette.isDark ? palette.canvas : palette.ink) : palette.ink,
+                    color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
