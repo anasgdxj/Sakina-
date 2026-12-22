@@ -269,6 +269,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
+          backgroundColor: palette.surface,
+          contentTextStyle: TextStyle(color: palette.ink),
           margin: EdgeInsetsDirectional.fromSTEB(
             16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
           ),
@@ -555,8 +557,10 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-          behavior: SnackBarBehavior.floating,
-          margin: EdgeInsetsDirectional.fromSTEB(
+                      behavior: SnackBarBehavior.floating,
+                      backgroundColor: palette.surface,
+                      contentTextStyle: TextStyle(color: palette.ink),
+                      margin: EdgeInsetsDirectional.fromSTEB(
             16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
           ),
           content: Text(
