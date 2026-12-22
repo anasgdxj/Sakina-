@@ -133,10 +133,37 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       _homePrayerError = null;
     });
     try {
-      final prefs = await SharedPreferences.getInstance();
+      SharedPreferences? prefs;
+      try {
+        prefs = await SharedPreferences.getInstance();
+      } catch (error) {
+        debugPrint('SharedPreferences unavailable for home prayer settings: $error');
+      }
+      Map<String, dynamic>? nativeFallback;
+      if (prefs == null) {
+        try {
+          final saved = await AndroidNativeBridge.getPrayerPreferences();
+          final latitudeValue = saved['latitude'];
+          final longitudeValue = saved['longitude'];
+          if (saved['hasExplicitLocation'] == true &&
+              latitudeValue is num &&
+              longitudeValue is num &&
+              latitudeValue.toDouble().isFinite &&
+              longitudeValue.toDouble().isFinite &&
+              latitudeValue >= -90 &&
+              latitudeValue <= 90 &&
+              longitudeValue >= -180 &&
+              longitudeValue <= 180) {
+            nativeFallback = saved;
+          }
+        } catch (error) {
+          debugPrint('Native prayer settings fallback is unavailable: $error');
+        }
+      }
       // Migrate the previous Kotlin DataStore settings once when Flutter has no local city yet.
-      if (!prefs.containsKey('prayer_latitude') ||
-          !prefs.containsKey('prayer_longitude')) {
+      if (prefs != null &&
+          (!prefs.containsKey('prayer_latitude') ||
+              !prefs.containsKey('prayer_longitude'))) {
         try {
           final saved = await AndroidNativeBridge.getPrayerPreferences();
           final hasExplicitLocation = saved['hasExplicitLocation'] == true;
@@ -186,8 +213,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         }
       }
       // Older builds may have stored coordinates as ints. Read any numeric type safely.
-      final latitudeValue = prefs.get('prayer_latitude');
-      final longitudeValue = prefs.get('prayer_longitude');
+      final latitudeValue = prefs?.get('prayer_latitude') ?? nativeFallback?['latitude'];
+      final longitudeValue = prefs?.get('prayer_longitude') ?? nativeFallback?['longitude'];
       final latitude = latitudeValue is num ? latitudeValue.toDouble() : 21.4225;
       final longitude = longitudeValue is num ? longitudeValue.toDouble() : 39.8262;
       if (!latitude.isFinite ||
@@ -202,15 +229,17 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       const supportedMethods = <String>{
         'UMM_AL_QURA', 'MWL', 'ISNA', 'EGYPT', 'DIYANET', 'KARACHI',
       };
-      final savedMethod = prefs.get('prayer_method');
+      final savedMethod = prefs?.get('prayer_method') ?? nativeFallback?['methodId'];
       final methodId = savedMethod is String && supportedMethods.contains(savedMethod)
           ? savedMethod
           : 'UMM_AL_QURA';
-      final savedTimeZone = prefs.get('prayer_timezone_id');
+      final savedTimeZone = prefs?.get('prayer_timezone_id') ?? nativeFallback?['timeZoneId'];
       final timeZoneId = savedTimeZone is String && savedTimeZone.trim().isNotEmpty
           ? savedTimeZone.trim()
           : 'Asia/Riyadh';
-      var usesDeviceTimeZone = prefs.get('prayer_uses_device_timezone') == true;
+      var usesDeviceTimeZone =
+          prefs?.get('prayer_uses_device_timezone') == true ||
+              nativeFallback?['usesDeviceTimeZone'] == true;
 
       late final ({
         Map<String, Map<String, dynamic>> prayers,
@@ -235,7 +264,9 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           timeZoneId: 'UTC',
           usesDeviceTimeZone: true,
         );
-        await prefs.setBool('prayer_uses_device_timezone', true);
+        if (prefs != null) {
+          await prefs.setBool('prayer_uses_device_timezone', true);
+        }
       }
 
       const labels = <String, (String, String)>{
@@ -272,12 +303,23 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       if (!mounted) return;
       setState(() {
         _homePrayerSchedule = schedule;
-        final savedLocationName = prefs.get('prayer_city_name');
-        _homePrayerLocationLabel = savedLocationName is String && savedLocationName.trim().isNotEmpty
-            ? savedLocationName
-            : (_isArabic ? 'مكة المكرمة · مرجع احتياطي' : 'Makkah · fallback');
+        final savedLocationName =
+            prefs?.get('prayer_city_name') ?? nativeFallback?['cityName'];
+        _homePrayerLocationLabel =
+            savedLocationName is String && savedLocationName.trim().isNotEmpty
+                ? savedLocationName
+                : (_isArabic ? 'مكة المكرمة · مرجع احتياطي' : 'Makkah · fallback');
+        final nativeLocationName = nativeFallback?['cityName'];
+        final nativeUsesDeviceLocation = nativeLocationName is String &&
+            const {
+              'موقعي الحالي',
+              'current location',
+              'آخر موقع محفوظ',
+              'last saved location',
+            }.contains(nativeLocationName.trim().toLowerCase());
         _homePrayerUsesDeviceLocation =
-            prefs.get('prayer_uses_device_location') == true;
+            prefs?.get('prayer_uses_device_location') == true ||
+                nativeUsesDeviceLocation;
         _homePrayerUtcOffsetMinutes = result.utcOffsetMinutes;
         _homePrayerLoading = false;
         _homePrayerError = null;
