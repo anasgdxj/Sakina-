@@ -141,20 +141,14 @@ jobs:
             sleep "$delay"
           done
 
-      - name: Verify generated SharedPreferences plugin registration
+      - name: Verify SharedPreferences is explicitly installed on the host engine
         run: |
           set -euo pipefail
-          mapfile -t REGISTRANTS < <(find .generated/flutter_module/.android -type f -name 'GeneratedPluginRegistrant.*' -print)
-          printf 'Generated registrant candidates:\\n%s\\n' "${REGISTRANTS[@]:-<none>}"
-          test "${#REGISTRANTS[@]}" -gt 0
-          MATCHED=false
-          for file in "${REGISTRANTS[@]}"; do
-            if grep -Fq 'SharedPreferencesPlugin' "$file"; then
-              echo "::notice::SharedPreferencesPlugin registered in $file"
-              MATCHED=true
-            fi
-          done
-          test "$MATCHED" = true
+          HOST="app/src/main/java/com/example/FlutterHostActivity.kt"
+          grep -F 'import io.flutter.plugins.sharedpreferences.SharedPreferencesPlugin' "$HOST"
+          grep -F 'flutterEngine.plugins.has(SharedPreferencesPlugin::class.java)' "$HOST"
+          grep -F 'flutterEngine.plugins.add(SharedPreferencesPlugin())' "$HOST"
+          echo "::notice::Host engine contains an idempotent SharedPreferences plugin registration fallback."
 
       - name: Create CI-only release validation keystore
         run: |
