@@ -5,7 +5,6 @@ import com.example.core.firebase.configureAppCheck
 import com.example.flutter.SakeenahNativePlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.plugins.sharedpreferences.SharedPreferencesPlugin
 
 /**
  * Flutter UI host. Android-native services remain in the host app and are
@@ -23,13 +22,6 @@ class FlutterHostActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-
-        // Some add-to-app release configurations have not exposed the generated
-        // SharedPreferences registration to the host engine. Ensure the Pigeon
-        // channel is installed exactly once before Dart restores observatory settings.
-        if (!flutterEngine.plugins.has(SharedPreferencesPlugin::class.java)) {
-            flutterEngine.plugins.add(SharedPreferencesPlugin())
-        }
 
         SakeenahNativePlugin().also { plugin ->
             sakeenahNativePlugin = plugin
