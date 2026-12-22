@@ -200,11 +200,11 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       final savedMethod = prefs.get('prayer_method');
       final methodId = savedMethod is String && supportedMethods.contains(savedMethod)
           ? savedMethod
-          : 'MWL';
+          : 'UMM_AL_QURA';
       final savedTimeZone = prefs.get('prayer_timezone_id');
       final timeZoneId = savedTimeZone is String && savedTimeZone.trim().isNotEmpty
           ? savedTimeZone.trim()
-          : 'UTC';
+          : 'Asia/Riyadh';
       var usesDeviceTimeZone = prefs.get('prayer_uses_device_timezone') == true;
 
       late final ({
@@ -284,7 +284,10 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       setState(() {
         _homePrayerSchedule = const [];
         _homePrayerLoading = false;
-        _homePrayerError = error.runtimeType.toString();
+        final diagnostic = error.toString().replaceAll(RegExp(r'\\s+'), ' ').trim();
+        _homePrayerError = diagnostic.isEmpty
+            ? error.runtimeType.toString()
+            : (diagnostic.length > 180 ? diagnostic.substring(0, 180) : diagnostic);
       });
     }
   }
