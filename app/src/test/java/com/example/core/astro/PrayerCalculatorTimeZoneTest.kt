@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 
 class PrayerCalculatorTimeZoneTest {
@@ -80,6 +81,20 @@ class PrayerCalculatorTimeZoneTest {
         assertTrue("Dhuhr must precede Asr", schedule.dhuhrMinutes < schedule.asrMinutes)
         assertTrue("Asr must precede Maghrib", schedule.asrMinutes < schedule.maghribMinutes)
         assertTrue("Maghrib must precede Isha", schedule.maghribMinutes < schedule.ishaMinutes)
+    }
+
+
+    @Test
+    fun formatMinutesAlwaysUsesWesternDigitsWhenDefaultLocaleIsArabic() {
+        val previousLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ar"))
+            assertEquals("05:07", PrayerCalculator.formatMinutes(307))
+            assertEquals("23:09", PrayerCalculator.formatMinutes(1389))
+            assertEquals("11:09 PM", PrayerCalculator.formatMinutes(1389, use24Hour = false))
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
     }
 
 }
