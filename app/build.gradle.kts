@@ -115,6 +115,8 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 dependencies {
   // Embeds the generated Flutter module into the existing Kotlin Android host.
   implementation(project(":flutter"))
+  // Expose the federated plugin implementation to the host for explicit engine registration.
+  implementation(project(":shared_preferences_android"))
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
