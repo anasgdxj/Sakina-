@@ -9,7 +9,6 @@ import '../../data/offline_corpus.dart';
 import '../../data/quran_asset_repository.dart';
 import '../../data/quran_reader_store.dart';
 import '../../data/quran_tafsir_repository.dart';
-import 'mushaf_page_viewer_screen.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
 
 class QuranReaderScreen extends StatefulWidget {
@@ -350,30 +349,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               widget.isArabic ? 'أدوات القراءة' : 'Tools',
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
             ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              fullscreenDialog: true,
-              builder: (_) => MushafPageViewerScreen(
-                palette: palette,
-                isArabic: widget.isArabic,
-                initialPage: surah.pageStart > 0 ? surah.pageStart : 1,
-              ),
-            ),
-          ),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: palette.ink,
-            side: BorderSide(color: palette.hairline),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          ),
-          icon: Icon(Icons.auto_stories_rounded, color: palette.terracotta, size: 19),
-          label: Text(
-            widget.isArabic ? 'فتح صفحات المصحف بالصور' : 'Open Mushaf page images',
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
           ),
         ),
         const SizedBox(height: 14),
