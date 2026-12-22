@@ -422,13 +422,13 @@ class _AsmaNamesViewState extends State<_AsmaNamesView> {
                 child: ChoiceChip(
                   selected: selected,
                   selectedColor: palette.celestial,
-                  checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                  checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                   backgroundColor: palette.surface,
                   side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                   label: Text(_categoryLabel(category)),
                   onSelected: (_) => setState(() => _category = category),
                   labelStyle: TextStyle(
-                    color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                    color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 11.5,
                   ),
@@ -726,13 +726,13 @@ class _KhatmahView extends StatelessWidget {
                   return ChoiceChip(
                     selected: selected,
                     selectedColor: palette.celestial,
-                    checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                    checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                     backgroundColor: palette.surfaceMuted,
                     side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                     label: Text(plan.labelArabic),
                     onSelected: (_) => onTargetDaysChanged(plan.days),
                     labelStyle: TextStyle(
-                      color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                      color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
@@ -753,7 +753,7 @@ class _KhatmahView extends StatelessWidget {
                   label: Text(isArabic ? 'فتح المصحف' : 'Open Quran'),
                   style: FilledButton.styleFrom(
                     backgroundColor: palette.celestial,
-                    foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                    foregroundColor: palette.isDark ? Colors.white : palette.canvas,
                   ),
                 ),
               ),
@@ -1009,13 +1009,13 @@ class _CuratedAdhkarViewState extends State<_CuratedAdhkarView> {
                 child: ChoiceChip(
                   selected: selected,
                   selectedColor: palette.celestial,
-                  checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                  checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                   backgroundColor: palette.surface,
                   side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                   label: Text(_label(category)),
                   onSelected: (_) => setState(() => _category = category),
                   labelStyle: TextStyle(
-                    color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                    color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1583,7 +1583,7 @@ class _JournalViewState extends State<_JournalView> {
                 label: Text(widget.isArabic ? 'تدوينة' : 'Entry'),
                 style: FilledButton.styleFrom(
                   backgroundColor: palette.celestial,
-                  foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                  foregroundColor: palette.isDark ? Colors.white : palette.canvas,
                 ),
               ),
             ],
@@ -1889,7 +1889,7 @@ class _HijriCalendarViewState extends State<_HijriCalendarView> {
                         Text(
                           '$dayNumber',
                           style: TextStyle(
-                            color: isToday ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                            color: isToday ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                             fontWeight: isToday ? FontWeight.w900 : FontWeight.w700,
                             fontSize: 13,
                           ),
@@ -1898,7 +1898,7 @@ class _HijriCalendarViewState extends State<_HijriCalendarView> {
                           Icon(
                             isWhite ? Icons.star_rounded : Icons.circle,
                             size: 7,
-                            color: isToday ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+                            color: isToday ? (palette.isDark ? Colors.white : palette.canvas) : palette.terracotta,
                           ),
                       ],
                     ),
