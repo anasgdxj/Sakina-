@@ -71,7 +71,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         if (_visibleAudioErrorMessage?.isNotEmpty == true)
           Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -157,7 +157,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
             ],
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 5),
         Row(
           children: [
             Expanded(
@@ -178,7 +178,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: _showBookmarksOnly
-                        ? (palette.isDark ? Colors.white : palette.canvas)
+                        ? sanctuaryChipSelectedForeground(palette)
                         : palette.ink,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -206,7 +206,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: _showHifzDueOnly
-                        ? (palette.isDark ? Colors.white : palette.canvas)
+                        ? sanctuaryChipSelectedForeground(palette)
                         : palette.ink,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -217,7 +217,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
 
         // 2. شريط السور الأوفلاين
         SizedBox(
@@ -249,11 +249,11 @@ extension _QuranReaderView on _QuranReaderScreenState {
             },
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
 
         // 3. التقسيم اللامتناظر السويسري لرأس السورة (رقم ضخم + بيانات السورة)
         Container(
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
           decoration: BoxDecoration(
             color: palette.surface,
             borderRadius: BorderRadius.circular(18),
@@ -265,7 +265,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                 surah.number.toString().padLeft(3, '0'),
                 style: TextStyle(
                   color: palette.carmine,
-                  fontSize: 40,
+                  fontSize: 34,
                   height: 1.0,
                   fontWeight: FontWeight.w800,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -280,7 +280,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                       widget.isArabic ? 'سورة ${surah.nameAr}' : 'Surah ${surah.nameEn}',
                       style: TextStyle(
                         color: palette.ink,
-                        fontSize: 22,
+                        fontSize: 19,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -302,7 +302,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Container(
           padding: const EdgeInsetsDirectional.fromSTEB(13, 5, 10, 5),
           decoration: BoxDecoration(
@@ -338,7 +338,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 7),
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
@@ -377,12 +377,12 @@ extension _QuranReaderView on _QuranReaderScreenState {
             style: FilledButton.styleFrom(
               backgroundColor: palette.celestial,
               foregroundColor: palette.isDark ? Colors.white : palette.canvas,
-              padding: const EdgeInsets.symmetric(vertical: 13),
+              padding: const EdgeInsets.symmetric(vertical: 10),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
           ),
         ),
-        const SizedBox(height: 9),
+        const SizedBox(height: 7),
         Container(
           padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 10, 8),
           decoration: BoxDecoration(
