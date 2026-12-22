@@ -108,14 +108,6 @@ jobs:
       - name: Generate Flutter add-to-app module
         run: bash scripts/prepare_flutter_module.sh
 
-      - name: Verify generated SharedPreferences plugin registration
-        run: |
-          set -euo pipefail
-          REGISTRANT="$(find .generated/flutter_module/.android -type f -name 'GeneratedPluginRegistrant.*' -print -quit)"
-          test -n "$REGISTRANT"
-          grep -F 'SharedPreferencesPlugin' "$REGISTRANT"
-          echo "::notice::Generated Flutter registrant includes SharedPreferencesPlugin: $REGISTRANT"
-
       - name: Create CI-only debug keystore
         run: |
           if [ ! -f debug.keystore ]; then
@@ -148,6 +140,21 @@ jobs:
             echo "::warning::Maven Central rate-limited dependency resolution; retrying Gradle build in ${delay}s (attempt $((attempt + 1))/3)."
             sleep "$delay"
           done
+
+      - name: Verify generated SharedPreferences plugin registration
+        run: |
+          set -euo pipefail
+          mapfile -t REGISTRANTS < <(find .generated/flutter_module/.android -type f -name 'GeneratedPluginRegistrant.*' -print)
+          printf 'Generated registrant candidates:\\n%s\\n' "${REGISTRANTS[@]:-<none>}"
+          test "${#REGISTRANTS[@]}" -gt 0
+          MATCHED=false
+          for file in "${REGISTRANTS[@]}"; do
+            if grep -Fq 'SharedPreferencesPlugin' "$file"; then
+              echo "::notice::SharedPreferencesPlugin registered in $file"
+              MATCHED=true
+            fi
+          done
+          test "$MATCHED" = true
 
       - name: Create CI-only release validation keystore
         run: |
