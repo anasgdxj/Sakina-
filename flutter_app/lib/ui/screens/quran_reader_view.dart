@@ -163,8 +163,8 @@ extension _QuranReaderView on _QuranReaderScreenState {
             Expanded(
               child: FilterChip(
                 selected: _showBookmarksOnly,
-                selectedColor: palette.celestial,
-                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                selectedColor: sanctuaryChipSelectedBackground(palette),
+                checkmarkColor: sanctuaryChipSelectedForeground(palette),
                 backgroundColor: palette.surface,
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -191,8 +191,8 @@ extension _QuranReaderView on _QuranReaderScreenState {
             Expanded(
               child: FilterChip(
                 selected: _showHifzDueOnly,
-                selectedColor: palette.celestial,
-                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                selectedColor: sanctuaryChipSelectedBackground(palette),
+                checkmarkColor: sanctuaryChipSelectedForeground(palette),
                 backgroundColor: palette.surface,
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -231,15 +231,15 @@ extension _QuranReaderView on _QuranReaderScreenState {
               final selected = item.number == surah.number;
               return ChoiceChip(
                 selected: selected,
-                selectedColor: palette.celestial,
-                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                selectedColor: sanctuaryChipSelectedBackground(palette),
+                checkmarkColor: sanctuaryChipSelectedForeground(palette),
                 backgroundColor: palette.surface,
                 side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 label: Text(
                   '${item.number.toString().padLeft(2, '0')} · ${widget.isArabic ? item.nameAr : item.nameEn}',
                   style: TextStyle(
-                    color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
+                    color: selected ? sanctuaryChipSelectedForeground(palette) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
