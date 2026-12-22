@@ -19,6 +19,7 @@ on:
       - feature/production-readiness-20261215
       - integration/sanctuary-light-20261216
       - work/issue8-adhkar-screen-split-v2
+      - fix/shared-preferences-r8-keep-20261222
   workflow_dispatch:
 
 permissions:
