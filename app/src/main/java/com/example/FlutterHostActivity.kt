@@ -22,6 +22,7 @@ class FlutterHostActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
         SakeenahNativePlugin().also { plugin ->
             sakeenahNativePlugin = plugin
             flutterEngine.plugins.add(plugin)

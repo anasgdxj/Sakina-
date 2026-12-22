@@ -7,6 +7,7 @@ on:
       - work/sanctuary-v2.0.20
       - work/issue8-library-split
       - work/issue8-visual-polish
+      - release/sakeenah-2.1
   push:
     branches:
       - integration/flutter-validation-20261214
@@ -19,6 +20,7 @@ on:
       - feature/production-readiness-20261215
       - integration/sanctuary-light-20261216
       - work/issue8-adhkar-screen-split-v2
+      - fix/shared-preferences-r8-keep-20261222
   workflow_dispatch:
 
 permissions:
@@ -91,9 +93,9 @@ jobs:
       - name: Verify synchronized Android and Flutter versions
         run: |
           set -euo pipefail
-          grep -F 'version: 2.1.5+53' flutter_app/pubspec.yaml
-          grep -F 'versionCode = 53' app/build.gradle.kts
-          grep -F 'versionName = "2.1.5"' app/build.gradle.kts
+          grep -F 'version: 2.1.6+54' flutter_app/pubspec.yaml
+          grep -F 'versionCode = 54' app/build.gradle.kts
+          grep -F 'versionName = "2.1.6"' app/build.gradle.kts
 
       - name: Analyze Dart source
         working-directory: flutter_app
@@ -139,6 +141,13 @@ jobs:
             sleep "$delay"
           done
 
+      - name: Verify R8 preserves Flutter SharedPreferences registration
+        run: |
+          set -euo pipefail
+          grep -F -- '-keep class io.flutter.plugins.GeneratedPluginRegistrant { *; }' app/proguard-rules.pro
+          grep -F -- '-keep class io.flutter.plugins.sharedpreferences.** { *; }' app/proguard-rules.pro
+          echo "::notice::R8 keep rules preserve Flutter's generated plugin registrant and SharedPreferences implementation."
+
       - name: Create CI-only release validation keystore
         run: |
           set -euo pipefail
@@ -175,7 +184,7 @@ jobs:
             test -s "$APK"
             "$SDK_APKSIGNER" verify --verbose "$APK"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/release-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='53' versionName='2.1.5'" "$RUNNER_TEMP/release-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='54' versionName='2.1.6'" "$RUNNER_TEMP/release-badging.txt"
             printf '%s  ' "$(basename "$APK")"
             stat -c '%s bytes' "$APK"
             COUNT=$((COUNT + 1))

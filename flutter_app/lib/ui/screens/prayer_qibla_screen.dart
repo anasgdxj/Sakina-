@@ -47,6 +47,47 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   _PrayerPlace get _activePlace => _deviceLocation ?? _cities[_selectedCityIdx];
 
+  // Preferences are persistence, not a prerequisite for calculating prayer times.
+  // If Android fails to attach the Pigeon plugin channel, keep the observatory usable.
+  Future<SharedPreferences?> _tryLoadPreferences() async {
+    try {
+      return await SharedPreferences.getInstance();
+    } catch (error) {
+      debugPrint('Sakeenah prayer preferences unavailable: $error');
+      return null;
+    }
+  }
+
+  Future<void> _savePreferences(
+    Future<void> Function(SharedPreferences prefs) save,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await save(prefs);
+    } catch (error) {
+      debugPrint('Sakeenah prayer preferences could not be saved: $error');
+    }
+  }
+
+  Future<void> _saveNativePrayerPreferences(
+    _PrayerPlace place, {
+    required String methodId,
+  }) async {
+    try {
+      await AndroidNativeBridge.savePrayerPreferences(
+        cityName: widget.isArabic ? place.nameAr : place.nameEn,
+        latitude: place.lat,
+        longitude: place.lng,
+        methodId: methodId,
+        timeZoneId: place.timeZoneId,
+        usesDeviceTimeZone: place.usesDeviceTimeZone,
+      );
+    } catch (error) {
+      // Native persistence is a second best-effort copy; calculation must continue.
+      debugPrint('Sakeenah native prayer preferences could not be saved: $error');
+    }
+  }
+
   double? _readStoredDouble(SharedPreferences prefs, String key) {
     final value = prefs.get(key);
     if (value is num) return value.toDouble();
@@ -94,7 +135,75 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
   }
 
   Future<void> _restoreCityAndLoadSchedule() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _tryLoadPreferences();
+    if (prefs == null) {
+      // SharedPreferences may be unavailable while the native Android bridge is
+      // still healthy. Recover the last city/method from the app's native DataStore
+      // before falling back to the built-in default, so we do not silently replace
+      // a user's saved location with Makkah.
+      try {
+        final nativePrefs = await AndroidNativeBridge.getPrayerPreferences();
+        final hasExplicitLocation = nativePrefs['hasExplicitLocation'] == true;
+        final latitudeValue = nativePrefs['latitude'];
+        final longitudeValue = nativePrefs['longitude'];
+        final latitude = latitudeValue is num ? latitudeValue.toDouble() : double.nan;
+        final longitude = longitudeValue is num ? longitudeValue.toDouble() : double.nan;
+        if (hasExplicitLocation &&
+            latitude.isFinite &&
+            longitude.isFinite &&
+            latitude >= -90 &&
+            latitude <= 90 &&
+            longitude >= -180 &&
+            longitude <= 180) {
+          final matchingCityIndex = _cities.indexWhere((city) =>
+              (city.lat - latitude).abs() < 0.02 &&
+              (city.lng - longitude).abs() < 0.02);
+          final cityName = nativePrefs['cityName'] is String
+              ? (nativePrefs['cityName'] as String).trim()
+              : '';
+          final fallbackCity = matchingCityIndex >= 0 ? _cities[matchingCityIndex] : _cities.first;
+          final methodId = _validatedMethod(
+            nativePrefs['methodId'] is String ? nativePrefs['methodId'] as String : null,
+            fallbackCity.method,
+          );
+          final nativeTimeZone = nativePrefs['timeZoneId'];
+          final timeZoneId = nativeTimeZone is String && nativeTimeZone.trim().isNotEmpty
+              ? nativeTimeZone.trim()
+              : fallbackCity.timeZoneId;
+          final usesDeviceTimeZone = nativePrefs['usesDeviceTimeZone'] == true;
+          final place = (
+            nameAr: cityName.isEmpty ? fallbackCity.nameAr : cityName,
+            nameEn: cityName.isEmpty ? fallbackCity.nameEn : cityName,
+            lat: latitude,
+            lng: longitude,
+            method: methodId,
+            timeZoneId: timeZoneId,
+            usesDeviceTimeZone: usesDeviceTimeZone,
+          );
+          if (!mounted) return;
+          setState(() {
+            if (matchingCityIndex >= 0) _selectedCityIdx = matchingCityIndex;
+            _deviceLocation = matchingCityIndex >= 0 ? null : place;
+            _selectedMethodId = methodId;
+          });
+          await _loadSchedule(place, methodId: methodId);
+          return;
+        }
+      } catch (error) {
+        debugPrint('Sakeenah native prayer settings unavailable: $error');
+      }
+
+      // The native settings fallback was unavailable or had no explicit city.
+      // Keep a deterministic default; the user can still select their city.
+      final fallbackCity = _cities[_selectedCityIdx];
+      if (!mounted) return;
+      setState(() {
+        _deviceLocation = null;
+        _selectedMethodId = fallbackCity.method;
+      });
+      await _loadSchedule(fallbackCity, methodId: fallbackCity.method);
+      return;
+    }
     final savedCityName = _readStoredString(prefs, 'prayer_city_name')?.trim().toLowerCase();
     final savedLatitude = _readStoredDouble(prefs, 'prayer_latitude');
     final savedLongitude = _readStoredDouble(prefs, 'prayer_longitude');
@@ -148,8 +257,11 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           _deviceLocation = place;
           _selectedMethodId = methodId;
         });
-        await prefs.setString('prayer_timezone_id', place.timeZoneId);
-        await prefs.setBool('prayer_uses_device_timezone', true);
+        await _savePreferences((stored) async {
+          await stored.setString('prayer_timezone_id', place.timeZoneId);
+          await stored.setBool('prayer_uses_device_timezone', true);
+        });
+        await _saveNativePrayerPreferences(place, methodId: methodId);
         await _loadSchedule(place, methodId: methodId);
         return;
       }
@@ -163,13 +275,16 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       _deviceLocation = null;
       _selectedMethodId = methodId;
     });
-    await prefs.setDouble('prayer_latitude', city.lat);
-    await prefs.setDouble('prayer_longitude', city.lng);
-    await prefs.setString('prayer_method', methodId);
-    await prefs.setString('prayer_timezone_id', city.timeZoneId);
-    await prefs.setBool('prayer_uses_device_timezone', false);
-    await prefs.setBool('prayer_uses_device_location', false);
-    await prefs.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
+    await _savePreferences((stored) async {
+      await stored.setDouble('prayer_latitude', city.lat);
+      await stored.setDouble('prayer_longitude', city.lng);
+      await stored.setString('prayer_method', methodId);
+      await stored.setString('prayer_timezone_id', city.timeZoneId);
+      await stored.setBool('prayer_uses_device_timezone', false);
+      await stored.setBool('prayer_uses_device_location', false);
+      await stored.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
+    });
+    await _saveNativePrayerPreferences(city, methodId: methodId);
     await _loadSchedule(city, methodId: methodId);
   }
 
@@ -182,15 +297,17 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       _isLoadingSchedule = true;
       _scheduleError = null;
     });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('prayer_city_index', index);
-    await prefs.setBool('prayer_uses_device_location', false);
-    await prefs.setDouble('prayer_latitude', city.lat);
-    await prefs.setDouble('prayer_longitude', city.lng);
-    await prefs.setString('prayer_method', city.method);
-    await prefs.setString('prayer_timezone_id', city.timeZoneId);
-    await prefs.setBool('prayer_uses_device_timezone', false);
-    await prefs.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
+    await _savePreferences((prefs) async {
+      await prefs.setInt('prayer_city_index', index);
+      await prefs.setBool('prayer_uses_device_location', false);
+      await prefs.setDouble('prayer_latitude', city.lat);
+      await prefs.setDouble('prayer_longitude', city.lng);
+      await prefs.setString('prayer_method', city.method);
+      await prefs.setString('prayer_timezone_id', city.timeZoneId);
+      await prefs.setBool('prayer_uses_device_timezone', false);
+      await prefs.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
+    });
+    await _saveNativePrayerPreferences(city, methodId: city.method);
     await _loadSchedule(city, methodId: city.method);
   }
 
@@ -202,8 +319,10 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       _isLoadingSchedule = true;
       _scheduleError = null;
     });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('prayer_method', methodId);
+    await _savePreferences((prefs) async {
+      await prefs.setString('prayer_method', methodId);
+    });
+    await _saveNativePrayerPreferences(place, methodId: methodId);
     await _loadSchedule(place, methodId: methodId);
   }
 
@@ -247,14 +366,6 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         timeZoneId: timeZoneId,
         usesDeviceTimeZone: true,
       );
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('prayer_uses_device_location', true);
-      await prefs.setDouble('prayer_latitude', latitude);
-      await prefs.setDouble('prayer_longitude', longitude);
-      await prefs.setString('prayer_method', methodId);
-      await prefs.setString('prayer_timezone_id', timeZoneId);
-      await prefs.setBool('prayer_uses_device_timezone', true);
-      await prefs.setString('prayer_city_name', widget.isArabic ? place.nameAr : place.nameEn);
       if (!mounted) return;
       setState(() {
         _deviceLocation = place;
@@ -262,6 +373,16 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         _isLoadingSchedule = true;
         _scheduleError = null;
       });
+      await _savePreferences((prefs) async {
+        await prefs.setBool('prayer_uses_device_location', true);
+        await prefs.setDouble('prayer_latitude', latitude);
+        await prefs.setDouble('prayer_longitude', longitude);
+        await prefs.setString('prayer_method', methodId);
+        await prefs.setString('prayer_timezone_id', timeZoneId);
+        await prefs.setBool('prayer_uses_device_timezone', true);
+        await prefs.setString('prayer_city_name', widget.isArabic ? place.nameAr : place.nameEn);
+      });
+      await _saveNativePrayerPreferences(place, methodId: methodId);
       await _loadSchedule(place, methodId: methodId);
     } catch (error) {
       if (!mounted) return;

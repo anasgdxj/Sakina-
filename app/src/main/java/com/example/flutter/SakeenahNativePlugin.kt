@@ -1023,6 +1023,49 @@ class SakeenahNativePlugin :
                 }
             }
 
+            "savePrayerPreferences" -> {
+                val cityName = call.argument<String>("cityName")?.trim()?.take(80)
+                val latitude = call.argument<Double>("latitude")
+                val longitude = call.argument<Double>("longitude")
+                val methodId = call.argument<String>("methodId")?.trim()
+                val timeZoneId = call.argument<String>("timeZoneId")
+                val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
+
+                if (cityName.isNullOrBlank() || latitude == null || longitude == null || methodId.isNullOrBlank()) {
+                    result.error(
+                        "INVALID_PRAYER_SETTINGS",
+                        "A city name, coordinates and calculation method are required.",
+                        null
+                    )
+                    return
+                }
+                if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) {
+                    result.error("INVALID_COORDINATES", "Coordinates are outside valid ranges", null)
+                    return
+                }
+
+                val prayerTimeZone = resolvePrayerTimeZone(timeZoneId, usesDeviceTimeZone)
+                pluginScope.launch {
+                    try {
+                        LocalPreferencesDataStore(appContext).updateGuestProfileFields(
+                            cityName = cityName,
+                            latitude = latitude,
+                            longitude = longitude,
+                            calculationMethod = methodId,
+                            timeZoneId = prayerTimeZone.id,
+                            usesDeviceTimeZone = usesDeviceTimeZone
+                        )
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error(
+                            "PRAYER_SETTINGS_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to save prayer settings.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getHijriSnapshot" -> {
                 try {
                     val snapshot = HijriLunarEngine.computeSnapshot()

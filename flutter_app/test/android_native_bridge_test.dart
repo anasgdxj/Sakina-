@@ -140,6 +140,35 @@ void main() {
     expect(settings['methodId'], 'DIYANET');
   });
 
+  test('persists selected prayer settings through the native Android DataStore bridge', () async {
+    MethodCall? receivedCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativeChannel, (call) async {
+      receivedCall = call;
+      return true;
+    });
+
+    final saved = await AndroidNativeBridge.savePrayerPreferences(
+      cityName: 'إسطنبول',
+      latitude: 41.0082,
+      longitude: 28.9784,
+      methodId: 'DIYANET',
+      timeZoneId: 'Europe/Istanbul',
+      usesDeviceTimeZone: false,
+    );
+
+    expect(saved, isTrue);
+    expect(receivedCall?.method, 'savePrayerPreferences');
+    expect(receivedCall?.arguments, {
+      'cityName': 'إسطنبول',
+      'latitude': 41.0082,
+      'longitude': 28.9784,
+      'methodId': 'DIYANET',
+      'timeZoneId': 'Europe/Istanbul',
+      'usesDeviceTimeZone': false,
+    });
+  });
+
   test('requests Hijri calendar snapshot from the Kotlin bridge', () async {
     MethodCall? receivedCall;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
