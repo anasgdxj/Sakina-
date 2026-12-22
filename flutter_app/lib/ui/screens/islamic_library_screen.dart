@@ -7,6 +7,10 @@ import '../../data/islamic_library_catalog.dart';
 import '../../data/local_journal_repository.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
 
+part 'islamic_library_asma_views.dart';
+part 'islamic_library_content_views.dart';
+part 'islamic_library_personal_views.dart';
+
 class IslamicLibraryScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
   final bool isArabic;
@@ -289,7 +293,5 @@ class _IslamicLibraryScreenState extends State<IslamicLibraryScreen> {
   }
 }
 
-part 'islamic_library_asma_views.dart';
-part 'islamic_library_content_views.dart';
-part 'islamic_library_personal_views.dart';
+
 
