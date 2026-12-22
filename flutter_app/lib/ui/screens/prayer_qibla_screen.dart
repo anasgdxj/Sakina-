@@ -269,8 +269,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: palette.surface,
-          contentTextStyle: TextStyle(color: palette.ink),
+          backgroundColor: widget.palette.surface,
           margin: EdgeInsetsDirectional.fromSTEB(
             16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
           ),
@@ -282,6 +281,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                 : (widget.isArabic
                     ? 'تعذّر تحديد الموقع. تأكد من تشغيل خدمات الموقع وحاول مجدداً.'
                     : 'Could not determine your location. Turn on location services and try again.'),
+            style: TextStyle(color: widget.palette.ink),
           ),
         ),
       );
@@ -405,7 +405,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                 selected: active,
                 selectedColor: palette.celestial,
                 checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
-                backgroundColor: palette.surface,
+                backgroundColor: widget.palette.surface,
                 side: BorderSide(color: active ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 label: Text(
@@ -558,9 +558,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       behavior: SnackBarBehavior.floating,
-                      backgroundColor: palette.surface,
-                      contentTextStyle: TextStyle(color: palette.ink),
-                      margin: EdgeInsetsDirectional.fromSTEB(
+                      backgroundColor: widget.palette.surface,
+                                  margin: EdgeInsetsDirectional.fromSTEB(
             16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
           ),
           content: Text(
@@ -571,6 +570,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                             : (widget.isArabic
                                 ? 'يرجى السماح بالإشعارات أولاً من الإعدادات'
                                 : 'Please enable notification permission in Settings'),
+                        style: TextStyle(color: widget.palette.ink),
                       ),
                     ),
                   );
