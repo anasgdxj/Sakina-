@@ -484,7 +484,7 @@ class SettingsScreen extends StatelessWidget {
                     label: Text(_isAr ? 'استعادة نسخة' : 'Restore backup'),
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.celestial,
-                      foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                      foregroundColor: palette.isDark ? Colors.white : palette.canvas,
                     ),
                   ),
                 ],
@@ -521,14 +521,14 @@ class SettingsScreen extends StatelessWidget {
     return ChoiceChip(
       selected: selected,
       selectedColor: palette.celestial,
-      checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+      checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
       backgroundColor: palette.surfaceMuted,
       side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       label: Text(
         label,
         style: TextStyle(
-          color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+          color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
           fontWeight: FontWeight.w700,
         ),
       ),
