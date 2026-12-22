@@ -141,14 +141,12 @@ jobs:
             sleep "$delay"
           done
 
-      - name: Verify SharedPreferences is explicitly installed on the host engine
+      - name: Verify R8 preserves Flutter SharedPreferences registration
         run: |
           set -euo pipefail
-          HOST="app/src/main/java/com/example/FlutterHostActivity.kt"
-          grep -F 'import io.flutter.plugins.sharedpreferences.SharedPreferencesPlugin' "$HOST"
-          grep -F 'flutterEngine.plugins.has(SharedPreferencesPlugin::class.java)' "$HOST"
-          grep -F 'flutterEngine.plugins.add(SharedPreferencesPlugin())' "$HOST"
-          echo "::notice::Host engine contains an idempotent SharedPreferences plugin registration fallback."
+          grep -F -- '-keep class io.flutter.plugins.GeneratedPluginRegistrant { *; }' app/proguard-rules.pro
+          grep -F -- '-keep class io.flutter.plugins.sharedpreferences.** { *; }' app/proguard-rules.pro
+          echo "::notice::R8 keep rules preserve Flutter's generated plugin registrant and SharedPreferences implementation."
 
       - name: Create CI-only release validation keystore
         run: |
