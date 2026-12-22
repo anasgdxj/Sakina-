@@ -325,7 +325,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                   value: _selectedReciterId,
                   dropdownColor: palette.surface,
                   borderRadius: BorderRadius.circular(14),
-                  style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w800),
+                  style: TextStyle(fontFamily: 'IBMPlexSansArabic', color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w800),
                   items: _QuranReaderScreenState._reciterNamesArabic.keys.map((id) {
                     return DropdownMenuItem<String>(
                       value: id,

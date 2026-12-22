@@ -1,8 +1,8 @@
-# Sakeenah 2.1.1 (49)
+# Sakeenah 2.1.2 (49)
 
 ## Update compatibility
 - Keeps Android application ID `com.aistudio.nooralabad.qmrkzt` and the original Noor signing certificate.
-- Raises `versionCode` to 49 and `versionName` to 2.1.1 so this build updates 2.1.0 in place.
+- Raises `versionCode` to 49 and `versionName` to 2.1.2 so this build updates 2.1.0 in place.
 
 ## Sakeenah Plus (redesigned)
 - New dedicated "Sakeenah Plus / سكينة بلس" screen: status hero, benefits, monthly / yearly / lifetime plans, payment-method picker, activation codes, manual-transfer request, restore purchases.

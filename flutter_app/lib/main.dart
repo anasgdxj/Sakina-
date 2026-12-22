@@ -121,7 +121,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 46),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: 'IBMPlexSansArabic', fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -129,7 +129,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
           minimumSize: const Size(64, 46),
           side: BorderSide(color: palette.hairline),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: 'IBMPlexSansArabic', fontWeight: FontWeight.w700),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -173,8 +173,9 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       chipTheme: ChipThemeData(
         selectedColor: sanctuaryChipSelectedBackground(palette),
         checkmarkColor: sanctuaryChipSelectedForeground(palette),
-        labelStyle: TextStyle(color: palette.ink),
+        labelStyle: TextStyle(fontFamily: 'IBMPlexSansArabic', color: palette.ink),
         secondaryLabelStyle: TextStyle(
+          fontFamily: 'IBMPlexSansArabic',
           color: sanctuaryChipSelectedForeground(palette),
         ),
       ),
