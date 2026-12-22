@@ -495,7 +495,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
+                  Expanded(
+                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SanctuaryPill(
@@ -508,6 +509,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                       const SizedBox(height: 8),
                       Text(
                         widget.isArabic ? city.nameAr : city.nameEn,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: palette.ink, fontSize: 22, fontWeight: FontWeight.w800),
                       ),
                       Text(
@@ -521,7 +524,9 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                         ),
                       ),
                     ],
+                   ),
                   ),
+                  const SizedBox(width: 12),
                   Text(
                     '${qiblaBearing.round()}°',
                     style: TextStyle(

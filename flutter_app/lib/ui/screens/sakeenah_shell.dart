@@ -1103,6 +1103,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           onOpenAdhkar: () => _navigateToTab(3),
           onOpenMore: () => _navigateToTab(5),
           onOpenSettings: () => _navigateToTab(8),
+          prayerSchedule: _homePrayerSchedule,
+          timeZoneOffsetMinutes: _homePrayerUtcOffsetMinutes,
         ),
       _ => SettingsScreen(
           palette: palette,

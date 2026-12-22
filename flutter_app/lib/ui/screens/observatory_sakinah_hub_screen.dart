@@ -1,6 +1,9 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/sakeenah_theme.dart';
+import '../../data/offline_corpus.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
 
 class ObservatorySakinahHubScreen extends StatelessWidget {
@@ -11,6 +14,8 @@ class ObservatorySakinahHubScreen extends StatelessWidget {
   final VoidCallback onOpenAdhkar;
   final VoidCallback onOpenMore;
   final VoidCallback onOpenSettings;
+  final List<PrayerTimeSlot> prayerSchedule;
+  final int timeZoneOffsetMinutes;
 
   const ObservatorySakinahHubScreen({
     super.key,
@@ -21,6 +26,8 @@ class ObservatorySakinahHubScreen extends StatelessWidget {
     required this.onOpenAdhkar,
     required this.onOpenMore,
     required this.onOpenSettings,
+    this.prayerSchedule = const [],
+    this.timeZoneOffsetMinutes = 0,
   });
 
   @override
@@ -36,7 +43,11 @@ class ObservatorySakinahHubScreen extends StatelessWidget {
               ? 'الصلاة والقبلة والذكر وما يعين على حضور القلب'
               : 'Prayer, Qibla, remembrance and tools for mindful practice',
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 18),
+        if (prayerSchedule.isNotEmpty) ...[
+          _buildPrayerStrip(),
+          const SizedBox(height: 18),
+        ],
         Text(
           isArabic ? 'مساراتك اليومية' : 'Your daily paths',
           style: TextStyle(
@@ -104,6 +115,79 @@ class ObservatorySakinahHubScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildPrayerStrip() {
+    final utcNow = DateTime.now().toUtc();
+    final nowMinutes = (utcNow.hour * 60 + utcNow.minute + timeZoneOffsetMinutes) % 1440;
+    final slots = prayerSchedule.where((slot) => slot.id.toUpperCase() != 'SUNRISE').toList();
+    var nextIndex = slots.indexWhere((slot) => slot.minutesOfDay > nowMinutes);
+    if (nextIndex < 0) nextIndex = 0; // after Isha: Fajr is next
+    return InkWell(
+      onTap: onOpenPrayer,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: palette.hairline, width: 0.8),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                isArabic ? 'مواقيت اليوم' : "Today's prayer times",
+                style: TextStyle(color: palette.inkMuted, fontSize: 12, fontWeight: FontWeight.w800),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                for (var i = 0; i < slots.length; i++)
+                  Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: i == nextIndex ? palette.terracottaSoft : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: i == nextIndex ? palette.terracotta : Colors.transparent, width: 0.9),
+                      ),
+                      child: Column(
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              isArabic ? slots[i].nameAr : slots[i].nameEn,
+                              style: TextStyle(color: palette.inkMuted, fontSize: 11, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              slots[i].formattedTime,
+                              style: TextStyle(
+                                color: i == nextIndex ? palette.carmine : palette.ink,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 

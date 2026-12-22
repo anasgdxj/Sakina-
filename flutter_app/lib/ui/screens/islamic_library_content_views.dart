@@ -142,7 +142,14 @@ class _CuratedAdhkarViewState extends State<_CuratedAdhkarView> {
           ),
         ),
         Expanded(
-          child: ListView.builder(
+          child: filtered.isEmpty
+              ? Center(
+                  child: Text(
+                    widget.isArabic ? 'لا توجد أذكار مطابقة.' : 'No matching adhkar.',
+                    style: TextStyle(color: palette.inkMuted),
+                  ),
+                )
+              : ListView.builder(
             padding: EdgeInsets.fromLTRB(16, 6, 16, dockClearance),
             itemCount: filtered.length,
             itemBuilder: (context, index) {
@@ -175,13 +182,25 @@ class _CuratedAdhkarViewState extends State<_CuratedAdhkarView> {
                             '${entry.defaultTarget}×',
                             style: TextStyle(color: palette.inkMuted, fontWeight: FontWeight.w800),
                           ),
+                          IconButton(
+                            tooltip: widget.isArabic ? 'نسخ النص' : 'Copy text',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(Icons.copy_rounded, size: 18, color: palette.terracotta),
+                            onPressed: () async {
+                              await Clipboard.setData(ClipboardData(text: '${entry.textArabic}\n${entry.sourceArabic}'));
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(widget.isArabic ? 'تم النسخ' : 'Copied')),
+                              );
+                            },
+                          ),
                         ],
                       ),
                       const SizedBox(height: 9),
                       Text(
                         entry.textArabic,
                         textDirection: TextDirection.rtl,
-                        style: TextStyle(color: palette.ink, fontSize: 18, height: 1.8, fontWeight: FontWeight.w600),
+                        style: TextStyle(fontFamily: 'Amiri', color: palette.ink, fontSize: 21, height: 1.9, fontWeight: FontWeight.w400),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -255,7 +274,7 @@ class _KnowledgeEntriesView extends StatelessWidget {
                         Text(
                           entry.bodyArabic,
                           textDirection: TextDirection.rtl,
-                          style: TextStyle(color: palette.ink, fontSize: 18, height: 1.9),
+                          style: TextStyle(fontFamily: 'Amiri', color: palette.ink, fontSize: 21, height: 1.95),
                         ),
                         const SizedBox(height: 14),
                         _LibraryDetailBlock(
