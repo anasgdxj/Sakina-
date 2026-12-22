@@ -131,7 +131,7 @@ extension _AdhkarTasbihView on _AdhkarTasbihScreenState {
                   label: Text(
                     cat.$2,
                     style: TextStyle(
-                      color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                      color: selected ? sanctuaryChipSelectedForeground(palette) : palette.ink,
                       fontWeight: FontWeight.w700,
                       fontSize: 12.5,
                     ),
