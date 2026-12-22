@@ -402,13 +402,14 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
               return ChoiceChip(
                 selected: active,
                 selectedColor: palette.celestial,
+                checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                 backgroundColor: palette.surface,
                 side: BorderSide(color: active ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 label: Text(
                   widget.isArabic ? c.nameAr : c.nameEn,
                   style: TextStyle(
-                    color: active ? (palette.isDark ? palette.canvas : palette.ink) : palette.ink,
+                    color: active ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
