@@ -495,7 +495,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               return ChoiceChip(
                 selected: selected,
                 selectedColor: palette.celestial,
-              checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                 backgroundColor: palette.surface,
                 side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
@@ -1135,7 +1135,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                         return ChoiceChip(
                           selected: selected,
                           selectedColor: palette.celestial,
-              checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                          checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                           label: Text(
                             '${count}x',
                             style: TextStyle(
