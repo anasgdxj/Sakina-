@@ -283,6 +283,11 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     }
   }
 
+  void _updateReaderState(VoidCallback update) {
+    if (!mounted) return;
+    setState(update);
+  }
+
   @override
   Widget build(BuildContext context) => _buildReaderScreen(context);
 
