@@ -595,6 +595,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                         Text(
                           ayah.uthmaniText,
                           style: TextStyle(
+                            fontFamily: 'Amiri',
                             color: palette.ink,
                             fontSize: _fontSize,
                             height: 1.9,

@@ -202,7 +202,7 @@ extension _AdhkarTasbihView on _AdhkarTasbihScreenState {
                               Text(
                                 dhikr['arabicText']?.toString() ?? '',
                                 textDirection: TextDirection.rtl,
-                                style: TextStyle(color: palette.ink, fontSize: 18, height: 1.7, fontWeight: FontWeight.w700),
+                                style: TextStyle(fontFamily: 'Amiri', color: palette.ink, fontSize: 20, height: 1.8, fontWeight: FontWeight.w700),
                               ),
                               if ((dhikr['sourceNote']?.toString() ?? '').isNotEmpty)
                                 Text(dhikr['sourceNote'].toString(), style: TextStyle(color: palette.inkMuted, fontSize: 11)),

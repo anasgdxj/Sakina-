@@ -81,12 +81,12 @@ class _FakeGateway implements PlusGateway {
 }
 
 Future<void> _loadFonts() async {
-  Future<void> load(String family, String path) async {
+  Future<void> load(String family, String path, {int weight = 400}) async {
     final bytes = File(path).readAsBytesSync();
     final loader = FontLoader(family)..addFont(Future.value(ByteData.view(bytes.buffer)));
     await loader.load();
   }
-  await load('Roboto', '../app/src/main/res/font/ibm_plex_sans_arabic.ttf');
+  await load('IBMPlexSansArabic', 'assets/fonts/IBMPlexSansArabic-Medium.ttf');
   await load('MaterialIcons', '${Platform.environment['FLUTTER_ROOT'] ?? ''}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
 }
 
@@ -97,6 +97,7 @@ Widget _host(PlusGateway g, {bool ar = true, bool dark = false}) {
     now: DateTime(2026, 12, 22, 12),
   );
   return MaterialApp(
+    theme: ThemeData(useMaterial3: true, fontFamily: 'IBMPlexSansArabic'),
     locale: Locale(ar ? 'ar' : 'en'),
     supportedLocales: const [Locale('ar'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,

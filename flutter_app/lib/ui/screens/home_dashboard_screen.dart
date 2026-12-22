@@ -294,6 +294,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 verse.uthmaniText,
                 textAlign: TextAlign.center,
                 style: TextStyle(
+                  fontFamily: 'Amiri',
                   color: palette.ink,
                   fontSize: 29,
                   height: 1.95,
@@ -340,6 +341,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               ),
             ),
             const SizedBox(height: 23),
+            _QuickAccessGrid(
+              palette: palette,
+              isArabic: isArabic,
+              onNavigate: widget.onNavigateTab,
+            ),
+            const SizedBox(height: 20),
             SwissHairline(palette: palette),
             const SizedBox(height: 17),
             InkWell(
@@ -983,6 +990,73 @@ class _ListenAction extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Five calm shortcuts to the app's main areas, replacing the old hidden-in-menu navigation.
+class _QuickAccessGrid extends StatelessWidget {
+  final SakeenahSanctuaryPalette palette;
+  final bool isArabic;
+  final ValueChanged<int> onNavigate;
+
+  const _QuickAccessGrid({
+    required this.palette,
+    required this.isArabic,
+    required this.onNavigate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <({IconData icon, String ar, String en, int tab})>[
+      (icon: Icons.menu_book_rounded, ar: 'القرآن', en: 'Quran', tab: 1),
+      (icon: Icons.access_time_rounded, ar: 'الصلاة', en: 'Prayer', tab: 2),
+      (icon: Icons.spa_rounded, ar: 'الأذكار', en: 'Adhkar', tab: 3),
+      (icon: Icons.checklist_rounded, ar: 'العادات', en: 'Habits', tab: 7),
+      (icon: Icons.auto_awesome_rounded, ar: 'بلس', en: 'Plus', tab: 12),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: isArabic ? items[i].ar : items[i].en,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => onNavigate(items[i].tab),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: items[i].tab == 12 ? palette.terracottaSoft : palette.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: palette.hairline),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(items[i].icon, size: 22, color: palette.terracotta),
+                      const SizedBox(height: 6),
+                      Text(
+                        isArabic ? items[i].ar : items[i].en,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: palette.ink,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
