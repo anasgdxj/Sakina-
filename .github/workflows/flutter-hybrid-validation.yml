@@ -6,7 +6,7 @@ on:
       - integration/sanctuary-light-20261216
       - work/sanctuary-v2.0.20
       - work/issue8-library-split
-      - work/issue8-visual-polish
+      - work/issue8-quran-reader-split-v2
   push:
     branches:
       - integration/flutter-validation-20261214
@@ -186,7 +186,7 @@ jobs:
                 exit 1
               fi
             done
-            NATIVE_ABIS="$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" && NF >= 3 && $3 ~ /\.so$/ { print $2 }' | sort -u | tr '\n' ' ')"
+            NATIVE_ABIS="$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" && NF >= 3 && $3 ~ /\.so$/ { print $2 }' | sort -u | tr '\\n' ' ')"
             if [[ "$NATIVE_ABIS" != "$ABI " ]]; then
               echo "::error::Unexpected native ABI entries in $APK_NAME: $NATIVE_ABIS"
               exit 1
