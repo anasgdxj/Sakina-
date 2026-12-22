@@ -292,6 +292,11 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
   }
 
   Future<void> _loadSchedule(_PrayerPlace city, {required String methodId}) async {
+    if (!mounted) return;
+    setState(() {
+      _isLoadingSchedule = true;
+      _scheduleError = null;
+    });
     try {
       final result = await AndroidNativeBridge.calculatePrayerTimes(
         latitude: city.lat,
