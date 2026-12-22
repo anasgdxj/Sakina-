@@ -444,7 +444,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               child: FilterChip(
                 selected: _showBookmarksOnly,
                 selectedColor: palette.celestial,
-                checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                 backgroundColor: palette.surface,
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -458,7 +458,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: _showBookmarksOnly
-                        ? (palette.isDark ? palette.canvas : Colors.white)
+                        ? (palette.isDark ? Colors.white : palette.canvas)
                         : palette.ink,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -472,7 +472,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               child: FilterChip(
                 selected: _showHifzDueOnly,
                 selectedColor: palette.celestial,
-                checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                 backgroundColor: palette.surface,
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -486,7 +486,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: _showHifzDueOnly
-                        ? (palette.isDark ? palette.canvas : Colors.white)
+                        ? (palette.isDark ? Colors.white : palette.canvas)
                         : palette.ink,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -512,14 +512,14 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               return ChoiceChip(
                 selected: selected,
                 selectedColor: palette.celestial,
-                checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                 backgroundColor: palette.surface,
                 side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 label: Text(
                   '${item.number.toString().padLeft(2, '0')} · ${widget.isArabic ? item.nameAr : item.nameEn}',
                   style: TextStyle(
-                    color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                    color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
@@ -656,7 +656,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             ),
             style: FilledButton.styleFrom(
               backgroundColor: palette.celestial,
-              foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+              foregroundColor: palette.isDark ? Colors.white : palette.canvas,
               padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
@@ -1152,11 +1152,11 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                         return ChoiceChip(
                           selected: selected,
                           selectedColor: palette.celestial,
-                          checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                          checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                           label: Text(
                             '${count}x',
                             style: TextStyle(
-                              color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                              color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                             ),
                           ),
                           onSelected: (_) {
@@ -1312,7 +1312,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                     },
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.celestial,
-                      foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                      foregroundColor: palette.isDark ? Colors.white : palette.canvas,
                     ),
                     icon: Icon(isPlayingThis ? Icons.pause_rounded : Icons.play_arrow_rounded),
                     label: Text(widget.isArabic ? 'استماع' : 'Listen'),
