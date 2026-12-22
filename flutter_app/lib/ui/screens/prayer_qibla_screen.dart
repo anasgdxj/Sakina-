@@ -404,14 +404,14 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
               return ChoiceChip(
                 selected: active,
                 selectedColor: palette.celestial,
-                checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
                 backgroundColor: widget.palette.surface,
                 side: BorderSide(color: active ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 label: Text(
                   widget.isArabic ? c.nameAr : c.nameEn,
                   style: TextStyle(
-                    color: active ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
+                    color: active ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
@@ -577,7 +577,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                 },
                 style: FilledButton.styleFrom(
                   backgroundColor: palette.celestial,
-                  foregroundColor: palette.isDark ? palette.canvas : Colors.white,
+                  foregroundColor: palette.isDark ? Colors.white : palette.canvas,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 ),
                 icon: const Icon(Icons.notifications_active_outlined),
