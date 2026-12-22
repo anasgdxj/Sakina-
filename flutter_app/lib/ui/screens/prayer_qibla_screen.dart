@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
+import '../../core/utils/prayer_time_digits.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
@@ -674,7 +675,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                     ),
                   ),
                 Text(
-                  slot.formattedTime,
+                  normalizePrayerTimeDigits(slot.formattedTime),
                   style: TextStyle(
                     color: isNext ? palette.carmine : palette.ink,
                     fontSize: 19,

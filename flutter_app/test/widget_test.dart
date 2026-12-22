@@ -24,12 +24,12 @@ void _installNativeMocks() {
       case 'calculatePrayerTimes':
         return <String, Object?>{
           'prayers': <String, Object?>{
-            'FAJR': <String, Object?>{'time': '05:00', 'minutes': 300},
-            'SUNRISE': <String, Object?>{'time': '06:30', 'minutes': 390},
-            'DHUHR': <String, Object?>{'time': '12:30', 'minutes': 750},
-            'ASR': <String, Object?>{'time': '15:45', 'minutes': 945},
-            'MAGHRIB': <String, Object?>{'time': '18:05', 'minutes': 1085},
-            'ISHA': <String, Object?>{'time': '19:30', 'minutes': 1170},
+            'FAJR': <String, Object?>{'time': '٠٥:٠٠', 'minutes': 300},
+            'SUNRISE': <String, Object?>{'time': '٠٦:٣٠', 'minutes': 390},
+            'DHUHR': <String, Object?>{'time': '١٢:٣٠', 'minutes': 750},
+            'ASR': <String, Object?>{'time': '١٥:٤٥', 'minutes': 945},
+            'MAGHRIB': <String, Object?>{'time': '١٨:٠٥', 'minutes': 1085},
+            'ISHA': <String, Object?>{'time': '١٩:٣٠', 'minutes': 1170},
           },
           'currentLocalMinutes': 600,
           'utcOffsetMinutes': 180,
@@ -83,6 +83,10 @@ void main() {
     await tester.tap(find.text('مواقيت الصلاة والقبلة'));
     await tester.pumpAndSettle();
     expect(find.byType(PrayerQiblaScreen), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(find.text('٠٥:٠٠'), findsNothing);
+    expect(find.text('05:00'), findsOneWidget);
 
     await tester.tap(find.text('المرصد والسكينة'));
     await tester.pumpAndSettle();
