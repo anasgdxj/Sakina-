@@ -316,14 +316,18 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         _isLoadingSchedule = false;
         _scheduleError = null;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
+      final diagnostic = error.toString().replaceAll(RegExp(r'\\s+'), ' ').trim();
+      final detail = diagnostic.isEmpty
+          ? error.runtimeType.toString()
+          : (diagnostic.length > 150 ? diagnostic.substring(0, 150) : diagnostic);
       setState(() {
         _prayerSchedule = const [];
         _isLoadingSchedule = false;
         _scheduleError = widget.isArabic
-            ? 'تعذّر حساب المواقيت حالياً. تحقق من إعدادات المدينة وطريقة الحساب.'
-            : 'Prayer times could not be calculated. Check the selected city and calculation method.';
+            ? 'تعذّر حساب المواقيت حالياً. $detail'
+            : 'Prayer times could not be calculated. $detail';
       });
     }
   }
