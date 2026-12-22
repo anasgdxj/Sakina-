@@ -115,8 +115,12 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       scaffoldBackgroundColor: palette.canvas,
       dividerColor: palette.hairline,
       chipTheme: ChipThemeData(
-        checkmarkColor: palette.isDark ? Colors.white : palette.ink,
+        selectedColor: sanctuaryChipSelectedBackground(palette),
+        checkmarkColor: sanctuaryChipSelectedForeground(palette),
         labelStyle: TextStyle(color: palette.ink),
+        secondaryLabelStyle: TextStyle(
+          color: sanctuaryChipSelectedForeground(palette),
+        ),
       ),
       splashFactory: InkSparkle.splashFactory,
     );
