@@ -127,6 +127,28 @@ class AndroidNativeBridge {
     return settings;
   }
 
+  /// Persist prayer settings in Android DataStore as a fallback when
+  /// Flutter SharedPreferences is unavailable in a release build.
+  static Future<bool> savePrayerPreferences({
+    required String cityName,
+    required double latitude,
+    required double longitude,
+    required String methodId,
+    required String timeZoneId,
+    required bool usesDeviceTimeZone,
+  }) async {
+    if (!_isAndroid) return true;
+    return await _method.invokeMethod<bool>('savePrayerPreferences', {
+          'cityName': cityName,
+          'latitude': latitude,
+          'longitude': longitude,
+          'methodId': methodId,
+          'timeZoneId': timeZoneId,
+          'usesDeviceTimeZone': usesDeviceTimeZone,
+        }) ??
+        false;
+  }
+
   /// حساب مواقيت اليوم في Kotlin باستخدام إحداثيات المدينة وطريقة الحساب المختارة.
   static Future<({
     Map<String, Map<String, dynamic>> prayers,
