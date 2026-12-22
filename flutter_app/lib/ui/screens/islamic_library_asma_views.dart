@@ -1,0 +1,596 @@
+part of 'islamic_library_screen.dart';
+
+class _AsmaNamesView extends StatefulWidget {
+  final List<AsmaAllahEntry> entries;
+  final SakeenahSanctuaryPalette palette;
+  final bool isArabic;
+  final Set<int> favorites;
+  final ValueChanged<int> onToggleFavorite;
+
+  const _AsmaNamesView({
+    required this.entries,
+    required this.palette,
+    required this.isArabic,
+    required this.favorites,
+    required this.onToggleFavorite,
+  });
+
+  @override
+  State<_AsmaNamesView> createState() => _AsmaNamesViewState();
+}
+
+class _AsmaNamesViewState extends State<_AsmaNamesView> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  String _category = 'ALL';
+  bool _favoritesOnly = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String _normalize(String value) => value
+      .replaceAll(RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]'), '')
+      .replaceAll(RegExp(r'[أإآٱ]'), 'ا')
+      .replaceAll('ى', 'ي')
+      .replaceAll('ة', 'ه')
+      .toLowerCase()
+      .trim();
+
+  String _categoryLabel(String category) {
+    if (!widget.isArabic) {
+      return switch (category) {
+        'MERCY' => 'Mercy',
+        'MAJESTY' => 'Majesty',
+        'WISDOM' => 'Wisdom',
+        'PROVISION' => 'Provision',
+        'FORGIVENESS' => 'Forgiveness',
+        _ => 'All',
+      };
+    }
+    return switch (category) {
+      'MERCY' => 'الرحمة واللطف',
+      'MAJESTY' => 'العظمة والملك',
+      'WISDOM' => 'العلم والحكمة',
+      'PROVISION' => 'الرزق والعطاء',
+      'FORGIVENESS' => 'المغفرة والستر',
+      _ => 'الكل',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dockClearance = sanctuaryDockBottomPadding(context);
+    final palette = widget.palette;
+    final query = _normalize(_query);
+    final filtered = widget.entries.where((entry) {
+      if (_favoritesOnly && !widget.favorites.contains(entry.id)) return false;
+      if (_category != 'ALL' && entry.category != _category) return false;
+      if (query.isEmpty) return true;
+      return _normalize(entry.nameArabic).contains(query) ||
+          _normalize(entry.meaningArabic).contains(query);
+    }).toList(growable: false);
+
+    const categories = [
+      'ALL',
+      'MERCY',
+      'MAJESTY',
+      'WISDOM',
+      'PROVISION',
+      'FORGIVENESS',
+    ];
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: Container(
+            padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: palette.hairline),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.search_rounded, color: palette.terracotta),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _query = value),
+                    decoration: InputDecoration(
+                      hintText: widget.isArabic ? 'ابحث عن اسم أو معنى' : 'Search a name or meaning',
+                      border: InputBorder.none,
+                      hintStyle: TextStyle(color: palette.inkSubtle, fontSize: 13),
+                    ),
+                    style: TextStyle(color: palette.ink, fontSize: 14),
+                  ),
+                ),
+                if (_query.isNotEmpty)
+                  IconButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _query = '');
+                    },
+                    icon: Icon(Icons.close_rounded, color: palette.inkMuted),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 42,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            scrollDirection: Axis.horizontal,
+            children: categories.map((category) {
+              final selected = _category == category;
+              return Padding(
+                padding: const EdgeInsetsDirectional.only(end: 7),
+                child: ChoiceChip(
+                  selected: selected,
+                  selectedColor: palette.celestial,
+                  checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                  backgroundColor: palette.surface,
+                  side: BorderSide(color: selected ? palette.celestial : palette.hairline),
+                  label: Text(_categoryLabel(category)),
+                  onSelected: (_) => setState(() => _category = category),
+                  labelStyle: TextStyle(
+                    color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 3, 16, 6),
+          child: Row(
+            children: [
+              Text(
+                widget.isArabic ? '${filtered.length} اسماً' : '${filtered.length} names',
+                style: TextStyle(color: palette.inkMuted, fontSize: 12),
+              ),
+              const Spacer(),
+              FilterChip(
+                selected: _favoritesOnly,
+                selectedColor: palette.celestialSoft,
+                backgroundColor: palette.surface,
+                side: BorderSide(color: palette.hairline),
+                avatar: Icon(
+                  _favoritesOnly ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  size: 16,
+                  color: palette.carmine,
+                ),
+                label: Text(widget.isArabic ? 'المفضلة' : 'Favorites'),
+                onSelected: (value) => setState(() => _favoritesOnly = value),
+                labelStyle: TextStyle(color: palette.ink, fontSize: 11.5),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: filtered.isEmpty
+              ? Center(
+                  child: Text(
+                    widget.isArabic ? 'لا توجد أسماء مطابقة.' : 'No matching names.',
+                    style: TextStyle(color: palette.inkMuted),
+                  ),
+                )
+              : ListView.builder(
+                  padding: EdgeInsets.fromLTRB(16, 4, 16, dockClearance),
+                  itemCount: filtered.length,
+                  itemBuilder: (context, index) {
+                    final entry = filtered[index];
+                    final favorite = widget.favorites.contains(entry.id);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 9),
+                      child: Material(
+                        color: palette.surface,
+                        borderRadius: BorderRadius.circular(17),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(17),
+                          onTap: () => _showDetails(context, entry),
+                          child: Container(
+                            padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 8, 12),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(17),
+                              border: Border.all(color: palette.hairline, width: 0.8),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: palette.terracottaSoft,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text(
+                                    entry.id.toString(),
+                                    style: TextStyle(
+                                      color: palette.terracotta,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        entry.nameArabic,
+                                        textDirection: TextDirection.rtl,
+                                        style: TextStyle(
+                                          color: palette.ink,
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        entry.meaningArabic,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: palette.inkMuted,
+                                          fontSize: 12,
+                                          height: 1.45,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: widget.isArabic ? 'إضافة للمفضلة' : 'Add to favorites',
+                                  onPressed: () => widget.onToggleFavorite(entry.id),
+                                  icon: Icon(
+                                    favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                    color: favorite ? palette.carmine : palette.inkSubtle,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  void _showDetails(BuildContext context, AsmaAllahEntry entry) {
+    final palette = widget.palette;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${entry.id.toString().padLeft(2, '0')} / 99',
+                style: TextStyle(color: palette.terracotta, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                entry.nameArabic,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: palette.ink, fontSize: 32, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 18),
+              _LibraryDetailBlock(
+                title: widget.isArabic ? 'المعنى' : 'Meaning',
+                text: entry.meaningArabic,
+                palette: palette,
+              ),
+              const SizedBox(height: 12),
+              _LibraryDetailBlock(
+                title: widget.isArabic ? 'الدليل' : 'Evidence',
+                text: entry.evidenceArabic,
+                palette: palette,
+              ),
+              const SizedBox(height: 12),
+              _LibraryDetailBlock(
+                title: widget.isArabic ? 'دعاء' : 'Supplication',
+                text: entry.duaArabic,
+                palette: palette,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => widget.onToggleFavorite(entry.id),
+                icon: Icon(
+                  widget.favorites.contains(entry.id)
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                ),
+                label: Text(widget.isArabic ? 'تبديل المفضلة' : 'Toggle favorite'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _KhatmahView extends StatelessWidget {
+  final List<KhatmahJuz> juz;
+  final List<KhatmahPlanOption> plans;
+  final int totalPages;
+  final Set<int> completedJuz;
+  final int targetDays;
+  final SakeenahSanctuaryPalette palette;
+  final bool isArabic;
+  final bool localStateLoaded;
+  final ValueChanged<int> onToggleJuz;
+  final ValueChanged<int> onTargetDaysChanged;
+  final VoidCallback onOpenQuran;
+
+  const _KhatmahView({
+    required this.juz,
+    required this.plans,
+    required this.totalPages,
+    required this.completedJuz,
+    required this.targetDays,
+    required this.palette,
+    required this.isArabic,
+    required this.localStateLoaded,
+    required this.onToggleJuz,
+    required this.onTargetDaysChanged,
+    required this.onOpenQuran,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dockClearance = sanctuaryDockBottomPadding(context);
+    final remainingPages = juz
+        .where((item) => !completedJuz.contains(item.number))
+        .fold<int>(0, (sum, item) => sum + item.pageCount);
+    final target = targetDays < 1 ? 1 : targetDays;
+    final dailyPages = remainingPages == 0 ? 0 : (remainingPages / target).ceil();
+    final progress = completedJuz.length / 30;
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, dockClearance),
+      children: [
+        if (!localStateLoaded)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: LinearProgressIndicator(
+              minHeight: 2,
+              color: palette.terracotta,
+              backgroundColor: palette.hairline,
+            ),
+          ),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: palette.hairline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isArabic ? 'متابعة ختم القرآن' : 'Quran completion tracker',
+                      style: TextStyle(color: palette.ink, fontSize: 17, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                  Text(
+                    '${completedJuz.length}/30',
+                    style: TextStyle(color: palette.terracotta, fontWeight: FontWeight.w900),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 7,
+                  color: palette.carmine,
+                  backgroundColor: palette.hairline,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                isArabic
+                    ? 'المتبقي: $remainingPages صفحة من $totalPages'
+                    : '$remainingPages pages remaining out of $totalPages',
+                style: TextStyle(color: palette.inkMuted, fontSize: 12.5),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                isArabic
+                    ? 'المعدل المقترح: $dailyPages صفحة يومياً لإكمال الختمة خلال $targetDays يوماً.'
+                    : 'Suggested pace: $dailyPages pages per day to finish in $targetDays days.',
+                style: TextStyle(color: palette.ink, fontSize: 13, height: 1.5, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 7,
+                runSpacing: 7,
+                children: plans.map((plan) {
+                  final selected = plan.days == targetDays;
+                  return ChoiceChip(
+                    selected: selected,
+                    selectedColor: palette.celestial,
+                    checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                    backgroundColor: palette.surfaceMuted,
+                    side: BorderSide(color: selected ? palette.celestial : palette.hairline),
+                    label: Text(plan.labelArabic),
+                    onSelected: (_) => onTargetDaysChanged(plan.days),
+                    labelStyle: TextStyle(
+                      color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                plans.firstWhere((plan) => plan.days == targetDays).descriptionArabic,
+                style: TextStyle(color: palette.inkSubtle, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onOpenQuran,
+                  icon: const Icon(Icons.menu_book_rounded, size: 18),
+                  label: Text(isArabic ? 'فتح المصحف' : 'Open Quran'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: palette.celestial,
+                    foregroundColor: palette.isDark ? Colors.white : palette.canvas,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          isArabic ? 'الأجزاء الثلاثون' : 'The 30 Juz',
+          style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 10),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: juz.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 9,
+            crossAxisSpacing: 9,
+            childAspectRatio: 1.68,
+          ),
+          itemBuilder: (context, index) {
+            final item = juz[index];
+            final done = completedJuz.contains(item.number);
+            return Material(
+              color: done ? palette.terracottaSoft : palette.surface,
+              borderRadius: BorderRadius.circular(15),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(15),
+                onTap: () => onToggleJuz(item.number),
+                child: Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: done ? palette.terracotta : palette.hairline),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              isArabic ? 'الجزء ${item.number}' : 'Juz ${item.number}',
+                              style: TextStyle(
+                                color: palette.ink,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                            size: 18,
+                            color: done ? palette.carmine : palette.inkSubtle,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.titleArabic,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: palette.terracotta, fontWeight: FontWeight.w800, fontSize: 14),
+                      ),
+                      const Spacer(),
+                      Text(
+                        item.startSurahArabic,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: palette.inkMuted, fontSize: 10.5),
+                      ),
+                      Text(
+                        '${item.pageCount} ${isArabic ? 'صفحة' : 'pages'}',
+                        style: TextStyle(color: palette.inkSubtle, fontSize: 10),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        Text(
+          isArabic
+              ? 'اضغط على بطاقة الجزء لتحديده كمكتمل أو إعادته إلى القائمة.'
+              : 'Tap a Juz card to mark it complete or return it to the list.',
+          style: TextStyle(color: palette.inkSubtle, fontSize: 11.5),
+        ),
+      ],
+    );
+  }
+}
+
+class _LibraryDetailBlock extends StatelessWidget {
+  final String title;
+  final String text;
+  final SakeenahSanctuaryPalette palette;
+
+  const _LibraryDetailBlock({
+    required this.title,
+    required this.text,
+    required this.palette,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: palette.surfaceMuted,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: palette.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: TextStyle(color: palette.terracotta, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 6),
+          Text(text, style: TextStyle(color: palette.ink, fontSize: 14, height: 1.7)),
+        ],
+      ),
+    );
+  }
+}
+
+
