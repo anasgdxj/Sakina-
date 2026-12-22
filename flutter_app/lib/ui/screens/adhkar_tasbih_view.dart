@@ -55,7 +55,7 @@ extension _AdhkarTasbihView on _AdhkarTasbihScreenState {
                         InkWell(
                           onTap: () {
                             const targets = [33, 99, 100];
-                            setState(() => _target = targets[(targets.indexOf(_target) + 1) % targets.length]);
+                            _updateTasbihState(() => _target = targets[(targets.indexOf(_target) + 1) % targets.length]);
                           },
                           borderRadius: BorderRadius.circular(999),
                           child: Padding(
@@ -136,7 +136,7 @@ extension _AdhkarTasbihView on _AdhkarTasbihScreenState {
                       fontSize: 12.5,
                     ),
                   ),
-                  onSelected: (_) => setState(() {
+                  onSelected: (_) => _updateTasbihState(() {
                     _showFavoritesOnly = cat.$1 == 'FAVORITES';
                     _selectedCategory = _showFavoritesOnly ? 'ALL' : cat.$1;
                   }),
