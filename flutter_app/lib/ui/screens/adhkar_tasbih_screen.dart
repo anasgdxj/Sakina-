@@ -907,6 +907,7 @@ class _AdhkarTasbihScreenState extends State<AdhkarTasbihScreen> {
                 child: ChoiceChip(
                   selected: selected,
                   selectedColor: palette.celestial,
+                  checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                   backgroundColor: palette.surface,
                   side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
