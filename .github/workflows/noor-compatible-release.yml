@@ -5,7 +5,6 @@ on:
     branches:
       - integration/sanctuary-light-20261216
       - work/sanctuary-v2.0.20
-      - work/issue8-visual-polish
   push:
     branches:
       - release/google-ai-studio-audio-20261214
@@ -179,10 +178,6 @@ jobs:
           COUNT=0
           for APK in "$APK_DIR"/app-*-release.apk; do
             test -s "$APK"
-            if ! unzip -Z1 "$APK" | grep -Fxq "assets/flutter_assets/assets/catalog/dhikr_presets.json"; then
-              echo "::error::The full adhkar catalogue is missing from $(basename "$APK")."
-              exit 1
-            fi
             APK_NAME="$(basename "$APK")"
             if [[ "$APK_NAME" =~ ^app-(arm64-v8a|armeabi-v7a|x86_64)-release\.apk$ ]]; then
               ABI="${BASH_REMATCH[1]}"
@@ -196,13 +191,17 @@ jobs:
                 exit 1
               fi
             done
-            NATIVE_ABIS="$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" && NF >= 3 && $3 ~ /\.so$/ { print $2 }' | sort -u | tr '\n' ' ')"
+            NATIVE_ABIS="$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" && NF >= 3 && $3 ~ /\.so$/ { print $2 }' | sort -u | tr '\\n' ' ')"
             if [[ "$NATIVE_ABIS" != "$ABI " ]]; then
               echo "::error::Unexpected native ABI entries in $APK_NAME: $NATIVE_ABIS"
               exit 1
             fi
+            if ! unzip -Z1 "$APK" | grep -Fxq "assets/flutter_assets/assets/catalog/dhikr_presets.json"; then
+              echo "::error::The full adhkar catalogue is missing from $(basename "$APK")."
+              exit 1
+            fi
             COUNT=$((COUNT + 1))
-            echo "Verifying $APK_NAME"
+            echo "Verifying $(basename "$APK")"
             "$SDK_APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apk-signature.txt"
             ACTUAL_SHA256="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
             ACTUAL_SHA1="$(sed -n 's/.*certificate SHA-1 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
