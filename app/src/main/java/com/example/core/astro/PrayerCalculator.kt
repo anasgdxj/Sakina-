@@ -4,6 +4,7 @@ import android.icu.util.IslamicCalendar
 import android.icu.util.ULocale
 import com.example.core.i18n.AppLanguage
 import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.PI
 import kotlin.math.abs
@@ -217,11 +218,11 @@ object PrayerCalculator {
         val h = norm / 60
         val m = norm % 60
         return if (use24Hour) {
-            "%02d:%02d".format(h, m)
+            String.format(Locale.US, "%02d:%02d", h, m)
         } else {
             val h12 = if (h % 12 == 0) 12 else h % 12
             val suffix = if (h < 12) "AM" else "PM"
-            "%d:%02d %s".format(h12, m, suffix)
+            String.format(Locale.US, "%d:%02d %s", h12, m, suffix)
         }
     }
 

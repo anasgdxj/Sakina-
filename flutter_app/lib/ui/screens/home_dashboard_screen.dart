@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/bridge/android_native_bridge.dart';
+import '../../core/utils/prayer_time_digits.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../widgets/sanctuary_state_card.dart';
@@ -187,12 +188,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               _PrayerMoment(
                 palette: palette,
                 prayerName: isArabic ? nextPrayer.nameAr : nextPrayer.nameEn,
-                prayerTime: _arabicDigits(nextPrayer.formattedTime, isArabic),
+                prayerTime: normalizePrayerTimeDigits(nextPrayer.formattedTime),
                 remaining: isArabic
-                    ? _arabicDigits(_twoDigits(remainingHours), true) +
-                        ' س  ' +
-                        _arabicDigits(_twoDigits(remainingRemainder), true) +
-                        ' د'
+                    ? _twoDigits(remainingHours) + ' س  ' + _twoDigits(remainingRemainder) + ' د'
                     : _twoDigits(remainingHours) + ' h  ' + _twoDigits(remainingRemainder) + ' m',
                 progress: progress,
                 periodLabel: widget.locationLabel +
