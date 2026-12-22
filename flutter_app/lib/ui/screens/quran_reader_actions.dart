@@ -38,7 +38,7 @@ extension _QuranReaderActions on _QuranReaderScreenState {
         level: next,
       );
       if (!mounted) return;
-      setState(() {
+      _updateReaderState(() {
         _hifzProgress = {
           for (final row in rows)
             if (row['ayahId'] != null) row['ayahId'].toString(): row,
@@ -109,7 +109,7 @@ extension _QuranReaderActions on _QuranReaderScreenState {
         ayahNumber: ayah.ayahNumber,
       );
       if (!mounted) return;
-      setState(() => _bookmarkedAyahKeys = updated);
+      _updateReaderState(() => _bookmarkedAyahKeys = updated);
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -170,7 +170,7 @@ extension _QuranReaderActions on _QuranReaderScreenState {
                         activeColor: palette.terracotta,
                         onChanged: (v) {
                           setSheetState(() {});
-                          setState(() => _fontSize = v);
+                          _updateReaderState(() => _fontSize = v);
                         },
                       ),
                     ),
@@ -194,7 +194,7 @@ extension _QuranReaderActions on _QuranReaderScreenState {
                   value: _showTranslation,
                   onChanged: (v) {
                     setSheetState(() {});
-                    setState(() => _showTranslation = v);
+                    _updateReaderState(() => _showTranslation = v);
                   },
                 ),
                 const SizedBox(height: 8),
@@ -221,7 +221,7 @@ extension _QuranReaderActions on _QuranReaderScreenState {
                           ),
                           onSelected: (_) {
                             setSheetState(() {});
-                            setState(() => _repeatTarget = count);
+                            _updateReaderState(() => _repeatTarget = count);
                           },
                         );
                       }).toList(),
