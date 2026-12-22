@@ -284,7 +284,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       setState(() {
         _homePrayerSchedule = const [];
         _homePrayerLoading = false;
-        final diagnostic = error.toString().replaceAll(RegExp(r'\\s+'), ' ').trim();
+        final diagnostic = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
         _homePrayerError = diagnostic.isEmpty
             ? error.runtimeType.toString()
             : (diagnostic.length > 180 ? diagnostic.substring(0, 180) : diagnostic);
