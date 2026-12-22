@@ -83,6 +83,8 @@ void main() {
     await tester.tap(find.text('مواقيت الصلاة والقبلة'));
     await tester.pumpAndSettle();
     expect(find.byType(PrayerQiblaScreen), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+    await tester.pumpAndSettle();
     expect(find.text('٠٥:٠٠'), findsNothing);
     expect(find.text('05:00'), findsOneWidget);
 
