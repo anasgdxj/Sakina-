@@ -83,8 +83,6 @@ class PrayerCalculatorTimeZoneTest {
         assertTrue("Maghrib must precede Isha", schedule.maghribMinutes < schedule.ishaMinutes)
     }
 
-}
-
     @Test
     fun formatMinutesAlwaysUsesWesternDigitsWhenDefaultLocaleIsArabic() {
         val previousLocale = Locale.getDefault()
@@ -97,3 +95,4 @@ class PrayerCalculatorTimeZoneTest {
             Locale.setDefault(previousLocale)
         }
     }
+}
