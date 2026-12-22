@@ -82,7 +82,7 @@ class ObservatorySakinahHubScreen extends StatelessWidget {
         _HubEntry(
           palette: palette,
           icon: Icons.tune_rounded,
-          title: isArabic ? 'الحساب والتحديث والنسخ الاحتياطي' : 'Account, updates & backup',
+          title: isArabic ? 'الحساب والبيانات والتحديث' : 'Account, data & updates',
           description: isArabic
               ? 'تسجيل Google، حفظ بياناتك، وفحص تحديث التطبيق'
               : 'Google sign-in, data backup and app updates',

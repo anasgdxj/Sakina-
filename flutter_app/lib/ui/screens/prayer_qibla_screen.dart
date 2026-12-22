@@ -5,6 +5,7 @@ import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
+import '../widgets/sanctuary_state_card.dart';
 
 class PrayerQiblaScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -271,7 +272,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: widget.palette.surface,
           margin: EdgeInsetsDirectional.fromSTEB(
-            16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
+            16, 8, 16, (sanctuaryDockBottomPadding(context) + 16).clamp(0.0, double.infinity).toDouble(),
           ),
           content: Text(
             denied
@@ -291,6 +292,11 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
   }
 
   Future<void> _loadSchedule(_PrayerPlace city, {required String methodId}) async {
+    if (!mounted) return;
+    setState(() {
+      _isLoadingSchedule = true;
+      _scheduleError = null;
+    });
     try {
       final result = await AndroidNativeBridge.calculatePrayerTimes(
         latitude: city.lat,
@@ -403,15 +409,15 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
               final active = _deviceLocation == null && idx == _selectedCityIdx;
               return ChoiceChip(
                 selected: active,
-                selectedColor: palette.celestial,
-                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                selectedColor: sanctuaryChipSelectedBackground(palette),
+                checkmarkColor: sanctuaryChipSelectedForeground(palette),
                 backgroundColor: widget.palette.surface,
                 side: BorderSide(color: active ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 label: Text(
                   widget.isArabic ? c.nameAr : c.nameEn,
                   style: TextStyle(
-                    color: active ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
+                    color: active ? sanctuaryChipSelectedForeground(palette) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
@@ -560,7 +566,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                       behavior: SnackBarBehavior.floating,
                       backgroundColor: widget.palette.surface,
                                   margin: EdgeInsetsDirectional.fromSTEB(
-            16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
+            16, 8, 16, (sanctuaryDockBottomPadding(context) + 16).clamp(0.0, double.infinity).toDouble(),
           ),
           content: Text(
                         ok
@@ -590,14 +596,36 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
         // جدول الصلوات المحسوب من Kotlin للمدينة المختارة واليوم الحالي
         if (_isLoadingSchedule)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+          SanctuaryStateCard.loading(
+            title: widget.isArabic ? 'جارٍ حساب مواقيت الصلاة' : 'Calculating prayer times',
+            message: widget.isArabic
+                ? 'يتم الحساب محلياً وفق المدينة وطريقة الحساب والمنطقة الزمنية المختارة.'
+                : 'Calculating locally from the selected city, method and time zone.',
+            isArabic: widget.isArabic,
+            surfaceColor: palette.surface,
+            borderColor: palette.hairline,
+            inkColor: palette.ink,
+            mutedInkColor: palette.inkMuted,
+            accentColor: palette.terracotta,
           )
         else if (_scheduleError != null)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(_scheduleError!, style: TextStyle(color: palette.carmine)),
+          SanctuaryStateCard.error(
+            title: widget.isArabic ? 'تعذّر حساب مواقيت الصلاة' : 'Prayer times could not be calculated',
+            message: widget.isArabic
+                ? 'تحقق من المدينة وطريقة الحساب، ثم أعد المحاولة.'
+                : 'Check the selected city and calculation method, then retry.',
+            diagnostic: _scheduleError,
+            isArabic: widget.isArabic,
+            primaryActionLabel: widget.isArabic ? 'إعادة المحاولة' : 'Retry',
+            onPrimaryAction: () {
+              _loadSchedule(_activePlace, methodId: _selectedMethodId);
+            },
+            surfaceColor: palette.surface,
+            borderColor: palette.hairline,
+            inkColor: palette.ink,
+            mutedInkColor: palette.inkMuted,
+            subtleInkColor: palette.inkSubtle,
+            accentColor: palette.carmine,
           )
         else
         ..._prayerSchedule.asMap().entries.map((entry) {

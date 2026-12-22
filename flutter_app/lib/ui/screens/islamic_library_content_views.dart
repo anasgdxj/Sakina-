@@ -125,14 +125,14 @@ class _CuratedAdhkarViewState extends State<_CuratedAdhkarView> {
                 padding: const EdgeInsetsDirectional.only(end: 7),
                 child: ChoiceChip(
                   selected: selected,
-                  selectedColor: palette.celestial,
-                  checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                  selectedColor: sanctuaryChipSelectedBackground(palette),
+                  checkmarkColor: sanctuaryChipSelectedForeground(palette),
                   backgroundColor: palette.surface,
                   side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                   label: Text(_label(category)),
                   onSelected: (_) => setState(() => _category = category),
                   labelStyle: TextStyle(
-                    color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
+                    color: selected ? sanctuaryChipSelectedForeground(palette) : palette.ink,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
