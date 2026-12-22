@@ -132,14 +132,14 @@ class _AsmaNamesViewState extends State<_AsmaNamesView> {
                 padding: const EdgeInsetsDirectional.only(end: 7),
                 child: ChoiceChip(
                   selected: selected,
-                  selectedColor: palette.celestial,
-                  checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                  selectedColor: sanctuaryChipSelectedBackground(palette),
+                  checkmarkColor: sanctuaryChipSelectedForeground(palette),
                   backgroundColor: palette.surface,
                   side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                   label: Text(_categoryLabel(category)),
                   onSelected: (_) => setState(() => _category = category),
                   labelStyle: TextStyle(
-                    color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
+                    color: selected ? sanctuaryChipSelectedForeground(palette) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 11.5,
                   ),
@@ -436,14 +436,14 @@ class _KhatmahView extends StatelessWidget {
                   final selected = plan.days == targetDays;
                   return ChoiceChip(
                     selected: selected,
-                    selectedColor: palette.celestial,
-                    checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                    selectedColor: sanctuaryChipSelectedBackground(palette),
+                    checkmarkColor: sanctuaryChipSelectedForeground(palette),
                     backgroundColor: palette.surfaceMuted,
                     side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                     label: Text(plan.labelArabic),
                     onSelected: (_) => onTargetDaysChanged(plan.days),
                     labelStyle: TextStyle(
-                      color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
+                      color: selected ? sanctuaryChipSelectedForeground(palette) : palette.ink,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
