@@ -5,6 +5,7 @@ on:
     branches:
       - integration/sanctuary-light-20261216
       - work/sanctuary-v2.0.20
+      - work/issue8-library-split
   push:
     branches:
       - integration/flutter-validation-20261214
