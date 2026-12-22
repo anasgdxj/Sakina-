@@ -326,7 +326,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                   dropdownColor: palette.surface,
                   borderRadius: BorderRadius.circular(14),
                   style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w800),
-                  items: _reciterNamesArabic.keys.map((id) {
+                  items: _QuranReaderScreenState._reciterNamesArabic.keys.map((id) {
                     return DropdownMenuItem<String>(
                       value: id,
                       child: Text(_reciterName(id)),
