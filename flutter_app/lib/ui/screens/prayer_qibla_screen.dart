@@ -318,7 +318,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       });
     } catch (error) {
       if (!mounted) return;
-      final diagnostic = error.toString().replaceAll(RegExp(r'\\s+'), ' ').trim();
+      final diagnostic = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
       final detail = diagnostic.isEmpty
           ? error.runtimeType.toString()
           : (diagnostic.length > 150 ? diagnostic.substring(0, 150) : diagnostic);
