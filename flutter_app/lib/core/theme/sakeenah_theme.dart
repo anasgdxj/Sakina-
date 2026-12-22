@@ -184,6 +184,8 @@ class SakeenahSanctuaryPalette {
 
 /// Dark surfaces are used for selected chips in dark mode so their labels and
 /// checkmarks remain legible. Light mode uses the deep slate accent instead.
+// Keep selected chips on a dark surface in night mode; ivory labels/checkmarks
+// then retain WCAG-friendly contrast instead of blending into a pale accent fill.
 Color sanctuaryChipSelectedBackground(SakeenahSanctuaryPalette palette) =>
     palette.isDark ? palette.surface : palette.celestial;
 
