@@ -437,50 +437,67 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        const SizedBox(height: 7),
+        Row(
           children: [
-            FilterChip(
-              selected: _showBookmarksOnly,
-              selectedColor: palette.celestial,
-              checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
-              backgroundColor: palette.surface,
-              side: BorderSide(color: _showBookmarksOnly ? palette.celestial : palette.hairline),
-              avatar: Icon(
-                _showBookmarksOnly ? Icons.bookmarks_rounded : Icons.bookmark_border_rounded,
-                size: 17,
-                color: _showBookmarksOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+            Expanded(
+              child: FilterChip(
+                selected: _showBookmarksOnly,
+                selectedColor: palette.celestial,
+                checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                backgroundColor: palette.surface,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 3),
+                side: BorderSide(color: _showBookmarksOnly ? palette.celestial : palette.hairline),
+                label: Text(
+                  widget.isArabic
+                      ? 'المحفوظة (${_bookmarkedAyahKeys.length})'
+                      : 'Saved (${_bookmarkedAyahKeys.length})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _showBookmarksOnly
+                        ? (palette.isDark ? palette.canvas : Colors.white)
+                        : palette.ink,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onSelected: (selected) => setState(() => _showBookmarksOnly = selected),
               ),
-              label: Text(
-                widget.isArabic
-                    ? 'الآيات المحفوظة (${_bookmarkedAyahKeys.length})'
-                    : 'Bookmarks (${_bookmarkedAyahKeys.length})',
-              ),
-              onSelected: (selected) => setState(() => _showBookmarksOnly = selected),
             ),
-            FilterChip(
-              selected: _showHifzDueOnly,
-              selectedColor: palette.celestial,
-              checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
-              backgroundColor: palette.surface,
-              side: BorderSide(color: _showHifzDueOnly ? palette.celestial : palette.hairline),
-              avatar: Icon(
-                Icons.school_outlined,
-                size: 17,
-                color: _showHifzDueOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
+            const SizedBox(width: 7),
+            Expanded(
+              child: FilterChip(
+                selected: _showHifzDueOnly,
+                selectedColor: palette.celestial,
+                checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                backgroundColor: palette.surface,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 3),
+                side: BorderSide(color: _showHifzDueOnly ? palette.celestial : palette.hairline),
+                label: Text(
+                  widget.isArabic
+                      ? 'للمراجعة (${_hifzDueCount})'
+                      : 'Review (${_hifzDueCount})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _showHifzDueOnly
+                        ? (palette.isDark ? palette.canvas : Colors.white)
+                        : palette.ink,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onSelected: (selected) => setState(() => _showHifzDueOnly = selected),
               ),
-              label: Text(
-                widget.isArabic
-                    ? 'مراجعة الحفظ الآن (${_hifzDueCount})'
-                    : 'Hifz due (${_hifzDueCount})',
-              ),
-              onSelected: (selected) => setState(() => _showHifzDueOnly = selected),
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
 
         // 2. شريط السور الأوفلاين
         SizedBox(
@@ -512,11 +529,11 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             },
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 10),
 
         // 3. التقسيم اللامتناظر السويسري لرأس السورة (رقم ضخم + بيانات السورة)
         Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
           decoration: BoxDecoration(
             color: palette.surface,
             borderRadius: BorderRadius.circular(18),
@@ -528,7 +545,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 surah.number.toString().padLeft(3, '0'),
                 style: TextStyle(
                   color: palette.carmine,
-                  fontSize: 48,
+                  fontSize: 40,
                   height: 1.0,
                   fontWeight: FontWeight.w800,
                   fontFeatures: const [FontFeature.tabularFigures()],
