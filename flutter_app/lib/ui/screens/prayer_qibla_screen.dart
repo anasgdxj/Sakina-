@@ -118,8 +118,64 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
   Future<void> _restoreCityAndLoadSchedule() async {
     final prefs = await _tryLoadPreferences();
     if (prefs == null) {
-      // Use the built-in city as a temporary fallback. The user can still choose
-      // their actual city and get a calculation even while persistence is unavailable.
+      // SharedPreferences may be unavailable while the native Android bridge is
+      // still healthy. Recover the last city/method from the app's native DataStore
+      // before falling back to the built-in default, so we do not silently replace
+      // a user's saved location with Makkah.
+      try {
+        final nativePrefs = await AndroidNativeBridge.getPrayerPreferences();
+        final hasExplicitLocation = nativePrefs['hasExplicitLocation'] == true;
+        final latitudeValue = nativePrefs['latitude'];
+        final longitudeValue = nativePrefs['longitude'];
+        final latitude = latitudeValue is num ? latitudeValue.toDouble() : double.nan;
+        final longitude = longitudeValue is num ? longitudeValue.toDouble() : double.nan;
+        if (hasExplicitLocation &&
+            latitude.isFinite &&
+            longitude.isFinite &&
+            latitude >= -90 &&
+            latitude <= 90 &&
+            longitude >= -180 &&
+            longitude <= 180) {
+          final matchingCityIndex = _cities.indexWhere((city) =>
+              (city.lat - latitude).abs() < 0.02 &&
+              (city.lng - longitude).abs() < 0.02);
+          final cityName = nativePrefs['cityName'] is String
+              ? (nativePrefs['cityName'] as String).trim()
+              : '';
+          final fallbackCity = matchingCityIndex >= 0 ? _cities[matchingCityIndex] : _cities.first;
+          final methodId = _validatedMethod(
+            nativePrefs['methodId'] is String ? nativePrefs['methodId'] as String : null,
+            fallbackCity.method,
+          );
+          final nativeTimeZone = nativePrefs['timeZoneId'];
+          final timeZoneId = nativeTimeZone is String && nativeTimeZone.trim().isNotEmpty
+              ? nativeTimeZone.trim()
+              : fallbackCity.timeZoneId;
+          final usesDeviceTimeZone = nativePrefs['usesDeviceTimeZone'] == true;
+          final place = (
+            nameAr: cityName.isEmpty ? fallbackCity.nameAr : cityName,
+            nameEn: cityName.isEmpty ? fallbackCity.nameEn : cityName,
+            lat: latitude,
+            lng: longitude,
+            method: methodId,
+            timeZoneId: timeZoneId,
+            usesDeviceTimeZone: usesDeviceTimeZone,
+          );
+          if (!mounted) return;
+          setState(() {
+            if (matchingCityIndex >= 0) _selectedCityIdx = matchingCityIndex;
+            _deviceLocation = matchingCityIndex >= 0 ? null : place;
+            _selectedMethodId = methodId;
+          });
+          await _loadSchedule(place, methodId: methodId);
+          return;
+        }
+      } catch (error) {
+        debugPrint('Sakeenah native prayer settings unavailable: $error');
+      }
+
+      // The native settings fallback was unavailable or had no explicit city.
+      // Keep a deterministic default; the user can still select their city.
       final fallbackCity = _cities[_selectedCityIdx];
       if (!mounted) return;
       setState(() {
