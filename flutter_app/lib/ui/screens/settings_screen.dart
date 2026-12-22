@@ -230,7 +230,7 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: _ThemeSwatchCard(
                       palette: palette,
-                      title: _isAr ? 'حسب وقت اليوم' : 'By time of day',
+                      title: _isAr ? 'تلقائي' : 'Automatic',
                       bgPreview: const Color(0xFFF5F1E8),
                       accentPreview: const Color(0xFFB87958),
                       selected: themeMode == SakeenahThemeMode.system,
@@ -520,15 +520,15 @@ class SettingsScreen extends StatelessWidget {
   Widget _langChip(String label, bool selected, VoidCallback onTap) {
     return ChoiceChip(
       selected: selected,
-      selectedColor: palette.celestial,
-      checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+      selectedColor: sanctuaryChipSelectedBackground(palette),
+      checkmarkColor: sanctuaryChipSelectedForeground(palette),
       backgroundColor: palette.surfaceMuted,
       side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       label: Text(
         label,
         style: TextStyle(
-          color: selected ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
+          color: selected ? sanctuaryChipSelectedForeground(palette) : palette.ink,
           fontWeight: FontWeight.w700,
         ),
       ),
