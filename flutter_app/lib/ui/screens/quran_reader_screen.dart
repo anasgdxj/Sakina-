@@ -445,12 +445,13 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             FilterChip(
               selected: _showBookmarksOnly,
               selectedColor: palette.celestial,
+              checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
               backgroundColor: palette.surface,
               side: BorderSide(color: _showBookmarksOnly ? palette.celestial : palette.hairline),
               avatar: Icon(
                 _showBookmarksOnly ? Icons.bookmarks_rounded : Icons.bookmark_border_rounded,
                 size: 17,
-                color: _showBookmarksOnly ? (palette.isDark ? palette.canvas : palette.terracotta) : palette.terracotta,
+                color: _showBookmarksOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
               ),
               label: Text(
                 widget.isArabic
@@ -462,12 +463,13 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             FilterChip(
               selected: _showHifzDueOnly,
               selectedColor: palette.celestial,
+              checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
               backgroundColor: palette.surface,
               side: BorderSide(color: _showHifzDueOnly ? palette.celestial : palette.hairline),
               avatar: Icon(
                 Icons.school_outlined,
                 size: 17,
-                color: _showHifzDueOnly ? (palette.isDark ? palette.canvas : palette.terracotta) : palette.terracotta,
+                color: _showHifzDueOnly ? (palette.isDark ? palette.canvas : Colors.white) : palette.terracotta,
               ),
               label: Text(
                 widget.isArabic
@@ -493,13 +495,14 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               return ChoiceChip(
                 selected: selected,
                 selectedColor: palette.celestial,
+              checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                 backgroundColor: palette.surface,
                 side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 label: Text(
                   '${item.number.toString().padLeft(2, '0')} · ${widget.isArabic ? item.nameAr : item.nameEn}',
                   style: TextStyle(
-                    color: selected ? (palette.isDark ? palette.canvas : palette.ink) : palette.ink,
+                    color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
@@ -1132,10 +1135,11 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                         return ChoiceChip(
                           selected: selected,
                           selectedColor: palette.celestial,
+              checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                           label: Text(
                             '${count}x',
                             style: TextStyle(
-                              color: selected ? (palette.isDark ? palette.canvas : palette.ink) : palette.ink,
+                              color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
                             ),
                           ),
                           onSelected: (_) {
