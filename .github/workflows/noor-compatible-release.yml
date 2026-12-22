@@ -190,7 +190,7 @@ jobs:
             test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='45' versionName='2.0.21'" "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='46' versionName='2.0.22'" "$RUNNER_TEMP/apk-badging.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
@@ -203,8 +203,8 @@ jobs:
       - name: Generate ABI-aware update manifest
         id: update-manifest
         env:
-          ANDROID_VERSION_NAME: '2.0.21'
-          ANDROID_VERSION_CODE: '45'
+          ANDROID_VERSION_NAME: '2.0.22'
+          ANDROID_VERSION_CODE: '46'
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/release"
@@ -248,7 +248,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.0.21: validated maintenance build with the immersive Mushaf viewer, accessible prayer loading and retry states, dynamic floating-dock clearance, and reusable state and section components. Retains the Noor-compatible package and original signing certificate.",
+              "releaseNotes": "Sakeenah 2.0.22: removes the optional image-based Mushaf pages section while preserving the offline Quran text reader, ayah audio, tafsir, bookmarks and memorization. Aligns Android and Flutter version metadata and improves prayer-time error diagnostics. Retains the Noor-compatible package and original signing certificate.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
@@ -261,7 +261,7 @@ jobs:
       - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.0.21-45
+          name: sakeenah-hybrid-release-v2.0.22-46
           path: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
@@ -284,4 +284,4 @@ jobs:
           files: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
-            RELEASE_NOTES_2.0.21.md
+            RELEASE_NOTES_2.0.22.md
