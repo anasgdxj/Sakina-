@@ -159,7 +159,8 @@ class _AsmaNamesViewState extends State<_AsmaNamesView> {
               const Spacer(),
               FilterChip(
                 selected: _favoritesOnly,
-                selectedColor: palette.celestialSoft,
+                selectedColor: sanctuaryChipSelectedBackground(palette),
+                checkmarkColor: sanctuaryChipSelectedForeground(palette),
                 backgroundColor: palette.surface,
                 side: BorderSide(color: palette.hairline),
                 avatar: Icon(
