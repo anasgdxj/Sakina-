@@ -98,7 +98,7 @@ void main() {
 
     await tester.tap(find.text('المرصد والسكينة'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('الحساب والتحديث والنسخ الاحتياطي'));
+    await tester.tap(find.text('الحساب والبيانات والتحديث'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
   });
