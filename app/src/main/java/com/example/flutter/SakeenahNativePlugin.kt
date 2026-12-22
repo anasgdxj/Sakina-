@@ -267,7 +267,51 @@ class SakeenahNativePlugin :
         })
     }
 
+    private val plusService by lazy { com.example.plus.PlusService(appContext) }
+
+    private fun handlePlusCall(call: MethodCall, result: MethodChannel.Result) {
+        pluginScope.launch {
+            try {
+                val host = activity
+                val payload: Map<String, Any?> = when (call.method) {
+                    "plusOverview" -> plusService.overview()
+                    "plusPurchasePlay" -> plusService.purchasePlay(
+                        host ?: throw com.example.plus.PlusException("NO_ACTIVITY", "The app screen is not available."),
+                        call.argument<String>("planCode").orEmpty()
+                    )
+                    "plusRestorePlay" -> plusService.restorePlay()
+                    "plusStartCheckout" -> plusService.startHostedCheckout(
+                        host ?: throw com.example.plus.PlusException("NO_ACTIVITY", "The app screen is not available."),
+                        call.argument<String>("planCode").orEmpty(),
+                        call.argument<String>("currency")
+                    )
+                    "plusRedeemCode" -> plusService.redeem(call.argument<String>("code").orEmpty())
+                    "plusManualRequest" -> plusService.manualRequest(
+                        call.argument<String>("optionId").orEmpty(),
+                        call.argument<String>("planCode").orEmpty(),
+                        call.argument<String>("reference").orEmpty(),
+                        call.argument<String>("note").orEmpty()
+                    )
+                    "plusInstallSource" -> mapOf("installSource" to if (plusService.isPlayInstall()) "play" else "external")
+                    else -> {
+                        result.notImplemented()
+                        return@launch
+                    }
+                }
+                result.success(payload)
+            } catch (error: com.example.plus.PlusException) {
+                result.error(error.code, error.message, null)
+            } catch (error: Exception) {
+                result.error("PLUS_FAILED", error.localizedMessage ?: "Sakeenah Plus is temporarily unavailable.", null)
+            }
+        }
+    }
+
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method.startsWith("plus")) {
+            handlePlusCall(call, result)
+            return
+        }
         when (call.method) {
             "getHifzProgress" -> {
                 pluginScope.launch {
@@ -504,26 +548,12 @@ class SakeenahNativePlugin :
                         val currentSettings = store.overlaySettingsFlow.first()
                         val requestedStyleId = call.argument<Int>("selectedStyleId")
                         if (requestedStyleId != null) {
-                            val isPlusActive = if (requestedStyleId > FloatingAdhkarAccessPolicy.MAX_FREE_STYLES) {
-                                val user = Firebase.auth.currentUser
-                                val idToken = user?.getIdToken(false)?.await()?.token
-                                if (idToken.isNullOrBlank()) {
-                                    false
-                                } else {
-                                    val membershipJson = withContext(Dispatchers.IO) {
-                                        fetchAnasqorPlusJson("/api/membership/me", idToken)
-                                    }
-                                    JSONObject(membershipJson)
-                                        .optJSONObject("membership")
-                                        ?.optBoolean("isPlus", false) == true
-                                }
-                            } else {
-                                false
-                            }
+                            val isPlusActive = requestedStyleId > FloatingAdhkarAccessPolicy.MAX_FREE_STYLES &&
+                                plusService.isPlusActive()
                             if (!FloatingAdhkarAccessPolicy.isStyleAllowed(requestedStyleId, isPlusActive)) {
                                 result.error(
                                     "PLUS_REQUIRED",
-                                    "Floating overlay styles 9–30 require an active ANASQOR Plus membership.",
+                                    "Floating overlay styles 9–30 require an active Sakeenah Plus membership.",
                                     null
                                 )
                                 return@launch

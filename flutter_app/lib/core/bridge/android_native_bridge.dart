@@ -683,6 +683,62 @@ class AndroidNativeBridge {
     return value;
   }
 
+  // ---- Sakeenah Plus (payments are decided by the server; the app never unlocks Plus by itself) ----
+
+  static Future<Map<String, dynamic>> plusOverview() async {
+    if (!_isAndroid) {
+      throw UnsupportedError('Sakeenah Plus requires the Android account bridge.');
+    }
+    final value = await _method.invokeMapMethod<String, dynamic>('plusOverview');
+    if (value == null) {
+      throw PlatformException(code: 'EMPTY_PLUS_RESPONSE', message: 'The membership service returned no data.');
+    }
+    return value;
+  }
+
+  /// Starts a Google Play purchase. Resolves with `status`: success | pending | cancelled.
+  static Future<Map<String, dynamic>> plusPurchasePlay(String planCode) async =>
+      await _method.invokeMapMethod<String, dynamic>('plusPurchasePlay', {'planCode': planCode}) ??
+      <String, dynamic>{'status': 'failed'};
+
+  static Future<Map<String, dynamic>> plusRestorePlay() async =>
+      await _method.invokeMapMethod<String, dynamic>('plusRestorePlay') ?? <String, dynamic>{'status': 'failed'};
+
+  /// Creates a hosted checkout session and opens it in the browser.
+  static Future<Map<String, dynamic>> plusStartCheckout(String planCode, {String? currency}) async =>
+      await _method.invokeMapMethod<String, dynamic>(
+          'plusStartCheckout', {'planCode': planCode, if (currency != null) 'currency': currency}) ??
+      <String, dynamic>{'status': 'failed'};
+
+  static Future<Map<String, dynamic>> plusRedeemCode(String code) async =>
+      await _method.invokeMapMethod<String, dynamic>('plusRedeemCode', {'code': code}) ??
+      <String, dynamic>{'status': 'failed'};
+
+  static Future<Map<String, dynamic>> plusManualRequest({
+    required String optionId,
+    required String planCode,
+    required String reference,
+    String note = '',
+  }) async =>
+      await _method.invokeMapMethod<String, dynamic>('plusManualRequest', {
+        'optionId': optionId,
+        'planCode': planCode,
+        'reference': reference,
+        'note': note,
+      }) ??
+      <String, dynamic>{'status': 'failed'};
+
+  /// `play` when installed from Google Play, otherwise `external`. Defaults to external off-device.
+  static Future<String> plusInstallSource() async {
+    if (!_isAndroid) return 'external';
+    try {
+      final value = await _method.invokeMapMethod<String, dynamic>('plusInstallSource');
+      return value?['installSource']?.toString() ?? 'external';
+    } on MissingPluginException {
+      return 'external';
+    }
+  }
+
   /// Refresh the Android home-screen tasbih widget after the shared local count changes.
   static Future<void> refreshTasbihWidget() async {
     if (!_isAndroid) return;

@@ -18,6 +18,7 @@ import 'habits_screen.dart';
 import 'more_hub_screen.dart';
 import 'share_card_designer_screen.dart';
 import 'advanced_features_screen.dart';
+import 'plus_screen.dart';
 import 'observatory_sakinah_hub_screen.dart';
 
 class SakeenahShell extends StatefulWidget {
@@ -341,7 +342,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       'adhkar' || 'adhkar_morning' || 'adhkar_evening' || 'dhikr' || 'tasbih' => 3,
       'assistant' => 6,
       'habits' => 7,
-      'khushu' || 'plus' => 10,
+      'khushu' => 10,
+      'plus' => 12,
       _ => null,
     };
     if (tab == null || !mounted) return;
@@ -1065,6 +1067,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           onToggleFloatingAdhkar: _toggleFloatingAdhkar,
           onOpenSettings: () => setState(() => _tabIndex = 8),
           onOpenAdvanced: () => setState(() => _tabIndex = 10),
+          onOpenPlus: () => setState(() => _tabIndex = 12),
         ),
       6 => AssistantScreen(
           palette: palette,
@@ -1079,11 +1082,18 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           palette: palette,
           isArabic: _isArabic,
         ),
+      12 => PlusScreen(
+          palette: palette,
+          isArabic: _isArabic,
+          onBack: () => setState(() => _tabIndex = 5),
+          onOpenSettings: () => setState(() => _tabIndex = 8),
+        ),
       10 => AdvancedFeaturesScreen(
           palette: palette,
           isArabic: _isArabic,
           onBack: () => setState(() => _tabIndex = 5),
           onOpenSettings: () => setState(() => _tabIndex = 8),
+          onOpenPlus: () => setState(() => _tabIndex = 12),
         ),
       11 => ObservatorySakinahHubScreen(
           palette: palette,

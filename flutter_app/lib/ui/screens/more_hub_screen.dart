@@ -13,6 +13,7 @@ class MoreHubScreen extends StatelessWidget {
   final ValueChanged<bool> onToggleFloatingAdhkar;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenAdvanced;
+  final VoidCallback onOpenPlus;
 
   const MoreHubScreen({
     super.key,
@@ -25,12 +26,19 @@ class MoreHubScreen extends StatelessWidget {
     required this.onToggleFloatingAdhkar,
     required this.onOpenSettings,
     required this.onOpenAdvanced,
+    required this.onOpenPlus,
   });
 
   @override
   Widget build(BuildContext context) {
     final dockClearance = sanctuaryDockBottomPadding(context);
     final items = [
+      (
+        title: isArabic ? 'سكينة بلس' : 'Sakeenah Plus',
+        subtitle: isArabic ? 'العضوية الاختيارية: أنماط وأيقونات حصرية وطرق دفع متعددة' : 'Optional membership: exclusive styles, icons and flexible payment',
+        icon: Icons.auto_awesome_rounded,
+        action: onOpenPlus,
+      ),
       (
         title: isArabic ? 'المساعد البحثي' : 'Research assistant',
         subtitle: isArabic ? 'اسأل وابحث واحفظ خلاصاتك محلياً' : 'Ask questions and save research locally',
@@ -51,7 +59,7 @@ class MoreHubScreen extends StatelessWidget {
       ),
       (
         title: isArabic ? 'الميزات الإضافية' : 'Extended features',
-        subtitle: isArabic ? 'المحراب والخشوع، ANASQOR Plus، الأيقونات والأدوات' : 'Khushu, ANASQOR Plus, launcher icons and widgets',
+        subtitle: isArabic ? 'المحراب والخشوع، الأيقونات والأدوات' : 'Khushu, launcher icons and widgets',
         icon: Icons.auto_awesome_mosaic_rounded,
         action: onOpenAdvanced,
       ),

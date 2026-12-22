@@ -1,12 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
 import '../../core/bridge/android_native_bridge.dart';
+import '../../core/plus/plus_state.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../widgets/khushu_experience_panel.dart';
-import '../widgets/sanctuary_feature_label.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
 
 class AdvancedFeaturesScreen extends StatefulWidget {
@@ -14,6 +13,7 @@ class AdvancedFeaturesScreen extends StatefulWidget {
   final bool isArabic;
   final VoidCallback onBack;
   final VoidCallback onOpenSettings;
+  final VoidCallback onOpenPlus;
 
   const AdvancedFeaturesScreen({
     super.key,
@@ -21,6 +21,7 @@ class AdvancedFeaturesScreen extends StatefulWidget {
     required this.isArabic,
     required this.onBack,
     required this.onOpenSettings,
+    required this.onOpenPlus,
   });
 
   @override
@@ -36,20 +37,10 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
   String? _feedback;
   bool _feedbackIsError = false;
 
-  List<Map<String, dynamic>> _plans = const [];
-  Map<String, dynamic>? _membership;
-  bool _paymentEnabled = false;
-  bool _plusSignedIn = false;
+  PlusState _plus = const PlusState();
   bool _plusLoading = false;
-  String? _plusError;
-  String? _membershipError;
 
-  bool get _hasPremiumIcons {
-    final entitlements = _membership?['entitlements'];
-    final hasEntitlement = entitlements is Map && entitlements['premiumTypographyAndIcons'] == true;
-    return hasEntitlement || _membership?['isPlus'] == true || _membership?['effectiveStatus'] == 'active';
-  }
-
+  bool get _hasPremiumIcons => _plus.isPlus;
 
   bool get _isAr => widget.isArabic;
 
@@ -98,59 +89,13 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
 
   Future<void> _refreshPlus() async {
     if (_plusLoading) return;
-    setState(() {
-      _plusLoading = true;
-      _plusError = null;
-      _membershipError = null;
-    });
+    setState(() => _plusLoading = true);
     try {
-      final response = await AndroidNativeBridge.getAnasqorPlusOverview();
-      final rawPlans = jsonDecode(response['plansJson']?.toString() ?? '{}');
-      final root = rawPlans is Map ? Map<String, dynamic>.from(rawPlans) : <String, dynamic>{};
-      final plansValue = root['plans'];
-      final plans = plansValue is List
-          ? plansValue.whereType<Map>().map((v) => Map<String, dynamic>.from(v)).toList()
-          : <Map<String, dynamic>>[];
-
-      final gateway = root['paymentGateway'];
-      Map<String, dynamic>? member;
-      final memberRaw = response['membershipJson']?.toString();
-      if (memberRaw != null && memberRaw.isNotEmpty) {
-        final memberJson = jsonDecode(memberRaw);
-        if (memberJson is Map) {
-          final memberRoot = Map<String, dynamic>.from(memberJson);
-          final snapshotRaw = memberRoot['snapshot'];
-          final snapshot = snapshotRaw is Map
-              ? Map<String, dynamic>.from(snapshotRaw)
-              : memberRoot;
-          final membershipRaw = snapshot['membership'] ?? memberRoot['membership'];
-          final membership = membershipRaw is Map
-              ? Map<String, dynamic>.from(membershipRaw)
-              : snapshot;
-          final entitlementsRaw = snapshot['entitlements'] ??
-              memberRoot['entitlements'] ??
-              membership['entitlements'];
-          member = {
-            ...membership,
-            if (entitlementsRaw is Map) 'entitlements': Map<String, dynamic>.from(entitlementsRaw),
-          };
-        }
-      }
+      final response = await AndroidNativeBridge.plusOverview();
       if (!mounted) return;
-      setState(() {
-        _plans = plans;
-        _membership = member;
-        _membershipError = response['membershipError']?.toString();
-        _paymentEnabled = gateway is Map && gateway['enabled'] == true;
-        _plusSignedIn = response['signedIn'] == true;
-      });
+      setState(() => _plus = PlusState.parse(response));
     } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _plusError = _isAr
-            ? 'تعذّر الاتصال بخدمة ANASQOR Plus حالياً. المزايا الأساسية تبقى مجانية.'
-            : 'ANASQOR Plus is currently unavailable. Core features remain free.';
-      });
+      // Alternate icons stay locked when membership cannot be verified.
     } finally {
       if (mounted) setState(() => _plusLoading = false);
     }
@@ -161,8 +106,8 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
     if (style != 'classic' && !_hasPremiumIcons) {
       setState(() {
         _feedback = _isAr
-            ? 'الأيقونات الإضافية متاحة ضمن عضوية ANASQOR Plus فقط.'
-            : 'Alternate launcher icons require ANASQOR Plus.';
+            ? 'الأيقونات الإضافية متاحة ضمن عضوية سكينة بلس فقط.'
+            : 'Alternate launcher icons require Sakeenah Plus.';
         _feedbackIsError = true;
       });
       return;
@@ -293,17 +238,6 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
         ? 32.0
         : sanctuaryDockBottomPadding(context);
     final p = widget.palette;
-    final membershipName = !_plusSignedIn
-        ? (_isAr ? 'ضيف' : 'Guest')
-        : (_membership?['planNameAr']?.toString() ??
-            _membership?['planName']?.toString() ??
-            (_membershipError != null ? (_isAr ? 'غير متاحة' : 'Unavailable') : (_isAr ? 'المجانية' : 'Free')));
-    final membershipStatus = !_plusSignedIn
-        ? 'guest'
-        : (_membership?['effectiveStatus']?.toString() ??
-            _membership?['status']?.toString() ??
-            (_membershipError != null ? 'unverified' : 'free'));
-
     return ListView(
       padding: EdgeInsets.fromLTRB(20, 14, 20, dockClearance),
       children: [
@@ -398,109 +332,28 @@ class _AdvancedFeaturesScreenState extends State<AdvancedFeaturesScreen>
           ),
         ),
         _panel(
-          title: 'ANASQOR Plus',
+          title: _isAr ? 'سكينة بلس' : 'Sakeenah Plus',
           subtitle: _isAr
-              ? 'العضوية اختيارية. تُقرأ الخطط وحالة الحساب باستخدام حساب Google الاختياري فقط. لا يوجد تسجيل ببريد أو هاتف هنا.'
-              : 'Membership is optional. Plans and status use the optional Google/Firebase session only. No phone or email sign-up is added.',
+              ? 'عضوية اختيارية تفتح الأيقونات البديلة وكل أنماط النافذة العائمة، وتدعم تطوير التطبيق.'
+              : 'Optional membership that unlocks alternate icons and every floating overlay style, and supports development.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _isAr ? 'الحالة: ' + membershipName + ' (' + membershipStatus + ')' : 'Status: ' + membershipName + ' (' + membershipStatus + ')',
+                _plusLoading
+                    ? (_isAr ? 'جارٍ التحقق…' : 'Checking…')
+                    : _plus.isPlus
+                        ? (_isAr ? 'الحالة: عضو بلس' : 'Status: Plus member')
+                        : (_plus.unverified
+                            ? (_isAr ? 'الحالة: تعذّر التحقق' : 'Status: could not verify')
+                            : (_isAr ? 'الحالة: الباقة المجانية' : 'Status: Free plan')),
                 style: TextStyle(color: p.ink, fontWeight: FontWeight.w800),
               ),
-              if (!_plusSignedIn) ...[
-                const SizedBox(height: 6),
-                Text(_isAr ? 'تستخدم التطبيق كضيف. يمكنك ربط Google اختيارياً من الإعدادات.' : 'You are using guest mode. Google sign-in is optional in Settings.',
-                    style: TextStyle(color: p.inkMuted, fontSize: 11.5)),
-                TextButton(onPressed: widget.onOpenSettings, child: Text(_isAr ? 'فتح إعدادات الحساب' : 'Open account settings')),
-              ],
-              if (_plusLoading)
-                const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator()))
-              else if (_plusError != null)
-                Text(_plusError!, style: TextStyle(color: p.terracotta, fontSize: 11.5)),
-              if (_membershipError != null && _plusSignedIn) ...[
-                const SizedBox(height: 6),
-                Text(
-                  _isAr
-                      ? 'تعذّر التحقق من حالة عضويتك من الخادم. لن نعرض حالة مجانية على أنها مؤكدة.'
-                      : 'Membership could not be verified. The app will not mislabel an unavailable result as a confirmed free account.',
-                  style: TextStyle(color: p.terracotta, fontSize: 11.5),
-                ),
-              ]
-              else if (_plans.isNotEmpty) ..._plans.take(4).map((plan) {
-                final rawName = (plan[_isAr ? 'nameAr' : 'nameEn'] ?? plan['name'] ?? plan['id'] ?? '').toString();
-                final planKey = (plan['key'] ?? plan['tier'] ?? plan['id'] ?? '')
-                    .toString()
-                    .toLowerCase();
-                final normalizedName = rawName.toLowerCase();
-                final isPlusPlan = planKey.contains('plus') ||
-                    planKey.contains('premium') ||
-                    normalizedName.contains('plus') ||
-                    rawName.contains('بلس') ||
-                    rawName.contains('بريميوم');
-                final name = isPlusPlan ? (_isAr ? 'أنسقور بلس' : 'ANASQOR Plus') : rawName;
-                final description = (plan[_isAr ? 'descriptionAr' : 'descriptionEn'] ?? '').toString();
-                final cents = (plan['priceCents'] as num?)?.toInt();
-                final currency = plan['currency']?.toString() ?? '';
-                final price = cents == null
-                    ? ''
-                    : (cents == 0
-                        ? (_isAr ? 'مجانية' : 'Free')
-                        : (cents / 100).toStringAsFixed(2) + ' ' + currency);
-                final rawFeatures = plan['features'];
-                final features = rawFeatures is List
-                    ? extractPlanFeatureLabels(
-                        rawFeatures,
-                        isArabic: _isAr,
-                        isPlusPlan: isPlusPlan,
-                      ).take(4).toList(growable: false)
-                    : const <String>[];
-                return Padding(
-                  padding: const EdgeInsets.only(top: 7, bottom: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(name, style: TextStyle(color: p.ink, fontWeight: FontWeight.w800)),
-                          ),
-                          Text(price, style: TextStyle(color: p.terracotta, fontWeight: FontWeight.w900)),
-                        ],
-                      ),
-                      if (description.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(description, style: TextStyle(color: p.inkMuted, fontSize: 11.5, height: 1.4)),
-                      ],
-                      for (final feature in features)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(Icons.check_rounded, size: 13, color: p.terracotta),
-                              const SizedBox(width: 5),
-                              Expanded(child: Text(feature, style: TextStyle(color: p.inkMuted, fontSize: 10.8))),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              }),
-              const SizedBox(height: 8),
-              Text(
-                _paymentEnabled
-                    ? (_isAr ? 'الخادم يعلن توفر بوابة الدفع، لكن الشراء داخل التطبيق غير مفعّل.' : 'The server reports checkout enabled, but in-app purchases are not implemented.')
-                    : (_isAr ? 'بوابة الدفع غير مفعّلة حالياً. لا توجد عملية شراء أو تحصيل من التطبيق.' : 'The payment gateway is disabled. No purchase or charge is initiated from the app.'),
-                style: TextStyle(color: p.inkMuted, fontSize: 11.5, height: 1.4),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _plusLoading ? null : _refreshPlus,
-                icon: const Icon(Icons.refresh_rounded),
-                label: Text(_isAr ? 'تحديث الخطط والحالة' : 'Refresh plans and status'),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                onPressed: widget.onOpenPlus,
+                icon: const Icon(Icons.auto_awesome_rounded),
+                label: Text(_plus.isPlus ? (_isAr ? 'إدارة العضوية' : 'Manage membership') : (_isAr ? 'اكتشف سكينة بلس' : 'Discover Sakeenah Plus')),
               ),
             ],
           ),

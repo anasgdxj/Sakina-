@@ -14,7 +14,7 @@ extension _AdhkarTasbihOverlayActions on _AdhkarTasbihScreenState {
       final status = Map<String, dynamic>.from(values[2] as Map);
       var plusActive = false;
       try {
-        final overview = await AndroidNativeBridge.getAnasqorPlusOverview();
+        final overview = await AndroidNativeBridge.plusOverview();
         final membershipJson = overview['membershipJson'];
         if (membershipJson is String && membershipJson.isNotEmpty) {
           final root = jsonDecode(membershipJson);

@@ -91,3 +91,8 @@ The app uses HTTPS when communicating with the external services listed above wh
 3. Intended age group and the policy for minors' data.
 4. Local legal review, store-policy review, and the appropriate Data Safety declaration.
 5. Recheck Firebase, Google App Check, update, and audio service configuration in the final release build.
+
+
+## Sakeenah Plus payments
+
+Sakeenah Plus is optional. Purchases are processed by Google Play or by the hosted checkout of our payment provider (Stripe); manual transfers are reviewed by us. The app never sees or stores your card number. We keep only your account ID, plan, expiry date and a payment reference needed to grant and support your membership. Activation codes are stored hashed. Membership status is cached on your device for up to 7 days for offline use.
