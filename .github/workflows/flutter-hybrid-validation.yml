@@ -111,9 +111,7 @@ jobs:
       - name: Verify generated SharedPreferences plugin registration
         run: |
           set -euo pipefail
-          REGISTRANT="$(find .generated/flutter_module/.android -type f \\
-            \( -name 'GeneratedPluginRegistrant.java' -o -name 'GeneratedPluginRegistrant.kt' \) \\
-            -print -quit)"
+          REGISTRANT="$(find .generated/flutter_module/.android -type f -name 'GeneratedPluginRegistrant.*' -print -quit)"
           test -n "$REGISTRANT"
           grep -F 'SharedPreferencesPlugin' "$REGISTRANT"
           echo "::notice::Generated Flutter registrant includes SharedPreferencesPlugin: $REGISTRANT"
