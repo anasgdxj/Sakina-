@@ -521,13 +521,14 @@ class SettingsScreen extends StatelessWidget {
     return ChoiceChip(
       selected: selected,
       selectedColor: palette.celestial,
+      checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
       backgroundColor: palette.surfaceMuted,
       side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       label: Text(
         label,
         style: TextStyle(
-          color: selected ? (palette.isDark ? palette.canvas : palette.ink) : palette.ink,
+          color: selected ? (palette.isDark ? palette.canvas : Colors.white) : palette.ink,
           fontWeight: FontWeight.w700,
         ),
       ),
