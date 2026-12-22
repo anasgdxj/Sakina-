@@ -726,7 +726,7 @@ class _KhatmahView extends StatelessWidget {
                   return ChoiceChip(
                     selected: selected,
                     selectedColor: palette.celestial,
-                  checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
+                    checkmarkColor: palette.isDark ? palette.canvas : Colors.white,
                     backgroundColor: palette.surfaceMuted,
                     side: BorderSide(color: selected ? palette.celestial : palette.hairline),
                     label: Text(plan.labelArabic),
