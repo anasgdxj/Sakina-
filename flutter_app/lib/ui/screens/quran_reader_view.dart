@@ -110,7 +110,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                   visualDensity: VisualDensity.compact,
                   tooltip: widget.isArabic ? 'إخفاء رسالة الخطأ' : 'Dismiss error',
                   onPressed: () {
-                    setState(() => _localAudioErrorMessage = null);
+                    _updateReaderState(() => _localAudioErrorMessage = null);
                     widget.onDismissAudioError();
                   },
                   icon: Icon(Icons.close_rounded, color: palette.inkMuted, size: 18),
@@ -134,7 +134,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
               Expanded(
                 child: TextField(
                   controller: _searchController,
-                  onChanged: (value) => setState(() => _searchQuery = value),
+                  onChanged: (value) => _updateReaderState(() => _searchQuery = value),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: widget.isArabic ? 'ابحث في آيات القرآن' : 'Search all Quran verses',
@@ -150,7 +150,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                   tooltip: widget.isArabic ? 'مسح البحث' : 'Clear search',
                   onPressed: () {
                     _searchController.clear();
-                    setState(() => _searchQuery = '');
+                    _updateReaderState(() => _searchQuery = '');
                   },
                   icon: Icon(Icons.close_rounded, color: palette.inkMuted, size: 19),
                 ),
@@ -184,7 +184,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                onSelected: (selected) => setState(() => _showBookmarksOnly = selected),
+                onSelected: (selected) => _updateReaderState(() => _showBookmarksOnly = selected),
               ),
             ),
             const SizedBox(width: 7),
@@ -212,7 +212,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                onSelected: (selected) => setState(() => _showHifzDueOnly = selected),
+                onSelected: (selected) => _updateReaderState(() => _showHifzDueOnly = selected),
               ),
             ),
           ],
