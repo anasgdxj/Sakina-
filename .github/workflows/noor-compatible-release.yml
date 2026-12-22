@@ -178,6 +178,24 @@ jobs:
           COUNT=0
           for APK in "$APK_DIR"/app-*-release.apk; do
             test -s "$APK"
+            APK_NAME="$(basename "$APK")"
+            if [[ "$APK_NAME" =~ ^app-(arm64-v8a|armeabi-v7a|x86_64)-release\.apk$ ]]; then
+              ABI="${BASH_REMATCH[1]}"
+            else
+              echo "::error::Unexpected ABI APK filename: $APK_NAME"
+              exit 1
+            fi
+            for LIB in libflutter.so libapp.so; do
+              if ! unzip -Z1 "$APK" | grep -Fxq "lib/$ABI/$LIB"; then
+                echo "::error::Missing $LIB for $ABI in $APK_NAME"
+                exit 1
+              fi
+            done
+            NATIVE_ABIS="$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" && NF >= 3 && $3 ~ /\.so$/ { print $2 }' | sort -u | tr '\n' ' ')"
+            if [[ "$NATIVE_ABIS" != "$ABI " ]]; then
+              echo "::error::Unexpected native ABI entries in $APK_NAME: $NATIVE_ABIS"
+              exit 1
+            fi
             if ! unzip -Z1 "$APK" | grep -Fxq "assets/flutter_assets/assets/catalog/dhikr_presets.json"; then
               echo "::error::The full adhkar catalogue is missing from $(basename "$APK")."
               exit 1

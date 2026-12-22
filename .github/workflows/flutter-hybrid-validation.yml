@@ -18,6 +18,7 @@ on:
       - feature/smart-haptics-parity-20261215
       - feature/production-readiness-20261215
       - integration/sanctuary-light-20261216
+      - work/issue8-apk-abi-verification
   workflow_dispatch:
 
 permissions:
@@ -172,6 +173,24 @@ jobs:
           COUNT=0
           for APK in "$APK_DIR"/app-*-release.apk; do
             test -s "$APK"
+            APK_NAME="$(basename "$APK")"
+            if [[ "$APK_NAME" =~ ^app-(arm64-v8a|armeabi-v7a|x86_64)-release\.apk$ ]]; then
+              ABI="${BASH_REMATCH[1]}"
+            else
+              echo "::error::Unexpected ABI APK filename: $APK_NAME"
+              exit 1
+            fi
+            for LIB in libflutter.so libapp.so; do
+              if ! unzip -Z1 "$APK" | grep -Fxq "lib/$ABI/$LIB"; then
+                echo "::error::Missing $LIB for $ABI in $APK_NAME"
+                exit 1
+              fi
+            done
+            NATIVE_ABIS="$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" && NF >= 3 && $3 ~ /\.so$/ { print $2 }' | sort -u | tr '\n' ' ')"
+            if [[ "$NATIVE_ABIS" != "$ABI " ]]; then
+              echo "::error::Unexpected native ABI entries in $APK_NAME: $NATIVE_ABIS"
+              exit 1
+            fi
             "$SDK_APKSIGNER" verify --verbose "$APK"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/release-badging.txt"
             grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='47' versionName='2.0.23'" "$RUNNER_TEMP/release-badging.txt"
