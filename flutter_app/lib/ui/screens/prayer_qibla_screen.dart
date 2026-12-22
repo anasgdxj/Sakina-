@@ -271,7 +271,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: widget.palette.surface,
           margin: EdgeInsetsDirectional.fromSTEB(
-            16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
+            16, 8, 16, (sanctuaryDockBottomPadding(context) + 16).clamp(0.0, double.infinity).toDouble(),
           ),
           content: Text(
             denied
@@ -403,15 +403,15 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
               final active = _deviceLocation == null && idx == _selectedCityIdx;
               return ChoiceChip(
                 selected: active,
-                selectedColor: palette.celestial,
-                checkmarkColor: palette.isDark ? Colors.white : palette.canvas,
+                selectedColor: sanctuaryChipSelectedBackground(palette),
+                checkmarkColor: sanctuaryChipSelectedForeground(palette),
                 backgroundColor: widget.palette.surface,
                 side: BorderSide(color: active ? palette.celestial : palette.hairline, width: 0.8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                 label: Text(
                   widget.isArabic ? c.nameAr : c.nameEn,
                   style: TextStyle(
-                    color: active ? (palette.isDark ? Colors.white : palette.canvas) : palette.ink,
+                    color: active ? sanctuaryChipSelectedForeground(palette) : palette.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
@@ -560,7 +560,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                       behavior: SnackBarBehavior.floating,
                       backgroundColor: widget.palette.surface,
                                   margin: EdgeInsetsDirectional.fromSTEB(
-            16, 8, 16, (sanctuaryDockBottomPadding(context) - 56).clamp(0.0, double.infinity).toDouble(),
+            16, 8, 16, (sanctuaryDockBottomPadding(context) + 16).clamp(0.0, double.infinity).toDouble(),
           ),
           content: Text(
                         ok
