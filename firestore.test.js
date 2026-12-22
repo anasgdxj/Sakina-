@@ -241,3 +241,121 @@ test("Habit logs enforce dateKey format and custom dhikrs enforce limits", async
     })
   );
 });
+
+
+test("Habit log updates preserve owner/date identity and reject cross-user writes", async () => {
+  const alice = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bob = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ref = alice.collection("users").doc(ALICE_UID)
+      .collection("habitLogs").doc("2026-12-13");
+  const now = new Date(Date.now() - 2000);
+
+  await assertSucceeds(ref.set({
+    userId: ALICE_UID,
+    dateKey: "2026-12-13",
+    fajrDone: true,
+    dhuhrDone: true,
+    asrDone: false,
+    maghribDone: false,
+    ishaDone: false,
+    quranPagesRead: 4,
+    morningAdhkarDone: true,
+    eveningAdhkarDone: false,
+    tasbihCount: 99,
+    charityOrGoodDeed: true,
+    createdAt: now,
+    updatedAt: now,
+  }));
+
+  await assertSucceeds(ref.update({
+    quranPagesRead: 5,
+    updatedAt: new Date(Date.now() - 500),
+  }));
+
+  await assertFails(ref.update({
+    dateKey: "2026-12-14",
+    updatedAt: new Date(Date.now() - 400),
+  }));
+
+  await assertFails(ref.update({
+    userId: BOB_UID,
+    updatedAt: new Date(Date.now() - 300),
+  }));
+
+  await assertFails(
+    bob.collection("users").doc(ALICE_UID)
+      .collection("habitLogs").doc("2026-12-13")
+      .update({ quranPagesRead: 6, updatedAt: new Date(Date.now() - 200) })
+  );
+});
+
+test("Custom dhikr bounds, immutable identity and cross-user isolation", async () => {
+  const alice = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bob = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ref = alice.collection("users").doc(ALICE_UID)
+      .collection("customDhikrs").doc("d_1");
+  const now = new Date(Date.now() - 2000);
+
+  await assertSucceeds(ref.set({
+    userId: ALICE_UID,
+    arabicText: "سبحان الله وبحمده",
+    sourceNote: "متفق عليه",
+    targetCount: 100,
+    currentCount: 33,
+    createdAt: now,
+    updatedAt: now,
+  }));
+
+  await assertSucceeds(ref.update({
+    currentCount: 34,
+    updatedAt: new Date(Date.now() - 500),
+  }));
+
+  await assertFails(ref.update({
+    targetCount: 0,
+    updatedAt: new Date(Date.now() - 400),
+  }));
+
+  await assertFails(ref.update({
+    targetCount: 10001,
+    updatedAt: new Date(Date.now() - 350),
+  }));
+
+  await assertFails(ref.update({
+    currentCount: -1,
+    updatedAt: new Date(Date.now() - 300),
+  }));
+
+  await assertFails(ref.update({
+    currentCount: 100001,
+    updatedAt: new Date(Date.now() - 250),
+  }));
+
+  await assertFails(ref.update({
+    userId: BOB_UID,
+    updatedAt: new Date(Date.now() - 200),
+  }));
+
+  await assertFails(ref.update({
+    createdAt: new Date(Date.now() - 1000),
+    updatedAt: new Date(Date.now() - 150),
+  }));
+
+  await assertFails(ref.update({
+    isAdmin: true,
+    updatedAt: new Date(Date.now() - 100),
+  }));
+
+  await assertFails(
+    bob.collection("users").doc(ALICE_UID)
+      .collection("customDhikrs").doc("d_1").get()
+  );
+
+  await assertFails(
+    bob.collection("users").doc(ALICE_UID)
+      .collection("customDhikrs").doc("d_1")
+      .update({ currentCount: 35, updatedAt: new Date(Date.now() - 50) })
+  );
+
+  await assertSucceeds(ref.delete());
+});
