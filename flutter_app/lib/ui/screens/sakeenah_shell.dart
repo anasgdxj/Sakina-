@@ -49,6 +49,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   int _homePrayerUtcOffsetMinutes = 180;
   int _selectedSurahNumber = 1;
   int _tasbihCount = 0;
+  bool _installedFromPlay = false;
   bool _smartHapticsEnabled = true;
   double _qiblaAzimuth = 0;
   bool _notificationsEnabled = true;
@@ -80,6 +81,9 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadOfflineState();
+    AndroidNativeBridge.plusInstallSource().then((source) {
+      if (mounted && source == 'play') setState(() => _installedFromPlay = true);
+    }).catchError((_) {});
     _loadGoogleAccountStatus();
     _initNativeStreams();
     _initShortcutNavigation();
@@ -1107,6 +1111,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           timeZoneOffsetMinutes: _homePrayerUtcOffsetMinutes,
         ),
       _ => SettingsScreen(
+          hideSelfUpdate: _installedFromPlay,
           palette: palette,
           currentLocale: widget.currentLocale,
           themeMode: widget.themeMode,

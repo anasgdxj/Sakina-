@@ -306,7 +306,58 @@ class _AssistantScreenState extends State<AssistantScreen> {
         Expanded(
           child: _showArchive ? _buildArchive(palette) : _buildConversation(palette),
         ),
+        if (!_showArchive) _buildComposer(palette),
       ],
+    );
+  }
+
+  Widget _buildComposer(SakeenahSanctuaryPalette palette) {
+    final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+    final dock = keyboardOpen ? 8.0 : sanctuaryDockBottomPadding(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14, 6, 14, dock),
+      child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 4, 2),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: palette.hairline),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                enabled: !_busy,
+                minLines: 1,
+                maxLines: 5,
+                maxLength: 4000,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _send(),
+                decoration: InputDecoration(
+                  hintText: _isAr ? 'اكتب سؤالك البحثي…' : 'Ask a research question…',
+                  counterText: '',
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                style: TextStyle(color: palette.ink, fontSize: 14),
+              ),
+            ),
+            IconButton(
+              tooltip: _busy ? (_isAr ? 'إيقاف' : 'Stop') : (_isAr ? 'إرسال' : 'Send'),
+              onPressed: _busy ? _cancel : _send,
+              icon: Icon(
+                _busy ? Icons.stop_circle_rounded : Icons.arrow_upward_rounded,
+                color: palette.terracotta,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -325,7 +376,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ];
       return ListView(
         controller: _scrollController,
-        padding: EdgeInsets.fromLTRB(18, 8, 18, sanctuaryDockBottomPadding(context)),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
         children: [
           const SizedBox(height: 12),
           Icon(Icons.auto_awesome_rounded, size: 42, color: palette.terracotta),
@@ -363,7 +414,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     }
     return ListView.builder(
       controller: _scrollController,
-      padding: EdgeInsets.fromLTRB(16, 8, 16, sanctuaryDockBottomPadding(context)),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       itemCount: _messages.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -451,7 +502,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       );
     }
     return ListView.builder(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, sanctuaryDockBottomPadding(context)),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       itemCount: _archive.length,
       itemBuilder: (context, index) {
         final note = _archive[index];

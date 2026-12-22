@@ -5,6 +5,8 @@ import '../widgets/sanctuary_dock_clearance.dart';
 import '../widgets/sanctuary_section_card.dart';
 
 class SettingsScreen extends StatelessWidget {
+  /// Hidden for Google Play installs: Play policy forbids self-updating APKs.
+  final bool hideSelfUpdate;
   final SakeenahSanctuaryPalette palette;
   final Locale currentLocale;
   final SakeenahThemeMode themeMode;
@@ -34,6 +36,7 @@ class SettingsScreen extends StatelessWidget {
 
   const SettingsScreen({
     super.key,
+    this.hideSelfUpdate = false,
     required this.palette,
     required this.currentLocale,
     required this.themeMode,
@@ -86,13 +89,16 @@ class SettingsScreen extends StatelessWidget {
             ? 'تم تنزيل ملف التحديث والتحقق من سلامته. يمكنك تثبيته الآن.'
             : 'The update was downloaded and verified. It is ready to install.';
       } else if (updateStatus == 'up_to_date') {
-        updateMessage = _isAr ? 'التطبيق محدّث إلى آخر إصدار.' : 'The app is up to date.';
+        updateMessage =
+            _isAr ? 'التطبيق محدّث إلى آخر إصدار.' : 'The app is up to date.';
       } else if (updateStatus == 'unsupported_abi') {
         updateMessage = _isAr
             ? 'هذا التحديث لا يحتوي على ملف متوافق مع معمارية هذا الجهاز.'
             : 'This release does not include an APK compatible with this device.';
       } else if (updateStatus == 'failed') {
-        updateMessage = _isAr ? 'تعذّر فحص التحديثات. حاول لاحقاً.' : 'Could not check for updates. Try again later.';
+        updateMessage = _isAr
+            ? 'تعذّر فحص التحديثات. حاول لاحقاً.'
+            : 'Could not check for updates. Try again later.';
       }
     }
     return ListView(
@@ -104,7 +110,7 @@ class SettingsScreen extends StatelessWidget {
           title: _isAr ? 'الهوية والنظام' : 'Identity & System',
           subtitle: _isAr
               ? 'المظهر واللغة وأذونات الجهاز'
-               : 'Appearance, language & device permissions',
+              : 'Appearance, language & device permissions',
         ),
         const SizedBox(height: 16),
         AmbientSoundCard(palette: palette, isArabic: _isAr),
@@ -117,19 +123,24 @@ class SettingsScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.account_circle_outlined, color: palette.terracotta, size: 22),
+                  Icon(Icons.account_circle_outlined,
+                      color: palette.terracotta, size: 22),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       _isAr ? 'الحساب الاختياري' : 'Optional account',
-                      style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                          color: palette.ink,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800),
                     ),
                   ),
                   if (accountBusy)
                     SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: palette.terracotta),
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: palette.terracotta),
                     ),
                 ],
               ),
@@ -138,7 +149,8 @@ class SettingsScreen extends StatelessWidget {
                 _isAr
                     ? 'يمكنك استخدام سكينة كضيف دون تسجيل. تسجيل Google اختياري، ولا تُرفع بياناتك المحلية تلقائياً.'
                     : 'Use Sakeenah as a guest without signing in. Google Sign-In is optional; local data is not uploaded automatically.',
-                style: TextStyle(color: palette.inkMuted, fontSize: 12.5, height: 1.55),
+                style: TextStyle(
+                    color: palette.inkMuted, fontSize: 12.5, height: 1.55),
               ),
               if (accountStatus['signedIn'] == true) ...[
                 const SizedBox(height: 8),
@@ -146,12 +158,17 @@ class SettingsScreen extends StatelessWidget {
                   _isAr
                       ? 'متصل عبر Google ${accountStatus['displayName']?.toString() ?? ''}'
                       : 'Connected with Google ${accountStatus['displayName']?.toString() ?? ''}',
-                  style: TextStyle(color: palette.ink, fontWeight: FontWeight.w700, fontSize: 12.5),
+                  style: TextStyle(
+                      color: palette.ink,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5),
                 ),
               ] else ...[
                 const SizedBox(height: 8),
                 Text(
-                  _isAr ? 'تستخدم التطبيق حالياً كضيف.' : 'You are currently using the app as a guest.',
+                  _isAr
+                      ? 'تستخدم التطبيق حالياً كضيف.'
+                      : 'You are currently using the app as a guest.',
                   style: TextStyle(color: palette.inkMuted, fontSize: 12),
                 ),
               ],
@@ -181,8 +198,11 @@ class SettingsScreen extends StatelessWidget {
                     FilledButton.icon(
                       onPressed: accountBusy ? null : onSignInWithGoogle,
                       icon: const Icon(Icons.login_rounded, size: 18),
-                      label: Text(_isAr ? 'المتابعة باستخدام Google' : 'Continue with Google'),
-                      style: FilledButton.styleFrom(backgroundColor: palette.celestial),
+                      label: Text(_isAr
+                          ? 'المتابعة باستخدام Google'
+                          : 'Continue with Google'),
+                      style: FilledButton.styleFrom(
+                          backgroundColor: palette.celestial),
                     ),
                 ],
               ),
@@ -200,7 +220,10 @@ class SettingsScreen extends StatelessWidget {
             children: [
               Text(
                 _isAr ? 'ضوء المحراب' : 'Sanctuary Light',
-                style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                    color: palette.ink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
               Row(
@@ -212,7 +235,8 @@ class SettingsScreen extends StatelessWidget {
                       bgPreview: const Color(0xFFF3EFE7),
                       accentPreview: const Color(0xFF927B62),
                       selected: themeMode == SakeenahThemeMode.clayLight,
-                      onTap: () => onThemeModeChanged(SakeenahThemeMode.clayLight),
+                      onTap: () =>
+                          onThemeModeChanged(SakeenahThemeMode.clayLight),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -223,7 +247,8 @@ class SettingsScreen extends StatelessWidget {
                       bgPreview: const Color(0xFF0B1019),
                       accentPreview: const Color(0xFFD6B27F),
                       selected: themeMode == SakeenahThemeMode.obsidianNight,
-                      onTap: () => onThemeModeChanged(SakeenahThemeMode.obsidianNight),
+                      onTap: () =>
+                          onThemeModeChanged(SakeenahThemeMode.obsidianNight),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -243,17 +268,25 @@ class SettingsScreen extends StatelessWidget {
               SwissHairline(palette: palette),
               const SizedBox(height: 16),
               Text(
-                _isAr ? 'اللغة واتجاه الواجهة (RTL / LTR)' : 'Language & Layout Direction',
-                style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
+                _isAr
+                    ? 'اللغة واتجاه الواجهة (RTL / LTR)'
+                    : 'Language & Layout Direction',
+                style: TextStyle(
+                    color: palette.ink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _langChip('العربية (RTL)', currentLocale.languageCode == 'ar', () => onLocaleChanged(const Locale('ar'))),
-                  _langChip('English (LTR)', currentLocale.languageCode == 'en', () => onLocaleChanged(const Locale('en'))),
-                  _langChip('Türkçe (LTR)', currentLocale.languageCode == 'tr', () => onLocaleChanged(const Locale('tr'))),
+                  _langChip('العربية (RTL)', currentLocale.languageCode == 'ar',
+                      () => onLocaleChanged(const Locale('ar'))),
+                  _langChip('English (LTR)', currentLocale.languageCode == 'en',
+                      () => onLocaleChanged(const Locale('en'))),
+                  _langChip('Türkçe (LTR)', currentLocale.languageCode == 'tr',
+                      () => onLocaleChanged(const Locale('tr'))),
                 ],
               ),
             ],
@@ -268,91 +301,198 @@ class SettingsScreen extends StatelessWidget {
           child: SanctuaryCollapsibleSection(
             icon: Icons.notifications_active_outlined,
             title: _isAr ? 'التنبيهات والاهتزاز' : 'Alerts & haptics',
-            subtitle: _isAr ? 'خيارات التنبيهات والاهتزاز' : 'Secondary controls in a compact section',
+            subtitle: _isAr
+                ? 'خيارات التنبيهات والاهتزاز'
+                : 'Secondary controls in a compact section',
             inkColor: palette.ink,
             mutedInkColor: palette.inkMuted,
             accentColor: palette.terracotta,
             children: [
               Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  _isAr ? 'تنبيهات الصلوات المجدولة' : 'Scheduled Prayer Alerts',
-                  style: TextStyle(color: palette.ink, fontWeight: FontWeight.w800),
-                ),
-                subtitle: Text(
-                  _isAr
-                      ? 'ربط مباشر مع خدمة أندرويد Kotlin وإعادة الجدولة بعد التشغيل'
-                      : 'Native Android Kotlin alarms with boot reschedule',
-                  style: TextStyle(color: palette.inkMuted, fontSize: 12),
-                ),
-                value: notificationsEnabled,
-                thumbColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected) ? palette.carmine : palette.inkSubtle,
-                ),
-                trackColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? palette.carmine.withValues(alpha: 0.25)
-                      : palette.surfaceMuted,
-                ),
-                onChanged: onToggleNotifications,
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  _isAr ? 'الاهتزاز الذكي للمسبحة' : 'Smart Tasbih Haptics',
-                  style: TextStyle(color: palette.ink, fontWeight: FontWeight.w800),
-                ),
-                subtitle: Text(
-                  _isAr
-                      ? 'نبضة خفيفة للعدّ، ونمط مميز عند ٣٣ واكتمال الهدف'
-                      : 'Light count ticks with distinct 33-count and target-complete patterns',
-                  style: TextStyle(color: palette.inkMuted, fontSize: 12),
-                ),
-                value: smartHapticsEnabled,
-                thumbColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected) ? palette.carmine : palette.inkSubtle,
-                ),
-                trackColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? palette.carmine.withValues(alpha: 0.25)
-                      : palette.surfaceMuted,
-                ),
-                onChanged: onToggleSmartHaptics,
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SanctuaryPill(
-                    palette: palette,
-                    label: _isAr
-                        ? 'الإشعارات: ${notifPermGranted ? "مفعّلة" : "تحتاج إذن"}'
-                        : 'Notifications: ${notifPermGranted ? "Ready" : "Pending"}',
-                    icon: Icons.notifications_outlined,
-                    accentCarmine: !notifPermGranted,
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      _isAr
+                          ? 'تنبيهات الصلوات المجدولة'
+                          : 'Scheduled Prayer Alerts',
+                      style: TextStyle(
+                          color: palette.ink, fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: Text(
+                      _isAr
+                          ? 'ربط مباشر مع خدمة أندرويد Kotlin وإعادة الجدولة بعد التشغيل'
+                          : 'Native Android Kotlin alarms with boot reschedule',
+                      style: TextStyle(color: palette.inkMuted, fontSize: 12),
+                    ),
+                    value: notificationsEnabled,
+                    thumbColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? palette.carmine
+                          : palette.inkSubtle,
+                    ),
+                    trackColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? palette.carmine.withValues(alpha: 0.25)
+                          : palette.surfaceMuted,
+                    ),
+                    onChanged: onToggleNotifications,
                   ),
-                  SanctuaryPill(
-                    palette: palette,
-                    label: _isAr
-                        ? 'إذن الموقع: ${locPermGranted ? "مسموح" : "غير ممنوح"}'
-                        : 'Location permission: ${locPermGranted ? "Granted" : "Not granted"}',
-                    icon: Icons.location_on_outlined,
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      _isAr ? 'الاهتزاز الذكي للمسبحة' : 'Smart Tasbih Haptics',
+                      style: TextStyle(
+                          color: palette.ink, fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: Text(
+                      _isAr
+                          ? 'نبضة خفيفة للعدّ، ونمط مميز عند ٣٣ واكتمال الهدف'
+                          : 'Light count ticks with distinct 33-count and target-complete patterns',
+                      style: TextStyle(color: palette.inkMuted, fontSize: 12),
+                    ),
+                    value: smartHapticsEnabled,
+                    thumbColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? palette.carmine
+                          : palette.inkSubtle,
+                    ),
+                    trackColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? palette.carmine.withValues(alpha: 0.25)
+                          : palette.surfaceMuted,
+                    ),
+                    onChanged: onToggleSmartHaptics,
                   ),
-                  ActionChip(
-                    label: Text(_isAr ? 'فحص الأذونات' : 'Check Permissions'),
-                    onPressed: onRefreshPermissions,
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      SanctuaryPill(
+                        palette: palette,
+                        label: _isAr
+                            ? 'الإشعارات: ${notifPermGranted ? "مفعّلة" : "تحتاج إذن"}'
+                            : 'Notifications: ${notifPermGranted ? "Ready" : "Pending"}',
+                        icon: Icons.notifications_outlined,
+                        accentCarmine: !notifPermGranted,
+                      ),
+                      SanctuaryPill(
+                        palette: palette,
+                        label: _isAr
+                            ? 'إذن الموقع: ${locPermGranted ? "مسموح" : "غير ممنوح"}'
+                            : 'Location permission: ${locPermGranted ? "Granted" : "Not granted"}',
+                        icon: Icons.location_on_outlined,
+                      ),
+                      ActionChip(
+                        label:
+                            Text(_isAr ? 'فحص الأذونات' : 'Check Permissions'),
+                        onPressed: onRefreshPermissions,
+                      ),
+                    ],
                   ),
                 ],
               ),
             ],
-              ),
-            ],
           ),
         ),
+        const SizedBox(height: 16),
+        if (!hideSelfUpdate) ...[
+          const SizedBox(height: 0),
+          SanctuaryCanvasBlock(
+            palette: palette,
+            elevated: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.system_update_alt_rounded,
+                        color: palette.terracotta, size: 22),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        _isAr ? 'تحديث التطبيق' : 'App updates',
+                        style: TextStyle(
+                            color: palette.ink,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    if (appUpdateBusy)
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: palette.terracotta),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  _isAr
+                      ? 'افحص الإصدار الرسمي، نزّل ملف جهازك فقط، ثم تحقّق منه قبل فتح مثبت أندرويد.'
+                      : 'Check the official release, download only the APK for this device, and verify it before opening Android Installer.',
+                  style: TextStyle(
+                      color: palette.inkMuted, fontSize: 12.5, height: 1.55),
+                ),
+                if (updateMessage != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    updateMessage,
+                    style: TextStyle(
+                        color: palette.ink, fontSize: 12.5, height: 1.5),
+                  ),
+                ],
+                if (updateAvailable &&
+                    (updateState['releaseNotes']?.toString().isNotEmpty ??
+                        false)) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    updateState['releaseNotes'].toString(),
+                    style: TextStyle(
+                        color: palette.inkMuted, fontSize: 12, height: 1.45),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 9,
+                  runSpacing: 9,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: appUpdateBusy ? null : onCheckAppUpdate,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: Text(_isAr ? 'فحص التحديثات' : 'Check updates'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: palette.ink,
+                        side: BorderSide(color: palette.hairline),
+                      ),
+                    ),
+                    if (updateAvailable)
+                      FilledButton.icon(
+                        onPressed: appUpdateBusy ? null : onDownloadAppUpdate,
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label:
+                            Text(_isAr ? 'تنزيل التحديث' : 'Download update'),
+                        style: FilledButton.styleFrom(
+                            backgroundColor: palette.celestial),
+                      ),
+                    if (updateDownloaded)
+                      FilledButton.icon(
+                        onPressed: appUpdateBusy ? null : onInstallAppUpdate,
+                        icon:
+                            const Icon(Icons.install_mobile_rounded, size: 18),
+                        label: Text(_isAr ? 'تثبيت التحديث' : 'Install update'),
+                        style: FilledButton.styleFrom(
+                            backgroundColor: palette.celestial),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         SanctuaryCanvasBlock(
           palette: palette,
@@ -362,98 +502,24 @@ class SettingsScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.system_update_alt_rounded, color: palette.terracotta, size: 22),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      _isAr ? 'تحديث التطبيق' : 'App updates',
-                      style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  if (appUpdateBusy)
-                    SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: palette.terracotta),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 7),
-              Text(
-                _isAr
-                    ? 'افحص الإصدار الرسمي، نزّل ملف جهازك فقط، ثم تحقّق منه قبل فتح مثبت أندرويد.'
-                    : 'Check the official release, download only the APK for this device, and verify it before opening Android Installer.',
-                style: TextStyle(color: palette.inkMuted, fontSize: 12.5, height: 1.55),
-              ),
-              if (updateMessage != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  updateMessage,
-                  style: TextStyle(color: palette.ink, fontSize: 12.5, height: 1.5),
-                ),
-              ],
-              if (updateAvailable && (updateState['releaseNotes']?.toString().isNotEmpty ?? false)) ...[
-                const SizedBox(height: 6),
-                Text(
-                  updateState['releaseNotes'].toString(),
-                  style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.45),
-                ),
-              ],
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 9,
-                runSpacing: 9,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: appUpdateBusy ? null : onCheckAppUpdate,
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(_isAr ? 'فحص التحديثات' : 'Check updates'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: palette.ink,
-                      side: BorderSide(color: palette.hairline),
-                    ),
-                  ),
-                  if (updateAvailable)
-                    FilledButton.icon(
-                      onPressed: appUpdateBusy ? null : onDownloadAppUpdate,
-                      icon: const Icon(Icons.download_rounded, size: 18),
-                      label: Text(_isAr ? 'تنزيل التحديث' : 'Download update'),
-                      style: FilledButton.styleFrom(backgroundColor: palette.celestial),
-                    ),
-                  if (updateDownloaded)
-                    FilledButton.icon(
-                      onPressed: appUpdateBusy ? null : onInstallAppUpdate,
-                      icon: const Icon(Icons.install_mobile_rounded, size: 18),
-                      label: Text(_isAr ? 'تثبيت التحديث' : 'Install update'),
-                      style: FilledButton.styleFrom(backgroundColor: palette.celestial),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        SanctuaryCanvasBlock(
-          palette: palette,
-          elevated: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.backup_outlined, color: palette.terracotta, size: 22),
+                  Icon(Icons.backup_outlined,
+                      color: palette.terracotta, size: 22),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       _isAr ? 'النسخ الاحتياطي والاستعادة' : 'Backup & Restore',
-                      style: TextStyle(color: palette.ink, fontSize: 16, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                          color: palette.ink,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800),
                     ),
                   ),
                   if (backupBusy)
                     SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: palette.terracotta),
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: palette.terracotta),
                     ),
                 ],
               ),
@@ -462,7 +528,8 @@ class SettingsScreen extends StatelessWidget {
                 _isAr
                     ? 'بياناتك تبقى محلية ولا يُفعّل التطبيق النسخ السحابي التلقائي. عند التصدير تختار مكان حفظ الملف بنفسك، ويمكنك استعادة نسخة نور الأبد القديمة.'
                     : 'Your app data stays local; automatic Android backup is disabled. When exporting, you choose the file destination. You can also restore an older Noor Al-Abad backup.',
-                style: TextStyle(color: palette.inkMuted, fontSize: 12.5, height: 1.55),
+                style: TextStyle(
+                    color: palette.inkMuted, fontSize: 12.5, height: 1.55),
               ),
               const SizedBox(height: 14),
               Wrap(
@@ -484,7 +551,8 @@ class SettingsScreen extends StatelessWidget {
                     label: Text(_isAr ? 'استعادة نسخة' : 'Restore backup'),
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.celestial,
-                      foregroundColor: palette.isDark ? Colors.white : palette.canvas,
+                      foregroundColor:
+                          palette.isDark ? Colors.white : palette.canvas,
                     ),
                   ),
                 ],
@@ -495,15 +563,20 @@ class SettingsScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
-                      backupFeedbackIsError ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded,
-                      color: backupFeedbackIsError ? palette.carmine : palette.terracotta,
+                      backupFeedbackIsError
+                          ? Icons.error_outline_rounded
+                          : Icons.check_circle_outline_rounded,
+                      color: backupFeedbackIsError
+                          ? palette.carmine
+                          : palette.terracotta,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         backupFeedback!,
-                        style: TextStyle(color: palette.ink, fontSize: 12.5, height: 1.5),
+                        style: TextStyle(
+                            color: palette.ink, fontSize: 12.5, height: 1.5),
                       ),
                     ),
                   ],
@@ -512,7 +585,6 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ),
-
       ],
     );
   }
@@ -523,12 +595,14 @@ class SettingsScreen extends StatelessWidget {
       selectedColor: sanctuaryChipSelectedBackground(palette),
       checkmarkColor: sanctuaryChipSelectedForeground(palette),
       backgroundColor: palette.surfaceMuted,
-      side: BorderSide(color: selected ? palette.celestial : palette.hairline, width: 0.8),
+      side: BorderSide(
+          color: selected ? palette.celestial : palette.hairline, width: 0.8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       label: Text(
         label,
         style: TextStyle(
-          color: selected ? sanctuaryChipSelectedForeground(palette) : palette.ink,
+          color:
+              selected ? sanctuaryChipSelectedForeground(palette) : palette.ink,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -582,7 +656,8 @@ class _ThemeSwatchCard extends StatelessWidget {
                 child: Container(
                   width: 12,
                   height: 12,
-                  decoration: BoxDecoration(color: accentPreview, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                      color: accentPreview, shape: BoxShape.circle),
                 ),
               ),
             ),
