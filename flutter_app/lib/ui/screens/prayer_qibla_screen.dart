@@ -5,6 +5,7 @@ import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
+import '../widgets/sanctuary_state_card.dart';
 
 class PrayerQiblaScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -590,14 +591,36 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
         // جدول الصلوات المحسوب من Kotlin للمدينة المختارة واليوم الحالي
         if (_isLoadingSchedule)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+          SanctuaryStateCard.loading(
+            title: widget.isArabic ? 'جارٍ حساب مواقيت الصلاة' : 'Calculating prayer times',
+            message: widget.isArabic
+                ? 'يتم الحساب محلياً وفق المدينة وطريقة الحساب والمنطقة الزمنية المختارة.'
+                : 'Calculating locally from the selected city, method and time zone.',
+            isArabic: widget.isArabic,
+            surfaceColor: palette.surface,
+            borderColor: palette.hairline,
+            inkColor: palette.ink,
+            mutedInkColor: palette.inkMuted,
+            accentColor: palette.terracotta,
           )
         else if (_scheduleError != null)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(_scheduleError!, style: TextStyle(color: palette.carmine)),
+          SanctuaryStateCard.error(
+            title: widget.isArabic ? 'تعذّر حساب مواقيت الصلاة' : 'Prayer times could not be calculated',
+            message: widget.isArabic
+                ? 'تحقق من المدينة وطريقة الحساب، ثم أعد المحاولة.'
+                : 'Check the selected city and calculation method, then retry.',
+            diagnostic: _scheduleError,
+            isArabic: widget.isArabic,
+            primaryActionLabel: widget.isArabic ? 'إعادة المحاولة' : 'Retry',
+            onPrimaryAction: () {
+              _loadSchedule(_activePlace, methodId: _selectedMethodId);
+            },
+            surfaceColor: palette.surface,
+            borderColor: palette.hairline,
+            inkColor: palette.ink,
+            mutedInkColor: palette.inkMuted,
+            subtleInkColor: palette.inkSubtle,
+            accentColor: palette.carmine,
           )
         else
         ..._prayerSchedule.asMap().entries.map((entry) {
