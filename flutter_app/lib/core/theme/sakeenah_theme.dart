@@ -182,6 +182,15 @@ class SakeenahSanctuaryPalette {
   }
 }
 
+/// Dark surfaces are used for selected chips in dark mode so their labels and
+/// checkmarks remain legible. Light mode uses the deep slate accent instead.
+Color sanctuaryChipSelectedBackground(SakeenahSanctuaryPalette palette) =>
+    palette.isDark ? palette.surface : palette.celestial;
+
+/// Foreground paired with [sanctuaryChipSelectedBackground].
+Color sanctuaryChipSelectedForeground(SakeenahSanctuaryPalette palette) =>
+    palette.isDark ? palette.ink : Colors.white;
+
 class SwissHairline extends StatelessWidget {
   final SakeenahSanctuaryPalette palette;
   final EdgeInsetsGeometry margin;
