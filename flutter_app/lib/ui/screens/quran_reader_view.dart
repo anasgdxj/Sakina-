@@ -41,6 +41,9 @@ extension _QuranReaderView on _QuranReaderScreenState {
     final normalizedQuery = _normalizeArabicForSearch(_searchQuery);
     final isFilteringAyahs = _showBookmarksOnly || _showHifzDueOnly || normalizedQuery.length >= 2;
     final visibleAyahs = _collectVisibleAyahs(surah);
+    if (!isFilteringAyahs && _pageController != null && _pageStartIndex.isNotEmpty) {
+      return _buildMushafLayout(context, palette, surah);
+    }
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -303,162 +306,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
           ),
         ),
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(13, 5, 10, 5),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.hairline, width: 0.8),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.record_voice_over_rounded, size: 19, color: palette.terracotta),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  widget.isArabic ? 'القارئ' : 'Reciter',
-                  style: TextStyle(color: palette.inkMuted, fontSize: 12.5, fontWeight: FontWeight.w700),
-                ),
-              ),
-              DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _selectedReciterId,
-                  dropdownColor: palette.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  style: TextStyle(fontFamily: 'IBMPlexSansArabic', color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w800),
-                  items: _QuranReaderScreenState._reciterNamesArabic.keys.map((id) {
-                    return DropdownMenuItem<String>(
-                      value: id,
-                      child: Text(_reciterName(id)),
-                    );
-                  }).toList(growable: false),
-                  onChanged: _selectReciter,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 7),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: () => _runAudioAction(() async {
-              if (widget.isAudioPlaying && widget.playingSurah == surah.number) {
-                await AndroidNativeBridge.toggleQuranAudio();
-                return;
-              }
-              await AndroidNativeBridge.playQuranSurahAudio(
-                surahNumber: surah.number,
-                ayahs: surah.ayahs
-                    .map((ayah) => <String, int>{
-                          'ayahNumber': ayah.ayahNumber,
-                          'globalNumber': ayah.globalNumber,
-                        })
-                    .toList(growable: false),
-                reciterId: _selectedReciterId,
-                reciterArabicName: _reciterName(_selectedReciterId),
-                repeatTarget: _repeatTarget,
-              );
-            }),
-            icon: Icon(
-              widget.isAudioPlaying && widget.playingSurah == surah.number
-                  ? Icons.pause_circle_filled_rounded
-                  : Icons.play_circle_fill_rounded,
-            ),
-            label: Text(
-              widget.isArabic
-                  ? (widget.isAudioPlaying && widget.playingSurah == surah.number
-                      ? 'إيقاف مؤقت'
-                      : 'تشغيل السورة كاملة')
-                  : (widget.isAudioPlaying && widget.playingSurah == surah.number
-                      ? 'Pause surah'
-                      : 'Play full surah'),
-            ),
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.celestial,
-              foregroundColor: palette.isDark ? Colors.white : palette.canvas,
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 7),
-        Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 10, 8),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.hairline, width: 0.8),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    _audioDownloadStatus == 'complete'
-                        ? Icons.download_done_rounded
-                        : Icons.download_for_offline_outlined,
-                    color: palette.terracotta,
-                    size: 19,
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      _audioDownloadStatus == 'complete'
-                          ? (widget.isArabic ? 'التلاوة محفوظة دون إنترنت' : 'Audio saved for offline use')
-                          : _audioDownloadStatus == 'downloading'
-                              ? (widget.isArabic ? 'جارٍ تنزيل السورة…' : 'Downloading surah…')
-                              : (widget.isArabic ? 'تنزيل تلاوة السورة' : 'Download surah audio'),
-                      style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  if (_audioDownloadStatus == 'downloading')
-                    IconButton(
-                      tooltip: widget.isArabic ? 'إلغاء التنزيل' : 'Cancel download',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: _cancelCurrentSurahDownload,
-                      icon: Icon(Icons.close_rounded, color: palette.inkMuted),
-                    )
-                  else if (_audioDownloadStatus == 'complete')
-                    IconButton(
-                      tooltip: widget.isArabic ? 'حذف التنزيل' : 'Delete download',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => _deleteCurrentSurahDownload(surah),
-                      icon: Icon(Icons.delete_outline_rounded, color: palette.inkMuted),
-                    )
-                  else
-                    IconButton(
-                      tooltip: widget.isArabic ? 'تنزيل السورة' : 'Download surah',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => _startCurrentSurahDownload(surah),
-                      icon: Icon(Icons.download_rounded, color: palette.terracotta),
-                    ),
-                ],
-              ),
-              if (_audioDownloadStatus == 'downloading' ||
-                  _audioDownloadStatus == 'complete' ||
-                  _downloadedAyahs > 0) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(
-                    value: _totalDownloadAyahs <= 0
-                        ? null
-                        : _downloadedAyahs / _totalDownloadAyahs,
-                    minHeight: 5,
-                    backgroundColor: palette.hairline,
-                    color: palette.carmine,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  '$_downloadedAyahs / ${_totalDownloadAyahs == 0 ? surah.ayahCount : _totalDownloadAyahs} ${widget.isArabic ? 'آية' : 'ayahs'}',
-                  style: TextStyle(color: palette.inkSubtle, fontSize: 10.5),
-                ),
-              ],
-            ],
-          ),
-        ),
+        ..._audioControlWidgets(context, palette, surah),
         const SizedBox(height: 12),
         if (_showTranslation && surah.ayahs.every((ayah) => ayah.translationEn.isEmpty))
           Padding(
@@ -660,5 +508,166 @@ extension _QuranReaderView on _QuranReaderScreenState {
         ),
       ],
     );
+  }
+
+  List<Widget> _audioControlWidgets(BuildContext context, SakeenahSanctuaryPalette palette, OfflineSurah surah) {
+    return [
+        Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(13, 5, 10, 5),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: palette.hairline, width: 0.8),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.record_voice_over_rounded, size: 19, color: palette.terracotta),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  widget.isArabic ? 'القارئ' : 'Reciter',
+                  style: TextStyle(color: palette.inkMuted, fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+              DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedReciterId,
+                  dropdownColor: palette.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  style: TextStyle(fontFamily: 'IBMPlexSansArabic', color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w800),
+                  items: _QuranReaderScreenState._reciterNamesArabic.keys.map((id) {
+                    return DropdownMenuItem<String>(
+                      value: id,
+                      child: Text(_reciterName(id)),
+                    );
+                  }).toList(growable: false),
+                  onChanged: _selectReciter,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 7),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => _runAudioAction(() async {
+              if (widget.isAudioPlaying && widget.playingSurah == surah.number) {
+                await AndroidNativeBridge.toggleQuranAudio();
+                return;
+              }
+              await AndroidNativeBridge.playQuranSurahAudio(
+                surahNumber: surah.number,
+                ayahs: surah.ayahs
+                    .map((ayah) => <String, int>{
+                          'ayahNumber': ayah.ayahNumber,
+                          'globalNumber': ayah.globalNumber,
+                        })
+                    .toList(growable: false),
+                reciterId: _selectedReciterId,
+                reciterArabicName: _reciterName(_selectedReciterId),
+                repeatTarget: _repeatTarget,
+              );
+            }),
+            icon: Icon(
+              widget.isAudioPlaying && widget.playingSurah == surah.number
+                  ? Icons.pause_circle_filled_rounded
+                  : Icons.play_circle_fill_rounded,
+            ),
+            label: Text(
+              widget.isArabic
+                  ? (widget.isAudioPlaying && widget.playingSurah == surah.number
+                      ? 'إيقاف مؤقت'
+                      : 'تشغيل السورة كاملة')
+                  : (widget.isAudioPlaying && widget.playingSurah == surah.number
+                      ? 'Pause surah'
+                      : 'Play full surah'),
+            ),
+            style: FilledButton.styleFrom(
+              backgroundColor: palette.celestial,
+              foregroundColor: palette.isDark ? Colors.white : palette.canvas,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 10, 8),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: palette.hairline, width: 0.8),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    _audioDownloadStatus == 'complete'
+                        ? Icons.download_done_rounded
+                        : Icons.download_for_offline_outlined,
+                    color: palette.terracotta,
+                    size: 19,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      _audioDownloadStatus == 'complete'
+                          ? (widget.isArabic ? 'التلاوة محفوظة دون إنترنت' : 'Audio saved for offline use')
+                          : _audioDownloadStatus == 'downloading'
+                              ? (widget.isArabic ? 'جارٍ تنزيل السورة…' : 'Downloading surah…')
+                              : (widget.isArabic ? 'تنزيل تلاوة السورة' : 'Download surah audio'),
+                      style: TextStyle(color: palette.ink, fontSize: 12.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (_audioDownloadStatus == 'downloading')
+                    IconButton(
+                      tooltip: widget.isArabic ? 'إلغاء التنزيل' : 'Cancel download',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _cancelCurrentSurahDownload,
+                      icon: Icon(Icons.close_rounded, color: palette.inkMuted),
+                    )
+                  else if (_audioDownloadStatus == 'complete')
+                    IconButton(
+                      tooltip: widget.isArabic ? 'حذف التنزيل' : 'Delete download',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _deleteCurrentSurahDownload(surah),
+                      icon: Icon(Icons.delete_outline_rounded, color: palette.inkMuted),
+                    )
+                  else
+                    IconButton(
+                      tooltip: widget.isArabic ? 'تنزيل السورة' : 'Download surah',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _startCurrentSurahDownload(surah),
+                      icon: Icon(Icons.download_rounded, color: palette.terracotta),
+                    ),
+                ],
+              ),
+              if (_audioDownloadStatus == 'downloading' ||
+                  _audioDownloadStatus == 'complete' ||
+                  _downloadedAyahs > 0) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: _totalDownloadAyahs <= 0
+                        ? null
+                        : _downloadedAyahs / _totalDownloadAyahs,
+                    minHeight: 5,
+                    backgroundColor: palette.hairline,
+                    color: palette.carmine,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '$_downloadedAyahs / ${_totalDownloadAyahs == 0 ? surah.ayahCount : _totalDownloadAyahs} ${widget.isArabic ? 'آية' : 'ayahs'}',
+                  style: TextStyle(color: palette.inkSubtle, fontSize: 10.5),
+                ),
+              ],
+            ],
+          ),
+        ),
+    ];
   }
 }

@@ -1,0 +1,111 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sakeenah/core/theme/sakeenah_theme.dart';
+import 'package:sakeenah/data/quran_asset_repository.dart';
+import 'package:sakeenah/ui/screens/quran_reader_screen.dart';
+
+Future<void> _loadFonts() async {
+  Future<void> load(String family, List<String> paths) async {
+    final loader = FontLoader(family);
+    for (final path in paths) {
+      final bytes = File(path).readAsBytesSync();
+      loader.addFont(Future.value(ByteData.view(bytes.buffer)));
+    }
+    await loader.load();
+  }
+
+  await load('IBMPlexSansArabic', [
+    'assets/fonts/IBMPlexSansArabic-Regular.ttf',
+    'assets/fonts/IBMPlexSansArabic-Bold.ttf',
+  ]);
+  await load('Amiri', ['assets/fonts/Amiri-Regular.ttf', 'assets/fonts/Amiri-Bold.ttf']);
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (root != null) {
+    await load('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+  }
+}
+
+Widget _host({required int surah, bool dark = false, ValueChanged<int>? onSelect}) {
+  final palette = SakeenahSanctuaryPalette.resolve(
+    mode: dark ? SakeenahThemeMode.obsidianNight : SakeenahThemeMode.clayLight,
+    platformBrightness: dark ? Brightness.dark : Brightness.light,
+  );
+  return MaterialApp(
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    locale: const Locale('ar'),
+    supportedLocales: const [Locale('ar')],
+    theme: ThemeData(fontFamily: 'IBMPlexSansArabic'),
+    home: Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: palette.canvas,
+        body: QuranReaderScreen(
+          palette: palette,
+          isArabic: true,
+          selectedSurahNumber: surah,
+          isAudioPlaying: false,
+          playingSurah: 0,
+          playingAyah: 0,
+          audioErrorMessage: null,
+          onDismissAudioError: () {},
+          onSelectSurah: onSelect ?? (_) {},
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('mushaf page index covers 604 pages in order', () async {
+    final starts = await QuranAssetRepository.loadPageStarts();
+    expect(starts.length, 604);
+    expect(starts.first, (surah: 1, ayah: 1));
+    expect(starts[49], (surah: 3, ayah: 1));
+    expect(starts.last, (surah: 112, ayah: 1));
+  });
+
+  testWidgets('quran renders as swipeable mushaf pages', (tester) async {
+    await _loadFonts();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('com.aistudio.sakeenah/audio_download'),
+      (call) async => null,
+    );
+    tester.view.physicalSize = const Size(1080, 2000);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    final selected = <int>[];
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(key: key, child: _host(surah: 2, onSelect: selected.add)));
+    for (var i = 0; i < 20 && find.byType(PageView).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(PageView), findsOneWidget);
+    // Surah 2 starts on mushaf page 2, shown with its Arabic-Indic number.
+    expect(find.textContaining('صفحة ٢ من ٦٠٤'), findsOneWidget);
+
+    // Swiping left (right-to-left book) turns to the next page.
+    await tester.drag(find.byType(PageView), const Offset(250, 0));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('صفحة ٣ من ٦٠٤'), findsOneWidget);
+
+    final dir = Directory('/tmp/mushaf_shots')..createSync(recursive: true);
+    await tester.runAsync(() async {
+      final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 1);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('${dir.path}/page3.png').writeAsBytesSync(data!.buffer.asUint8List());
+    });
+  });
+}

@@ -7,6 +7,8 @@ import android.location.Location
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.location.LocationManager
+import kotlinx.coroutines.withTimeoutOrNull
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -1866,24 +1868,75 @@ class SakeenahNativePlugin :
     }
 
     private fun hasLocationPermission(): Boolean {
-        return ContextCompat.checkSelfPermission(
-            appContext,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
+        return ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
     }
 
     @SuppressLint("MissingPermission")
     private suspend fun readApproximateLocation(): Location? {
-        val client = LocationServices.getFusedLocationProviderClient(appContext)
-        val current = client.getCurrentLocation(
-            Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-            CancellationTokenSource().token
-        ).await()
-        if (current != null) return current
+        // 1) Google Play services (absent on Huawei / de-Googled devices, so guarded).
+        try {
+            val client = LocationServices.getFusedLocationProviderClient(appContext)
+            val current = withTimeoutOrNull(12_000L) {
+                client.getCurrentLocation(
+                    Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+                    CancellationTokenSource().token
+                ).await()
+            }
+            if (current != null) return current
+            val cached = withTimeoutOrNull(4_000L) { client.lastLocation.await() }
+            if (cached != null && System.currentTimeMillis() - cached.time in 0L..(6L * 60L * 60L * 1000L)) {
+                return cached
+            }
+        } catch (error: SecurityException) {
+            throw error
+        } catch (_: Throwable) {
+            // Fall through to the platform LocationManager.
+        }
+        // 2) Platform LocationManager: works without Google services.
+        return readPlatformLocation()
+    }
 
-        val cached = client.lastLocation.await() ?: return null
-        val ageMillis = System.currentTimeMillis() - cached.time
-        return cached.takeIf { ageMillis in 0L..(30L * 60L * 1000L) }
+    @SuppressLint("MissingPermission")
+    private suspend fun readPlatformLocation(): Location? {
+        val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
+        val providers = try { manager.getProviders(true) } catch (_: Exception) { emptyList<String>() }
+        // City-level accuracy is enough for prayer times, so accept an old fix.
+        val lastKnown = providers.mapNotNull { name ->
+            try { manager.getLastKnownLocation(name) } catch (_: Exception) { null }
+        }.maxByOrNull { it.time }
+        if (lastKnown != null && System.currentTimeMillis() - lastKnown.time <= 7L * 24L * 60L * 60L * 1000L) {
+            return lastKnown
+        }
+        val provider = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+            .firstOrNull { it in providers } ?: return lastKnown
+        val fresh = withTimeoutOrNull(20_000L) {
+            kotlinx.coroutines.suspendCancellableCoroutine<Location?> { cont ->
+                val signal = android.os.CancellationSignal()
+                cont.invokeOnCancellation { signal.cancel() }
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        manager.getCurrentLocation(provider, signal, ContextCompat.getMainExecutor(appContext)) { loc ->
+                            if (cont.isActive) cont.resume(loc) {}
+                        }
+                    } else {
+                        @Suppress("DEPRECATION")
+                        manager.requestSingleUpdate(provider, object : android.location.LocationListener {
+                            override fun onLocationChanged(location: Location) { if (cont.isActive) cont.resume(location) {} }
+                            @Deprecated("Deprecated in Java")
+                            override fun onStatusChanged(p: String?, status: Int, extras: android.os.Bundle?) {}
+                            override fun onProviderEnabled(p: String) {}
+                            override fun onProviderDisabled(p: String) {}
+                        }, android.os.Looper.getMainLooper())
+                    }
+                } catch (e: Exception) {
+                    if (cont.isActive) cont.resume(null) {}
+                }
+            }
+        }
+        return fresh ?: lastKnown
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {

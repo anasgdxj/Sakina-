@@ -129,6 +129,25 @@ class QuranAssetRepository {
     114: 604,
   };
 
+  /// Madani mushaf page starts (604 pages) from the Tanzil metadata, as
+  /// `(surah, ayah)` of the first verse on each page.
+  static Future<List<({int surah, int ayah})>> loadPageStarts({AssetBundle? bundle}) async {
+    final text = await (bundle ?? rootBundle).loadString('assets/quran/quran-pages.txt');
+    final pages = <({int surah, int ayah})>[];
+    for (final line in text.split('\n')) {
+      final parts = line.trim().split(':');
+      if (parts.length != 2) continue;
+      final surah = int.tryParse(parts[0]);
+      final ayah = int.tryParse(parts[1]);
+      if (surah == null || ayah == null) continue;
+      pages.add((surah: surah, ayah: ayah));
+    }
+    if (pages.length != 604) {
+      throw FormatException('Expected 604 mushaf pages, found ${pages.length}.');
+    }
+    return pages;
+  }
+
   static Future<List<OfflineSurah>> load({AssetBundle? bundle}) async {
     final assets = bundle ?? rootBundle;
     // Load bytes and decode directly. AssetBundle.loadString may dispatch
