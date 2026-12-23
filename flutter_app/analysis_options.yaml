@@ -1,0 +1,7 @@
+analyzer:
+  errors:
+    # Flutter v3.47+ marks package:flutter/material.dart as deprecated pending
+    # ecosystem-wide migration to package:material_ui/material_ui.dart.
+    # Ignore deprecated_member_use info notices so CI stays strict on all real
+    # errors and warnings without breaking every screen and test file.
+    deprecated_member_use: ignore
