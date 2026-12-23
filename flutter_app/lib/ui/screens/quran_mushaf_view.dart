@@ -19,7 +19,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -53,7 +53,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
                 alignment: Alignment.topCenter,
                 child: _showAudioPanel
                     ? Padding(
-                        padding: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.only(top: 5),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: _audioControlWidgets(context, palette, surah),
@@ -64,7 +64,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 5),
         Expanded(
           child: Directionality(
             // A mushaf always turns right-to-left, whatever the UI language.
@@ -108,7 +108,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
               borderRadius: BorderRadius.circular(14),
               onTap: onTap,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
+                constraints: const BoxConstraints(minHeight: 38),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -146,7 +146,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
                 children: [
                   Text(
                     widget.isArabic ? 'المصحف الشريف' : 'The Noble Mushaf',
-                    style: TextStyle(color: palette.ink, fontSize: 20, fontWeight: FontWeight.w800),
+                    style: TextStyle(color: palette.ink, fontSize: 18, fontWeight: FontWeight.w800),
                   ),
                   Text(
                     widget.isArabic
@@ -164,7 +164,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 5),
         Row(
           children: [
             action(Icons.menu_book_rounded, widget.isArabic ? 'السور والصفحات' : 'Index', () => _openIndexSheet(context, palette)),
@@ -342,7 +342,12 @@ extension _QuranMushafView on _QuranReaderScreenState {
           TextSpan(children: spans),
           textAlign: TextAlign.justify,
           textDirection: TextDirection.rtl,
-          style: TextStyle(fontFamily: 'Amiri', color: palette.ink, fontSize: _fontSize, height: 2.05),
+          style: TextStyle(fontFamily: 'Amiri', color: palette.ink, fontSize: _fontSize, height: 2.5),
+          strutStyle: StrutStyle(fontFamily: 'Amiri', fontSize: _fontSize, height: 2.5),
+          textHeightBehavior: const TextHeightBehavior(
+            applyHeightToFirstAscent: false,
+            applyHeightToLastDescent: false,
+          ),
         ),
       );
       spans = <InlineSpan>[];
@@ -359,7 +364,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
               child: Text(
                 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Amiri', color: palette.ink, fontSize: _fontSize, height: 1.9),
+                style: TextStyle(fontFamily: 'Amiri', color: palette.ink, fontSize: _fontSize, height: 2.35),
               ),
             ),
           );
@@ -426,7 +431,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
             Divider(color: palette.hairline, height: 10, indent: 14, endIndent: 14),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks),
               ),
             ),
