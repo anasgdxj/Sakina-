@@ -93,9 +93,9 @@ jobs:
       - name: Verify synchronized Android and Flutter versions
         run: |
           set -euo pipefail
-          grep -F 'version: 2.1.7+55' flutter_app/pubspec.yaml
-          grep -F 'versionCode = 55' app/build.gradle.kts
-          grep -F 'versionName = "2.1.7"' app/build.gradle.kts
+          grep -F 'version: 2.1.8+56' flutter_app/pubspec.yaml
+          grep -F 'versionCode = 56' app/build.gradle.kts
+          grep -F 'versionName = "2.1.8"' app/build.gradle.kts
 
       - name: Analyze Dart source
         working-directory: flutter_app
@@ -184,7 +184,7 @@ jobs:
             test -s "$APK"
             "$SDK_APKSIGNER" verify --verbose "$APK"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/release-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='55' versionName='2.1.7'" "$RUNNER_TEMP/release-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='56' versionName='2.1.8'" "$RUNNER_TEMP/release-badging.txt"
             printf '%s  ' "$(basename "$APK")"
             stat -c '%s bytes' "$APK"
             COUNT=$((COUNT + 1))
