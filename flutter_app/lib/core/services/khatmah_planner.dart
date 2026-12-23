@@ -97,6 +97,16 @@ class KhatmahPlan {
     );
   }
 
+  /// Returns a new [KhatmahPlan] with updated [days] while preserving progress.
+  KhatmahPlan withTargetDays(int days) {
+    return KhatmahPlan(
+      targetDays: math.max(1, days),
+      currentPage: safeCurrentPage,
+      startDate: startDate,
+      totalPages: totalPages,
+    );
+  }
+
   /// Human-readable status summary in Arabic or English.
   String statusLabel({required bool isArabic, DateTime? now}) {
     final status = paceStatus(now: now);
