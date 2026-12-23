@@ -1,11 +1,17 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/utils/prayer_time_digits.dart';
+import '../../core/services/khatmah_planner.dart';
+import '../../core/utils/safe_prefs.dart';
+import '../../core/theme/sanctuary_v3_tokens.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../widgets/sanctuary_state_card.dart';
+import '../widgets/sanctuary_khatmah_card.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
@@ -57,14 +63,80 @@ class HomeDashboardScreen extends StatefulWidget {
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   late DateTime _now;
   Timer? _clockTimer;
+  static const String _khatmahPrefsKey = 'sakeenah_khatmah_plan_v1';
+  KhatmahPlan? _khatmahPlan;
+  bool _khatmahLoading = true;
+  bool _khatmahSaving = false;
 
   @override
   void initState() {
     super.initState();
     _now = _prayerClockNow();
+    _loadKhatmahPlan();
     _clockTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() => _now = _prayerClockNow());
     });
+  }
+
+  Future<void> _loadKhatmahPlan() async {
+    KhatmahPlan plan = KhatmahPlan(
+      targetDays: 30,
+      currentPage: 0,
+      startDate: DateTime.now(),
+    );
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = readStoredString(prefs, _khatmahPrefsKey);
+      if (raw != null) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          plan = KhatmahPlan.fromJson(
+                Map<String, Object?>.from(decoded),
+              ) ??
+              plan;
+        }
+      } else {
+        await prefs.setString(_khatmahPrefsKey, jsonEncode(plan.toJson()));
+      }
+    } catch (error) {
+      debugPrint('Unable to load local Khatmah plan: $error');
+    }
+    if (!mounted) return;
+    setState(() {
+      _khatmahPlan = plan;
+      _khatmahLoading = false;
+    });
+  }
+
+  Future<void> _logKhatmahWird() async {
+    final current = _khatmahPlan;
+    if (current == null || current.isCompleted || _khatmahSaving) return;
+    final next = current.advanceByPages(current.pagesPerDay);
+    setState(() => _khatmahSaving = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setString(
+        _khatmahPrefsKey,
+        jsonEncode(next.toJson()),
+      );
+      if (!saved) throw StateError('SharedPreferences rejected Khatmah progress.');
+      if (!mounted) return;
+      setState(() => _khatmahPlan = next);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.isArabic
+                ? 'تعذّر حفظ تقدّم الختمة على الجهاز.'
+                : 'Could not save Khatmah progress on this device.',
+          ),
+        ),
+      );
+      debugPrint('Unable to save local Khatmah progress: $error');
+    } finally {
+      if (mounted) setState(() => _khatmahSaving = false);
+    }
   }
 
   @override
@@ -338,6 +410,30 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 },
               ),
             ),
+            const SizedBox(height: 20),
+            if (_khatmahLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (_khatmahPlan != null)
+              Opacity(
+                opacity: _khatmahSaving ? 0.72 : 1,
+                child: IgnorePointer(
+                  ignoring: _khatmahSaving,
+                  child: SanctuaryKhatmahCard(
+                    plan: _khatmahPlan!,
+                    isArabic: isArabic,
+                    palette: SanctuaryV3Palette.ofBrightness(
+                      palette.isDark ? Brightness.dark : Brightness.light,
+                    ),
+                    onLogDailyWird: _logKhatmahWird,
+                    now: _now,
+                  ),
+                ),
+              ),
             const SizedBox(height: 23),
             _QuickAccessGrid(
               palette: palette,
