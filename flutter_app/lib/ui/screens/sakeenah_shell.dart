@@ -7,6 +7,8 @@ import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../../data/sakeenah_backup_repository.dart';
 import '../widgets/orbital_dock.dart';
+import '../widgets/sanctuary_bottom_nav.dart';
+import '../../core/theme/sanctuary_v3_tokens.dart';
 import 'adhkar_tasbih_screen.dart';
 import 'home_dashboard_screen.dart';
 import 'prayer_qibla_screen.dart';
@@ -851,18 +853,39 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
       builder: (context, constraints) {
         final useRail = constraints.maxWidth >= 680;
         final miniBar = _buildMiniOrbitalAudioBar(palette);
+        final v3Palette = SanctuaryV3Palette.ofBrightness(
+          palette.isDark ? Brightness.dark : Brightness.light,
+        );
+        final sanctuaryDestinations = <SanctuaryNavDestination>[
+          SanctuaryNavDestination(
+            icon: Icons.blur_on_outlined,
+            selectedIcon: Icons.blur_on_rounded,
+            label: _isArabic ? 'اللحظة' : 'Moment',
+          ),
+          SanctuaryNavDestination(
+            icon: Icons.menu_book_outlined,
+            selectedIcon: Icons.menu_book_rounded,
+            label: _isArabic ? 'المصحف والأثر' : 'Quran & Legacy',
+          ),
+          SanctuaryNavDestination(
+            icon: Icons.explore_outlined,
+            selectedIcon: Icons.explore_rounded,
+            label: _isArabic ? 'المرصد والسكينة' : 'Observatory',
+          ),
+        ];
 
-        return Scaffold(
+        return Theme(
+          data: v3Palette.toThemeData(),
+          child: Scaffold(
           backgroundColor: palette.canvas,
-          extendBody: !useRail,
+          extendBody: false,
           bottomNavigationBar: useRail
               ? null
-              : FloatingOrbitalDock(
-                  palette: palette,
+              : SanctuaryBottomNavBar(
+                  palette: v3Palette,
                   selectedIndex: _selectedWorldIndex,
-                  destinations: destinations,
+                  destinations: sanctuaryDestinations,
                   onSelect: _selectWorld,
-                  miniPlayer: miniBar,
                 ),
           body: SafeArea(
             bottom: false,
@@ -911,6 +934,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
                 if (_floatingAdhkarEnabled) _buildFloatingAdhkar(palette),
               ],
             ),
+          ),
           ),
         );
       },
