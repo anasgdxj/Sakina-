@@ -6,11 +6,19 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
+# and specify the fully qualified class name for the JavaScript interface
 # class:
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# Keep Flutter's generated plugin registrant and the SharedPreferences Android
+# plugin in release builds. The prayer/observatory screen restores its city,
+# coordinates, calculation method and timezone through the Pigeon channel
+# SharedPreferencesApi.getAll. R8 must not strip or rename the plugin classes
+# that install the Android-side channel handlers.
+-keep class io.flutter.plugins.GeneratedPluginRegistrant { *; }
+-keep class io.flutter.plugins.sharedpreferences.** { *; }
 
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
