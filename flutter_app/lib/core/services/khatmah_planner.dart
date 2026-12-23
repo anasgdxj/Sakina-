@@ -88,7 +88,9 @@ class KhatmahPlan {
 
   /// Returns a new [KhatmahPlan] advanced by [pages] (clamped to `totalPages`).
   KhatmahPlan advanceByPages(int pages) {
-    final nextPage = (safeCurrentPage + math.max(0, pages)).clamp(0, totalPages);
+    final nextPage = (safeCurrentPage + math.max(0, pages))
+        .clamp(0, totalPages)
+        .toInt();
     return KhatmahPlan(
       targetDays: safeTargetDays,
       currentPage: nextPage,
