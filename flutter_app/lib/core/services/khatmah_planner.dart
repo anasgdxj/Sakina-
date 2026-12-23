@@ -71,6 +71,9 @@ class KhatmahPlan {
   /// High-level pacing status relative to [now].
   KhatmahPaceStatus paceStatus({DateTime? now}) {
     if (isCompleted) return KhatmahPaceStatus.completed;
+    if (safeCurrentPage == 0 && elapsedDays(now: now) == 0) {
+      return KhatmahPaceStatus.onTrack;
+    }
     final delta = pageDelta(now: now);
     if (delta >= pagesPerDay) return KhatmahPaceStatus.ahead;
     if (delta >= 0) return KhatmahPaceStatus.onTrack;
@@ -111,6 +114,9 @@ class KhatmahPlan {
 
   /// Human-readable status summary in Arabic or English.
   String statusLabel({required bool isArabic, DateTime? now}) {
+    if (!isCompleted && safeCurrentPage == 0 && elapsedDays(now: now) == 0) {
+      return isArabic ? 'ابدأ ورد اليوم' : "Start today's wird";
+    }
     final status = paceStatus(now: now);
     final deltaAbs = pageDelta(now: now).abs();
     if (isArabic) {
