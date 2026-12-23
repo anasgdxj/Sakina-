@@ -33,15 +33,15 @@ class SanctuaryKhatmahCard extends StatelessWidget {
       case KhatmahPaceStatus.completed:
       case KhatmahPaceStatus.ahead:
         badgeFill = resolvedPalette.emeraldTint;
-        badgeText = resolvedPalette.emerald;
+        badgeText = resolvedPalette.isDark ? resolvedPalette.ink : resolvedPalette.emerald;
         break;
       case KhatmahPaceStatus.onTrack:
         badgeFill = resolvedPalette.goldTint;
         badgeText = resolvedPalette.ink;
         break;
       case KhatmahPaceStatus.behind:
-        badgeFill = resolvedPalette.clay.withValues(alpha: 0.14);
-        badgeText = resolvedPalette.clay;
+        badgeFill = resolvedPalette.clay.withValues(alpha: resolvedPalette.isDark ? 0.24 : 0.14);
+        badgeText = resolvedPalette.isDark ? resolvedPalette.ink : resolvedPalette.clay;
         break;
     }
 
@@ -60,7 +60,7 @@ class SanctuaryKhatmahCard extends StatelessWidget {
               Icon(
                 Icons.menu_book_rounded,
                 size: 20,
-                color: resolvedPalette.emerald,
+                color: resolvedPalette.isDark ? resolvedPalette.gold : resolvedPalette.emerald,
               ),
               const SizedBox(width: SanctuaryV3Space.sm),
               Expanded(
@@ -110,7 +110,7 @@ class SanctuaryKhatmahCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: resolvedPalette.emerald,
+                  color: resolvedPalette.isDark ? resolvedPalette.gold : resolvedPalette.emerald,
                 ),
               ),
             ],
