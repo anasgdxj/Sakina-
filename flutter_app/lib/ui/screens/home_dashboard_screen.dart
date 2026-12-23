@@ -351,14 +351,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               ],
             ),
             const SizedBox(height: 15),
-            Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: AlignmentDirectional.centerStart,
-                  radius: 1.35,
-                  colors: [palette.glowCenter, Colors.transparent],
-                ),
-              ),
+            Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(8, 9, 8, 13),
               child: Text(
                 verse.uthmaniText,

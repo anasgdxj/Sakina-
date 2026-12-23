@@ -24,6 +24,8 @@ class SanctuaryKhatmahCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final resolvedPalette =
         palette ?? SanctuaryV3Palette.ofBrightness(Theme.of(context).brightness);
+    final isFirstDayBeforeReading =
+        plan.safeCurrentPage == 0 && plan.elapsedDays(now: now) == 0;
     final status = plan.paceStatus(now: now);
     final percent = (plan.progress * 100).round();
 
@@ -80,7 +82,9 @@ class SanctuaryKhatmahCard extends StatelessWidget {
                   borderRadius: SanctuaryV3Radii.pillBorder,
                 ),
                 child: Text(
-                  plan.statusLabel(isArabic: isArabic, now: now),
+                  isFirstDayBeforeReading
+                      ? (isArabic ? 'ابدأ ورد اليوم' : "Start today's wird")
+                      : plan.statusLabel(isArabic: isArabic, now: now),
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,

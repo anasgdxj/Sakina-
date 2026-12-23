@@ -513,7 +513,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
   List<Widget> _audioControlWidgets(BuildContext context, SakeenahSanctuaryPalette palette, OfflineSurah surah) {
     return [
         Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(13, 5, 10, 5),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 8, 2),
           decoration: BoxDecoration(
             color: palette.surface,
             borderRadius: BorderRadius.circular(14),
@@ -547,7 +547,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
             ],
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 5),
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
@@ -584,16 +584,16 @@ extension _QuranReaderView on _QuranReaderScreenState {
                       : 'Play full surah'),
             ),
             style: FilledButton.styleFrom(
-              backgroundColor: palette.celestial,
-              foregroundColor: palette.isDark ? Colors.white : palette.canvas,
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              backgroundColor: palette.isDark ? const Color(0xFF266B5B) : const Color(0xFF1C594B),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 7),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 5),
         Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 10, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 8, 4),
           decoration: BoxDecoration(
             color: palette.surface,
             borderRadius: BorderRadius.circular(14),
