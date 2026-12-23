@@ -881,11 +881,29 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           extendBody: false,
           bottomNavigationBar: useRail
               ? null
-              : SanctuaryBottomNavBar(
-                  palette: v3Palette,
-                  selectedIndex: _selectedWorldIndex,
-                  destinations: sanctuaryDestinations,
-                  onSelect: _selectWorld,
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (miniBar != null)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          12,
+                          6,
+                          12,
+                          4,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 880),
+                          child: miniBar,
+                        ),
+                      ),
+                    SanctuaryBottomNavBar(
+                      palette: v3Palette,
+                      selectedIndex: _selectedWorldIndex,
+                      destinations: sanctuaryDestinations,
+                      onSelect: _selectWorld,
+                    ),
+                  ],
                 ),
           body: SafeArea(
             bottom: false,
