@@ -1,0 +1,91 @@
+name: Validate Sakina platform migration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "cloudflare/**"
+      - ".github/workflows/validate-platform.yml"
+
+concurrency:
+  group: sakina-platform-validation-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    name: Cloudflare admin and D1 schema validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate Worker and browser module syntax
+        run: |
+          node --input-type=module --check < cloudflare/sakina-platform-api/src/index.js
+          node --input-type=module --check < cloudflare/sakina-platform-api/admin/app.js
+      - name: Validate D1 schema and Cloudflare binding
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import sqlite3
+          import tomllib
+
+          migration = pathlib.Path("cloudflare/d1/migrations/0001_sakina_platform.sql")
+          schema = migration.read_text(encoding="utf-8")
+          connection = sqlite3.connect(":memory:")
+          connection.executescript(schema)
+
+          expected = {
+              "contact_messages",
+              "sakina_site_metrics",
+              "sakina_site_reviews",
+              "sakina_admin_roles",
+              "sakina_admin_audit_log",
+              "publisher_content_library",
+              "publisher_queue",
+              "publisher_manual_posts",
+              "publisher_delivery_log",
+              "migration_imports",
+              "legacy_noor_app_users",
+              "legacy_noor_memberships",
+              "legacy_noor_membership_plans",
+              "legacy_noor_payment_providers",
+              "legacy_noor_payment_transactions",
+              "legacy_noor_membership_audit_logs",
+              "legacy_noor_user_cloud_sync",
+              "legacy_noor_site_metrics",
+              "legacy_noor_site_reviews",
+          }
+          actual = {
+              row[0]
+              for row in connection.execute(
+                  "SELECT name FROM sqlite_master WHERE type = 'table'"
+              )
+          }
+          missing = sorted(expected - actual)
+          if missing:
+              raise SystemExit(f"Missing D1 tables: {missing}")
+
+          wrangler = tomllib.loads(
+              pathlib.Path("cloudflare/sakina-platform-api/wrangler.toml").read_text(
+                  encoding="utf-8"
+              )
+          )
+          binding = wrangler["d1_databases"][0]
+          if binding["binding"] != "DB":
+              raise SystemExit("Unexpected D1 binding name.")
+          if binding["database_id"] != "e249409b-2eb2-43c3-ba4a-038fe2975619":
+              raise SystemExit("The Worker must target the Sakina platform database.")
+          if wrangler["vars"].get("PUBLISHING_ENABLED") != "false":
+              raise SystemExit("Publishing must remain disabled by default.")
+
+          print(f"Validated {len(expected)} platform tables and the Sakina D1 binding.")
+          PY
+      - name: Verify the admin app is not wired to Noor endpoints
+        run: |
+          ! grep -R "noor-alabad.pages.dev" cloudflare/sakina-platform-api
+          ! grep -R "TELEGRAM_BOT_TOKEN" cloudflare/sakina-platform-api/admin
