@@ -36,6 +36,14 @@ jobs:
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+      - name: Add compile-only Google Sign-In resource
+        run: |
+          mkdir -p app/src/debug/res/values
+          cat > app/src/debug/res/values/ci_google_sign_in.xml <<'EOF'
+          <resources>
+              <string name="default_web_client_id" translatable="false">ci-placeholder.apps.googleusercontent.com</string>
+          </resources>
+          EOF
       - name: Assemble debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
 
