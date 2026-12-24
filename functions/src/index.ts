@@ -6,10 +6,10 @@ import { logger } from "firebase-functions";
 
 import DodoPayments from "dodopayments";
 
-initializeApp();
+const app = initializeApp();
 
 const db = getFirestore(
-  undefined,
+  app,
   "ai-studio-android-ce328597-4459-4147-becc-83c43e6d3e8a"
 );
 
