@@ -1,24 +1,19 @@
-# Sakina unified migration preview
+# Sakina unified site/admin migration preview
 
-Preview URL: https://sakina-unified-preview.anasgdxj.workers.dev/
+Preview URL:
 
-This read-only preview combines the existing live Sakina Pages site with migrated features on one preview hostname:
+- https://sakina-unified-preview.anasgdxj.workers.dev/
 
-- Existing pages are proxied from `https://sakina-site-36x.pages.dev`: home, pricing, terms, privacy, refund, contact and their existing assets.
-- Newly staged routes are loaded from `anasgdxj/Sakina-`, branch `feat/dodo-payments-foundation`, directory `site/`:
-  - `/tools/`, prayer times, Qibla, Tasbih
-  - `/tv/` and local Uthmani Quran assets
-  - `/verses/` and shareable verse pages
+This preview now uses the existing Noor Al-Abad Cloudflare Pages resources as the source of Sakina's website and administration:
 
-The preview homepage includes a clearly labeled navigation strip linking to the new routes. All preview responses carry `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`, `X-Content-Type-Options`, `Referrer-Policy`, and `X-Frame-Options`. Its `/robots.txt` disallows indexing. The Worker accepts only GET/HEAD and rejects path traversal.
+- Website source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, directory `website/`.
+- Existing private admin: `https://noor-alabad-admin.pages.dev/`.
+- Existing Firebase web project: `noor-forever`.
+- Existing public Pages API: `https://noor-alabad.pages.dev/api/` for the preview's read-only public GET endpoints.
+- The Sakina migration branch contains the rebranded homepage and admin source; this preview loads that website source directly from GitHub without publishing it to production.
 
-No production Pages project, domain mapping, D1 database, Firebase resource, payment provider, or Noor resource is modified by this preview.
+The existing website source already includes the tools, prayer times, Qibla, Tasbih, TV Quran experience, and shareable verse pages. The preview homepage links to these existing routes and to the current admin.
 
-## Important boundaries
+All preview HTML responses receive a noindex meta tag and `X-Robots-Tag: noindex, nofollow`; `/robots.txt` disallows indexing. Only GET/HEAD requests are accepted. Public API proxying is restricted to the existing public GET endpoints. No admin mutation, payment, D1, Firebase, publishing, or production deployment is performed by this Worker.
 
-- This is a review preview, not production cutover.
-- Existing legal, pricing, refund and contact pages are served from the current Sakina deployment without rewriting their content.
-- Staged tools, TV, and verses are fetched from the Sakina Git branch and are not yet merged into the public production Pages deployment.
-- The new public contact/review API endpoints are available on the Sakina Platform Worker, but the live Sakina public contact and review forms are not yet wired to them.
-- No publishing schedule or Telegram integration is enabled.
-- Do not retire Noor resources until the complete Sakina website, admin, authentication, payment and data acceptance tests are complete and backups are verified.
+This is a review preview, not production cutover. The Cloudflare Pages site and admin projects, Firebase project, D1 databases, and Noor backups remain untouched.

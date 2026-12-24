@@ -24,15 +24,16 @@ A unified preview Worker is live at:
 
 - `https://sakina-unified-preview.anasgdxj.workers.dev/`
 
-It serves the current production Sakina home, pricing, terms, privacy, refund, contact and existing assets from `sakina-site-36x.pages.dev`, while serving migrated feature routes from the Sakina branch:
+It now uses the existing Noor website and administration as the Sakina base:
 
-- `/tools/`, `/tools/prayer-times/`, `/tools/qibla/`, `/tools/tasbih/`
-- `/tv/` with the local Uthmani Quran data and Tanzil notice
-- `/verses/` and individual verse pages
+- Website source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, directory `website/`.
+- Existing admin project: `https://noor-alabad-admin.pages.dev/`.
+- Existing Firebase project: `noor-forever`.
+- Existing public Pages API: `https://noor-alabad.pages.dev`.
 
-The preview homepage has a clearly marked, preview-only navigation strip to the new features. All preview responses carry `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`, and the preview `/robots.txt` disallows indexing. Only GET/HEAD are accepted; the preview has no write access to D1, Firebase, payments or publishing.
+The website source already includes tools, prayer times, Qibla, Tasbih, the TV Quran experience, and shareable verses. The preview homepage links to these existing pages and to the current admin. The preview serves the Sakina-rebranded source branch without deploying it to production.
 
-This is not a production deployment. The live `sakina-site` Pages project has not been overwritten, and the old Noor source projects remain untouched.
+All preview HTML receives a noindex meta tag and `X-Robots-Tag: noindex, nofollow`; `/robots.txt` disallows indexing. Only GET/HEAD are accepted, and API proxying is limited to public GET endpoints. The existing Pages projects, Firebase project, D1 databases, and Noor backups are not modified.
 
 ### D1 databases
 

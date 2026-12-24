@@ -1,22 +1,8 @@
-const LEGACY_ORIGIN = "https://noor-alabad.pages.dev";
+const SITE_SOURCE =
+  "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/migration/sakina-site-admin/website";
 const ADMIN_ORIGIN = "https://noor-alabad-admin.pages.dev";
-const REPOSITORY = "anasgdxj/Sakina-";
-const REF = "feat/dodo-payments-foundation";
-const STAGED_EXACT = new Set([
-  "/tools.css",
-  "/tools.js",
-  "/tools-i18n.js",
-  "/tools-locales.js",
-  "/share.js",
-  "/eased-adaptation.css",
-  "/brand-skin.css",
-  "/verses.js",
-  "/verses.css",
-  "/verses-locales.js",
-  "/i18n/runtime.js",
-  "/i18n/locales-rtl-en.js",
-  "/assets/mark.svg",
-]);
+const PUBLIC_API_ORIGIN = "https://noor-alabad.pages.dev";
+
 const MIME = {
   ".html":"text/html; charset=utf-8",
   ".css":"text/css; charset=utf-8",
@@ -38,19 +24,27 @@ const MIME = {
   ".mp3":"audio/mpeg",
   ".m4a":"audio/mp4",
 };
+
 function normalizePath(pathname) {
   let path;
   try { path=decodeURIComponent(pathname); } catch { return null; }
   if (path.includes(String.fromCharCode(92)) || path.split("/").some(part=>part==="."||part==="..")) return null;
   return path || "/";
 }
-function isAdminPath(path) {
-  return path === "/admin" || path.startsWith("/admin/");
+
+function routeFile(path) {
+  if (path === "/") return "/index.html";
+  if (path.endsWith("/")) return path + "index.html";
+  const last = path.split("/").pop() || "";
+  return last.includes(".") ? path : path + "/index.html";
 }
-function isStagedPath(path) {
-  return path==="/tools"||path.startsWith("/tools/")||path==="/tv"||path.startsWith("/tv/")||path==="/verses"||path.startsWith("/verses/")||STAGED_EXACT.has(path);
+
+function mimeFor(path) {
+  const index = path.lastIndexOf(".");
+  return index < 0 ? "application/octet-stream" : MIME[path.slice(index).toLowerCase()] || "application/octet-stream";
 }
-function previewHeaders(sourceHeaders,path,staged) {
+
+function previewHeaders(sourceHeaders,path) {
   const headers=new Headers(sourceHeaders);
   headers.set("X-Robots-Tag","noindex, nofollow");
   headers.set("X-Content-Type-Options","nosniff");
@@ -59,12 +53,10 @@ function previewHeaders(sourceHeaders,path,staged) {
   headers.set("Cache-Control","no-store");
   headers.delete("Content-Length");
   headers.delete("Content-Encoding");
-  if(staged) {
-    const extension=path.slice(path.lastIndexOf(".")).toLowerCase();
-    headers.set("Content-Type",MIME[extension]||"application/octet-stream");
-  }
+  headers.set("Content-Type",mimeFor(path));
   return headers;
 }
+
 function textResponse(body,status=200) {
   return new Response(body,{status,headers:{
     "Content-Type":"text/plain; charset=utf-8",
@@ -73,13 +65,14 @@ function textResponse(body,status=200) {
     "Cache-Control":"no-store"
   }});
 }
+
 function previewNavigation() {
-  return `<aside class="sakina-preview-nav" aria-label="ميزات سكينة قيد المعاينة">
+  return `<aside class="sakina-preview-nav" aria-label="معاينة تحويل الموقع إلى سكينة">
     <div class="sakina-preview-inner">
-      <span class="sakina-preview-label">معاينة الدمج</span>
-      <strong>منظومة سكينة الموحدة</strong>
+      <span class="sakina-preview-label">معاينة غير منشورة</span>
+      <strong>موقع سكينة الموحد</strong>
       <nav>
-        <a href="/admin/">لوحة الإدارة الحالية</a>
+        <a href="https://noor-alabad-admin.pages.dev/" rel="noopener">لوحة الإدارة الحالية</a>
         <a href="/tools/">الأدوات اليومية</a>
         <a href="/tv/">المصحف على التلفاز</a>
         <a href="/verses/">آيات للمشاركة</a>
@@ -97,45 +90,63 @@ function previewNavigation() {
     @media(max-width:600px){.sakina-preview-inner{gap:8px}.sakina-preview-inner nav{width:100%;margin-inline-start:0}.sakina-preview-inner nav a{flex:1;text-align:center}}
   </style>`;
 }
+
+function enforceNoindex(html) {
+  const withoutRobots=html.replace(/<meta\s+name=["']robots["'][^>]*>/gi,"");
+  const marker='<meta name="robots" content="noindex,nofollow">';
+  return withoutRobots.replace(/<head\b[^>]*>/i,match=>match+"\n  "+marker);
+}
+
 export default {
   async fetch(request) {
     if(request.method!=="GET"&&request.method!=="HEAD") return textResponse("Method Not Allowed",405);
+
     const incoming=new URL(request.url);
     const path=normalizePath(incoming.pathname);
     if(!path) return textResponse("Not Found",404);
     if(path==="/robots.txt") return textResponse("User-agent: *\nDisallow: /\n");
-    const admin=isAdminPath(path);
-    const staged=isStagedPath(path);
-    let upstreamUrl;
-    if(admin) {
-      const adminPath = path === "/admin" ? "/index.html" : path.slice("/admin".length) || "/";
-      upstreamUrl = ADMIN_ORIGIN + adminPath + incoming.search;
-    } else if(staged) {
-      let filePath=path;
-      if(path==="/tools"||path==="/tv"||path==="/verses") filePath=path+"/index.html";
-      else if(path.endsWith("/")) filePath=path+"index.html";
-      else if(!path.split("/").pop().includes(".")) filePath=path+"/index.html";
-      upstreamUrl="https://raw.githubusercontent.com/"+REPOSITORY+"/"+REF+"/site"+filePath+incoming.search;
-    } else {
-      let currentPath=path==="/" ? "/index.html" : path;
-      if(!currentPath.split("/").pop().includes(".")&&!currentPath.endsWith("/")) currentPath+="/";
-      upstreamUrl=LEGACY_ORIGIN+currentPath+incoming.search;
-    }
+
     try {
+      let upstreamUrl;
+      let upstreamPath;
+      let admin=false;
+      let publicApi=false;
+
+      if(path==="/admin"||path.startsWith("/admin/")) {
+        admin=true;
+        const adminPath=path==="/admin" ? "/" : path.slice("/admin".length);
+        upstreamPath=routeFile(adminPath);
+        upstreamUrl=ADMIN_ORIGIN+upstreamPath+incoming.search;
+      } else if(path.startsWith("/api/")) {
+        publicApi=true;
+        if(!["/api/reviews","/api/site-stats","/api/plans"].includes(path)) {
+          return textResponse("Not Found",404);
+        }
+        upstreamPath=path;
+        upstreamUrl=PUBLIC_API_ORIGIN+path+incoming.search;
+      } else {
+        upstreamPath=routeFile(path);
+        upstreamUrl=SITE_SOURCE+upstreamPath+incoming.search;
+      }
+
       const upstream=await fetch(upstreamUrl,{
         method:request.method,
         headers:{Accept:request.headers.get("Accept")||"*/*"},
         redirect:"follow"
       });
       if(!upstream.ok) return textResponse(upstream.status===404?"Not Found":"Preview upstream unavailable",upstream.status);
-      const headers=previewHeaders(upstream.headers,path,staged);
-      if(!staged&&!admin&&path==="/"&&request.method==="GET") {
-        const original=await upstream.text();
-        const injection=previewNavigation();
-        const modified=original.includes("<main")?original.replace(/<main\b/i,injection+"<main"):original.replace(/<\/body>/i,injection+"</body>");
-        headers.set("Content-Type","text/html; charset=utf-8");
-        return new Response(modified,{status:upstream.status,headers});
+
+      const headers=previewHeaders(upstream.headers,upstreamPath);
+      if(!publicApi && headers.get("Content-Type")?.startsWith("text/html") && request.method==="GET") {
+        let html=await upstream.text();
+        html=enforceNoindex(html);
+        if(!admin&&path==="/") {
+          const injection=previewNavigation();
+          html=html.includes("<main")?html.replace(/<main\b/i,injection+"<main"):html.replace(/<\/body>/i,injection+"</body>");
+        }
+        return new Response(html,{status:upstream.status,headers});
       }
+
       return new Response(request.method==="HEAD"?null:upstream.body,{status:upstream.status,headers});
     } catch(error) {
       console.error("Sakina unified preview upstream error:",error);
