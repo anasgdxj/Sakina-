@@ -1,0 +1,55 @@
+# Sakina Platform API and private Admin
+
+This Cloudflare Worker is the private administration API for Sakina. It uses the Sakina-owned D1 database and serves the admin UI from the same origin when deployed with Wrangler assets.
+
+## Security model
+
+- Firebase ID tokens are verified cryptographically against Google's Secure Token JWKS.
+- The verifier requires the configured Sakina Firebase project ID, correct issuer/audience, unexpired token, verified email and the `google.com` sign-in provider.
+- Authorization is enforced on the Worker. A user is not an administrator merely because the UI is hidden.
+- The first verified Google sign-in for the exact `SAKINA_OWNER_EMAIL` may bootstrap the `owner` role. All other users must already exist in `sakina_admin_roles`.
+- D1 statements use prepared bindings. The UI never receives D1 credentials.
+- No Noor sessions, admin passwords or Telegram tokens are reused.
+- No endpoint can activate legacy content or schedule old Noor posts. Publishing remains disabled.
+
+## Cloudflare resources
+
+The Worker binds `DB` to the Sakina platform D1 database:
+
+- Database: `sakina-platform`
+- Database ID: `e249409b-2eb2-43c3-ba4a-038fe2975619`
+- Jurisdiction: EU; primary location hint: EEUR
+
+The existing Sakina Pages project also has `SAKINA_PLATFORM_DB` configured in its preview and production project settings for a future website deployment. The currently published Pages deployment has not yet been replaced and does not inherit a newly added project binding until a new deployment is created.
+
+## Required runtime configuration
+
+Set these values in the Worker environment only after confirming the Firebase project used by the installed Sakina Android app:
+
+- `SAKINA_FIREBASE_PROJECT_ID`
+- `SAKINA_FIREBASE_API_KEY` (public Firebase web API key; still configure through the environment)
+- `SAKINA_FIREBASE_AUTH_DOMAIN`
+- `SAKINA_FIREBASE_APP_ID`
+- `SAKINA_OWNER_EMAIL` (the owner's exact, verified Google email)
+
+Do not guess the Firebase project ID or create a second Firebase identity. The current Android repository does not contain a production `google-services.json` or `.firebaserc`, so the authoritative project must be verified before enabling sign-in.
+
+The Firebase Authentication Authorized Domains list must include the final Sakina admin host. The site host is currently `sakina-site-36x.pages.dev`; the worker's `workers.dev` host must also be authorized if used directly. Prefer serving the admin route on the canonical Sakina site origin when its source is safely connected.
+
+## Routes
+
+- `GET /api/health`: database health and configuration status; no personal data.
+- `GET /api/config`: exposes only the public Firebase web-app configuration when complete.
+- `GET /api/admin/overview`: aggregate migration and publisher counts.
+- `GET /api/admin/migration`: import markers and archived legacy metrics.
+- `GET /api/admin/reviews?status=pending|approved|rejected|all`
+- `PATCH /api/admin/reviews/:id`: approve or reject a Sakina review.
+- `GET /api/admin/publisher/content`
+- `PATCH /api/admin/publisher/content/:id`: edit title/body/source URL; imported content remains disabled.
+- `GET /api/admin/publisher/queue`
+- `PATCH /api/admin/publisher/queue/:id`: keep paused or skip a migrated post.
+- `GET /api/admin/audit`
+
+## Deployment state
+
+Source only. This Worker is not deployed yet. It remains fail-closed until the actual Sakina Firebase project and owner identity are confirmed. The Worker has no cron trigger and cannot send Telegram messages.

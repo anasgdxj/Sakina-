@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101812">
+  <meta name="description" content="لوحة إدارة سكينة الخاصة">
+  <title>سكينة — مركز الإدارة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <main id="login-screen" class="login-screen">
+    <section class="login-card">
+      <div class="brand-mark" aria-hidden="true">س</div>
+      <p class="eyebrow">SAKINA / PRIVATE CONTROL</p>
+      <h1>مركز إدارة سكينة</h1>
+      <p class="login-copy">منصة واحدة لإدارة الموقع والمحتوى وخدمات سكينة.</p>
+
+      <div id="config-warning" class="notice notice-warning" hidden>
+        <strong>إعداد الهوية لم يكتمل بعد</strong>
+        <span id="config-warning-text">يجب ربط الموقع بمشروع Firebase نفسه الذي يستخدمه تطبيق سكينة قبل تفعيل الدخول.</span>
+      </div>
+      <div id="login-error" class="notice notice-error" role="alert" hidden></div>
+
+      <button id="google-login" class="google-button" type="button" disabled>
+        <span class="google-g" aria-hidden="true">G</span>
+        <span>المتابعة باستخدام Google</span>
+      </button>
+      <p class="login-foot"><span class="secure-dot"></span> دخول خاص بالمشرفين المعتمدين فقط</p>
+      <a class="public-link" href="/" rel="noopener">العودة إلى موقع سكينة</a>
+    </section>
+  </main>
+
+  <div id="app-shell" class="app-shell" hidden>
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark brand-mark-small" aria-hidden="true">س</div>
+        <div><strong>سكينة</strong><small>مركز الإدارة</small></div>
+      </div>
+
+      <div class="sidebar-section-label">إدارة المنصة</div>
+      <nav class="navigation" aria-label="القائمة الرئيسية">
+        <button class="nav-item active" type="button" data-view="overview"><span class="nav-symbol">◫</span><span>نظرة عامة</span></button>
+        <button class="nav-item" type="button" data-view="migration"><span class="nav-symbol">⇄</span><span>سجل الترحيل</span></button>
+        <button class="nav-item" type="button" data-view="reviews"><span class="nav-symbol">✧</span><span>مراجعة الآراء</span><i id="reviews-count" class="nav-count" hidden>0</i></button>
+        <button class="nav-item" type="button" data-view="publisher"><span class="nav-symbol">⌁</span><span>مركز المحتوى</span></button>
+      </nav>
+
+      <div class="sidebar-note">
+        <span class="note-icon">✦</span>
+        <strong>القرآن والعبادات الأساسية</strong>
+        <p>تبقى مجانية دائماً. لا تمنح هذه اللوحة عضوية Plus أو تغيّر أهلية الدفع.</p>
+      </div>
+
+      <div class="sidebar-profile">
+        <div class="avatar">س</div>
+        <div class="profile-copy"><strong id="admin-email">المشرف</strong><small id="admin-role">صلاحية معتمدة</small></div>
+        <button id="logout-button" class="icon-button" type="button" title="تسجيل الخروج" aria-label="تسجيل الخروج">↗</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>سكينة</span><b>/</b><strong id="breadcrumb-current">نظرة عامة</strong></div>
+        <div class="topbar-actions">
+          <span class="live-status"><i></i> اتصال المنصة</span>
+          <button id="refresh-button" class="button button-secondary" type="button"><span>↻</span> تحديث البيانات</button>
+          <button id="mobile-menu" class="icon-button mobile-menu" type="button" aria-label="فتح القائمة">☰</button>
+        </div>
+      </header>
+
+      <div class="content-wrap">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">SAKINA CONTROL / <span id="page-eyebrow">OVERVIEW</span></p>
+            <h1 id="page-title">حالة منصة سكينة</h1>
+            <p id="page-description">مؤشرات موثقة عن البيانات والخدمات التي تم نقلها.</p>
+          </div>
+          <div class="heading-meta"><span>آخر تحديث</span><strong id="updated-at">بانتظار البيانات</strong></div>
+        </div>
+
+        <div id="dashboard-error" class="notice notice-warning" hidden></div>
+
+        <section class="view-panel active" data-panel="overview">
+          <div class="section-topline">
+            <div><span class="section-index">01 / PLATFORM STATUS</span><h2>ملخص المنصة</h2></div>
+            <span class="status-chip"><i></i> وضع الترحيل الآمن</span>
+          </div>
+          <div class="metric-grid">
+            <article class="metric-card metric-primary"><span>حسابات نور المؤرشفة</span><strong id="count-legacy-users">—</strong><small>لا تُستخدم لتسجيل الدخول الجديد</small></article>
+            <article class="metric-card"><span>سجلات العضوية القديمة</span><strong id="count-legacy-memberships">—</strong><small>بيانات تاريخية فقط</small></article>
+            <article class="metric-card"><span>محتوى النشر المنقول</span><strong id="count-content">—</strong><small>معطّل حتى مراجعة سكينة</small></article>
+            <article class="metric-card"><span>منشورات متوقفة</span><strong id="count-paused-posts">—</strong><small>لن تُرسل تلقائياً</small></article>
+          </div>
+
+          <div class="overview-grid">
+            <article class="surface">
+              <div class="surface-heading"><div><span class="section-index">MIGRATION SAFETY</span><h2>حالة الأصول المنقولة</h2><p>أرشيف منفصل عن حسابات واشتراكات سكينة الحالية.</p></div><span class="surface-icon">⇄</span></div>
+              <div id="overview-migration-list" class="status-list"><div class="empty-state">جارٍ تحميل حالة الترحيل…</div></div>
+            </article>
+            <article class="surface">
+              <div class="surface-heading"><div><span class="section-index">PLATFORM GUARDRAILS</span><h2>ضوابط الحماية</h2></div><span class="surface-icon">◇</span></div>
+              <div class="guardrail-list">
+                <div><i class="guardrail-dot dot-good"></i><span>مزايا Plus لا تُمنح من لوحة الإدارة</span></div>
+                <div><i class="guardrail-dot dot-good"></i><span>المحتوى القديم معطّل افتراضياً</span></div>
+                <div><i class="guardrail-dot dot-good"></i><span>جدول النشر القديم متوقف</span></div>
+                <div><i class="guardrail-dot dot-warn"></i><span>Firebase والدفع يحتاجان اكتمال الربط</span></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view-panel" data-panel="migration" hidden>
+          <div class="section-topline"><div><span class="section-index">02 / DATA TRANSFER</span><h2>سجل ترحيل نور الأبد إلى سكينة</h2><p>عمليات النسخ التي تحقّقنا من أعدادها في قاعدة سكينة المركزية.</p></div></div>
+          <article class="surface table-surface">
+            <div class="table-toolbar"><div><strong>عمليات الاستيراد</strong><span>المصدر محفوظ ولم يتم حذفه</span></div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>المصدر</th><th>النظام</th><th>عدد السجلات</th><th>تاريخ النقل</th><th>الحالة</th></tr></thead>
+                <tbody id="migration-body"><tr><td colspan="5" class="empty-cell">جارٍ التحميل…</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="surface migration-note">
+            <strong>ملاحظة حول العضويات القديمة</strong>
+            <p>تم حفظ سجلات نور كأرشيف فقط. الحسابات الخمسة كانت مجانية، ومحاولات الدفع الأربع كانت مرفوضة بقيمة صفرية. لا تمثل هذه السجلات اشتراكات مدفوعة ولا تمنح وصول Sakina Plus.</p>
+          </article>
+        </section>
+
+        <section class="view-panel" data-panel="reviews" hidden>
+          <div class="section-topline">
+            <div><span class="section-index">03 / COMMUNITY</span><h2>مراجعة آراء سكينة</h2><p>المراجعات الجديدة تظهر هنا بعد ربط نموذج الموقع بقاعدة سكينة.</p></div>
+            <span id="review-status-chip" class="count-chip">بانتظار المراجعة</span>
+          </div>
+          <div id="reviews-list" class="reviews-grid"><div class="empty-state">جارٍ تحميل قائمة المراجعات…</div></div>
+        </section>
+
+        <section class="view-panel" data-panel="publisher" hidden>
+          <div class="section-topline">
+            <div><span class="section-index">04 / PUBLISHER</span><h2>مركز المحتوى والنشر</h2><p>محتوى نور المنقول متاح للمراجعة، لكن جميع عناصره متوقفة لحين اعتماد محتوى سكينة وقناته.</p></div>
+            <span class="status-chip status-chip-warn"><i></i> النشر غير مفعّل</span>
+          </div>
+          <article class="surface">
+            <div class="surface-heading"><div><span class="section-index">CONTENT LIBRARY</span><h2>مكتبة المحتوى</h2></div><span id="content-total" class="count-chip">0 عنصر</span></div>
+            <div id="publisher-content-list" class="publisher-list"><div class="empty-state">جارٍ التحميل…</div></div>
+          </article>
+          <article class="surface queue-surface">
+            <div class="surface-heading"><div><span class="section-index">PAUSED QUEUE</span><h2>قائمة النشر القديمة</h2><p>المسودات لا ترسل إلى Telegram أو أي قناة.</p></div><span id="queue-total" class="count-chip">0 منشور</span></div>
+            <div id="publisher-queue-list" class="queue-list"><div class="empty-state">جارٍ التحميل…</div></div>
+          </article>
+        </section>
+
+        <footer class="app-footer"><span>سكينة · مركز الإدارة الخاص</span><span>وحدة الإدارة منفصلة عن تجربة المستخدم العامة</span></footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="content-dialog" class="content-dialog">
+    <form id="content-form" method="dialog">
+      <div class="dialog-heading"><div><span class="section-index">EDIT CONTENT</span><h2>تعديل محتوى</h2></div><button id="dialog-close" class="icon-button" type="button" aria-label="إغلاق">×</button></div>
+      <input id="content-id" type="hidden">
+      <label for="content-title">العنوان</label>
+      <input id="content-title" maxlength="180" required>
+      <label for="content-body">النص</label>
+      <textarea id="content-body" rows="7" maxlength="5000" required></textarea>
+      <label for="content-source-url">رابط المصدر (اختياري)</label>
+      <input id="content-source-url" type="url" placeholder="https://">
+      <p class="dialog-hint">سيبقى هذا المحتوى معطّلاً حتى اعتماد إعدادات النشر في سكينة.</p>
+      <p id="content-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button id="dialog-cancel" class="button button-secondary" type="button">إلغاء</button><button id="content-save" class="button button-primary" type="submit">حفظ التعديلات</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
