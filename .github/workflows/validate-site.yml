@@ -6,6 +6,7 @@ on:
     paths:
       - "site/**"
       - "cloudflare/sakina-site-preview/**"
+      - "cloudflare/sakina-site-preview-origin/**"
       - ".github/workflows/validate-site.yml"
 
 concurrency:
@@ -27,19 +28,7 @@ jobs:
       - name: Validate JavaScript syntax
         run: |
           set -euo pipefail
-          for file in \
-            site/tools.js \
-            site/tools-i18n.js \
-            site/tools-locales.js \
-            site/share.js \
-            site/i18n/runtime.js \
-            site/i18n/locales-rtl-en.js \
-            site/tv/tv.js \
-            site/tv/service-worker.js \
-            site/verses.js \
-            site/verses-locales.js \
-            cloudflare/sakina-site-preview/src/index.js \\\n            cloudflare/sakina-site-preview-origin/src/index.js
-          do
+          for file in site/tools.js site/tools-i18n.js site/tools-locales.js site/share.js site/i18n/runtime.js site/i18n/locales-rtl-en.js site/tv/tv.js site/tv/service-worker.js site/verses.js site/verses-locales.js cloudflare/sakina-site-preview/src/index.js cloudflare/sakina-site-preview-origin/src/index.js; do
             node --input-type=module --check < "$file"
           done
       - name: Validate HTML references and staging identity
@@ -47,11 +36,11 @@ jobs:
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
-          from urllib.parse import urlsplit, unquote\n          import tomllib
-          import re
+          from urllib.parse import urlsplit, unquote
+          import tomllib
 
-          ROOT = Path("site").resolve()
-          html_files = sorted(ROOT.rglob("*.html"))
+          root = Path("site").resolve()
+          html_files = sorted(root.rglob("*.html"))
 
           class References(HTMLParser):
               def __init__(self):
@@ -60,27 +49,24 @@ jobs:
               def handle_starttag(self, tag, attrs):
                   for key, value in attrs:
                       if key in {"href", "src"} and value:
-                          self.values.append((tag, key, value))
+                          self.values.append((key, value))
 
           errors = []
           for page in html_files:
               parser = References()
               parser.feed(page.read_text(encoding="utf-8"))
-              for tag, key, raw in parser.values:
+              for key, raw in parser.values:
                   value = raw.strip()
                   if not value or value.startswith(("#", "//", "data:", "mailto:", "tel:", "javascript:")):
                       continue
                   parsed = urlsplit(value)
                   if parsed.scheme or parsed.netloc:
                       continue
-                  path = unquote(parsed.path)
-                  if not path:
+                  local_path = unquote(parsed.path)
+                  if not local_path:
                       continue
-                  if path.startswith("/"):
-                      target = (ROOT / path.lstrip("/")).resolve()
-                  else:
-                      target = (page.parent / path).resolve()
-                  if not target.is_relative_to(ROOT):
+                  target = (root / local_path.lstrip("/")).resolve() if local_path.startswith("/") else (page.parent / local_path).resolve()
+                  if not target.is_relative_to(root):
                       errors.append(f"{page}: {value} escapes the site root")
                       continue
                   candidates = [target]
@@ -89,37 +75,27 @@ jobs:
                   if not any(candidate.is_file() for candidate in candidates):
                       errors.append(f"{page}: missing {key} target {value}")
 
-          forbidden = [
-              "noor-alabad.pages.dev",
-              "NoorI18n",
-              "noor-site-lang",
-              "noor-site-city",
-              "site-analytics.js",
-              "أَنْصِتْ",
-          ]
-          for path in ROOT.rglob("*"):
+          forbidden = ["noor-alabad.pages.dev", "NoorI18n", "noor-site-lang", "noor-site-city", "site-analytics.js", "أَنْصِتْ"]
+          for path in root.rglob("*"):
               if not path.is_file() or path.suffix not in {".html", ".js", ".css", ".webmanifest", ".svg"}:
                   continue
-              text = path.read_text(encoding="utf-8")
+              source = path.read_text(encoding="utf-8")
               for marker in forbidden:
-                  if marker in text:
+                  if marker in source:
                       errors.append(f"{path}: contains legacy marker {marker}")
 
-          if not (ROOT / "robots.txt").is_file() or "Disallow: /" not in (ROOT / "robots.txt").read_text(encoding="utf-8"):
+          robots = root / "robots.txt"
+          if not robots.is_file() or "Disallow: /" not in robots.read_text(encoding="utf-8"):
               errors.append("Staging robots.txt must block indexing.")
-          if not (ROOT / "tv/data/TANZIL_NOTICE.txt").is_file():
+          if not (root / "tv/data/TANZIL_NOTICE.txt").is_file():
               errors.append("Tanzil attribution notice is missing.")
+
+          wrangler = tomllib.loads(Path("cloudflare/sakina-site-preview-origin/wrangler.toml").read_text(encoding="utf-8"))
+          if wrangler.get("name") != "sakina-site-preview-origin":
+              errors.append("Unexpected Sakina preview Worker name.")
 
           if errors:
               raise SystemExit("\n".join(errors))
-          wrangler = tomllib.loads(
-              Path("cloudflare/sakina-site-preview-origin/wrangler.toml").read_text(
-                  encoding="utf-8"
-              )
-          )
-          if wrangler["name"] != "sakina-site-preview-origin":
-              raise SystemExit("Unexpected Sakina preview Worker name.")
-
           print(f"Validated {len(html_files)} HTML pages, local asset references, staging robots and legacy-brand isolation.")
           PY
       - name: Validate Uthmani Quran source integrity
@@ -130,20 +106,12 @@ jobs:
 
           source = Path("site/tv/data/quran-uthmani.txt")
           text = source.read_text(encoding="utf-8")
-          records = [
-              line for line in text.splitlines()
-              if re.fullmatch(r"\d+\|\d+\|.+", line)
-          ]
+          records = [line for line in text.splitlines() if re.fullmatch(r"\d+\|\d+\|.+", line)]
           if len(records) != 6236:
               raise SystemExit(f"Expected 6,236 Quran ayah records; found {len(records)}.")
-
-          first = records[0].split("|", 2)
-          last = records[-1].split("|", 2)
-          if first[:2] != ["1", "1"] or last[:2] != ["114", "6"]:
-              raise SystemExit("Quran file boundaries are not the expected first and final ayah.")
-
-          if not Path("site/tv/data/TANZIL_NOTICE.txt").is_file():
-              raise SystemExit("Tanzil license notice missing.")
-
+          if records[0].split("|", 2)[:2] != ["1", "1"]:
+              raise SystemExit("Unexpected first Quran ayah.")
+          if records[-1].split("|", 2)[:2] != ["114", "6"]:
+              raise SystemExit("Unexpected final Quran ayah.")
           print("Validated 6,236 Uthmani Quran ayah records and Tanzil notice.")
           PY
