@@ -194,97 +194,99 @@ fun SakinaPlusPurchaseCard(
             }
         }
 
-        plans.forEach { plan ->
-            LiquidGlassCard(isGoldAccented = plan.id == "yearly") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = plan.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = glass.textPrimary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = plan.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = glass.textSecondary
-                        )
-                    }
-                    Text(
-                        text = plan.price,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = glass.accentGold,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = {
-                        if (!isSignedIn) {
-                            message = when (language) {
-                                AppLanguage.ARABIC -> "سجّل الدخول أولاً لحفظ اشتراكك على حسابك."
-                                AppLanguage.ENGLISH -> "Sign in first so your membership is linked to your account."
-                                AppLanguage.TURKISH -> "Üyeliğinizi hesabınıza bağlamak için önce giriş yapın."
-                            }
-                        } else {
-                            loadingPlan = plan.id
-                            message = null
-                            FirebaseFunctions.getInstance()
-                                .getHttpsCallable("createSakinaCheckout")
-                                .call(mapOf("plan" to plan.id))
-                                .addOnSuccessListener { result ->
-                                    loadingPlan = null
-                                    val data = result.data as? Map<*, *>
-                                    val checkoutUrl = data?.get("checkoutUrl") as? String
-                                    val uri = runCatching { Uri.parse(checkoutUrl ?: "") }.getOrNull()
-                                    val validHost = uri?.host?.endsWith("dodopayments.com") == true
-                                    if (uri != null && uri.scheme == "https" && validHost) {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                                    } else {
-                                        message = when (language) {
-                                            AppLanguage.ARABIC -> "تعذر إنشاء رابط الدفع. حاول لاحقاً."
-                                            AppLanguage.ENGLISH -> "Could not create the checkout link. Please try again."
-                                            AppLanguage.TURKISH -> "Ödeme bağlantısı oluşturulamadı. Lütfen tekrar deneyin."
-                                        }
-                                    }
-                                }
-                                .addOnFailureListener {
-                                    loadingPlan = null
-                                    message = it.localizedMessage ?: when (language) {
-                                        AppLanguage.ARABIC -> "خدمة الاشتراكات غير جاهزة بعد."
-                                        AppLanguage.ENGLISH -> "Membership checkout is not configured yet."
-                                        AppLanguage.TURKISH -> "Üyelik ödemesi henüz yapılandırılmadı."
-                                    }
-                                }
+        if (!isPremium) {
+            plans.forEach { plan ->
+                LiquidGlassCard(isGoldAccented = plan.id == "yearly") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = plan.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = glass.textPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = plan.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = glass.textSecondary
+                            )
                         }
-                    },
-                    enabled = loadingPlan == null,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(15.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = GoldLuminous,
-                        contentColor = SapphireVoid
-                    )
-                ) {
-                    if (loadingPlan == plan.id) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.height(18.dp),
-                            strokeWidth = 2.dp,
-                            color = SapphireVoid
-                        )
-                    } else {
                         Text(
-                            text = when (language) {
-                                AppLanguage.ARABIC -> if (isSignedIn) "اشترك الآن" else "سجّل الدخول للمتابعة"
-                                AppLanguage.ENGLISH -> if (isSignedIn) "Continue to checkout" else "Sign in to continue"
-                                AppLanguage.TURKISH -> if (isSignedIn) "Ödemeye devam et" else "Devam etmek için giriş yapın"
-                            },
+                            text = plan.price,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = glass.accentGold,
                             fontWeight = FontWeight.Bold
                         )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            if (!isSignedIn) {
+                                message = when (language) {
+                                    AppLanguage.ARABIC -> "سجّل الدخول أولاً لحفظ اشتراكك على حسابك."
+                                    AppLanguage.ENGLISH -> "Sign in first so your membership is linked to your account."
+                                    AppLanguage.TURKISH -> "Üyeliğinizi hesabınıza bağlamak için önce giriş yapın."
+                                }
+                            } else {
+                                loadingPlan = plan.id
+                                message = null
+                                FirebaseFunctions.getInstance()
+                                    .getHttpsCallable("createSakinaCheckout")
+                                    .call(mapOf("plan" to plan.id))
+                                    .addOnSuccessListener { result ->
+                                        loadingPlan = null
+                                        val data = result.data as? Map<*, *>
+                                        val checkoutUrl = data?.get("checkoutUrl") as? String
+                                        val uri = runCatching { Uri.parse(checkoutUrl ?: "") }.getOrNull()
+                                        val validHost = uri?.host?.endsWith("dodopayments.com") == true
+                                        if (uri != null && uri.scheme == "https" && validHost) {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                        } else {
+                                            message = when (language) {
+                                                AppLanguage.ARABIC -> "تعذر إنشاء رابط الدفع. حاول لاحقاً."
+                                                AppLanguage.ENGLISH -> "Could not create the checkout link. Please try again."
+                                                AppLanguage.TURKISH -> "Ödeme bağlantısı oluşturulamadı. Lütfen tekrar deneyin."
+                                            }
+                                        }
+                                    }
+                                    .addOnFailureListener {
+                                        loadingPlan = null
+                                        message = it.localizedMessage ?: when (language) {
+                                            AppLanguage.ARABIC -> "خدمة الاشتراكات غير جاهزة بعد."
+                                            AppLanguage.ENGLISH -> "Membership checkout is not configured yet."
+                                            AppLanguage.TURKISH -> "Üyelik ödemesi henüz yapılandırılmadı."
+                                        }
+                                    }
+                            }
+                        },
+                        enabled = loadingPlan == null,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(15.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = GoldLuminous,
+                            contentColor = SapphireVoid
+                        )
+                    ) {
+                        if (loadingPlan == plan.id) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.height(18.dp),
+                                strokeWidth = 2.dp,
+                                color = SapphireVoid
+                            )
+                        } else {
+                            Text(
+                                text = when (language) {
+                                    AppLanguage.ARABIC -> if (isSignedIn) "اشترك الآن" else "سجّل الدخول للمتابعة"
+                                    AppLanguage.ENGLISH -> if (isSignedIn) "Continue to checkout" else "Sign in to continue"
+                                    AppLanguage.TURKISH -> if (isSignedIn) "Ödemeye devam et" else "Devam etmek için giriş yapın"
+                                },
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
