@@ -120,6 +120,36 @@ export const createSakinaCheckout = onCall(
   }
 );
 
+export const createSakinaCustomerPortal = onCall(
+  { secrets: [dodoApiKey], cors: true, maxInstances: 10 },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in to manage your Sakina Plus membership.");
+    }
+
+    const snapshot = await db.collection("users").doc(request.auth.uid)
+      .collection("entitlement").doc("current").get();
+    const customerId = snapshot.data()?.customerId;
+
+    if (typeof customerId !== "string" || !customerId.startsWith("cus_")) {
+      throw new HttpsError("failed-precondition", "No Dodo customer profile is linked to this account yet.");
+    }
+
+    try {
+      const session = await getDodo().customers.customerPortal.create(customerId, {
+        return_url: returnUrl.value(),
+      });
+      if (!session.link) {
+        throw new Error("Dodo did not return a customer portal link.");
+      }
+      return { portalUrl: session.link };
+    } catch (error) {
+      logger.error("Failed to create Sakina customer portal session", { uid: request.auth.uid, error });
+      throw new HttpsError("internal", "Unable to open membership management right now.");
+    }
+  }
+);
+
 export const getSakinaEntitlement = onCall(
   { cors: true, maxInstances: 20 },
   async (request) => {
@@ -147,6 +177,7 @@ export const getSakinaEntitlement = onCall(
       status: typeof data.status === "string" ? data.status : "free",
       expiresAt,
       cancelAtPeriodEnd: data.cancelAtPeriodEnd === true,
+      canManage: typeof data.customerId === "string" && data.customerId.startsWith("cus_"),
     };
   }
 );
@@ -224,6 +255,7 @@ export const dodoPaymentsWebhook = onRequest(
             cancelAtPeriodEnd: false,
             productId: data.product_id ?? null,
             paymentId: data.payment_id ?? data.id ?? null,
+            customerId: asRecord(data.customer).customer_id ?? currentData.customerId ?? null,
             updatedAt: Timestamp.now(),
             activatedAt: currentData.activatedAt ?? Timestamp.now(),
           }, { merge: true });
@@ -241,6 +273,7 @@ export const dodoPaymentsWebhook = onRequest(
             isLifetime: false,
             cancelAtPeriodEnd: false,
             subscriptionId,
+            customerId: asRecord(data.customer).customer_id ?? currentData.customerId ?? null,
             productId: data.product_id ?? null,
             expiresAt: periodEnd ?? currentData.expiresAt ?? null,
             updatedAt: Timestamp.now(),
