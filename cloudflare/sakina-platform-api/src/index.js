@@ -30,7 +30,7 @@ function corsHeaders(request, env) {
   if (requestOrigin !== ownOrigin && !allowedOrigins(env).includes(requestOrigin)) return {};
   return {
     "access-control-allow-origin": requestOrigin,
-    "access-control-allow-methods": "GET, PATCH, OPTIONS",
+    "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
     "access-control-allow-headers": "Authorization, Content-Type, Accept",
     "access-control-max-age": "600",
     "vary": "Origin",
@@ -195,6 +195,130 @@ async function writeAudit(env, auth, action, targetType, targetId, reason = null
   ).run();
 }
 
+async function consumePublicRateLimit(request, env, scope, limit, windowMs) {
+  const ip = request.headers.get("CF-Connecting-IP");
+  const salt = String(env.SAKINA_RATE_LIMIT_SALT || "");
+  if (!ip || salt.length < 24) {
+    throw new Response("خدمة الإرسال غير مهيأة للحماية بعد.", { status: 503 });
+  }
+
+  const input = new TextEncoder().encode(salt + ":" + ip);
+  const digest = await crypto.subtle.digest("SHA-256", input);
+  const keyHash = Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  const windowStartMs = Math.floor(Date.now() / windowMs) * windowMs;
+  const windowStart = new Date(windowStartMs).toISOString();
+  const expiresAt = new Date(windowStartMs + windowMs * 2).toISOString();
+
+  const result = await env.DB.prepare(
+    "INSERT INTO sakina_rate_limits (scope, key_hash, window_start, request_count, expires_at) VALUES (?, ?, ?, 1, ?) ON CONFLICT(scope, key_hash, window_start) DO UPDATE SET request_count = request_count + 1 RETURNING request_count",
+  ).bind(scope, keyHash, windowStart, expiresAt).first();
+
+  if (Number(result?.request_count || 0) > limit) {
+    throw new Response("تجاوزت عدد المحاولات المسموح. حاول لاحقاً.", {
+      status: 429,
+      headers: { "retry-after": String(Math.ceil(windowMs / 1000)) },
+    });
+  }
+
+  return keyHash;
+}
+
+async function parsePublicJson(request, maxBytes = 12000) {
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > maxBytes) throw new Response("حجم الطلب أكبر من المسموح.", { status: 413 });
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > maxBytes) {
+    throw new Response("حجم الطلب أكبر من المسموح.", { status: 413 });
+  }
+  try {
+    const value = JSON.parse(raw);
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new Error("invalid_json_object");
+    }
+    return value;
+  } catch {
+    throw new Response("بيانات الطلب غير صالحة.", { status: 400 });
+  }
+}
+
+async function handlePublicApi(request, env, url, headers) {
+  if (url.pathname === "/api/reviews" && request.method === "GET") {
+    const result = await env.DB.prepare(
+      "SELECT id, display_name, rating, comment, created_at FROM sakina_site_reviews WHERE status = 'approved' ORDER BY created_at DESC LIMIT 50",
+    ).all();
+    return json({ reviews: result.results || [] }, 200, headers);
+  }
+
+  if (url.pathname === "/api/site-stats" && request.method === "GET") {
+    const [reviews, contactHealth] = await Promise.all([
+      env.DB.prepare(
+        "SELECT COUNT(*) AS count, COALESCE(ROUND(AVG(rating), 1), 0) AS average FROM sakina_site_reviews WHERE status = 'approved'",
+      ).first(),
+      env.DB.prepare("SELECT 1 AS ok").first(),
+    ]);
+    return json({
+      reviews: {
+        approved: Number(reviews?.count || 0),
+        average: Number(reviews?.average || 0),
+      },
+      platform: contactHealth?.ok === 1 ? "connected" : "degraded",
+    }, 200, headers);
+  }
+
+  if (url.pathname === "/api/reviews" && request.method === "POST") {
+    await consumePublicRateLimit(request, env, "review", 3, 24 * 60 * 60 * 1000);
+    const body = await parsePublicJson(request, 3000);
+    const displayName = String(body.displayName || body.name || "").trim();
+    const comment = String(body.comment || "").trim();
+    const rating = Number(body.rating);
+
+    if (displayName.length < 2 || displayName.length > 60) {
+      return json({ error: "الاسم يجب أن يكون بين حرفين و60 حرفاً." }, 400, headers);
+    }
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return json({ error: "اختر تقييماً من نجمة إلى خمس نجوم." }, 400, headers);
+    }
+    if (comment.length < 12 || comment.length > 400) {
+      return json({ error: "نص التقييم يجب أن يكون بين 12 و400 حرف." }, 400, headers);
+    }
+
+    const id = crypto.randomUUID();
+    await env.DB.prepare(
+      "INSERT INTO sakina_site_reviews (id, display_name, rating, comment, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)",
+    ).bind(id, displayName, rating, comment, new Date().toISOString()).run();
+
+    return json({ ok: true, status: "pending", message: "تم استلام تقييمك، وسيظهر بعد المراجعة." }, 201, headers);
+  }
+
+  if (url.pathname === "/api/contact" && request.method === "POST") {
+    const ipDigest = await consumePublicRateLimit(request, env, "contact", 3, 60 * 60 * 1000);
+    const body = await parsePublicJson(request, 6000);
+    const name = String(body.name || "").trim();
+    const email = String(body.email || "").trim().toLowerCase();
+    const subject = String(body.subject || "").trim();
+    const message = String(body.message || "").trim();
+
+    if (name.length < 2 || name.length > 80) return json({ error: "الاسم غير صالح." }, 400, headers);
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json({ error: "البريد الإلكتروني غير صالح." }, 400, headers);
+    }
+    if (subject.length < 3 || subject.length > 120) return json({ error: "عنوان الرسالة غير صالح." }, 400, headers);
+    if (message.length < 10 || message.length > 5000) return json({ error: "نص الرسالة غير صالح." }, 400, headers);
+
+    await env.DB.prepare(
+      "INSERT INTO contact_messages (id, name, email, subject, message, created_at, status, ip_digest) VALUES (?, ?, ?, ?, ?, ?, 'NEW', ?)",
+    ).bind(
+      crypto.randomUUID(), name, email, subject, message, new Date().toISOString(), ipDigest,
+    ).run();
+
+    return json({ ok: true, message: "تم استلام رسالتك بنجاح." }, 201, headers);
+  }
+
+  return null;
+}
+
 async function handleAdminApi(request, env, url, headers) {
   if (request.method === "OPTIONS") {
     if (!isOriginAllowed(request, env)) return json({ error: "Origin not allowed." }, 403);
@@ -246,6 +370,7 @@ async function handleAdminApi(request, env, url, headers) {
       pausedPosts,
       sentHistory,
       pendingReviews,
+      pendingContacts,
     ] = await Promise.all([
       readCount(env.DB, "SELECT COUNT(*) AS count FROM legacy_noor_app_users"),
       readCount(env.DB, "SELECT COUNT(*) AS count FROM legacy_noor_memberships"),
@@ -255,6 +380,7 @@ async function handleAdminApi(request, env, url, headers) {
       readCount(env.DB, "SELECT COUNT(*) AS count FROM publisher_queue WHERE status = 'paused_draft'"),
       readCount(env.DB, "SELECT COUNT(*) AS count FROM publisher_delivery_log"),
       readCount(env.DB, "SELECT COUNT(*) AS count FROM sakina_site_reviews WHERE status = 'pending'"),
+      readCount(env.DB, "SELECT COUNT(*) AS count FROM contact_messages WHERE status = 'NEW'"),
     ]);
     return json({
       role: auth.role,
@@ -268,6 +394,7 @@ async function handleAdminApi(request, env, url, headers) {
         pausedPosts,
         sentHistory,
         pendingReviews,
+        pendingContacts,
       },
       publishingEnabled: env.PUBLISHING_ENABLED === "true",
       serverTime: new Date().toISOString(),
@@ -384,6 +511,38 @@ async function handleAdminApi(request, env, url, headers) {
     return json({ ok: true, status }, 200, headers);
   }
 
+  if (pathname === "/api/admin/contacts" && request.method === "GET") {
+    const status = url.searchParams.get("status") || "NEW";
+    const allowed = ["NEW", "READ", "RESOLVED", "SPAM", "all"];
+    if (!allowed.includes(status)) return json({ error: "مرشح الرسائل غير صالح." }, 400, headers);
+    const result = status === "all"
+      ? await env.DB.prepare(
+          "SELECT id, name, email, subject, message, created_at, status FROM contact_messages ORDER BY created_at DESC LIMIT 100",
+        ).all()
+      : await env.DB.prepare(
+          "SELECT id, name, email, subject, message, created_at, status FROM contact_messages WHERE status = ? ORDER BY created_at DESC LIMIT 100",
+        ).bind(status).all();
+    return json({ contacts: result.results || [] }, 200, headers);
+  }
+
+  const contactMatch = pathname.match(/^\/api\/admin\/contacts\/([^/]+)$/);
+  if (contactMatch && request.method === "PATCH") {
+    requireWriteRole(auth);
+    const id = decodeURIComponent(contactMatch[1]);
+    if (id.length > 128) return json({ error: "معرّف الرسالة غير صالح." }, 400, headers);
+    const body = await request.json().catch(() => null);
+    const status = body?.status;
+    if (!["READ", "RESOLVED", "SPAM"].includes(status)) {
+      return json({ error: "حالة الرسالة غير صالحة." }, 400, headers);
+    }
+    const update = await env.DB.prepare(
+      "UPDATE contact_messages SET status = ? WHERE id = ?",
+    ).bind(status, id).run();
+    if (!Number(update.meta?.changes || 0)) return json({ error: "الرسالة غير موجودة." }, 404, headers);
+    await writeAudit(env, auth, "contact_" + status.toLowerCase(), "contact_message", id);
+    return json({ ok: true, status }, 200, headers);
+  }
+
   if (pathname === "/api/admin/audit" && request.method === "GET") {
     const result = await env.DB.prepare(
       "SELECT id, actor_uid, action, target_type, target_id, reason, created_at FROM sakina_admin_audit_log ORDER BY created_at DESC LIMIT 100",
@@ -402,6 +561,8 @@ export default {
     if (url.pathname.startsWith("/api/")) {
       if (!isOriginAllowed(request, env)) return json({ error: "Origin not allowed." }, 403);
       try {
+        const publicResponse = await handlePublicApi(request, env, url, headers);
+        if (publicResponse) return publicResponse;
         return await handleAdminApi(request, env, url, headers);
       } catch (error) {
         if (error instanceof Response) return json({ error: await error.text() }, error.status, headers);
