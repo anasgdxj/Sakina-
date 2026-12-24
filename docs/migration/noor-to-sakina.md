@@ -61,9 +61,9 @@ The Noor admin frontend currently points to `https://noor-alabad.pages.dev` for 
 ## 4. Migration sequence
 
 1. **Freeze the source safely:** keep Noor Pages projects, D1 databases, Workers and repository intact; capture restorable D1 exports before any data mutation.
-2. **Establish Sakina identity:** verify the actual Firebase project used by the installed Sakina app. Choose one canonical Firebase project, preserve user/provider identities, and align web Google sign-in with it.
+2. **Establish Sakina identity:** completed project verification. The published Sakina Android APK and Noor web/admin configuration share Firebase project `noor-forever`. Sakina is pinned to this project, preserving the existing Auth user pool and UIDs. The web/admin origin still needs to be added to Firebase Authorized Domains.
 3. **Create Sakina platform data:** create the Sakina-owned D1 database `sakina-platform` (`e249409b-2eb2-43c3-ba4a-038fe2975619`, EU jurisdiction, EEUR primary) for administration/publishing/website operations. Its schema is initialized. Legacy Noor identities, memberships, plans, payment attempts, audit records, metrics and reviews were copied into `legacy_noor_*` archive tables. The contact inbox, 18 content rows, 45 scheduled posts and 48 delivery records were copied. All 18 imported content rows are disabled; all 45 pending posts are `paused_draft`. No source database was changed. Do not merge legacy payment history into active Dodo entitlement documents.
-4. **Port the admin UI and APIs:** move the useful Noor dashboard features to Sakina, replace Noor branding and API origins, and use authenticated Sakina admin authorization. Never ship admin credentials or tokens in the browser or repository.
+4. **Port the admin UI and APIs:** completed as a separate Sakina-only Worker at `https://sakina-platform-api.anasgdxj.workers.dev/`. It serves the private Arabic administration UI and API, verifies Firebase ID tokens server-side, authorizes D1 roles, and logs changes. Live health/config checks passed, and unauthenticated access to admin data returned HTTP 401. Google sign-in still requires adding the Worker hostname to Firebase Authorized Domains.
 5. **Port publishing as paused:** copy content and historical delivery logs; import the 45 pending posts as paused drafts. Reconfigure a Sakina-owned channel and secrets before enabling a scheduler.
 6. **Bring the Sakina website under source control:** preserve the existing Sakina pricing/legal/contact experience, add the migrated capabilities, and connect `sakina-site` to the Sakina repository only after build and route verification.
 7. **Verify production:** test Google sign-in on web and Android with the same UID; admin roles; user data; free vs Plus access; Dodo checkout/webhook/portal; contact forms; publisher preview; and rollback.
@@ -72,11 +72,13 @@ The Noor admin frontend currently points to `https://noor-alabad.pages.dev` for 
 ## 5. Acceptance checklist
 
 - [x] Verified that the published Sakina Android APK and Noor web/admin configuration use the same Firebase project ID (`noor-forever`).
-- [ ] Verify a live Google sign-in on Sakina website and confirm it returns the same UID as the Android app.
+- [ ] Add `sakina-platform-api.anasgdxj.workers.dev` to Firebase Authentication Authorized Domains.
+- [ ] Verify live Google sign-in on the admin Worker and confirm it returns the same UID as the Android app.
 - [ ] Existing accounts can sign in; no duplicate identity or lost user data.
 - [ ] Admin dashboard is not linked from public navigation and rejects non-admin users server-side.
 - [x] Sakina admin source is separated from the Noor API and has server-side Firebase token verification and D1 role checks.
-- [ ] Canonical Firebase config, owner role and authorized domain are configured before admin deployment.
+- [x] Canonical Firebase project and Web app config are deployed on the Sakina admin Worker.
+- [ ] Bootstrap and verify the owner role on the first successful Google sign-in.
 - [ ] Membership display is read-only from the client; Dodo webhook is the only source of paid entitlement.
 - [ ] All legacy Noor records needed for audit/history are preserved and do not accidentally activate Plus.
 - [ ] Publisher queue is paused until Sakina channel credentials are configured and a preview/send test is explicitly approved.
@@ -90,8 +92,8 @@ The Noor admin frontend currently points to `https://noor-alabad.pages.dev` for 
 
 **Verified target counts:** 5 archived app users; 5 archived memberships (all Free); 4 archived plans; 4 archived payment attempts (all disabled, zero amount); 6 archived reviews; 18 publisher content rows (all disabled); 45 queue rows (all paused drafts); 48 delivery-log rows; 0 manual posts; 0 contact messages; 4 migration import markers. Safety checks found 0 enabled imported content rows, 0 unpaused imported posts, 0 non-free/non-free-status legacy memberships, 0 non-zero legacy payment records, and 0 unmatched delivery-log records.
 
-**Completed after the initial data copy:** created and committed the Sakina platform D1 schema at `cloudflare/d1/migrations/0001_sakina_platform.sql`; created a new private Sakina administration interface and API under `cloudflare/sakina-platform-api/`; the API verifies Firebase ID tokens, checks D1 admin roles server-side, logs administrative changes, and keeps imported content disabled and publishing unavailable. CI validation passed for the D1 schema, Worker syntax, and admin browser module; Firebase Functions typecheck and Android debug assembly also passed for commit `0906335d91c790b66a6e5938e88a05de6185ee0a`.
+**Completed after the initial data copy:** created and committed the Sakina platform D1 schema and private admin UI/API; deployed the Worker to Cloudflare and verified `/api/health` (200, D1 connected), `/api/config` (200, Firebase configured), and `/api/admin/overview` without a token (401). A browser network test confirmed the UI fetched Firebase config. The Google popup test returned `auth/unauthorized-domain`, so the exact Worker hostname must still be added to Firebase Authorized Domains. CI validation for the platform schema/Worker and Android/Firebase Functions integration passed on commit `68ca2482437f88d1bca7775b3bf12239d862c963`.
 
-**Not yet completed:** live Google Sign-In UID parity test; deployment and live acceptance test of the new Sakina admin Worker; adding a Sakina admin owner role after canonical identity verification; publisher channel configuration and publishing Worker deployment; full Sakina website source recovery/port; Dodo activation; production cutover; durable downloadable backup verification; and Noor resource deletion.
+**Not yet completed:** add the Worker hostname to Firebase Authorized Domains and complete a live Google sign-in/UID parity test; verify owner role bootstrap; port/recover the full Sakina public website source and connect its contact/review forms to these APIs; configure the Sakina publisher channel and decide when to enable publishing; activate Dodo; complete production cutover; verify durable downloadable backups; and retire Noor resources only after explicit final confirmation.
 
-No Noor Pages project, source D1 database, Worker, secret, Firebase configuration or user account was deleted or altered. The migration copies are in the new Sakina D1 database only.
+No Noor Pages project, source D1 database, Worker, secret, Firebase configuration or user account was deleted or altered. The migration copies are in the new Sakina D1 database only. The new Sakina admin Worker is live at `https://sakina-platform-api.anasgdxj.workers.dev/`; the public Sakina site deployment has not been replaced.
