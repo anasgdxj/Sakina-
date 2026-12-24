@@ -20,7 +20,7 @@ const monthlyProductId = defineString("DODO_MONTHLY_PRODUCT_ID");
 const yearlyProductId = defineString("DODO_YEARLY_PRODUCT_ID");
 const lifetimeProductId = defineString("DODO_LIFETIME_PRODUCT_ID");
 const returnUrl = defineString("DODO_RETURN_URL", {
-  default: "https://sakina-site-36x.pages.dev/checkout/return",
+  default: "https://sakina-site-36x.pages.dev/pricing?checkout=return",
 });
 
 type PlanId = "monthly" | "yearly" | "lifetime";
