@@ -213,6 +213,58 @@ export const dodoPaymentsWebhook = onRequest(
     const eventId = String(event.id ?? event.event_id ?? headers["webhook-id"]);
     const eventType = String(event.type ?? "");
     const data = asRecord(event.data);
+    const eventRef = db.collection("dodoWebhookEvents").doc(eventId);
+
+    if (eventType === "refund.succeeded") {
+      const customerId = asRecord(data.customer).customer_id;
+      const isPartialRefund = data.is_partial === true;
+      try {
+        const matchingEntitlements = typeof customerId === "string"
+          ? await db.collectionGroup("entitlement").where("customerId", "==", customerId).get()
+          : null;
+        const lifetimeEntitlements = matchingEntitlements?.docs.filter(
+          (snapshot) => snapshot.data().plan === "lifetime"
+        ) ?? [];
+
+        await db.runTransaction(async (transaction) => {
+          const alreadyProcessed = await transaction.get(eventRef);
+          if (alreadyProcessed.exists) return;
+
+          const currentSnapshots = await Promise.all(
+            lifetimeEntitlements.map((snapshot) => transaction.get(snapshot.ref))
+          );
+
+          if (!isPartialRefund) {
+            currentSnapshots.forEach((snapshot) => {
+              if (snapshot.exists) {
+                transaction.set(snapshot.ref, {
+                  status: "inactive",
+                  isLifetime: false,
+                  cancelAtPeriodEnd: false,
+                  updatedAt: Timestamp.now(),
+                  inactiveReason: "refund.succeeded",
+                }, { merge: true });
+              }
+            });
+          }
+
+          transaction.create(eventRef, {
+            eventId,
+            eventType,
+            customerId: typeof customerId === "string" ? customerId : null,
+            isPartialRefund,
+            processedAt: Timestamp.now(),
+          });
+        });
+
+        res.status(200).json({ received: true });
+      } catch (error) {
+        logger.error("Failed to process Dodo refund webhook", { eventId, error });
+        res.status(500).json({ error: "refund_webhook_processing_failed" });
+      }
+      return;
+    }
+
     const metadata = asRecord(data.metadata ?? data.checkout_session?.metadata);
     const uid = typeof metadata.firebase_uid === "string" ? metadata.firebase_uid : "";
     const productCart = Array.isArray(data.product_cart) ? data.product_cart : [];
@@ -233,7 +285,6 @@ export const dodoPaymentsWebhook = onRequest(
       return;
     }
 
-    const eventRef = db.collection("dodoWebhookEvents").doc(eventId);
     const entitlementRef = db.collection("users").doc(uid).collection("entitlement").doc("current");
 
     try {
