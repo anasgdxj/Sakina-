@@ -33,7 +33,7 @@ The approved direction is to reuse the existing Noor website and admin as the pr
 - The pricing page lists only the currently implemented Plus capability: advanced 30-day Khatmah/habit analytics.
 - Core Quran, adhkar and worship features remain free. Cloud sync is available to signed-in users.
 - Payment is still disabled. The preview does not accept or collect card details and does not create Dodo checkouts.
-- The contact form stores the name, email, subject and message in the staging D1 inbox. It stores a one-way SHA-256 IP digest for rate limiting, not the raw IP. The existing admin preview includes the inbox. Automatic email notifications are not configured.
+- The contact form stores the name, email, subject and message in the staging D1 inbox. It stores a one-way SHA-256 IP digest for rate limiting, not the raw IP. A staging POST test returned HTTP 202; the test row was then deleted. The existing admin preview includes the inbox. Automatic email notifications are not configured.
 
 ## Remaining before production cutover
 

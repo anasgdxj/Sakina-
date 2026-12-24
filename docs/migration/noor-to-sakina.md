@@ -61,7 +61,7 @@ The Sakina Plus staging catalog is set to $2.99 monthly, $24.99 yearly and $59.9
 
 ## 5. Contact and privacy
 
-The new contact form writes to the staging D1 `contact_messages` table. It validates fields, uses a honeypot, rate-limits to three messages per 15 minutes per hashed IP, and stores a one-way SHA-256 digest rather than the raw IP. The existing Sakina admin preview has a new inbox view. No automatic email notifications are configured.
+The new contact form writes to the staging D1 `contact_messages` table. It validates fields, uses a honeypot, rate-limits to three messages per 15 minutes per hashed IP, and stores a one-way SHA-256 digest rather than the raw IP. A one-time staging POST test returned HTTP 202 and its test row was deleted. The existing Sakina admin preview has a new inbox view. No automatic email notifications are configured.
 
 The privacy page now states that:
 - core features do not require login, while Google sign-in is optional for cloud sync;
