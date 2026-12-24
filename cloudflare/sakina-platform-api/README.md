@@ -30,7 +30,7 @@ Set these values in the Worker environment only after confirming the Firebase pr
 - `SAKINA_FIREBASE_API_KEY` (public Firebase web API key; still configure through the environment)
 - `SAKINA_FIREBASE_AUTH_DOMAIN`
 - `SAKINA_FIREBASE_APP_ID`
-- `SAKINA_OWNER_EMAIL` (the owner's exact, verified Google email)
+- `SAKINA_OWNER_EMAIL` (the owner's exact, verified Google email)\n- `SAKINA_RATE_LIMIT_SALT` (secret random value of at least 24 characters; required before public contact and review submissions are accepted)
 
 Do not guess the Firebase project ID or create a second Firebase identity. The current Android repository does not contain a production `google-services.json` or `.firebaserc`, so the authoritative project must be verified before enabling sign-in.
 
@@ -40,9 +40,9 @@ The Firebase Authentication Authorized Domains list must include the final Sakin
 
 - `GET /api/health`: database health and configuration status; no personal data.
 - `GET /api/config`: exposes only the public Firebase web-app configuration when complete.
-- `GET /api/admin/overview`: aggregate migration and publisher counts.
+- `GET /api/reviews`: approved public reviews only.\n- `POST /api/reviews`: submit a review for moderation; limited to 3 submissions per IP-derived hash per day.\n- `GET /api/site-stats`: aggregate approved review count and average rating.\n- `POST /api/contact`: validated contact form; limited to 3 submissions per IP-derived hash per hour.\n- `GET /api/admin/overview`: aggregate migration, publisher, pending-review and pending-contact counts.
 - `GET /api/admin/migration`: import markers and archived legacy metrics.
-- `GET /api/admin/reviews?status=pending|approved|rejected|all`
+- `GET /api/admin/reviews?status=pending|approved|rejected|all`\n- `GET /api/admin/contacts?status=NEW|READ|RESOLVED|SPAM|all`\n- `PATCH /api/admin/contacts/:id`: mark a contact message read, resolved or spam
 - `PATCH /api/admin/reviews/:id`: approve or reject a Sakina review.
 - `GET /api/admin/publisher/content`
 - `PATCH /api/admin/publisher/content/:id`: edit title/body/source URL; imported content remains disabled.

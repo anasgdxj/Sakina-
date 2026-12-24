@@ -34,10 +34,10 @@ jobs:
           import sqlite3
           import tomllib
 
-          migration = pathlib.Path("cloudflare/d1/migrations/0001_sakina_platform.sql")
-          schema = migration.read_text(encoding="utf-8")
           connection = sqlite3.connect(":memory:")
-          connection.executescript(schema)
+          migrations = sorted(pathlib.Path("cloudflare/d1/migrations").glob("*.sql"))
+          for migration in migrations:
+              connection.executescript(migration.read_text(encoding="utf-8"))
 
           expected = {
               "contact_messages",
@@ -45,6 +45,7 @@ jobs:
               "sakina_site_reviews",
               "sakina_admin_roles",
               "sakina_admin_audit_log",
+              "sakina_rate_limits",
               "publisher_content_library",
               "publisher_queue",
               "publisher_manual_posts",
