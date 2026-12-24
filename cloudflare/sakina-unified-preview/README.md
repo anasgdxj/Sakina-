@@ -1,23 +1,45 @@
-# Sakina unified site/admin migration preview
+# Sakina unified site and admin preview
 
-Preview URL:
+## Preview URLs
 
-- Website: https://sakina-unified-preview.anasgdxj.workers.dev/
-- Rebranded admin preview (read-only): https://sakina-unified-preview.anasgdxj.workers.dev/admin-preview/
-- Existing live admin: https://noor-alabad-admin.pages.dev/
+- Unified Sakina website: https://sakina-unified-preview.anasgdxj.workers.dev/
+- Rebranded Sakina admin preview: https://sakina-unified-preview.anasgdxj.workers.dev/admin-preview/
+- Existing live admin (unchanged): https://noor-alabad-admin.pages.dev/
 
-The preview uses the existing Noor website and administration as the Sakina base:
+## Architecture
 
-- Website source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, immutable source commit `e0d3fd9d24a530803aff2ab5aab176d3876557ba`, directory `website/`.
-- Existing admin source: same repository and branch, directory `dashboard/`.
-- Existing admin production Pages project: `noor-alabad-admin`.
-- Existing Firebase web project: `noor-forever`.
-- Existing public Pages API: `https://noor-alabad.pages.dev`.
+The approved direction is to reuse the existing Noor website and admin as the production base for Sakina. This preview demonstrates that approach; it does not deploy to production.
 
-The website source includes the homepage, privacy policy, free tools, prayer times, Qibla, Tasbih, TV Quran experience, and shareable verse pages. The migration branch rebrands those pages as Sakina while preserving their existing structure and feature code.
+- Website and admin source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, commit `a640b1a7c82dce77d2b34984ca5619b0414b112f`.
+- Public website files: `website/` (homepage, tools, prayer times, Qibla, Tasbih, TV Quran, verses, privacy, pricing, terms, refund, contact).
+- Existing admin source: `dashboard/`, rebranded as Sakina and extended with a contact inbox.
+- Static site content is served from the immutable GitHub source commit. The API bridge forwards the allowed public/admin endpoints to the Cloudflare Pages preview deployment `https://127d37cd.noor-alabad-preview.pages.dev`.
+- That Pages preview deployment is built from the same migration branch and its preview-only `SITE_DB` binding points to the Sakina staging D1 database `sakina-platform`.
+- The existing APK route `/downloads/app-release.apk` is proxied from the current production Noor host `https://noor-alabad.pages.dev`; the APK URL itself is not renamed or replaced.
+- Firebase Authentication remains on the existing `noor-forever` project, so the existing Google account identity is preserved.
 
-The `/admin-preview/` route serves the rebranded dashboard source from the migration branch. Its API origin is rewritten to this preview, which forwards the allowed admin and public API routes to the isolated Cloudflare Pages preview deployment. That Pages deployment binds `SITE_DB` to the Sakina staging D1 database, so membership, plan, review and audit changes made through the preview admin affect staging only. Dodo checkout/webhook endpoints and production APIs are not proxied. Firebase authentication uses the existing `noor-forever` project. The live admin remains available at the original admin URL.
+## Staging safety
 
-All preview HTML receives a noindex meta tag and `X-Robots-Tag: noindex, nofollow`; `/robots.txt` disallows indexing. Only GET/HEAD are accepted. Public API proxying is restricted to public GET endpoints.
+- The Pages preview project `noor-alabad-preview` has production deployments disabled.
+- Admin membership, plan, review, audit and contact-inbox actions in this preview write only to the Sakina staging D1 database.
+- Public review/contact and admin endpoints are allow-listed. Checkout, Dodo webhooks, production payment endpoints and publisher delivery are not proxied.
+- The Worker adds `X-Robots-Tag: noindex, nofollow`, a noindex meta tag, `Cache-Control: no-store`, and a blocking `/robots.txt`.
+- Only GET/HEAD are accepted for pages/assets. API requests are limited to the public contact/review/site-stats/plans routes and the existing dashboard admin routes with GET/POST/PATCH as required.
+- The production Pages projects `noor-alabad` and `noor-alabad-admin`, production D1 `noor-alabad-public-site`, Firebase, Dodo settings and Noor backups have not been modified.
 
-This is a review preview, not production cutover. The Cloudflare Pages site and admin projects, Firebase project, D1 databases, Dodo configuration, and Noor backups are not modified by the preview.
+## Current commercial state
+
+- Sakina Plus catalog: $2.99 monthly, $24.99 yearly, $59.99 lifetime.
+- The pricing page lists only the currently implemented Plus capability: advanced 30-day Khatmah/habit analytics.
+- Core Quran, adhkar and worship features remain free. Cloud sync is available to signed-in users.
+- Payment is still disabled. The preview does not accept or collect card details and does not create Dodo checkouts.
+- The contact form stores the name, email, subject and message in the staging D1 inbox. It stores a one-way SHA-256 IP digest for rate limiting, not the raw IP. The existing admin preview includes the inbox. Automatic email notifications are not configured.
+
+## Remaining before production cutover
+
+- Test Google sign-in and the new contact inbox in a real browser session using the owner's existing admin account.
+- Submit a staging contact form message and verify it appears in the admin inbox; then mark it read/resolved.
+- Review legal/operator details and the refund policy for the merchant's jurisdiction. The site truthfully says the project is currently independently operated and does not claim a registered company.
+- Configure Dodo product IDs, API key and webhook key only after merchant approval; then test checkout, renewal, cancellation, refund and portal flows.
+- Back up production D1 and Pages assets before any production schema migration or deployment.
+- Merge PRs and deploy to the existing Noor Pages projects only after acceptance. Do not delete Noor resources until the Sakina production cutover is verified and backups are confirmed.
