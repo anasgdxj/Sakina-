@@ -55,6 +55,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,6 +93,8 @@ import com.example.ui.theme.SapphireVoid
 import com.example.ui.theme.SemanticError
 import com.example.ui.viewmodel.ResourceState
 import com.example.ui.viewmodel.SakeenahViewModel
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.functions.FirebaseFunctions
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -114,6 +117,24 @@ fun HabitsScreen(
     val habitLogsState by viewModel.habitLogsState.collectAsStateWithLifecycle()
     val profile = (profileState as? ResourceState.Success)?.data ?: UserProfile()
     val language = AppLanguage.fromCode(profile.language)
+    var isSakinaPlus by remember(profile.userId) { mutableStateOf(false) }
+
+    LaunchedEffect(profile.userId) {
+        isSakinaPlus = false
+        if (FirebaseAuth.getInstance().currentUser != null) {
+            FirebaseFunctions.getInstance()
+                .getHttpsCallable("getSakinaEntitlement")
+                .call()
+                .addOnSuccessListener { result ->
+                    val data = result.data as? Map<*, *>
+                    isSakinaPlus = data?.get("isPremium") as? Boolean ?: false
+                }
+                .addOnFailureListener {
+                    isSakinaPlus = false
+                }
+        }
+    }
+
     val logs = (habitLogsState as? ResourceState.Success)?.data.orEmpty()
     val today = remember(logs) { viewModel.todayHabitLogOrDefault() }
 
@@ -332,9 +353,10 @@ fun HabitsScreen(
             }
         }
 
-        // Calm 30-Day Worship Consistency Heatmap (Sapphire / Indigo / Champagne Gold — NO green)
+        // Advanced 30-day analytics are a Sakina Plus benefit.
         item {
-            LiquidGlassCard(modifier = Modifier.testTag("worship_30day_heatmap")) {
+            if (isSakinaPlus) {
+                LiquidGlassCard(modifier = Modifier.testTag("worship_30day_heatmap")) {
                 Text(
                     text = when (language) {
                         AppLanguage.ARABIC -> "خريطة المواظبة الهادئة (٣٠ يوماً)"
@@ -392,6 +414,30 @@ fun HabitsScreen(
                         text = "${chosen.displayLabel}: ${chosen.score}/8  •  ${chosen.quranPages} ${strings.pagesOf}",
                         style = MaterialTheme.typography.labelMedium,
                         color = glass.accentGold
+                    )
+                }
+                }
+            } else {
+                LiquidGlassCard(modifier = Modifier.testTag("worship_30day_heatmap_locked")) {
+                    Text(
+                        text = when (language) {
+                            AppLanguage.ARABIC -> "تحليلات المواظبة المتقدمة · سكينة بلس"
+                            AppLanguage.ENGLISH -> "Advanced consistency insights · Sakina Plus"
+                            AppLanguage.TURKISH -> "Gelişmiş devamlılık analizleri · Sakina Plus"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = glass.accentGold,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = when (language) {
+                            AppLanguage.ARABIC -> "اكتشف خريطة نشاطك خلال ٣٠ يوماً وتفاصيل وردك اليومي. اشترك في سكينة بلس من الإعدادات لفتح هذه الميزة."
+                            AppLanguage.ENGLISH -> "Explore your 30-day activity map and daily worship details. Subscribe to Sakina Plus in Settings to unlock this feature."
+                            AppLanguage.TURKISH -> "30 günlük etkinlik haritanızı ve günlük ibadet ayrıntılarınızı keşfedin. Bu özelliği açmak için Ayarlar'dan Sakina Plus'a abone olun."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = glass.textSecondary
                     )
                 }
             }
