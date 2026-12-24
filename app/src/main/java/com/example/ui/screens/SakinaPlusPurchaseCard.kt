@@ -16,6 +16,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.core.i18n.AppLanguage
 import com.example.ui.components.BentoSectionHeader
 import com.example.ui.components.LiquidGlassCard
@@ -49,6 +54,52 @@ fun SakinaPlusPurchaseCard(
     val glass = LocalSakeenahGlass.current
     var loadingPlan by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var membershipMessage by remember { mutableStateOf<String?>(null) }
+    var isPremium by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val refreshEntitlement = remember(isSignedIn, language) {
+        {
+            if (isSignedIn) {
+                FirebaseFunctions.getInstance()
+                    .getHttpsCallable("getSakinaEntitlement")
+                    .call()
+                    .addOnSuccessListener { result ->
+                        val data = result.data as? Map<*, *>
+                        isPremium = data?.get("isPremium") as? Boolean ?: false
+                        membershipMessage = when (language) {
+                            AppLanguage.ARABIC -> if (isPremium) "عضوية سكينة بلس مفعّلة على حسابك" else "لا توجد عضوية مفعّلة حالياً"
+                            AppLanguage.ENGLISH -> if (isPremium) "Sakina Plus is active on your account" else "No active membership yet"
+                            AppLanguage.TURKISH -> if (isPremium) "Sakina Plus hesabınızda etkin" else "Henüz etkin bir üyelik yok"
+                        }
+                    }
+                    .addOnFailureListener {
+                        membershipMessage = when (language) {
+                            AppLanguage.ARABIC -> "تعذر التحقق من حالة العضوية الآن"
+                            AppLanguage.ENGLISH -> "Membership status could not be checked right now"
+                            AppLanguage.TURKISH -> "Üyelik durumu şu anda kontrol edilemedi"
+                        }
+                    }
+            } else {
+                isPremium = false
+                membershipMessage = when (language) {
+                    AppLanguage.ARABIC -> "سجّل الدخول لربط العضوية بحسابك"
+                    AppLanguage.ENGLISH -> "Sign in to link membership to your account"
+                    AppLanguage.TURKISH -> "Üyeliğinizi hesabınıza bağlamak için giriş yapın"
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(isSignedIn, refreshEntitlement) { refreshEntitlement() }
+
+    DisposableEffect(lifecycleOwner, isSignedIn, refreshEntitlement) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshEntitlement()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val plans = remember(language) {
         when (language) {
@@ -84,7 +135,18 @@ fun SakinaPlusPurchaseCard(
             }
         )
 
-        LiquidGlassCard(isGoldAccented = true) {
+        LiquidGlassCard(isGoldAccented = isPremium) {
+            Text(
+                text = membershipMessage ?: when (language) {
+                    AppLanguage.ARABIC -> "جارٍ التحقق من حالة العضوية…"
+                    AppLanguage.ENGLISH -> "Checking membership status…"
+                    AppLanguage.TURKISH -> "Üyelik durumu kontrol ediliyor…"
+                },
+                style = MaterialTheme.typography.titleSmall,
+                color = if (isPremium) glass.accentGold else glass.textSecondary,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = when (language) {
                     AppLanguage.ARABIC -> "مزايا إضافية مع بقاء الأساسيات مجانية دائماً"
