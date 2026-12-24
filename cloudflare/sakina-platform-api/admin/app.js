@@ -16,7 +16,7 @@ let cachedContent = [];
 const viewMeta = {
   overview: { title: "حالة منصة سكينة", description: "مؤشرات موثقة عن البيانات والخدمات التي تم نقلها.", eyebrow: "OVERVIEW" },
   migration: { title: "سجل ترحيل نور الأبد", description: "الأصول القديمة المحفوظة داخل منظومة سكينة.", eyebrow: "MIGRATION" },
-  reviews: { title: "مراجعة آراء سكينة", description: "اعتماد المراجعات قبل ظهورها في الموقع العام.", eyebrow: "MODERATION" },
+  reviews: { title: "مراجعة آراء سكينة", description: "اعتماد المراجعات قبل ظهورها في الموقع العام.", eyebrow: "MODERATION" },\n  contacts: { title: "رسائل التواصل", description: "مراجعة الرسائل الواردة من موقع سكينة.", eyebrow: "CONTACT INBOX" },
   publisher: { title: "مركز المحتوى والنشر", description: "مكتبة المحتوى وقائمة المنشورات المتوقفة.", eyebrow: "PUBLISHER" },
 };
 
@@ -123,7 +123,7 @@ async function loadOverview() {
   $("count-legacy-users").textContent = number(counts.legacyUsers);
   $("count-legacy-memberships").textContent = number(counts.legacyMemberships);
   $("count-content").textContent = number(counts.content);
-  $("count-paused-posts").textContent = number(counts.pausedPosts);
+  $("count-paused-posts").textContent = number(counts.pausedPosts);\n  $("contacts-count").textContent = number(counts.pendingContacts);\n  $("contacts-count").hidden = Number(counts.pendingContacts || 0) === 0;
   $("reviews-count").textContent = number(counts.pendingReviews);
   $("reviews-count").hidden = Number(counts.pendingReviews || 0) === 0;
   $("updated-at").textContent = formatDate(data.serverTime);
@@ -160,6 +160,32 @@ async function loadMigration() {
       <td><span class="status-pill">تم النسخ</span></td>
     </tr>
   `).join("") : '<tr><td class="empty-cell" colspan="5">لا توجد عمليات ترحيل مسجلة.</td></tr>';
+}
+
+async function loadContacts() {
+  const data = await api("/api/admin/contacts?status=NEW");
+  const contacts = Array.isArray(data.contacts) ? data.contacts : [];
+  $("contacts-status-chip").textContent = number(contacts.length) + " رسائل جديدة";
+  $("contacts-count").textContent = number(contacts.length);
+  $("contacts-count").hidden = contacts.length === 0;
+  if (!contacts.length) {
+    $("contacts-list").innerHTML = '<div class="surface empty-state">لا توجد رسائل جديدة حالياً.</div>';
+    return;
+  }
+  $("contacts-list").innerHTML = contacts.map((item) => `
+    <article class="contact-card">
+      <div class="contact-head">
+        <div><strong>${escapeHtml(item.subject)}</strong><small>${escapeHtml(item.name)} · ${escapeHtml(item.email)}</small></div>
+        <time>${escapeHtml(formatDate(item.created_at))}</time>
+      </div>
+      <p>${escapeHtml(item.message)}</p>
+      <div class="contact-actions">
+        <a class="action-button" href="mailto:${encodeURIComponent(item.email)}?subject=${encodeURIComponent("رد بخصوص: " + item.subject)}">الرد بالبريد</a>
+        <button class="action-button approve" type="button" data-contact-id="${escapeHtml(item.id)}" data-contact-status="READ">تحديد كمقروءة</button>
+        <button class="action-button reject" type="button" data-contact-id="${escapeHtml(item.id)}" data-contact-status="RESOLVED">إغلاق الرسالة</button>
+      </div>
+    </article>
+  `).join("");
 }
 
 async function loadReviews() {
@@ -280,6 +306,23 @@ function bindEvents() {
 
   $("refresh-button").addEventListener("click", refreshCurrentView);
   $("mobile-menu").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+
+  $("contacts-list").addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-contact-id]");
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await api("/api/admin/contacts/" + encodeURIComponent(button.dataset.contactId), {
+        method: "PATCH",
+        body: { status: button.dataset.contactStatus },
+      });
+      await loadContacts();
+      await loadOverview();
+    } catch (error) {
+      showDashboardError(error.message);
+      button.disabled = false;
+    }
+  });
 
   $("reviews-list").addEventListener("click", async (event) => {
     const button = event.target.closest("[data-review-id]");

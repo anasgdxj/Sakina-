@@ -267,3 +267,15 @@ tbody tr:hover { background: rgba(255,255,255,.025); }
   .publisher-main, .queue-main { flex-basis: calc(100% - 30px); }
   .app-footer { flex-direction: column; gap: 5px; }
 }
+
+.contacts-list { display: grid; gap: 12px; }
+.contact-card { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); }
+.contact-head { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+.contact-head strong, .contact-head small { display: block; }
+.contact-head strong { font-size: 11px; color: var(--text); }
+.contact-head small { margin-top: 5px; color: var(--muted-2); font-size: 9px; direction: ltr; text-align: right; overflow-wrap: anywhere; }
+.contact-head time { color: var(--muted-2); font-size: 9px; white-space: nowrap; }
+.contact-card p { margin: 13px 0; color: #c6ccbd; font-size: 11px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+.contact-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.contact-actions a { display: inline-flex; align-items: center; text-decoration: none; }
+@media(max-width:540px){.contact-head{flex-direction:column;gap:6px}.contact-head time{align-self:flex-end}}

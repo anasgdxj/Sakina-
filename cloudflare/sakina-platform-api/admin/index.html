@@ -49,7 +49,7 @@
       <nav class="navigation" aria-label="القائمة الرئيسية">
         <button class="nav-item active" type="button" data-view="overview"><span class="nav-symbol">◫</span><span>نظرة عامة</span></button>
         <button class="nav-item" type="button" data-view="migration"><span class="nav-symbol">⇄</span><span>سجل الترحيل</span></button>
-        <button class="nav-item" type="button" data-view="reviews"><span class="nav-symbol">✧</span><span>مراجعة الآراء</span><i id="reviews-count" class="nav-count" hidden>0</i></button>
+        <button class="nav-item" type="button" data-view="reviews"><span class="nav-symbol">✧</span><span>مراجعة الآراء</span><i id="reviews-count" class="nav-count" hidden>0</i></button>\n        <button class="nav-item" type="button" data-view="contacts"><span class="nav-symbol">✉</span><span>رسائل التواصل</span><i id="contacts-count" class="nav-count" hidden>0</i></button>
         <button class="nav-item" type="button" data-view="publisher"><span class="nav-symbol">⌁</span><span>مركز المحتوى</span></button>
       </nav>
 
@@ -142,9 +142,17 @@
           <div id="reviews-list" class="reviews-grid"><div class="empty-state">جارٍ تحميل قائمة المراجعات…</div></div>
         </section>
 
+        <section class="view-panel" data-panel="contacts" hidden>
+          <div class="section-topline">
+            <div><span class="section-index">04 / CONTACT INBOX</span><h2>رسائل التواصل</h2><p>رسائل الموقع محفوظة في قاعدة سكينة المركزية.</p></div>
+            <span id="contacts-status-chip" class="count-chip">الرسائل الجديدة</span>
+          </div>
+          <div id="contacts-list" class="contacts-list"><div class="surface empty-state">جارٍ تحميل الرسائل…</div></div>
+        </section>
+
         <section class="view-panel" data-panel="publisher" hidden>
           <div class="section-topline">
-            <div><span class="section-index">04 / PUBLISHER</span><h2>مركز المحتوى والنشر</h2><p>محتوى نور المنقول متاح للمراجعة، لكن جميع عناصره متوقفة لحين اعتماد محتوى سكينة وقناته.</p></div>
+            <div><span class="section-index">05 / PUBLISHER</span><h2>مركز المحتوى والنشر</h2><p>محتوى نور المنقول متاح للمراجعة، لكن جميع عناصره متوقفة لحين اعتماد محتوى سكينة وقناته.</p></div>
             <span class="status-chip status-chip-warn"><i></i> النشر غير مفعّل</span>
           </div>
           <article class="surface">
