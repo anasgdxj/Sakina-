@@ -31,6 +31,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+
     function isValidTimestamp(ts) {
       return ts is timestamp && ts <= request.time;
     }
@@ -95,6 +101,52 @@ service cloud.firestore {
              data.sourceNote is string && data.sourceNote.size() <= 200 &&
              data.targetCount is int && data.targetCount >= 1 && data.targetCount <= 10000 &&
              data.currentCount is int && data.currentCount >= 0 && data.currentCount <= 100000;
+    }
+
+    // Preserve the existing Noor admin identity and read-only device telemetry.
+    // The Sakina admin dashboard uses these collections while membership authority stays in D1.
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /installations/{installId} {
+      allow create: if isSignedIn()
+        && request.auth.uid == installId
+        && request.resource.data.installId == installId
+        && request.resource.data.platform == "android"
+        && request.resource.data.keys().hasOnly([
+          "installId", "firstSeenAt", "lastSeenAt", "appVersionName",
+          "appVersionCode", "androidSdk", "deviceModel", "manufacturer",
+          "platform", "status"
+        ]);
+      allow update: if isSignedIn()
+        && request.auth.uid == installId
+        && request.resource.data.installId == resource.data.installId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "lastSeenAt", "appVersionName", "appVersionCode", "androidSdk",
+          "deviceModel", "manufacturer", "status"
+        ]);
+      allow get: if isAdmin() || (isSignedIn() && request.auth.uid == installId);
+      allow list: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /usage_events/{eventId} {
+      allow create: if isSignedIn()
+        && request.resource.data.installId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          "installId", "eventName", "feature", "createdAt"
+        ])
+        && request.resource.data.eventName is string
+        && request.resource.data.eventName.size() > 0
+        && request.resource.data.eventName.size() <= 40
+        && request.resource.data.feature is string
+        && request.resource.data.feature.size() > 0
+        && request.resource.data.feature.size() <= 40;
+      allow read: if isAdmin();
+      allow update, delete: if false;
     }
 
     match /users/{userId} {
