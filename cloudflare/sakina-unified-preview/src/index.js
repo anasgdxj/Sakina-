@@ -1,4 +1,5 @@
-const LEGACY_ORIGIN = "https://sakina-site-36x.pages.dev";
+const LEGACY_ORIGIN = "https://noor-alabad.pages.dev";
+const ADMIN_ORIGIN = "https://noor-alabad-admin.pages.dev";
 const REPOSITORY = "anasgdxj/Sakina-";
 const REF = "feat/dodo-payments-foundation";
 const STAGED_EXACT = new Set([
@@ -43,6 +44,9 @@ function normalizePath(pathname) {
   if (path.includes(String.fromCharCode(92)) || path.split("/").some(part=>part==="."||part==="..")) return null;
   return path || "/";
 }
+function isAdminPath(path) {
+  return path === "/admin" || path.startsWith("/admin/");
+}
 function isStagedPath(path) {
   return path==="/tools"||path.startsWith("/tools/")||path==="/tv"||path.startsWith("/tv/")||path==="/verses"||path.startsWith("/verses/")||STAGED_EXACT.has(path);
 }
@@ -73,8 +77,9 @@ function previewNavigation() {
   return `<aside class="sakina-preview-nav" aria-label="ميزات سكينة قيد المعاينة">
     <div class="sakina-preview-inner">
       <span class="sakina-preview-label">معاينة الدمج</span>
-      <strong>ميزات سكينة الجديدة</strong>
+      <strong>منظومة سكينة الموحدة</strong>
       <nav>
+        <a href="/admin/">لوحة الإدارة الحالية</a>
         <a href="/tools/">الأدوات اليومية</a>
         <a href="/tv/">المصحف على التلفاز</a>
         <a href="/verses/">آيات للمشاركة</a>
@@ -99,9 +104,13 @@ export default {
     const path=normalizePath(incoming.pathname);
     if(!path) return textResponse("Not Found",404);
     if(path==="/robots.txt") return textResponse("User-agent: *\nDisallow: /\n");
+    const admin=isAdminPath(path);
     const staged=isStagedPath(path);
     let upstreamUrl;
-    if(staged) {
+    if(admin) {
+      const adminPath = path === "/admin" ? "/index.html" : path.slice("/admin".length) || "/";
+      upstreamUrl = ADMIN_ORIGIN + adminPath + incoming.search;
+    } else if(staged) {
       let filePath=path;
       if(path==="/tools"||path==="/tv"||path==="/verses") filePath=path+"/index.html";
       else if(path.endsWith("/")) filePath=path+"index.html";
@@ -120,7 +129,7 @@ export default {
       });
       if(!upstream.ok) return textResponse(upstream.status===404?"Not Found":"Preview upstream unavailable",upstream.status);
       const headers=previewHeaders(upstream.headers,path,staged);
-      if(!staged&&path==="/"&&request.method==="GET") {
+      if(!staged&&!admin&&path==="/"&&request.method==="GET") {
         const original=await upstream.text();
         const injection=previewNavigation();
         const modified=original.includes("<main")?original.replace(/<main\b/i,injection+"<main"):original.replace(/<\/body>/i,injection+"</body>");
