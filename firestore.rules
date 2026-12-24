@@ -134,6 +134,14 @@ service cloud.firestore {
 
       allow delete: if isOwner(userId) && isValidId(userId);
 
+      match /entitlement/{entitlementId} {
+        // Membership is written only by trusted server-side payment webhooks.
+        // The signed-in owner may read the current entitlement, but cannot create,
+        // update, or delete it from a client.
+        allow get: if isOwner(userId) && entitlementId == 'current';
+        allow list, create, update, delete: if false;
+      }
+
       match /bookmarks/{bookmarkId} {
         allow list: if isOwner(userId);
         allow get: if isOwner(userId) && isValidId(bookmarkId);
