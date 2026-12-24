@@ -2,18 +2,22 @@
 
 Preview URL:
 
-- https://sakina-unified-preview.anasgdxj.workers.dev/
+- Website: https://sakina-unified-preview.anasgdxj.workers.dev/
+- Rebranded admin preview (read-only): https://sakina-unified-preview.anasgdxj.workers.dev/admin-preview/
+- Existing live admin: https://noor-alabad-admin.pages.dev/
 
-This preview now uses the existing Noor Al-Abad Cloudflare Pages resources as the source of Sakina's website and administration:
+The preview uses the existing Noor website and administration as the Sakina base:
 
-- Website source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, directory `website/`.
-- Existing private admin: `https://noor-alabad-admin.pages.dev/`.
+- Website source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, immutable source commit `e0d3fd9d24a530803aff2ab5aab176d3876557ba`, directory `website/`.
+- Existing admin source: same repository and branch, directory `dashboard/`.
+- Existing admin production Pages project: `noor-alabad-admin`.
 - Existing Firebase web project: `noor-forever`.
-- Existing public Pages API: `https://noor-alabad.pages.dev/api/` for the preview's read-only public GET endpoints.
-- The Sakina migration branch contains the rebranded homepage and admin source; this preview loads that website source directly from GitHub without publishing it to production.
+- Existing public Pages API: `https://noor-alabad.pages.dev`.
 
-The existing website source already includes the tools, prayer times, Qibla, Tasbih, TV Quran experience, and shareable verse pages. The preview homepage links to these existing routes and to the current admin.
+The website source includes the homepage, privacy policy, free tools, prayer times, Qibla, Tasbih, TV Quran experience, and shareable verse pages. The migration branch rebrands those pages as Sakina while preserving their existing structure and feature code.
 
-All preview HTML responses receive a noindex meta tag and `X-Robots-Tag: noindex, nofollow`; `/robots.txt` disallows indexing. Only GET/HEAD requests are accepted. Public API proxying is restricted to the existing public GET endpoints. No admin mutation, payment, D1, Firebase, publishing, or production deployment is performed by this Worker.
+The `/admin-preview/` route serves the rebranded dashboard source from the migration branch. It rewrites its API origin to this preview and blocks all `/api/admin/*` calls with HTTP 503, so the preview cannot change production memberships, plans, reviews, or settings. Firebase authentication and direct read-only Firestore dashboard queries remain configured against the existing Firebase project. The live admin remains available at the original admin URL.
 
-This is a review preview, not production cutover. The Cloudflare Pages site and admin projects, Firebase project, D1 databases, and Noor backups remain untouched.
+All preview HTML receives a noindex meta tag and `X-Robots-Tag: noindex, nofollow`; `/robots.txt` disallows indexing. Only GET/HEAD are accepted. Public API proxying is restricted to public GET endpoints.
+
+This is a review preview, not production cutover. The Cloudflare Pages site and admin projects, Firebase project, D1 databases, Dodo configuration, and Noor backups are not modified by the preview.

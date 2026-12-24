@@ -20,20 +20,22 @@ The Noor website, admin project, and current Sakina site are distinct Pages proj
 
 ### Unified migration preview (read-only)
 
-A unified preview Worker is live at:
+A unified preview Worker is live:
 
-- `https://sakina-unified-preview.anasgdxj.workers.dev/`
+- Website: `https://sakina-unified-preview.anasgdxj.workers.dev/`
+- Rebranded admin preview: `https://sakina-unified-preview.anasgdxj.workers.dev/admin-preview/`
+- Existing live admin: `https://noor-alabad-admin.pages.dev/`
 
-It now uses the existing Noor website and administration as the Sakina base:
+The preview now uses the existing Noor website and admin source as Sakina's base:
 
-- Website source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, directory `website/`.
-- Existing admin project: `https://noor-alabad-admin.pages.dev/`.
+- Website source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, commit `e0d3fd9d24a530803aff2ab5aab176d3876557ba`, directory `website/`.
+- Admin source: same repository and branch, directory `dashboard/`.
 - Existing Firebase project: `noor-forever`.
-- Existing public Pages API: `https://noor-alabad.pages.dev`.
+- Existing Pages API: `https://noor-alabad.pages.dev`.
 
-The website source already includes tools, prayer times, Qibla, Tasbih, the TV Quran experience, and shareable verses. The preview homepage links to these existing pages and to the current admin. The preview serves the Sakina-rebranded source branch without deploying it to production.
+The website source already contains the homepage, privacy policy, tools, prayer times, Qibla, Tasbih, TV Quran experience, and shareable verses. Those pages are rebranded as Sakina in the migration branch. The admin preview uses the existing dashboard source with Sakina branding; its API origin is redirected to the preview and all `/api/admin/*` mutations are blocked with HTTP 503. The original live admin remains untouched.
 
-All preview HTML receives a noindex meta tag and `X-Robots-Tag: noindex, nofollow`; `/robots.txt` disallows indexing. Only GET/HEAD are accepted, and API proxying is limited to public GET endpoints. The existing Pages projects, Firebase project, D1 databases, and Noor backups are not modified.
+All preview HTML receives a noindex meta tag and `X-Robots-Tag: noindex, nofollow`; `/robots.txt` disallows indexing. Only GET/HEAD are accepted, and public API proxying is limited to public GET endpoints. Production Pages projects, Firebase, D1 databases, payment settings, and Noor backups are not modified.
 
 ### D1 databases
 
