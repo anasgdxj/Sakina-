@@ -38,7 +38,7 @@ jobs:
             site/tv/service-worker.js \
             site/verses.js \
             site/verses-locales.js \
-            cloudflare/sakina-site-preview/src/index.js
+            cloudflare/sakina-site-preview/src/index.js \\\n            cloudflare/sakina-site-preview-origin/src/index.js
           do
             node --input-type=module --check < "$file"
           done
@@ -47,7 +47,7 @@ jobs:
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
-          from urllib.parse import urlsplit, unquote
+          from urllib.parse import urlsplit, unquote\n          import tomllib
           import re
 
           ROOT = Path("site").resolve()
@@ -112,6 +112,14 @@ jobs:
 
           if errors:
               raise SystemExit("\n".join(errors))
+          wrangler = tomllib.loads(
+              Path("cloudflare/sakina-site-preview-origin/wrangler.toml").read_text(
+                  encoding="utf-8"
+              )
+          )
+          if wrangler["name"] != "sakina-site-preview-origin":
+              raise SystemExit("Unexpected Sakina preview Worker name.")
+
           print(f"Validated {len(html_files)} HTML pages, local asset references, staging robots and legacy-brand isolation.")
           PY
       - name: Validate Uthmani Quran source integrity
