@@ -262,9 +262,9 @@ export const dodoPaymentsWebhook = onRequest(
         } else if (
           eventType === "subscription.active" ||
           eventType === "subscription.renewed" ||
-          eventType === "subscription.updated" ||
           eventType === "subscription.plan_changed" ||
-          eventType === "subscription.reactivated"
+          eventType === "subscription.reactivated" ||
+          eventType === "subscription.unpaused"
         ) {
           transaction.set(entitlementRef, {
             provider: "dodo",
@@ -278,6 +278,29 @@ export const dodoPaymentsWebhook = onRequest(
             expiresAt: periodEnd ?? currentData.expiresAt ?? null,
             updatedAt: Timestamp.now(),
             activatedAt: currentData.activatedAt ?? Timestamp.now(),
+          }, { merge: true });
+        } else if (eventType === "subscription.updated") {
+          const remoteStatus = String(data.status ?? "active");
+          const updatedPeriodEnd = remoteStatus === "past_due"
+            ? parseDate(data.past_due_ends_at)
+            : periodEnd;
+          const scheduledCancellation = data.cancel_at_next_billing_date === true;
+          const updatedStatus = remoteStatus === "past_due"
+            ? "past_due"
+            : remoteStatus === "active"
+              ? "active"
+              : remoteStatus === "cancelled" && updatedPeriodEnd && updatedPeriodEnd.toMillis() > Date.now()
+                ? "active"
+                : "inactive";
+          transaction.set(entitlementRef, {
+            status: updatedStatus,
+            cancelAtPeriodEnd: scheduledCancellation || (remoteStatus === "cancelled" && updatedStatus === "active"),
+            expiresAt: updatedPeriodEnd ?? currentData.expiresAt ?? null,
+            subscriptionId,
+            customerId: asRecord(data.customer).customer_id ?? currentData.customerId ?? null,
+            productId: data.product_id ?? currentData.productId ?? null,
+            updatedAt: Timestamp.now(),
+            inactiveReason: updatedStatus === "inactive" ? remoteStatus : null,
           }, { merge: true });
         } else if (eventType === "subscription.cancelled") {
           const accessUntil = parseDate(data.expires_at ?? data.next_billing_date);
