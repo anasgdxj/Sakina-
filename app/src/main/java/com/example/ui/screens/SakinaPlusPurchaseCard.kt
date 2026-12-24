@@ -56,6 +56,7 @@ fun SakinaPlusPurchaseCard(
     var message by remember { mutableStateOf<String?>(null) }
     var membershipMessage by remember { mutableStateOf<String?>(null) }
     var isPremium by remember { mutableStateOf(false) }
+    var canManageMembership by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val refreshEntitlement = remember(isSignedIn, language) {
@@ -67,6 +68,7 @@ fun SakinaPlusPurchaseCard(
                     .addOnSuccessListener { result ->
                         val data = result.data as? Map<*, *>
                         isPremium = data?.get("isPremium") as? Boolean ?: false
+                        canManageMembership = data?.get("canManage") as? Boolean ?: false
                         membershipMessage = when (language) {
                             AppLanguage.ARABIC -> if (isPremium) "عضوية سكينة بلس مفعّلة على حسابك" else "لا توجد عضوية مفعّلة حالياً"
                             AppLanguage.ENGLISH -> if (isPremium) "Sakina Plus is active on your account" else "No active membership yet"
@@ -82,6 +84,7 @@ fun SakinaPlusPurchaseCard(
                     }
             } else {
                 isPremium = false
+                canManageMembership = false
                 membershipMessage = when (language) {
                     AppLanguage.ARABIC -> "سجّل الدخول لربط العضوية بحسابك"
                     AppLanguage.ENGLISH -> "Sign in to link membership to your account"
@@ -283,6 +286,66 @@ fun SakinaPlusPurchaseCard(
                             fontWeight = FontWeight.Bold
                         )
                     }
+                }
+            }
+        }
+
+        if (isPremium && canManageMembership) {
+            Button(
+                onClick = {
+                    loadingPlan = "portal"
+                    message = null
+                    FirebaseFunctions.getInstance()
+                        .getHttpsCallable("createSakinaCustomerPortal")
+                        .call()
+                        .addOnSuccessListener { result ->
+                            loadingPlan = null
+                            val data = result.data as? Map<*, *>
+                            val portalUrl = data?.get("portalUrl") as? String
+                            val uri = runCatching { Uri.parse(portalUrl ?: "") }.getOrNull()
+                            val validHost = uri?.host?.endsWith("dodopayments.com") == true
+                            if (uri != null && uri.scheme == "https" && validHost) {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                            } else {
+                                message = when (language) {
+                                    AppLanguage.ARABIC -> "تعذر فتح إدارة الاشتراك. حاول لاحقاً."
+                                    AppLanguage.ENGLISH -> "Could not open membership management. Please try again."
+                                    AppLanguage.TURKISH -> "Üyelik yönetimi açılamadı. Lütfen tekrar deneyin."
+                                }
+                            }
+                        }
+                        .addOnFailureListener { error ->
+                            loadingPlan = null
+                            message = error.localizedMessage ?: when (language) {
+                                AppLanguage.ARABIC -> "إدارة الاشتراك غير متاحة حالياً."
+                                AppLanguage.ENGLISH -> "Membership management is unavailable right now."
+                                AppLanguage.TURKISH -> "Üyelik yönetimi şu anda kullanılamıyor."
+                            }
+                        }
+                },
+                enabled = loadingPlan == null,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(15.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SapphireVoid,
+                    contentColor = GoldLuminous
+                )
+            ) {
+                if (loadingPlan == "portal") {
+                    CircularProgressIndicator(
+                        modifier = Modifier.height(18.dp),
+                        strokeWidth = 2.dp,
+                        color = GoldLuminous
+                    )
+                } else {
+                    Text(
+                        text = when (language) {
+                            AppLanguage.ARABIC -> "إدارة الاشتراك والفواتير"
+                            AppLanguage.ENGLISH -> "Manage subscription and billing"
+                            AppLanguage.TURKISH -> "Aboneliği ve ödemeleri yönet"
+                        },
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
