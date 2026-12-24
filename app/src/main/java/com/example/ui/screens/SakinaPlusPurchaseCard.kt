@@ -38,6 +38,16 @@ import com.example.ui.theme.LocalSakeenahGlass
 import com.example.ui.theme.SapphireVoid
 import com.google.firebase.functions.FirebaseFunctions
 
+private fun Uri.isTrustedDodoHttpsUrl(): Boolean {
+    val normalizedHost = host?.lowercase() ?: return false
+    val isDodoHost = normalizedHost == "dodopayments.com" ||
+        normalizedHost.endsWith(".dodopayments.com")
+    return scheme.equals("https", ignoreCase = true) &&
+        isDodoHost &&
+        userInfo == null &&
+        (port == -1 || port == 443)
+}
+
 private data class SakinaPlusPlan(
     val id: String,
     val title: String,
@@ -242,8 +252,7 @@ fun SakinaPlusPurchaseCard(
                                         val data = result.data as? Map<*, *>
                                         val checkoutUrl = data?.get("checkoutUrl") as? String
                                         val uri = runCatching { Uri.parse(checkoutUrl ?: "") }.getOrNull()
-                                        val validHost = uri?.host?.endsWith("dodopayments.com") == true
-                                        if (uri != null && uri.scheme == "https" && validHost) {
+                                        if (uri != null && uri.isTrustedDodoHttpsUrl()) {
                                             context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                                         } else {
                                             message = when (language) {
@@ -305,8 +314,7 @@ fun SakinaPlusPurchaseCard(
                             val data = result.data as? Map<*, *>
                             val portalUrl = data?.get("portalUrl") as? String
                             val uri = runCatching { Uri.parse(portalUrl ?: "") }.getOrNull()
-                            val validHost = uri?.host?.endsWith("dodopayments.com") == true
-                            if (uri != null && uri.scheme == "https" && validHost) {
+                            if (uri != null && uri.isTrustedDodoHttpsUrl()) {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                             } else {
                                 message = when (language) {
