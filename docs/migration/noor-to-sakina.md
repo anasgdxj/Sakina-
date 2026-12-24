@@ -46,7 +46,7 @@ The Noor GitHub repository is `anasgdxj/Eternal-Light-` (branch `main`). It cont
 
 The current Sakina repository is `anasgdxj/Sakina-`, branch `feat/dodo-payments-foundation`. It currently contains the Android app and Firebase Functions/Dodo foundation, but no committed website or admin frontend source.
 
-The Noor admin frontend currently points to `https://noor-alabad.pages.dev` for its API. It cannot be copied unchanged into Sakina.
+The Noor admin frontend currently points to `https://noor-alabad.pages.dev` for its API and uses email/password authentication. It cannot be copied unchanged into Sakina. A separate Sakina admin implementation now exists in `cloudflare/sakina-platform-api/`, uses Google sign-in, validates Firebase ID tokens in the Worker, requires a server-side D1 role, and contains only migration, review and paused-publisher controls. It is source-only and is not deployed.
 
 ## 3. Identity and payment constraints
 
@@ -73,6 +73,8 @@ The Noor admin frontend currently points to `https://noor-alabad.pages.dev` for 
 - [ ] Android Sakina and Sakina website authenticate against the same verified Firebase project and return the same UID for the same Google account.
 - [ ] Existing accounts can sign in; no duplicate identity or lost user data.
 - [ ] Admin dashboard is not linked from public navigation and rejects non-admin users server-side.
+- [x] Sakina admin source is separated from the Noor API and has server-side Firebase token verification and D1 role checks.
+- [ ] Canonical Firebase config, owner role and authorized domain are configured before admin deployment.
 - [ ] Membership display is read-only from the client; Dodo webhook is the only source of paid entitlement.
 - [ ] All legacy Noor records needed for audit/history are preserved and do not accidentally activate Plus.
 - [ ] Publisher queue is paused until Sakina channel credentials are configured and a preview/send test is explicitly approved.
@@ -86,6 +88,8 @@ The Noor admin frontend currently points to `https://noor-alabad.pages.dev` for 
 
 **Verified target counts:** 5 archived app users; 5 archived memberships (all Free); 4 archived plans; 4 archived payment attempts (all disabled, zero amount); 6 archived reviews; 18 publisher content rows (all disabled); 45 queue rows (all paused drafts); 48 delivery-log rows; 0 manual posts; 0 contact messages; 4 migration import markers. Safety checks found 0 enabled imported content rows, 0 unpaused imported posts, 0 non-free/non-free-status legacy memberships, 0 non-zero legacy payment records, and 0 unmatched delivery-log records.
 
-**Not yet completed:** Firebase Auth migration/canonical-project verification, Sakina admin UI/API port, Sakina publisher Worker deployment and channel configuration, website source recovery/port, Dodo activation, production cutover, backup export verification, and Noor resource deletion.
+**Completed after the initial data copy:** created and committed the Sakina platform D1 schema at `cloudflare/d1/migrations/0001_sakina_platform.sql`; created a new private Sakina administration interface and API under `cloudflare/sakina-platform-api/`; the API verifies Firebase ID tokens, checks D1 admin roles server-side, logs administrative changes, and keeps imported content disabled and publishing unavailable. CI validation passed for the D1 schema, Worker syntax, and admin browser module; Firebase Functions typecheck and Android debug assembly also passed for commit `0906335d91c790b66a6e5938e88a05de6185ee0a`.
+
+**Not yet completed:** Firebase Auth migration/canonical-project verification; deployment and live acceptance test of the new Sakina admin Worker; adding a Sakina admin owner role after canonical identity verification; publisher channel configuration and publishing Worker deployment; full Sakina website source recovery/port; Dodo activation; production cutover; durable downloadable backup verification; and Noor resource deletion.
 
 No Noor Pages project, source D1 database, Worker, secret, Firebase configuration or user account was deleted or altered. The migration copies are in the new Sakina D1 database only.
