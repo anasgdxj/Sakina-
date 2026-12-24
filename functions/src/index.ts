@@ -138,7 +138,8 @@ export const getSakinaEntitlement = onCall(
     const expiresAt = data.expiresAt instanceof Timestamp ? data.expiresAt.toMillis() : null;
     const lifetime = data.plan === "lifetime" && data.status === "active";
     const inTerm = expiresAt !== null && expiresAt > Date.now();
-    const isPremium = lifetime || (data.status === "active" && inTerm);
+    const eligibleStatus = data.status === "active" || data.status === "past_due";
+    const isPremium = lifetime || (eligibleStatus && inTerm);
 
     return {
       isPremium,
@@ -183,12 +184,17 @@ export const dodoPaymentsWebhook = onRequest(
     const data = asRecord(event.data);
     const metadata = asRecord(data.metadata ?? data.checkout_session?.metadata);
     const uid = typeof metadata.firebase_uid === "string" ? metadata.firebase_uid : "";
+    const productId = String(data.product_id ?? "");
+    const planFromProduct = Object.entries(planConfig).find(([, config]) => config.product() === productId)?.[0] as PlanId | undefined;
     const planValue = metadata.sakina_plan;
-    const plan = planValue === "monthly" || planValue === "yearly" || planValue === "lifetime"
+    const metadataPlan = planValue === "monthly" || planValue === "yearly" || planValue === "lifetime"
       ? planValue as PlanId
       : null;
+    const plan = planFromProduct && (!metadataPlan || metadataPlan === planFromProduct)
+      ? planFromProduct
+      : null;
 
-    if (!uid || !plan) {
+    if (!uid || !plan || !productId) {
       logger.warn("Dodo event has no valid Sakina account metadata", { eventId, eventType });
       res.status(200).json({ received: true, ignored: true });
       return;
