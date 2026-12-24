@@ -147,7 +147,7 @@ export default {
       const init={method:request.method,headers:upstreamHeaders,redirect:"follow"};
       if(request.method!=="GET"&&request.method!=="HEAD") init.body=request.body;
       const upstream=await fetch(upstreamUrl,init);
-      if(!upstream.ok) return textResponse(upstream.status===404?"Not Found":"Preview upstream unavailable",upstream.status);
+      if(!upstream.ok && !publicApi) return textResponse(upstream.status===404?"Not Found":"Preview upstream unavailable",upstream.status);
 
       const headers=previewHeaders(upstream.headers,upstreamPath,publicApi);
       if(adminPreview && upstreamPath==="/admin.js" && request.method==="GET") {
