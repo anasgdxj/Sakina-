@@ -20,6 +20,19 @@ void main() {
       expect(plan.isCompleted, isFalse);
     });
 
+    test('shows welcoming status on day 1 when no pages are read yet', () {
+      final day1 = DateTime(2026, 12, 23);
+      final plan = KhatmahPlan(
+        targetDays: 30,
+        currentPage: 0,
+        startDate: day1,
+      );
+
+      expect(plan.paceStatus(now: day1), KhatmahPaceStatus.onTrack);
+      expect(plan.statusLabel(isArabic: true, now: day1), 'ابدأ ورد اليوم');
+      expect(plan.statusLabel(isArabic: false, now: day1), "Start today's wird");
+    });
+
     test('computes ahead, onTrack, behind, and completed statuses', () {
       final start = DateTime(2026, 12, 1);
       final day3 = DateTime(2026, 12, 3); // elapsed=2, expected = 3 * 21 = 63
