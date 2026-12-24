@@ -1,6 +1,7 @@
 const SITE_SOURCE =
   "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/migration/sakina-site-admin/website";
 const ADMIN_ORIGIN = "https://noor-alabad-admin.pages.dev";
+const ADMIN_SOURCE = "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/migration/sakina-site-admin/dashboard";
 const PUBLIC_API_ORIGIN = "https://noor-alabad.pages.dev";
 
 const MIME = {
@@ -72,6 +73,7 @@ function previewNavigation() {
       <span class="sakina-preview-label">معاينة غير منشورة</span>
       <strong>موقع سكينة الموحد</strong>
       <nav>
+        <a href="/admin-preview/">معاينة لوحة سكينة</a>
         <a href="https://noor-alabad-admin.pages.dev/" rel="noopener">لوحة الإدارة الحالية</a>
         <a href="/tools/">الأدوات اليومية</a>
         <a href="/tv/">المصحف على التلفاز</a>
@@ -110,13 +112,21 @@ export default {
       let upstreamUrl;
       let upstreamPath;
       let admin=false;
+      let adminPreview=false;
       let publicApi=false;
 
-      if(path==="/admin"||path.startsWith("/admin/")) {
+      if(path==="/admin-preview"||path.startsWith("/admin-preview/")) {
+        adminPreview=true;
+        const adminPath=path==="/admin-preview" ? "/" : path.slice("/admin-preview".length);
+        upstreamPath=routeFile(adminPath);
+        upstreamUrl=ADMIN_SOURCE+upstreamPath+incoming.search;
+      } else if(path==="/admin"||path.startsWith("/admin/")) {
         admin=true;
         const adminPath=path==="/admin" ? "/" : path.slice("/admin".length);
         upstreamPath=routeFile(adminPath);
         upstreamUrl=ADMIN_ORIGIN+upstreamPath+incoming.search;
+      } else if(path==="/api/admin"||path.startsWith("/api/admin/")) {
+        return textResponse("لوحة الإدارة التجريبية للعرض فقط؛ عمليات التعديل غير مفعّلة.",503);
       } else if(path.startsWith("/api/")) {
         publicApi=true;
         if(!["/api/reviews","/api/site-stats","/api/plans"].includes(path)) {
@@ -137,6 +147,12 @@ export default {
       if(!upstream.ok) return textResponse(upstream.status===404?"Not Found":"Preview upstream unavailable",upstream.status);
 
       const headers=previewHeaders(upstream.headers,upstreamPath);
+      if(adminPreview && upstreamPath==="/admin.js" && request.method==="GET") {
+        const js=await upstream.text();
+        const safeJs=js.replaceAll("https://noor-alabad.pages.dev","https://sakina-unified-preview.anasgdxj.workers.dev");
+        headers.set("Content-Type","application/javascript; charset=utf-8");
+        return new Response(safeJs,{status:upstream.status,headers});
+      }
       if(!publicApi && headers.get("Content-Type")?.startsWith("text/html") && request.method==="GET") {
         let html=await upstream.text();
         html=enforceNoindex(html);
