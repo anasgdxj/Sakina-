@@ -3,8 +3,6 @@ name: Validate Sakina Plus integration
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [feat/dodo-payments-foundation]
 
 permissions:
   contents: read
