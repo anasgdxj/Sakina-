@@ -18,6 +18,22 @@ This document records verified infrastructure and data observations. It is not a
 
 The Noor website, admin project, and current Sakina site are distinct Pages projects. No live project was modified during this audit.
 
+### Unified migration preview (read-only)
+
+A unified preview Worker is live at:
+
+- `https://sakina-unified-preview.anasgdxj.workers.dev/`
+
+It serves the current production Sakina home, pricing, terms, privacy, refund, contact and existing assets from `sakina-site-36x.pages.dev`, while serving migrated feature routes from the Sakina branch:
+
+- `/tools/`, `/tools/prayer-times/`, `/tools/qibla/`, `/tools/tasbih/`
+- `/tv/` with the local Uthmani Quran data and Tanzil notice
+- `/verses/` and individual verse pages
+
+The preview homepage has a clearly marked, preview-only navigation strip to the new features. All preview responses carry `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`, and the preview `/robots.txt` disallows indexing. Only GET/HEAD are accepted; the preview has no write access to D1, Firebase, payments or publishing.
+
+This is not a production deployment. The live `sakina-site` Pages project has not been overwritten, and the old Noor source projects remain untouched.
+
 ### D1 databases
 
 | Database | Verified contents | Migration treatment |
@@ -92,8 +108,8 @@ The Noor admin frontend currently points to `https://noor-alabad.pages.dev` for 
 
 **Verified target counts:** 5 archived app users; 5 archived memberships (all Free); 4 archived plans; 4 archived payment attempts (all disabled, zero amount); 6 archived reviews; 18 publisher content rows (all disabled); 45 queue rows (all paused drafts); 48 delivery-log rows; 0 manual posts; 0 contact messages; 4 migration import markers. Safety checks found 0 enabled imported content rows, 0 unpaused imported posts, 0 non-free/non-free-status legacy memberships, 0 non-zero legacy payment records, and 0 unmatched delivery-log records.
 
-**Completed after the initial data copy:** created and committed the Sakina platform D1 schema and private admin UI/API; deployed the Worker to Cloudflare and verified `/api/health` (200, D1 connected), `/api/config` (200, Firebase configured), and `/api/admin/overview` without a token (401). A browser network test confirmed the UI fetched Firebase config. The Google popup test returned `auth/unauthorized-domain`, so the exact Worker hostname must still be added to Firebase Authorized Domains. CI validation for the platform schema/Worker and Android/Firebase Functions integration passed on commit `68ca2482437f88d1bca7775b3bf12239d862c963`.
+**Completed after the initial data copy:** created and committed the Sakina platform D1 schema and private admin UI/API; deployed the admin Worker and verified `/api/health` (200, D1 connected), `/api/config` (200, Firebase configured), and `/api/admin/overview` without a token (401). Added a unified read-only preview Worker that combines the current Sakina public pages with migrated tools/TV/verses routes and preview-only navigation. Verified HTTP 200 on the homepage, pricing, privacy, tools, TV, and verses routes; verified the preview robots disallows indexing. The Google popup test on the admin Worker returned `auth/unauthorized-domain`, so its hostname must still be added to Firebase Authorized Domains.
 
-**Not yet completed:** add the Worker hostname to Firebase Authorized Domains and complete a live Google sign-in/UID parity test; verify owner role bootstrap; port/recover the full Sakina public website source and connect its contact/review forms to these APIs; configure the Sakina publisher channel and decide when to enable publishing; activate Dodo; complete production cutover; verify durable downloadable backups; and retire Noor resources only after explicit final confirmation.
+**Not yet completed:** add the admin Worker hostname to Firebase Authorized Domains and complete a live Google sign-in/UID parity test; verify owner role bootstrap; integrate the staged website additions and contact/review APIs into the existing production Pages source; configure the Sakina publisher channel and decide when to enable publishing; activate Dodo; complete production cutover; verify durable downloadable backups; and retire Noor resources only after explicit final confirmation.
 
 No Noor Pages project, source D1 database, Worker, secret, Firebase configuration or user account was deleted or altered. The migration copies are in the new Sakina D1 database only. The new Sakina admin Worker is live at `https://sakina-platform-api.anasgdxj.workers.dev/`; the public Sakina site deployment has not been replaced.

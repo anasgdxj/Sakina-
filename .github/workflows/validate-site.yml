@@ -7,6 +7,7 @@ on:
       - "site/**"
       - "cloudflare/sakina-site-preview/**"
       - "cloudflare/sakina-site-preview-origin/**"
+      - "cloudflare/sakina-unified-preview/**"
       - ".github/workflows/validate-site.yml"
 
 concurrency:
@@ -28,7 +29,7 @@ jobs:
       - name: Validate JavaScript syntax
         run: |
           set -euo pipefail
-          for file in site/tools.js site/tools-i18n.js site/tools-locales.js site/share.js site/i18n/runtime.js site/i18n/locales-rtl-en.js site/tv/tv.js site/tv/service-worker.js site/verses.js site/verses-locales.js cloudflare/sakina-site-preview/src/index.js cloudflare/sakina-site-preview-origin/src/index.js; do
+          for file in site/tools.js site/tools-i18n.js site/tools-locales.js site/share.js site/i18n/runtime.js site/i18n/locales-rtl-en.js site/tv/tv.js site/tv/service-worker.js site/verses.js site/verses-locales.js cloudflare/sakina-site-preview/src/index.js cloudflare/sakina-site-preview-origin/src/index.js cloudflare/sakina-unified-preview/src/index.js; do
             node --input-type=module --check < "$file"
           done
       - name: Validate HTML references and staging identity
@@ -92,7 +93,11 @@ jobs:
 
           wrangler = tomllib.loads(Path("cloudflare/sakina-site-preview-origin/wrangler.toml").read_text(encoding="utf-8"))
           if wrangler.get("name") != "sakina-site-preview-origin":
-              errors.append("Unexpected Sakina preview Worker name.")
+              errors.append("Unexpected Sakina feature preview Worker name.")
+
+          unified = tomllib.loads(Path("cloudflare/sakina-unified-preview/wrangler.toml").read_text(encoding="utf-8"))
+          if unified.get("name") != "sakina-unified-preview":
+              errors.append("Unexpected Sakina unified preview Worker name.")
 
           if errors:
               raise SystemExit("\n".join(errors))
