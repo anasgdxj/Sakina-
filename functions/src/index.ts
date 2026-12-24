@@ -3,6 +3,7 @@ import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
+import { randomUUID } from "node:crypto";
 
 import DodoPayments from "dodopayments";
 
@@ -82,7 +83,59 @@ export const createSakinaCheckout = onCall(
       throw new HttpsError("failed-precondition", "Your account needs an email address before checkout.");
     }
 
+    const userRef = db.collection("users").doc(uid);
+    const entitlementRef = userRef.collection("entitlement").doc("current");
+    const lockRef = userRef.collection("billingPending").doc("checkout_lock");
+    const requestId = randomUUID();
+    const now = Date.now();
+    const lockExpiry = Timestamp.fromMillis(now + 10 * 60 * 1000);
+
     try {
+      await db.runTransaction(async (transaction) => {
+        const [entitlementSnapshot, lockSnapshot] = await Promise.all([
+          transaction.get(entitlementRef),
+          transaction.get(lockRef),
+        ]);
+
+        const entitlement = entitlementSnapshot.data() ?? {};
+        const expiresAt = entitlement.expiresAt instanceof Timestamp
+          ? entitlement.expiresAt.toMillis()
+          : null;
+        const isLifetimeActive = entitlement.plan === "lifetime" && entitlement.status === "active";
+        const isCurrentSubscription = entitlement.status === "active" && (
+          expiresAt === null
+            ? typeof entitlement.subscriptionId === "string" && entitlement.subscriptionId.length > 0
+            : expiresAt > now
+        );
+        const isPastDueWithinGrace = entitlement.status === "past_due" &&
+          expiresAt !== null && expiresAt > now;
+
+        if (isLifetimeActive || isCurrentSubscription || isPastDueWithinGrace) {
+          throw new HttpsError(
+            "failed-precondition",
+            "Sakina Plus is already active on this account. Manage the current membership instead of purchasing again."
+          );
+        }
+
+        const lock = lockSnapshot.data() ?? {};
+        const activeLockExpiry = lock.expiresAt instanceof Timestamp
+          ? lock.expiresAt.toMillis()
+          : 0;
+        if (lockSnapshot.exists && activeLockExpiry > now) {
+          throw new HttpsError(
+            "resource-exhausted",
+            "A checkout is already being prepared for this account. Please wait a moment and try again."
+          );
+        }
+
+        transaction.set(lockRef, {
+          requestId,
+          state: "creating",
+          createdAt: Timestamp.now(),
+          expiresAt: lockExpiry,
+        });
+      });
+
       const dodo = getDodo();
       const session = await dodo.checkoutSessions.create({
         product_cart: [{ product_id: productId, quantity: 1 }],
@@ -102,17 +155,41 @@ export const createSakinaCheckout = onCall(
         throw new Error("Dodo did not return a hosted checkout URL.");
       }
 
-      await db.collection("users").doc(uid).collection("billingPending").doc(session.session_id).set({
-        provider: "dodo",
-        sessionId: session.session_id,
-        plan,
-        productId,
-        state: "created",
-        createdAt: Timestamp.now(),
+      await db.runTransaction(async (transaction) => {
+        const lockSnapshot = await transaction.get(lockRef);
+        if (!lockSnapshot.exists || lockSnapshot.data()?.requestId !== requestId) {
+          throw new HttpsError("aborted", "Checkout reservation expired. Please start again.");
+        }
+
+        transaction.set(userRef.collection("billingPending").doc(session.session_id), {
+          provider: "dodo",
+          sessionId: session.session_id,
+          plan,
+          productId,
+          state: "created",
+          createdAt: Timestamp.now(),
+        });
+        transaction.set(lockRef, {
+          sessionId: session.session_id,
+          state: "created",
+          expiresAt: lockExpiry,
+          updatedAt: Timestamp.now(),
+        }, { merge: true });
       });
 
       return { checkoutUrl: session.checkout_url, sessionId: session.session_id };
     } catch (error) {
+      try {
+        await db.runTransaction(async (transaction) => {
+          const lockSnapshot = await transaction.get(lockRef);
+          if (lockSnapshot.exists && lockSnapshot.data()?.requestId === requestId) {
+            transaction.delete(lockRef);
+          }
+        });
+      } catch (cleanupError) {
+        logger.warn("Failed to release Sakina checkout reservation", { uid, requestId, cleanupError });
+      }
+
       logger.error("Failed to create Sakina checkout session", { uid, plan, error });
       if (error instanceof HttpsError) throw error;
       throw new HttpsError("internal", "Unable to start checkout. Please try again later.");
