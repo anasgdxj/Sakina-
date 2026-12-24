@@ -607,6 +607,14 @@ fun SettingsScreen(
             }
         }
 
+        // Sakina Plus membership and secure hosted checkout.
+        item {
+            SakinaPlusPurchaseCard(
+                isSignedIn = viewModel.isSignedIn,
+                language = currentLanguage
+            )
+        }
+
         // Language & RTL/LTR
         item {
             LiquidGlassCard {
