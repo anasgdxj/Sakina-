@@ -173,25 +173,13 @@ fun SakinaPlusPurchaseCard(
             Spacer(Modifier.height(8.dp))
             val benefits = when (language) {
                 AppLanguage.ARABIC -> listOf(
-                    "مزامنة سحابية للختمة والمحفوظات",
-                    "5 خطوط كاملة وأيقونات بديلة",
-                    "30 نمطاً للجزيرة العائمة للأذكار",
-                    "تنبيهات يومية مخصصة غير محدودة",
-                    "تحليلات متقدمة لتقدم الختمة والورد"
+                    "تحليلات المواظبة المتقدمة وخريطة نشاط ٣٠ يوماً"
                 )
                 AppLanguage.ENGLISH -> listOf(
-                    "Cloud sync for Quran progress and bookmarks",
-                    "All 5 fonts and alternative app icons",
-                    "30 floating Dhikr island styles",
-                    "Unlimited personalized daily reminders",
-                    "Advanced Khatmah and wird analytics"
+                    "Advanced consistency insights and a 30-day activity map"
                 )
                 AppLanguage.TURKISH -> listOf(
-                    "Hatim ilerlemesi ve yer imleri için bulut eşitleme",
-                    "5 yazı tipinin tamamı ve alternatif uygulama simgeleri",
-                    "Zikir yüzen adası için 30 stil",
-                    "Sınırsız kişiselleştirilmiş günlük hatırlatıcı",
-                    "Gelişmiş hatim ve vird analizleri"
+                    "Gelişmiş devamlılık analizleri ve 30 günlük etkinlik haritası"
                 )
             }
             benefits.forEach { benefit ->
@@ -202,6 +190,15 @@ fun SakinaPlusPurchaseCard(
                     modifier = Modifier.padding(vertical = 3.dp)
                 )
             }
+            Text(
+                text = when (language) {
+                    AppLanguage.ARABIC -> "لن نعرض مزايا أخرى ضمن الاشتراك قبل تنفيذها وتفعيلها فعلياً."
+                    AppLanguage.ENGLISH -> "Other benefits will appear here only after they are fully implemented and enabled."
+                    AppLanguage.TURKISH -> "Diğer avantajlar yalnızca tamamen uygulanıp etkinleştirildikten sonra burada gösterilecektir."
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = glass.textSecondary
+            )
         }
 
         if (!isPremium) {
