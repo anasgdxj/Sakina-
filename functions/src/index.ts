@@ -383,7 +383,7 @@ export const dodoPaymentsWebhook = onRequest(
             status: "active",
             isLifetime: true,
             cancelAtPeriodEnd: false,
-            productId: data.product_id ?? null,
+            productId,
             paymentId: data.payment_id ?? data.id ?? null,
             customerId: asRecord(data.customer).customer_id ?? currentData.customerId ?? null,
             updatedAt: Timestamp.now(),
@@ -414,18 +414,22 @@ export const dodoPaymentsWebhook = onRequest(
           const updatedPeriodEnd = remoteStatus === "past_due"
             ? parseDate(data.past_due_ends_at)
             : periodEnd;
+          const cancellationEnd = remoteStatus === "cancelled"
+            ? updatedPeriodEnd ?? (currentData.expiresAt instanceof Timestamp ? currentData.expiresAt : null)
+            : updatedPeriodEnd;
           const scheduledCancellation = data.cancel_at_next_billing_date === true;
+          const cancellationStillPaid = cancellationEnd !== null && cancellationEnd.toMillis() > Date.now();
           const updatedStatus = remoteStatus === "past_due"
             ? "past_due"
             : remoteStatus === "active"
               ? "active"
-              : remoteStatus === "cancelled" && updatedPeriodEnd && updatedPeriodEnd.toMillis() > Date.now()
+              : remoteStatus === "cancelled" && cancellationStillPaid
                 ? "active"
                 : "inactive";
           transaction.set(entitlementRef, {
             status: updatedStatus,
-            cancelAtPeriodEnd: scheduledCancellation || (remoteStatus === "cancelled" && updatedStatus === "active"),
-            expiresAt: updatedPeriodEnd ?? currentData.expiresAt ?? null,
+            cancelAtPeriodEnd: scheduledCancellation || (remoteStatus === "cancelled" && cancellationStillPaid),
+            expiresAt: cancellationEnd ?? currentData.expiresAt ?? null,
             subscriptionId,
             customerId: asRecord(data.customer).customer_id ?? currentData.customerId ?? null,
             productId: data.product_id ?? currentData.productId ?? null,
@@ -433,11 +437,13 @@ export const dodoPaymentsWebhook = onRequest(
             inactiveReason: updatedStatus === "inactive" ? remoteStatus : null,
           }, { merge: true });
         } else if (eventType === "subscription.cancelled") {
-          const accessUntil = parseDate(data.expires_at ?? data.next_billing_date);
+          const accessUntil = parseDate(data.expires_at ?? data.next_billing_date) ??
+            (currentData.expiresAt instanceof Timestamp ? currentData.expiresAt : null);
+          const accessStillPaid = accessUntil !== null && accessUntil.toMillis() > Date.now();
           transaction.set(entitlementRef, {
-            status: accessUntil && accessUntil.toMillis() > Date.now() ? "active" : "cancelled",
-            cancelAtPeriodEnd: Boolean(accessUntil && accessUntil.toMillis() > Date.now()),
-            expiresAt: accessUntil ?? currentData.expiresAt ?? null,
+            status: accessStillPaid ? "active" : "cancelled",
+            cancelAtPeriodEnd: accessStillPaid,
+            expiresAt: accessUntil,
             cancelledAt: Timestamp.now(),
             updatedAt: Timestamp.now(),
           }, { merge: true });
