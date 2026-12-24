@@ -2,7 +2,7 @@ const SITE_SOURCE =
   "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/e0d3fd9d24a530803aff2ab5aab176d3876557ba/website";
 const ADMIN_ORIGIN = "https://noor-alabad-admin.pages.dev";
 const ADMIN_SOURCE = "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/e0d3fd9d24a530803aff2ab5aab176d3876557ba/dashboard";
-const PUBLIC_API_ORIGIN = "https://noor-alabad.pages.dev";
+const PAGES_PREVIEW_ORIGIN = "https://8c62de39.noor-alabad-preview.pages.dev";
 
 const MIME = {
   ".html":"text/html; charset=utf-8",
@@ -45,7 +45,7 @@ function mimeFor(path) {
   return index < 0 ? "application/octet-stream" : MIME[path.slice(index).toLowerCase()] || "application/octet-stream";
 }
 
-function previewHeaders(sourceHeaders,path) {
+function previewHeaders(sourceHeaders,path,isApi=false) {
   const headers=new Headers(sourceHeaders);
   headers.set("X-Robots-Tag","noindex, nofollow");
   headers.set("X-Content-Type-Options","nosniff");
@@ -54,7 +54,7 @@ function previewHeaders(sourceHeaders,path) {
   headers.set("Cache-Control","no-store");
   headers.delete("Content-Length");
   headers.delete("Content-Encoding");
-  headers.set("Content-Type",mimeFor(path));
+  if(!isApi) headers.set("Content-Type",mimeFor(path));
   return headers;
 }
 
@@ -101,7 +101,7 @@ function enforceNoindex(html) {
 
 export default {
   async fetch(request) {
-    if(request.method!=="GET"&&request.method!=="HEAD") return textResponse("Method Not Allowed",405);
+    if(!["GET","HEAD","POST","PATCH"].includes(request.method)) return textResponse("Method Not Allowed",405);
 
     const incoming=new URL(request.url);
     const path=normalizePath(incoming.pathname);
@@ -125,28 +125,31 @@ export default {
         const adminPath=path==="/admin" ? "/" : path.slice("/admin".length);
         upstreamPath=routeFile(adminPath);
         upstreamUrl=ADMIN_ORIGIN+upstreamPath+incoming.search;
-      } else if(path==="/api/admin"||path.startsWith("/api/admin/")) {
-        return textResponse("لوحة الإدارة التجريبية للعرض فقط؛ عمليات التعديل غير مفعّلة.",503);
       } else if(path.startsWith("/api/")) {
         publicApi=true;
-        if(!["/api/reviews","/api/site-stats","/api/plans"].includes(path)) {
-          return textResponse("Not Found",404);
-        }
+        const adminApi=path==="/api/admin"||path.startsWith("/api/admin/");
+        const publicApiAllowed=["/api/reviews","/api/site-stats","/api/plans","/api/contact"].includes(path)||path.startsWith("/api/reviews/");
+        if(!adminApi&&!publicApiAllowed) return textResponse("Not Found",404);
+        if(adminApi&&!["GET","POST","PATCH"].includes(request.method)) return textResponse("Method Not Allowed",405);
+        if(!adminApi&&!["GET","HEAD","POST"].includes(request.method)) return textResponse("Method Not Allowed",405);
         upstreamPath=path;
-        upstreamUrl=PUBLIC_API_ORIGIN+path+incoming.search;
+        upstreamUrl=PAGES_PREVIEW_ORIGIN+path+incoming.search;
       } else {
         upstreamPath=routeFile(path);
         upstreamUrl=SITE_SOURCE+upstreamPath+incoming.search;
       }
 
-      const upstream=await fetch(upstreamUrl,{
-        method:request.method,
-        headers:{Accept:request.headers.get("Accept")||"*/*"},
-        redirect:"follow"
-      });
+      const upstreamHeaders=new Headers();
+      for(const name of ["Authorization","Content-Type","Accept"]) {
+        const value=request.headers.get(name);
+        if(value) upstreamHeaders.set(name,value);
+      }
+      const init={method:request.method,headers:upstreamHeaders,redirect:"follow"};
+      if(request.method!=="GET"&&request.method!=="HEAD") init.body=request.body;
+      const upstream=await fetch(upstreamUrl,init);
       if(!upstream.ok) return textResponse(upstream.status===404?"Not Found":"Preview upstream unavailable",upstream.status);
 
-      const headers=previewHeaders(upstream.headers,upstreamPath);
+      const headers=previewHeaders(upstream.headers,upstreamPath,publicApi);
       if(adminPreview && upstreamPath==="/admin.js" && request.method==="GET") {
         const js=await upstream.text();
         const safeJs=js.replaceAll("https://noor-alabad.pages.dev","https://sakina-unified-preview.anasgdxj.workers.dev");
