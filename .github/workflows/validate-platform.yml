@@ -71,6 +71,12 @@ jobs:
           if missing:
               raise SystemExit(f"Missing D1 tables: {missing}")
 
+          firebaserc = __import__("json").loads(
+              pathlib.Path(".firebaserc").read_text(encoding="utf-8")
+          )
+          if firebaserc.get("projects", {}).get("default") != "noor-forever":
+              raise SystemExit("Sakina must stay pinned to the verified noor-forever Firebase project.")
+
           wrangler = tomllib.loads(
               pathlib.Path("cloudflare/sakina-platform-api/wrangler.toml").read_text(
                   encoding="utf-8"

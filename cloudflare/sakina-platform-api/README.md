@@ -32,7 +32,7 @@ Set these values in the Worker environment only after confirming the Firebase pr
 - `SAKINA_FIREBASE_APP_ID`
 - `SAKINA_OWNER_EMAIL` (the owner's exact, verified Google email)\n- `SAKINA_RATE_LIMIT_SALT` (secret random value of at least 24 characters; required before public contact and review submissions are accepted)
 
-Do not guess the Firebase project ID or create a second Firebase identity. The current Android repository does not contain a production `google-services.json` or `.firebaserc`, so the authoritative project must be verified before enabling sign-in.
+**Canonical Firebase identity is now verified as `noor-forever`.** The published Sakina v2.1.8 APK's compiled Android resources contain `project_id=noor-forever` and the matching Firebase sender/bucket identity. The Noor dashboard's Web configuration also names `noor-forever`. The Sakina repository now pins the same Firebase project in `.firebaserc`. This is one shared Firebase project, not two projects to merge. Keep it and rename its display name to Sakina when Firebase Console access is available; do not delete the Firebase project.
 
 The Firebase Authentication Authorized Domains list must include the final Sakina admin host. The site host is currently `sakina-site-36x.pages.dev`; the worker's `workers.dev` host must also be authorized if used directly. Prefer serving the admin route on the canonical Sakina site origin when its source is safely connected.
 
@@ -52,4 +52,4 @@ The Firebase Authentication Authorized Domains list must include the final Sakin
 
 ## Deployment state
 
-Source only. This Worker is not deployed yet. It remains fail-closed until the actual Sakina Firebase project and owner identity are confirmed. The Worker has no cron trigger and cannot send Telegram messages.
+Source only. This Worker is not deployed yet. Firebase project ID is verified as `noor-forever`; deployment still requires setting the owner's verified email, the Firebase web app config values, and the rate-limit salt. The Worker has no cron trigger and cannot send Telegram messages.
