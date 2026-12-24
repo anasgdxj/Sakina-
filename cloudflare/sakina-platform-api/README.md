@@ -24,25 +24,32 @@ The existing Sakina Pages project also has `SAKINA_PLATFORM_DB` configured in it
 
 ## Required runtime configuration
 
-Set these values in the Worker environment only after confirming the Firebase project used by the installed Sakina Android app:
+The deployed Worker is configured with the verified Firebase project used by the installed Sakina Android app:
 
-- `SAKINA_FIREBASE_PROJECT_ID`
-- `SAKINA_FIREBASE_API_KEY` (public Firebase web API key; still configure through the environment)
-- `SAKINA_FIREBASE_AUTH_DOMAIN`
-- `SAKINA_FIREBASE_APP_ID`
-- `SAKINA_OWNER_EMAIL` (the owner's exact, verified Google email)\n- `SAKINA_RATE_LIMIT_SALT` (secret random value of at least 24 characters; required before public contact and review submissions are accepted)
+- `SAKINA_FIREBASE_PROJECT_ID=noor-forever`
+- `SAKINA_FIREBASE_API_KEY` (configured as a public web-app setting; do not commit it)
+- `SAKINA_FIREBASE_AUTH_DOMAIN=noor-forever.firebaseapp.com`
+- `SAKINA_FIREBASE_APP_ID=1:1053986270945:web:22ba64f1abad703ff711a0`
+- `SAKINA_OWNER_EMAIL` (configured to the verified platform owner address)
+- `SAKINA_RATE_LIMIT_SALT` (configured as a Cloudflare secret; value is not stored in Git)
 
 **Canonical Firebase identity is now verified as `noor-forever`.** The published Sakina v2.1.8 APK's compiled Android resources contain `project_id=noor-forever` and the matching Firebase sender/bucket identity. The Noor dashboard's Web configuration also names `noor-forever`. The Sakina repository now pins the same Firebase project in `.firebaserc`. This is one shared Firebase project, not two projects to merge. Keep it and rename its display name to Sakina when Firebase Console access is available; do not delete the Firebase project.
 
-The Firebase Authentication Authorized Domains list must include the final Sakina admin host. The site host is currently `sakina-site-36x.pages.dev`; the worker's `workers.dev` host must also be authorized if used directly. Prefer serving the admin route on the canonical Sakina site origin when its source is safely connected.
+The Firebase Authentication Authorized Domains list must include `sakina-platform-api.anasgdxj.workers.dev`. A live browser test confirmed that Firebase currently returns `auth/unauthorized-domain` for this host. Add that exact hostname under Firebase Console → Authentication → Settings → Authorized domains. Do not add a scheme or path. The public website host remains `sakina-site-36x.pages.dev`.
 
 ## Routes
 
 - `GET /api/health`: database health and configuration status; no personal data.
 - `GET /api/config`: exposes only the public Firebase web-app configuration when complete.
-- `GET /api/reviews`: approved public reviews only.\n- `POST /api/reviews`: submit a review for moderation; limited to 3 submissions per IP-derived hash per day.\n- `GET /api/site-stats`: aggregate approved review count and average rating.\n- `POST /api/contact`: validated contact form; limited to 3 submissions per IP-derived hash per hour.\n- `GET /api/admin/overview`: aggregate migration, publisher, pending-review and pending-contact counts.
+- `GET /api/reviews`: approved public reviews only.
+- `POST /api/reviews`: submit a review for moderation; limited to 3 submissions per IP-derived hash per day.
+- `GET /api/site-stats`: aggregate approved review count and average rating.
+- `POST /api/contact`: validated contact form; limited to 3 submissions per IP-derived hash per hour.
+- `GET /api/admin/overview`: aggregate migration, publisher, pending-review and pending-contact counts.
 - `GET /api/admin/migration`: import markers and archived legacy metrics.
-- `GET /api/admin/reviews?status=pending|approved|rejected|all`\n- `GET /api/admin/contacts?status=NEW|READ|RESOLVED|SPAM|all`\n- `PATCH /api/admin/contacts/:id`: mark a contact message read, resolved or spam
+- `GET /api/admin/reviews?status=pending|approved|rejected|all`
+- `GET /api/admin/contacts?status=NEW|READ|RESOLVED|SPAM|all`
+- `PATCH /api/admin/contacts/:id`: mark a contact message read, resolved or spam
 - `PATCH /api/admin/reviews/:id`: approve or reject a Sakina review.
 - `GET /api/admin/publisher/content`
 - `PATCH /api/admin/publisher/content/:id`: edit title/body/source URL; imported content remains disabled.
@@ -52,4 +59,4 @@ The Firebase Authentication Authorized Domains list must include the final Sakin
 
 ## Deployment state
 
-Source only. This Worker is not deployed yet. Firebase project ID is verified as `noor-forever`; deployment still requires setting the owner's verified email, the Firebase web app config values, and the rate-limit salt. The Worker has no cron trigger and cannot send Telegram messages.
+**Deployed and externally checked:** `https://sakina-platform-api.anasgdxj.workers.dev/`. `GET /api/health` returned HTTP 200 with D1 connected, Firebase configured and publishing disabled. `GET /api/config` returned the matching `noor-forever` Web app configuration. An unauthenticated `GET /api/admin/overview` returned HTTP 401. The page loaded its Firebase configuration in a browser test. Google sign-in itself is blocked only by the missing Authorized Domains entry described above. The Worker has no cron trigger and cannot send Telegram messages.
