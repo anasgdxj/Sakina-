@@ -25,7 +25,7 @@ The Noor website, admin project, and current Sakina site are distinct Pages proj
 | `noor-alabad-public-site` | 5 app-user rows; 5 membership rows, all `free`; 4 payment attempts, all `disabled_rejected` with zero amount; 4 plan rows; 6 approved reviews; 0 cloud-sync rows | Preserve a read-only legacy snapshot; do not convert legacy rows into paid Sakina entitlements |
 | `noor-alabad-membership-preview` | Membership preview tables exist; all checked tables contain zero rows | Do not treat as production data |
 | `noor-alabad-publisher` | 18 content-library rows; 45 scheduled posts, all pending; 48 delivery-log rows; 0 manual-post rows; 0 stored admin-credential rows; 1 admin-session row | Preserve content/history; migrate pending posts as paused drafts; discard expired sessions |
-| `sakina-contact-inbox` | Contact-message table exists and currently has 0 rows | Keep as Sakina's existing contact inbox unless consolidated into the new platform database |
+| `sakina-contact-inbox` | Contact-message table exists; 0 rows at migration time | Copied into the new Sakina platform database and verified |
 
 The Noor membership plan catalog has Free, Monthly, Yearly and Lifetime entries at USD 0, 2.99, 24.99 and 59.99. The provider configuration in that database is disabled (including the iyzico and Paddle stubs). These records are historical configuration, not evidence that any payment was collected.
 
@@ -61,7 +61,7 @@ The Noor admin frontend currently points to `https://noor-alabad.pages.dev` for 
 
 1. **Freeze the source safely:** keep Noor Pages projects, D1 databases, Workers and repository intact; capture restorable D1 exports before any data mutation.
 2. **Establish Sakina identity:** verify the actual Firebase project used by the installed Sakina app. Choose one canonical Firebase project, preserve user/provider identities, and align web Google sign-in with it.
-3. **Create Sakina platform data:** create a Sakina-owned D1 database for administration/publishing/website operations. Import legacy data with an explicit legacy boundary; do not merge legacy payment history into active Dodo entitlement documents.
+3. **Create Sakina platform data:** create the Sakina-owned D1 database `sakina-platform` (`e249409b-2eb2-43c3-ba4a-038fe2975619`, EU jurisdiction, EEUR primary) for administration/publishing/website operations. Its schema is initialized. Legacy Noor identities, memberships, plans, payment attempts, audit records, metrics and reviews were copied into `legacy_noor_*` archive tables. The contact inbox, 18 content rows, 45 scheduled posts and 48 delivery records were copied. All 18 imported content rows are disabled; all 45 pending posts are `paused_draft`. No source database was changed. Do not merge legacy payment history into active Dodo entitlement documents.
 4. **Port the admin UI and APIs:** move the useful Noor dashboard features to Sakina, replace Noor branding and API origins, and use authenticated Sakina admin authorization. Never ship admin credentials or tokens in the browser or repository.
 5. **Port publishing as paused:** copy content and historical delivery logs; import the 45 pending posts as paused drafts. Reconfigure a Sakina-owned channel and secrets before enabling a scheduler.
 6. **Bring the Sakina website under source control:** preserve the existing Sakina pricing/legal/contact experience, add the migrated capabilities, and connect `sakina-site` to the Sakina repository only after build and route verification.
@@ -82,8 +82,10 @@ The Noor admin frontend currently points to `https://noor-alabad.pages.dev` for 
 
 ## 6. Current status
 
-**Completed:** read-only infrastructure inventory, code-source inventory, selected row-count/status checks, and confirmation that the latest Sakina branch commit `1e14820c6d9091904ac823a0facabd0b34847257` passed both Android debug build and Firebase Functions typecheck in GitHub Actions.
+**Completed:** infrastructure and source inventory; creation and schema initialization of the Sakina `sakina-platform` D1 database; reversible copy of selected Noor/Sakina records into archive and Sakina-owned tables; post-copy count and safety checks; and confirmation that commit `1e14820c6d9091904ac823a0facabd0b34847257` passed Android and Firebase Functions CI.
 
-**Not yet completed:** any data copy, Firebase Auth migration/canonical-project verification, Sakina admin deployment, Sakina publisher deployment, Dodo activation, or Noor resource deletion.
+**Verified target counts:** 5 archived app users; 5 archived memberships (all Free); 4 archived plans; 4 archived payment attempts (all disabled, zero amount); 6 archived reviews; 18 publisher content rows (all disabled); 45 queue rows (all paused drafts); 48 delivery-log rows; 0 manual posts; 0 contact messages; 4 migration import markers. Safety checks found 0 enabled imported content rows, 0 unpaused imported posts, 0 non-free/non-free-status legacy memberships, 0 non-zero legacy payment records, and 0 unmatched delivery-log records.
 
-No production data, secrets, live bindings, or active deployments were changed as part of this audit.
+**Not yet completed:** Firebase Auth migration/canonical-project verification, Sakina admin UI/API port, Sakina publisher Worker deployment and channel configuration, website source recovery/port, Dodo activation, production cutover, backup export verification, and Noor resource deletion.
+
+No Noor Pages project, source D1 database, Worker, secret, Firebase configuration or user account was deleted or altered. The migration copies are in the new Sakina D1 database only.
