@@ -1,7 +1,7 @@
 const SITE_SOURCE =
-  "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/migration/sakina-site-admin/website";
+  "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/e0d3fd9d24a530803aff2ab5aab176d3876557ba/website";
 const ADMIN_ORIGIN = "https://noor-alabad-admin.pages.dev";
-const ADMIN_SOURCE = "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/migration/sakina-site-admin/dashboard";
+const ADMIN_SOURCE = "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/e0d3fd9d24a530803aff2ab5aab176d3876557ba/dashboard";
 const PUBLIC_API_ORIGIN = "https://noor-alabad.pages.dev";
 
 const MIME = {
