@@ -215,7 +215,9 @@ export const dodoPaymentsWebhook = onRequest(
     const data = asRecord(event.data);
     const metadata = asRecord(data.metadata ?? data.checkout_session?.metadata);
     const uid = typeof metadata.firebase_uid === "string" ? metadata.firebase_uid : "";
-    const productId = String(data.product_id ?? "");
+    const productCart = Array.isArray(data.product_cart) ? data.product_cart : [];
+    const oneTimeProductId = asRecord(productCart[0]).product_id;
+    const productId = String(data.product_id ?? oneTimeProductId ?? "");
     const planFromProduct = Object.entries(planConfig).find(([, config]) => config.product() === productId)?.[0] as PlanId | undefined;
     const planValue = metadata.sakina_plan;
     const metadataPlan = planValue === "monthly" || planValue === "yearly" || planValue === "lifetime"
