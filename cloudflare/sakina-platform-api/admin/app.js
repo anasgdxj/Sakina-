@@ -16,7 +16,8 @@ let cachedContent = [];
 const viewMeta = {
   overview: { title: "حالة منصة سكينة", description: "مؤشرات موثقة عن البيانات والخدمات التي تم نقلها.", eyebrow: "OVERVIEW" },
   migration: { title: "سجل ترحيل نور الأبد", description: "الأصول القديمة المحفوظة داخل منظومة سكينة.", eyebrow: "MIGRATION" },
-  reviews: { title: "مراجعة آراء سكينة", description: "اعتماد المراجعات قبل ظهورها في الموقع العام.", eyebrow: "MODERATION" },\n  contacts: { title: "رسائل التواصل", description: "مراجعة الرسائل الواردة من موقع سكينة.", eyebrow: "CONTACT INBOX" },
+  reviews: { title: "مراجعة آراء سكينة", description: "اعتماد المراجعات قبل ظهورها في الموقع العام.", eyebrow: "MODERATION" },
+  contacts: { title: "رسائل التواصل", description: "مراجعة الرسائل الواردة من موقع سكينة.", eyebrow: "CONTACT INBOX" },
   publisher: { title: "مركز المحتوى والنشر", description: "مكتبة المحتوى وقائمة المنشورات المتوقفة.", eyebrow: "PUBLISHER" },
 };
 
@@ -123,7 +124,9 @@ async function loadOverview() {
   $("count-legacy-users").textContent = number(counts.legacyUsers);
   $("count-legacy-memberships").textContent = number(counts.legacyMemberships);
   $("count-content").textContent = number(counts.content);
-  $("count-paused-posts").textContent = number(counts.pausedPosts);\n  $("contacts-count").textContent = number(counts.pendingContacts);\n  $("contacts-count").hidden = Number(counts.pendingContacts || 0) === 0;
+  $("count-paused-posts").textContent = number(counts.pausedPosts);
+  $("contacts-count").textContent = number(counts.pendingContacts);
+  $("contacts-count").hidden = Number(counts.pendingContacts || 0) === 0;
   $("reviews-count").textContent = number(counts.pendingReviews);
   $("reviews-count").hidden = Number(counts.pendingReviews || 0) === 0;
   $("updated-at").textContent = formatDate(data.serverTime);
