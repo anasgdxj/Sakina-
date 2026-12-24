@@ -231,7 +231,8 @@ export const dodoPaymentsWebhook = onRequest(
           eventType === "subscription.active" ||
           eventType === "subscription.renewed" ||
           eventType === "subscription.updated" ||
-          eventType === "subscription.plan_changed"
+          eventType === "subscription.plan_changed" ||
+          eventType === "subscription.reactivated"
         ) {
           transaction.set(entitlementRef, {
             provider: "dodo",
@@ -246,20 +247,28 @@ export const dodoPaymentsWebhook = onRequest(
             activatedAt: currentData.activatedAt ?? Timestamp.now(),
           }, { merge: true });
         } else if (eventType === "subscription.cancelled") {
+          const accessUntil = parseDate(data.expires_at ?? data.next_billing_date);
           transaction.set(entitlementRef, {
-            status: periodEnd && periodEnd.toMillis() > Date.now() ? "active" : "cancelled",
-            cancelAtPeriodEnd: Boolean(periodEnd && periodEnd.toMillis() > Date.now()),
-            expiresAt: periodEnd ?? currentData.expiresAt ?? null,
+            status: accessUntil && accessUntil.toMillis() > Date.now() ? "active" : "cancelled",
+            cancelAtPeriodEnd: Boolean(accessUntil && accessUntil.toMillis() > Date.now()),
+            expiresAt: accessUntil ?? currentData.expiresAt ?? null,
             cancelledAt: Timestamp.now(),
             updatedAt: Timestamp.now(),
+          }, { merge: true });
+        } else if (eventType === "subscription.past_due") {
+          const graceEnd = parseDate(data.past_due_ends_at);
+          transaction.set(entitlementRef, {
+            status: "past_due",
+            expiresAt: graceEnd ?? currentData.expiresAt ?? null,
+            cancelAtPeriodEnd: false,
+            updatedAt: Timestamp.now(),
+            inactiveReason: null,
           }, { merge: true });
         } else if (
           eventType === "subscription.expired" ||
           eventType === "subscription.failed" ||
           eventType === "subscription.on_hold" ||
-          eventType === "subscription.past_due" ||
-          eventType === "payment.refunded" ||
-          eventType === "refund.succeeded"
+          eventType === "subscription.paused"
         ) {
           transaction.set(entitlementRef, {
             status: "inactive",
