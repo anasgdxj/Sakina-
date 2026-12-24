@@ -60,3 +60,22 @@ The Firebase Authentication Authorized Domains list must include `sakina-platfor
 ## Deployment state
 
 **Deployed and externally checked:** `https://sakina-platform-api.anasgdxj.workers.dev/`. `GET /api/health` returned HTTP 200 with D1 connected, Firebase configured and publishing disabled. `GET /api/config` returned the matching `noor-forever` Web app configuration. An unauthenticated `GET /api/admin/overview` returned HTTP 401. The page loaded its Firebase configuration in a browser test. Google sign-in itself is blocked only by the missing Authorized Domains entry described above. The Worker has no cron trigger and cannot send Telegram messages.
+
+
+## Reusing the existing Noor admin schema in Sakina staging
+
+The Sakina D1 database now contains the compatibility tables expected by the existing Noor Pages Functions and admin UI:
+
+- `app_users`: 5 users
+- `memberships`: 5 memberships
+- `membership_plans`: 4 plans
+- `membership_audit_logs`: 4 audit records
+- `payment_providers`: 3 providers
+- `payment_transactions`: 4 transactions
+- `site_metrics`: 2 metrics
+- `site_reviews`: 6 reviews
+- `user_cloud_sync`: 0 rows
+
+These rows were copied from the pre-existing `legacy_noor_*` snapshot in the Sakina staging D1. The legacy tables remain unchanged. The compatibility migration is tracked at `cloudflare/d1/migrations/0003_noor_admin_compat.sql`. Foreign-key check returned zero violations.
+
+The Cloudflare Pages preview project `noor-alabad-preview` now binds its preview-only `SITE_DB` to this Sakina D1 database. The production Pages project remains bound to `noor-alabad-public-site`; it was not changed.

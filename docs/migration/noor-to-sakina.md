@@ -35,7 +35,7 @@ The preview now uses the existing Noor website and admin source as Sakina's base
 
 The website source already contains the homepage, privacy policy, tools, prayer times, Qibla, Tasbih, TV Quran experience, and shareable verses. Those pages are rebranded as Sakina in the migration branch. The admin preview uses the existing dashboard source with Sakina branding; its API origin is redirected to the preview and all `/api/admin/*` mutations are blocked with HTTP 503. The original live admin remains untouched.
 
-All preview HTML receives a noindex meta tag and `X-Robots-Tag: noindex, nofollow`; `/robots.txt` disallows indexing. Only GET/HEAD are accepted, and public API proxying is limited to public GET endpoints. Production Pages projects, Firebase, D1 databases, payment settings, and Noor backups are not modified.
+All preview HTML receives a noindex meta tag and `X-Robots-Tag: noindex, nofollow`; `/robots.txt` disallows indexing. The Pages preview's `SITE_DB` binding points to the Sakina staging D1, while the production Pages project remains bound to `noor-alabad-public-site`. The Sakina D1 now contains the old admin-compatible tables copied from its `legacy_noor_*` snapshot (5 users, 5 memberships, 4 plans, 4 audit rows, 3 payment providers, 4 transactions, 2 site metrics, 6 reviews, 0 cloud-sync rows); the legacy snapshot is preserved and foreign-key validation returned zero violations. The production Pages project, production D1, Firebase project, payment settings, and Noor backups were not modified.
 
 ### D1 databases
 
