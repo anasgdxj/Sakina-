@@ -55,6 +55,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -117,21 +118,32 @@ fun HabitsScreen(
     val habitLogsState by viewModel.habitLogsState.collectAsStateWithLifecycle()
     val profile = (profileState as? ResourceState.Success)?.data ?: UserProfile()
     val language = AppLanguage.fromCode(profile.language)
-    var isSakinaPlus by remember(profile.userId) { mutableStateOf(false) }
+    val authUid = FirebaseAuth.getInstance().currentUser?.uid
+    var isSakinaPlus by remember(authUid, profile.userId) { mutableStateOf(false) }
 
-    LaunchedEffect(profile.userId) {
+    DisposableEffect(authUid, profile.userId) {
+        var active = true
         isSakinaPlus = false
-        if (FirebaseAuth.getInstance().currentUser != null) {
+
+        if (authUid != null) {
             FirebaseFunctions.getInstance()
                 .getHttpsCallable("getSakinaEntitlement")
                 .call()
                 .addOnSuccessListener { result ->
-                    val data = result.data as? Map<*, *>
-                    isSakinaPlus = data?.get("isPremium") as? Boolean ?: false
+                    if (active && FirebaseAuth.getInstance().currentUser?.uid == authUid) {
+                        val data = result.data as? Map<*, *>
+                        isSakinaPlus = data?.get("isPremium") as? Boolean ?: false
+                    }
                 }
                 .addOnFailureListener {
-                    isSakinaPlus = false
+                    if (active && FirebaseAuth.getInstance().currentUser?.uid == authUid) {
+                        isSakinaPlus = false
+                    }
                 }
+        }
+
+        onDispose {
+            active = false
         }
     }
 
