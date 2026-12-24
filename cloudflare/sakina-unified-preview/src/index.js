@@ -1,8 +1,8 @@
 const SITE_SOURCE =
-  "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/ec638124a248d4bcba82eb55e7cdea98fcb43ced/website";
+  "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/590c9da0874078a59d9f595752bceb7f75bdad35/website";
 const ADMIN_ORIGIN = "https://noor-alabad-admin.pages.dev";
-const ADMIN_SOURCE = "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/ec638124a248d4bcba82eb55e7cdea98fcb43ced/dashboard";
-const PAGES_PREVIEW_ORIGIN = "https://17a02025.noor-alabad-preview.pages.dev";
+const ADMIN_SOURCE = "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/590c9da0874078a59d9f595752bceb7f75bdad35/dashboard";
+const PAGES_PREVIEW_ORIGIN = "https://44914841.noor-alabad-preview.pages.dev";
 
 const MIME = {
   ".html":"text/html; charset=utf-8",
