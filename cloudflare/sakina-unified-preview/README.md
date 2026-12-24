@@ -16,7 +16,7 @@ The preview uses the existing Noor website and administration as the Sakina base
 
 The website source includes the homepage, privacy policy, free tools, prayer times, Qibla, Tasbih, TV Quran experience, and shareable verse pages. The migration branch rebrands those pages as Sakina while preserving their existing structure and feature code.
 
-The `/admin-preview/` route serves the rebranded dashboard source from the migration branch. It rewrites its API origin to this preview and blocks all `/api/admin/*` calls with HTTP 503, so the preview cannot change production memberships, plans, reviews, or settings. Firebase authentication and direct read-only Firestore dashboard queries remain configured against the existing Firebase project. The live admin remains available at the original admin URL.
+The `/admin-preview/` route serves the rebranded dashboard source from the migration branch. Its API origin is rewritten to this preview, which forwards the allowed admin and public API routes to the isolated Cloudflare Pages preview deployment. That Pages deployment binds `SITE_DB` to the Sakina staging D1 database, so membership, plan, review and audit changes made through the preview admin affect staging only. Dodo checkout/webhook endpoints and production APIs are not proxied. Firebase authentication uses the existing `noor-forever` project. The live admin remains available at the original admin URL.
 
 All preview HTML receives a noindex meta tag and `X-Robots-Tag: noindex, nofollow`; `/robots.txt` disallows indexing. Only GET/HEAD are accepted. Public API proxying is restricted to public GET endpoints.
 
