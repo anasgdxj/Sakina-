@@ -159,6 +159,7 @@ export default {
       if(!publicApi && headers.get("Content-Type")?.startsWith("text/html") && request.method==="GET") {
         let html=await upstream.text();
         html=enforceNoindex(html);
+        if(adminPreview) html=html.replaceAll("https://noor-alabad.pages.dev","https://sakina-unified-preview.anasgdxj.workers.dev");
         if(!admin&&path==="/") {
           const injection=previewNavigation();
           html=html.includes("<main")?html.replace(/<main\b/i,injection+"<main"):html.replace(/<\/body>/i,injection+"</body>");
