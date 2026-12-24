@@ -3,6 +3,7 @@ const SITE_SOURCE =
 const ADMIN_ORIGIN = "https://noor-alabad-admin.pages.dev";
 const ADMIN_SOURCE = "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/a640b1a7c82dce77d2b34984ca5619b0414b112f/dashboard";
 const PAGES_PREVIEW_ORIGIN = "https://127d37cd.noor-alabad-preview.pages.dev";
+const APK_ORIGIN = "https://noor-alabad.pages.dev";
 
 const MIME = {
   ".html":"text/html; charset=utf-8",
@@ -24,6 +25,7 @@ const MIME = {
   ".ttf":"font/ttf",
   ".mp3":"audio/mpeg",
   ".m4a":"audio/mp4",
+  ".apk":"application/vnd.android.package-archive",
 };
 
 function normalizePath(pathname) {
@@ -125,6 +127,9 @@ export default {
         const adminPath=path==="/admin" ? "/" : path.slice("/admin".length);
         upstreamPath=routeFile(adminPath);
         upstreamUrl=ADMIN_ORIGIN+upstreamPath+incoming.search;
+      } else if(path==="/downloads/app-release.apk") {
+        upstreamPath=path;
+        upstreamUrl=APK_ORIGIN+path+incoming.search;
       } else if(path.startsWith("/api/")) {
         publicApi=true;
         const adminApi=path==="/api/admin"||path.startsWith("/api/admin/");
