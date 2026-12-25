@@ -130,13 +130,13 @@ export default {
       } else if(path==="/downloads/app-release.apk") {
         upstreamPath=path;
         upstreamUrl=APK_ORIGIN+path+incoming.search;
+      } else if(path==="/api/admin"||path.startsWith("/api/admin/")) {
+        return textResponse("لوحة الإدارة في المعاينة للعرض فقط؛ واجهات الإدارة وعمليات التعديل غير مفعّلة.",503);
       } else if(path.startsWith("/api/")) {
         publicApi=true;
-        const adminApi=path==="/api/admin"||path.startsWith("/api/admin/");
         const publicApiAllowed=["/api/reviews","/api/site-stats","/api/plans","/api/contact"].includes(path)||path.startsWith("/api/reviews/");
-        if(!adminApi&&!publicApiAllowed) return textResponse("Not Found",404);
-        if(adminApi&&!["GET","POST","PATCH"].includes(request.method)) return textResponse("Method Not Allowed",405);
-        if(!adminApi&&!["GET","HEAD","POST"].includes(request.method)) return textResponse("Method Not Allowed",405);
+        if(!publicApiAllowed) return textResponse("Not Found",404);
+        if(!["GET","HEAD","POST"].includes(request.method)) return textResponse("Method Not Allowed",405);
         upstreamPath=path;
         upstreamUrl=PAGES_PREVIEW_ORIGIN+path+incoming.search;
       } else {
