@@ -11,7 +11,7 @@
 
 The approved direction is to reuse the existing Noor website and admin as the production base for Sakina. This Worker is a review preview only; it does not deploy to production.
 
-- Website and admin source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, immutable commit `313f9605f4c61186c77aec3b2cc2d8a5c2b3b08c`.
+- Website and admin source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, immutable commit `5b367b7ca199c52529e624df955258945bd2536d`.
 - Public website files: `website/` (homepage, privacy, free tools, prayer times, Qibla, Tasbih, TV Quran, shareable verses and related pages).
 - Admin source: `dashboard/`, rebranded as Sakina while retaining its Firebase admin authorization gate.
 - The Worker serves site and admin files from that exact immutable GitHub commit.
@@ -23,7 +23,7 @@ The approved direction is to reuse the existing Noor website and admin as the pr
 - All HTML responses include `noindex,nofollow`; the Worker sends `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`, and `/robots.txt` disallows indexing.
 - Only GET/HEAD are accepted for pages/assets.
 - Every `/api/admin/*` route is blocked and returns HTTP 503. The dashboard is an interface preview only; it cannot read or modify memberships, plans, reviews, audit logs or contact messages.
-- The Sakina download page explicitly states that the app release is not published yet. The preview returns HTTP 410 for `/downloads/app-release.apk`; it never proxies or serves the old Noor APK as if it were Sakina.
+- The Sakina download page explicitly states that the app release is not published yet. The homepage uses a clearly labeled CSS-based visual concept instead of showing the old ANSIT app screenshots. The preview returns HTTP 410 for `/downloads/app-release.apk`; it never proxies or serves the old Noor APK as if it were Sakina.
 - The existing Noor APK URL on the production Noor site has not been changed. Before production cutover, archive that original APK at a distinct Noor-specific path and publish the Sakina APK under its own release path.
 - Only explicitly allow-listed public API routes are proxied to the Pages preview deployment.
 - The Pages preview project has production deployments disabled.
