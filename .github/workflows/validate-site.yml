@@ -99,6 +99,13 @@ jobs:
           if unified.get("name") != "sakina-unified-preview":
               errors.append("Unexpected Sakina unified preview Worker name.")
 
+          unified_source = Path("cloudflare/sakina-unified-preview/src/index.js").read_text(encoding="utf-8")
+          admin_route_guard = 'path==="/api/admin"||path.startsWith("/api/admin/")'
+          if admin_route_guard not in unified_source:
+              errors.append("Unified preview must explicitly identify admin API routes.")
+          elif 'return textResponse("لوحة الإدارة في المعاينة للعرض فقط؛ واجهات الإدارة وعمليات التعديل غير مفعّلة.",503);' not in unified_source:
+              errors.append("Unified preview must block all admin API routes with HTTP 503.")
+
           if errors:
               raise SystemExit("\n".join(errors))
           print(f"Validated {len(html_files)} HTML pages, local asset references, staging robots and legacy-brand isolation.")

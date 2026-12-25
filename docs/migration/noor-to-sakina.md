@@ -19,7 +19,7 @@ The separate `sakina-site-36x.pages.dev` site is not the chosen production base.
 - Website/admin repository: `anasgdxj/Eternal-Light-`.
 - Migration branch: `migration/sakina-site-admin`.
 - Review PR: [#100](https://github.com/anasgdxj/Eternal-Light-/pull/100) (Draft; not merged).
-- Latest verified website/admin source commit: `a640b1a7c82dce77d2b34984ca5619b0414b112f`.
+- Latest verified website/admin source commit: `af675e619d89dcdedab30f5ca2698a9628a44ae8`.
 - Sakina Android/Firebase/Dodo repository: `anasgdxj/Sakina-`, branch `feat/dodo-payments-foundation`.
 - Review PR: [#32](https://github.com/anasgdxj/Sakina-/pull/32) (Draft; not merged).
 
@@ -33,11 +33,11 @@ The reused dashboard is rebranded as Sakina and includes a contact inbox. The da
 - Admin preview: https://sakina-unified-preview.anasgdxj.workers.dev/admin-preview/
 - Existing live production admin (unchanged): https://noor-alabad-admin.pages.dev/
 
-The preview Worker serves static site and admin source from the immutable migration-branch commit. It forwards the allow-listed public/admin APIs to the Cloudflare Pages preview deployment `https://127d37cd.noor-alabad-preview.pages.dev`. That preview project is GitHub-connected to the migration branch, has production deployments disabled, and binds its `SITE_DB` to Sakina staging D1.
+The preview Worker serves static site and admin source from immutable migration-branch commit `af675e619d89dcdedab30f5ca2698a9628a44ae8`. It forwards only the allow-listed public APIs to the Cloudflare Pages preview deployment `https://127d37cd.noor-alabad-preview.pages.dev`. That preview project is GitHub-connected to the migration branch, has production deployments disabled, and binds its `SITE_DB` to Sakina staging D1. All `/api/admin/*` endpoints are blocked by the Worker with HTTP 503 for every method.
 
 The existing APK path `/downloads/app-release.apk` is proxied to the existing production Noor host. The path is not changed. The Worker adds noindex protections and blocks search indexing.
 
-Admin operations in this preview affect the staging D1 only. Checkout, Dodo webhooks, production payment endpoints and publisher delivery are not proxied. The live Noor website/admin and production database have not been modified.
+The rebranded admin interface is currently a UI preview only; its admin APIs are disabled, so it cannot read or mutate membership, plan, review, audit or contact-inbox data. Checkout, Dodo webhooks, production payment endpoints and publisher delivery are not proxied. Firebase authentication on the Worker preview hostname has not yet been verified. The live Noor website/admin and production database have not been modified.
 
 ## 4. Sakina staging database
 
