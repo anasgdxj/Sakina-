@@ -11,7 +11,7 @@
 
 The approved direction is to reuse the existing Noor website and admin as the production base for Sakina. This Worker is a review preview only; it does not deploy to production.
 
-- Website and admin source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, immutable commit `5b367b7ca199c52529e624df955258945bd2536d`.
+- Website and admin source: `anasgdxj/Eternal-Light-`, branch `migration/sakina-site-admin`, immutable commit `2475cadd61669171482001a1f8656c9a2651ec25`.
 - Public website files: `website/` (homepage, privacy, free tools, prayer times, Qibla, Tasbih, TV Quran, shareable verses and related pages).
 - Admin source: `dashboard/`, rebranded as Sakina while retaining its Firebase admin authorization gate.
 - The Worker serves site and admin files from that exact immutable GitHub commit.
