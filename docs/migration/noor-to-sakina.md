@@ -39,7 +39,21 @@ The Sakina homepage links to a dedicated `/download/` status page because the Sa
 
 The rebranded admin interface is currently a UI preview only; its admin APIs are disabled with HTTP 503, so it cannot read or mutate membership, plan, review, audit or contact-inbox data. Checkout, Dodo webhooks, production payment endpoints and publisher delivery are not proxied. Firebase authentication on the Worker preview hostname has not yet been verified. The live Noor website/admin and production database have not been modified.
 
-## 4. Sakina staging database
+## 4. Identity and data-backend boundary (not unified yet)
+
+The current source audit confirms that the same Firebase project ID is declared as `noor-forever` in the Sakina `.firebaserc` and the existing web admin Firebase configuration. That does **not** mean the app, dashboard and site currently share one data store:
+
+- Android user sync uses the named Firestore database `ai-studio-android-ce328597-4459-4147-becc-83c43e6d3e8a` through `FirebaseFirestore.getInstance(databaseId)`.
+- Sakina Firebase Functions (including Dodo entitlements) use that same named Firestore database.
+- The existing web admin's Firebase authorization gate uses the default Firestore database via `getFirestore(app)`.
+- Existing web admin membership, plan, audit and contact APIs use Cloudflare Pages Functions and the `SITE_DB` D1 binding, not the Android named Firestore database.
+- The Android repository has no committed `google-services.json`. Its Gradle build allows the file to be missing, and CI injects only a temporary placeholder `default_web_client_id` for compilation. This is not proof of working production Google Sign-In.
+
+Therefore Firebase Auth identity is configured around the same project, but admin authorization and business data still span multiple Firestore/D1 stores. Do not claim that memberships, entitlement state, admin actions or user sync are unified. Do not switch the dashboard's admin gate to the named database, migrate membership records, or deploy Firebase rules/functions until the existing admin UID records and data are backed up and a tested migration path is approved.
+
+The next integration stage must choose one canonical store for memberships/entitlements and admin operations, preserve the current admin authorization gate, and reconcile D1 staging records with Firestore entitlement documents using UID as the stable key. It must also obtain and verify the actual Android Firebase app configuration before claiming Google Sign-In works.
+
+## 5. Sakina staging database
 
 The Sakina staging D1 database `sakina-platform` contains both the new Sakina platform tables and an immutable `legacy_noor_*` snapshot. The compatibility migration `cloudflare/d1/migrations/0003_noor_admin_compat.sql` copied the old dashboard's expected tables from that snapshot:
 
@@ -59,7 +73,7 @@ Foreign-key validation returned zero violations. The legacy snapshot remains unc
 
 The Sakina Plus staging catalog is set to $2.99 monthly, $24.99 yearly and $59.99 lifetime. Only advanced 30-day Khatmah/habit analytics is presented as a paid feature because it is the only Plus feature currently implemented and gated. Cloud sync is available to signed-in users; unimplemented fonts, alternate icons, floating styles and unlimited custom reminders are not advertised. Payment providers remain disabled.
 
-## 5. Contact and privacy
+## 6. Contact and privacy
 
 The new contact form writes to the staging D1 `contact_messages` table. It validates fields, uses a honeypot, rate-limits to three messages per 15 minutes per hashed IP, and stores a one-way SHA-256 digest rather than the raw IP. A one-time staging POST test returned HTTP 202 and its test row was deleted. The existing Sakina admin preview has a new inbox view. No automatic email notifications are configured.
 
@@ -70,7 +84,7 @@ The privacy page now states that:
 - the current app does not request `SYSTEM_ALERT_WINDOW` or run a floating Adhkar island;
 - the contact form stores the submitted contact fields and a hashed IP digest for abuse prevention.
 
-## 6. Payments and release boundaries
+## 7. Payments and release boundaries
 
 Sakina Firebase Functions already contain the Dodo checkout, entitlement, webhook and customer-portal foundation. However, Dodo merchant approval, product IDs, API key and webhook key are not configured. No live checkout or payment collection is enabled.
 
