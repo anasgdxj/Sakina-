@@ -19,7 +19,7 @@ The separate `sakina-site-36x.pages.dev` site is not the chosen production base.
 - Website/admin repository: `anasgdxj/Eternal-Light-`.
 - Migration branch: `migration/sakina-site-admin`.
 - Review PR: [#100](https://github.com/anasgdxj/Eternal-Light-/pull/100) (Draft; not merged).
-- Latest verified website/admin source commit: `af675e619d89dcdedab30f5ca2698a9628a44ae8`.
+- Latest verified website/admin source commit: `313f9605f4c61186c77aec3b2cc2d8a5c2b3b08c`.
 - Sakina Android/Firebase/Dodo repository: `anasgdxj/Sakina-`, branch `feat/dodo-payments-foundation`.
 - Review PR: [#32](https://github.com/anasgdxj/Sakina-/pull/32) (Draft; not merged).
 
@@ -33,11 +33,11 @@ The reused dashboard is rebranded as Sakina and includes a contact inbox. The da
 - Admin preview: https://sakina-unified-preview.anasgdxj.workers.dev/admin-preview/
 - Existing live production admin (unchanged): https://noor-alabad-admin.pages.dev/
 
-The preview Worker serves static site and admin source from immutable migration-branch commit `af675e619d89dcdedab30f5ca2698a9628a44ae8`. It forwards only the allow-listed public APIs to the Cloudflare Pages preview deployment `https://127d37cd.noor-alabad-preview.pages.dev`. That preview project is GitHub-connected to the migration branch, has production deployments disabled, and binds its `SITE_DB` to Sakina staging D1. All `/api/admin/*` endpoints are blocked by the Worker with HTTP 503 for every method.
+The preview Worker serves static site and admin source from immutable migration-branch commit `313f9605f4c61186c77aec3b2cc2d8a5c2b3b08c`. It forwards only the allow-listed public APIs to the Cloudflare Pages preview deployment `https://127d37cd.noor-alabad-preview.pages.dev`. That preview project is GitHub-connected to the migration branch, has production deployments disabled, and binds its `SITE_DB` to Sakina staging D1. All `/api/admin/*` endpoints are blocked by the Worker with HTTP 503 for every method.
 
-The existing APK path `/downloads/app-release.apk` is proxied to the existing production Noor host. The path is not changed. The Worker adds noindex protections and blocks search indexing.
+The Sakina homepage links to a dedicated `/download/` status page because the Sakina APK is not published yet. The preview returns HTTP 410 for `/downloads/app-release.apk` and never serves the old Noor APK as Sakina. The existing APK URL on the live Noor production site remains unchanged. Before production cutover, archive the original Noor APK at a separate path and publish the Sakina APK under its own release path. The Worker adds noindex protections and blocks search indexing.
 
-The rebranded admin interface is currently a UI preview only; its admin APIs are disabled, so it cannot read or mutate membership, plan, review, audit or contact-inbox data. Checkout, Dodo webhooks, production payment endpoints and publisher delivery are not proxied. Firebase authentication on the Worker preview hostname has not yet been verified. The live Noor website/admin and production database have not been modified.
+The rebranded admin interface is currently a UI preview only; its admin APIs are disabled with HTTP 503, so it cannot read or mutate membership, plan, review, audit or contact-inbox data. Checkout, Dodo webhooks, production payment endpoints and publisher delivery are not proxied. Firebase authentication on the Worker preview hostname has not yet been verified. The live Noor website/admin and production database have not been modified.
 
 ## 4. Sakina staging database
 

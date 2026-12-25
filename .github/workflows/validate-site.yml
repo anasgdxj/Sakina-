@@ -105,6 +105,10 @@ jobs:
               errors.append("Unified preview must explicitly identify admin API routes.")
           elif 'return textResponse("لوحة الإدارة في المعاينة للعرض فقط؛ واجهات الإدارة وعمليات التعديل غير مفعّلة.",503);' not in unified_source:
               errors.append("Unified preview must block all admin API routes with HTTP 503.")
+          if 'return textResponse("ملف تطبيق سكينة الرسمي لم يصدر بعد. رابط التنزيل سيُتاح بعد اعتماد الإصدار.",410);' not in unified_source:
+              errors.append("Unified preview must not serve the legacy Noor APK as Sakina.")
+          if "APK_ORIGIN" in unified_source:
+              errors.append("Unified preview must not proxy the legacy Noor APK.")
 
           if errors:
               raise SystemExit("\n".join(errors))
