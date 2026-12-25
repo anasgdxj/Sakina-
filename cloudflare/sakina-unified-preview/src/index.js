@@ -1,9 +1,8 @@
 const SITE_SOURCE =
-  "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/af675e619d89dcdedab30f5ca2698a9628a44ae8/website";
+  "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/313f9605f4c61186c77aec3b2cc2d8a5c2b3b08c/website";
 const ADMIN_ORIGIN = "https://noor-alabad-admin.pages.dev";
-const ADMIN_SOURCE = "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/af675e619d89dcdedab30f5ca2698a9628a44ae8/dashboard";
+const ADMIN_SOURCE = "https://raw.githubusercontent.com/anasgdxj/Eternal-Light-/313f9605f4c61186c77aec3b2cc2d8a5c2b3b08c/dashboard";
 const PAGES_PREVIEW_ORIGIN = "https://127d37cd.noor-alabad-preview.pages.dev";
-const APK_ORIGIN = "https://noor-alabad.pages.dev";
 
 const MIME = {
   ".html":"text/html; charset=utf-8",
@@ -128,8 +127,7 @@ export default {
         upstreamPath=routeFile(adminPath);
         upstreamUrl=ADMIN_ORIGIN+upstreamPath+incoming.search;
       } else if(path==="/downloads/app-release.apk") {
-        upstreamPath=path;
-        upstreamUrl=APK_ORIGIN+path+incoming.search;
+        return textResponse("ملف تطبيق سكينة الرسمي لم يصدر بعد. رابط التنزيل سيُتاح بعد اعتماد الإصدار.",410);
       } else if(path==="/api/admin"||path.startsWith("/api/admin/")) {
         return textResponse("لوحة الإدارة في المعاينة للعرض فقط؛ واجهات الإدارة وعمليات التعديل غير مفعّلة.",503);
       } else if(path.startsWith("/api/")) {
