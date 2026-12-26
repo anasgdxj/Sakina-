@@ -1,0 +1,133 @@
+name: Validate Sakina website extensions
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "cloudflare/sakina-site-preview/**"
+      - "cloudflare/sakina-site-preview-origin/**"
+      - "cloudflare/sakina-unified-preview/**"
+      - ".github/workflows/validate-site.yml"
+
+concurrency:
+  group: sakina-site-validation-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Static site and Quran integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate JavaScript syntax
+        run: |
+          set -euo pipefail
+          for file in site/tools.js site/tools-i18n.js site/tools-locales.js site/share.js site/i18n/runtime.js site/i18n/locales-rtl-en.js site/tv/tv.js site/tv/service-worker.js site/verses.js site/verses-locales.js cloudflare/sakina-site-preview/src/index.js cloudflare/sakina-site-preview-origin/src/index.js cloudflare/sakina-unified-preview/src/index.js; do
+            node --input-type=module --check < "$file"
+          done
+      - name: Validate HTML references and staging identity
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlsplit, unquote
+          import tomllib
+
+          root = Path("site").resolve()
+          html_files = sorted(root.rglob("*.html"))
+
+          class References(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.values = []
+              def handle_starttag(self, tag, attrs):
+                  for key, value in attrs:
+                      if key in {"href", "src"} and value:
+                          self.values.append((key, value))
+
+          errors = []
+          for page in html_files:
+              parser = References()
+              parser.feed(page.read_text(encoding="utf-8"))
+              for key, raw in parser.values:
+                  value = raw.strip()
+                  if not value or value.startswith(("#", "//", "data:", "mailto:", "tel:", "javascript:")):
+                      continue
+                  parsed = urlsplit(value)
+                  if parsed.scheme or parsed.netloc:
+                      continue
+                  local_path = unquote(parsed.path)
+                  if not local_path:
+                      continue
+                  target = (root / local_path.lstrip("/")).resolve() if local_path.startswith("/") else (page.parent / local_path).resolve()
+                  if not target.is_relative_to(root):
+                      errors.append(f"{page}: {value} escapes the site root")
+                      continue
+                  candidates = [target]
+                  if value.endswith("/") or not target.suffix:
+                      candidates.append(target / "index.html")
+                  if not any(candidate.is_file() for candidate in candidates):
+                      errors.append(f"{page}: missing {key} target {value}")
+
+          forbidden = ["noor-alabad.pages.dev", "NoorI18n", "noor-site-lang", "noor-site-city", "site-analytics.js", "أَنْصِتْ"]
+          for path in root.rglob("*"):
+              if not path.is_file() or path.suffix not in {".html", ".js", ".css", ".webmanifest", ".svg"}:
+                  continue
+              source = path.read_text(encoding="utf-8")
+              for marker in forbidden:
+                  if marker in source:
+                      errors.append(f"{path}: contains legacy marker {marker}")
+
+          robots = root / "robots.txt"
+          if not robots.is_file() or "Disallow: /" not in robots.read_text(encoding="utf-8"):
+              errors.append("Staging robots.txt must block indexing.")
+          if not (root / "tv/data/TANZIL_NOTICE.txt").is_file():
+              errors.append("Tanzil attribution notice is missing.")
+
+          wrangler = tomllib.loads(Path("cloudflare/sakina-site-preview-origin/wrangler.toml").read_text(encoding="utf-8"))
+          if wrangler.get("name") != "sakina-site-preview-origin":
+              errors.append("Unexpected Sakina feature preview Worker name.")
+
+          unified = tomllib.loads(Path("cloudflare/sakina-unified-preview/wrangler.toml").read_text(encoding="utf-8"))
+          if unified.get("name") != "sakina-unified-preview":
+              errors.append("Unexpected Sakina unified preview Worker name.")
+
+          unified_source = Path("cloudflare/sakina-unified-preview/src/index.js").read_text(encoding="utf-8")
+          admin_route_guard = 'path==="/api/admin"||path.startsWith("/api/admin/")'
+          if admin_route_guard not in unified_source:
+              errors.append("Unified preview must explicitly identify admin API routes.")
+          elif 'return textResponse("لوحة الإدارة في المعاينة للعرض فقط؛ واجهات الإدارة وعمليات التعديل غير مفعّلة.",503);' not in unified_source:
+              errors.append("Unified preview must block all admin API routes with HTTP 503.")
+          if 'return textResponse("ملف تطبيق سكينة الرسمي لم يصدر بعد. رابط التنزيل سيُتاح بعد اعتماد الإصدار.",410);' not in unified_source:
+              errors.append("Unified preview must not serve the legacy Noor APK as Sakina.")
+          if "APK_ORIGIN" in unified_source:
+              errors.append("Unified preview must not proxy the legacy Noor APK.")
+
+          if errors:
+              raise SystemExit("\n".join(errors))
+          print(f"Validated {len(html_files)} HTML pages, local asset references, staging robots and legacy-brand isolation.")
+          PY
+      - name: Validate Uthmani Quran source integrity
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          source = Path("site/tv/data/quran-uthmani.txt")
+          text = source.read_text(encoding="utf-8")
+          records = [line for line in text.splitlines() if re.fullmatch(r"\d+\|\d+\|.+", line)]
+          if len(records) != 6236:
+              raise SystemExit(f"Expected 6,236 Quran ayah records; found {len(records)}.")
+          if records[0].split("|", 2)[:2] != ["1", "1"]:
+              raise SystemExit("Unexpected first Quran ayah.")
+          if records[-1].split("|", 2)[:2] != ["114", "6"]:
+              raise SystemExit("Unexpected final Quran ayah.")
+          print("Validated 6,236 Uthmani Quran ayah records and Tanzil notice.")
+          PY

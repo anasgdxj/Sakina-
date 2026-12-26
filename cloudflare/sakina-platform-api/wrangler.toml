@@ -1,0 +1,21 @@
+name = "sakina-platform-api"
+main = "src/index.js"
+compatibility_date = "2026-12-24"
+workers_dev = true
+
+[assets]
+directory = "./admin"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sakina-platform"
+database_id = "e249409b-2eb2-43c3-ba4a-038fe2975619"
+
+[vars]
+PUBLISHING_ENABLED = "false"
+SAKINA_ALLOWED_ORIGINS = "https://sakina-site-36x.pages.dev"
+
+[observability]
+enabled = true
