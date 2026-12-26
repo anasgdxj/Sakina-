@@ -372,10 +372,9 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       if (timeZoneId is! String || timeZoneId.trim().isEmpty) {
         throw StateError('device_timezone_unavailable');
       }
-      final isLastKnownLocation = raw['isLastKnown'] == true;
       final place = (
-        nameAr: isLastKnownLocation ? 'آخر موقع معروف' : 'موقعي الحالي',
-        nameEn: isLastKnownLocation ? 'Last known location' : 'Current location',
+        nameAr: 'موقعي الحالي',
+        nameEn: 'Current location',
         lat: latitude,
         lng: longitude,
         method: methodId,
