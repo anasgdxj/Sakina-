@@ -15,6 +15,7 @@ on:
       - integration/sanctuary-light-20261216
       - work/sanctuary-v2.0.20
       - release/sakeenah-2.1
+      - fix/flutter-prayer-location-20261226
     tags:
       - 'v*'
   workflow_dispatch:
@@ -191,7 +192,7 @@ jobs:
             test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='56' versionName='2.1.8'" "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='57' versionName='2.1.9'" "$RUNNER_TEMP/apk-badging.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
@@ -204,8 +205,8 @@ jobs:
       - name: Generate ABI-aware update manifest
         id: update-manifest
         env:
-          ANDROID_VERSION_NAME: '2.1.8'
-          ANDROID_VERSION_CODE: '56'
+          ANDROID_VERSION_NAME: '2.1.9'
+          ANDROID_VERSION_CODE: '57'
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/release"
@@ -249,7 +250,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.1.8: adds the fixed Sanctuary v3 bottom navigation, the high-contrast Light of the Mihrab theme, and a locally saved Khatmah plan with daily wird progress.",
+              "releaseNotes": "Sakeenah 2.1.9: fixes first-visit approximate-location permission flow on Prayer & Qibla and keeps the selected or saved city available when location access is declined.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
@@ -262,7 +263,7 @@ jobs:
       - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.1.8-56
+          name: sakeenah-hybrid-release-v2.1.9-57
           path: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
@@ -277,7 +278,7 @@ jobs:
         if: github.ref == 'refs/heads/release/sakeenah-2.1' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v2.1.8
+          tag_name: v2.1.9
           target_commitish: ${{ github.sha }}
           name: Sakeenah ${{ github.ref_name }}
           generate_release_notes: true
@@ -285,4 +286,4 @@ jobs:
           files: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
-            RELEASE_NOTES_2.1.8.md
+            RELEASE_NOTES_2.1.9.md

@@ -137,6 +137,17 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   Future<void> _restoreCityAndLoadSchedule() async {
     final prefs = await _tryLoadPreferences();
+    var shouldRequestLocationOnFirstVisit = false;
+    if (prefs != null) {
+      shouldRequestLocationOnFirstVisit =
+          prefs.getBool('prayer_location_prompted') != true &&
+          !prefs.containsKey('prayer_city_index') &&
+          prefs.getBool('prayer_uses_device_location') != true;
+      if (shouldRequestLocationOnFirstVisit) {
+        // Persist before requesting so a denial never creates a permission-prompt loop.
+        await prefs.setBool('prayer_location_prompted', true);
+      }
+    }
     if (prefs == null) {
       // SharedPreferences may be unavailable while the native Android bridge is
       // still healthy. Recover the last city/method from the app's native DataStore
@@ -287,6 +298,12 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     });
     await _saveNativePrayerPreferences(city, methodId: methodId);
     await _loadSchedule(city, methodId: methodId);
+
+    // First-time users get a single location prompt when they open prayer times.
+    // The fallback city schedule is already available if they decline or GPS is off.
+    if (shouldRequestLocationOnFirstVisit && mounted) {
+      await _useCurrentLocation();
+    }
   }
 
   Future<void> _selectCity(int index) async {

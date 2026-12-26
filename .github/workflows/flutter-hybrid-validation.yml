@@ -93,9 +93,9 @@ jobs:
       - name: Verify synchronized Android and Flutter versions
         run: |
           set -euo pipefail
-          grep -F 'version: 2.1.8+56' flutter_app/pubspec.yaml
-          grep -F 'versionCode = 56' app/build.gradle.kts
-          grep -F 'versionName = "2.1.8"' app/build.gradle.kts
+          grep -F 'version: 2.1.9+57' flutter_app/pubspec.yaml
+          grep -F 'versionCode = 57' app/build.gradle.kts
+          grep -F 'versionName = "2.1.9"' app/build.gradle.kts
 
       - name: Analyze Dart source
         working-directory: flutter_app
@@ -123,6 +123,12 @@ jobs:
           fi
 
       - name: Build Kotlin host with embedded Flutter
+        env:
+          # Robolectric downloads its Android runtime outside Gradle dependency resolution.
+          # Use Maven Central's canonical endpoint instead of repo1, which rate-limited the CI runner.
+          JAVA_TOOL_OPTIONS: >-
+            -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
+            -Drobolectric.dependency.repo.id=maven-central-apache
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
@@ -133,7 +139,7 @@ jobs:
             if [ "$status" -eq 0 ]; then
               exit 0
             fi
-            if [ "$attempt" -eq 3 ] || ! grep -Eqi 'HTTP 429|status code 429|Too Many Requests' "$RUNNER_TEMP/gradle-hybrid-build.log"; then
+            if [ "$attempt" -eq 3 ] || ! grep -Eqi 'HTTP 429|status code 429|HTTP response code: 429|Too Many Requests' "$RUNNER_TEMP/gradle-hybrid-build.log"; then
               exit "$status"
             fi
             delay=$((attempt * 30))
