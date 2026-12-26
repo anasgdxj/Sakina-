@@ -22,8 +22,6 @@ import com.example.core.astro.PrayerCalculator
 import com.example.core.i18n.AppLanguage
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.notifications.PrayerReminderScheduler
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -131,107 +129,6 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "getCurrentLocation" -> {
-                if (!hasLocationPermission()) {
-                    result.error(
-                        "LOCATION_PERMISSION_REQUIRED",
-                        "Approximate location permission is required.",
-                        null
-                    )
-                    return
-                }
-
-                val fusedLocationClient = LocationServices.getFusedLocationProviderClient(appContext)
-
-                fun sendLocation(location: android.location.Location?, isLastKnown: Boolean) {
-                    if (location == null) {
-                        result.error(
-                            "LOCATION_UNAVAILABLE",
-                            "Android could not provide a current or previously recorded location.",
-                            null
-                        )
-                        return
-                    }
-
-                    val latitude = location.latitude
-                    val longitude = location.longitude
-                    if (!latitude.isFinite() || !longitude.isFinite() ||
-                        latitude !in -90.0..90.0 || longitude !in -180.0..180.0
-                    ) {
-                        result.error(
-                            "INVALID_LOCATION",
-                            "Android returned coordinates outside valid geographic ranges.",
-                            null
-                        )
-                        return
-                    }
-
-                    result.success(
-                        mapOf(
-                            "latitude" to latitude,
-                            "longitude" to longitude,
-                            "timeZoneId" to TimeZone.getDefault().id,
-                            "isLastKnown" to isLastKnown
-                        )
-                    )
-                }
-
-                fun useLastKnownLocation() {
-                    try {
-                        fusedLocationClient.lastLocation
-                            .addOnSuccessListener { location ->
-                                sendLocation(location, true)
-                            }
-                            .addOnFailureListener { error ->
-                                result.error(
-                                    "LOCATION_UNAVAILABLE",
-                                    error.localizedMessage ?: "Could not read the last known location.",
-                                    null
-                                )
-                            }
-                    } catch (error: SecurityException) {
-                        result.error(
-                            "LOCATION_PERMISSION_REQUIRED",
-                            error.localizedMessage ?: "Location permission is required.",
-                            null
-                        )
-                    } catch (error: Exception) {
-                        result.error(
-                            "LOCATION_UNAVAILABLE",
-                            error.localizedMessage ?: "Could not read the last known location.",
-                            null
-                        )
-                    }
-                }
-
-                try {
-                    fusedLocationClient
-                        .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
-                        .addOnSuccessListener { location ->
-                            if (location != null) {
-                                sendLocation(location, false)
-                            } else {
-                                useLastKnownLocation()
-                            }
-                        }
-                        .addOnFailureListener {
-                            useLastKnownLocation()
-                        }
-                } catch (error: SecurityException) {
-                    result.error(
-                        "LOCATION_PERMISSION_REQUIRED",
-                        error.localizedMessage ?: "Location permission is required.",
-                        null
-                    )
-                } catch (error: Exception) {
-                    result.error(
-                        "LOCATION_UNAVAILABLE",
-                        error.localizedMessage ?: "Could not request the current location.",
-                        null
-                    )
-                }
-            }
-
             "calculatePrayerTimes" -> {
                 val latitude = call.argument<Double>("latitude")
                 val longitude = call.argument<Double>("longitude")
