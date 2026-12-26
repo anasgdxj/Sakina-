@@ -5,7 +5,6 @@ on:
     branches:
       - integration/sanctuary-light-20261216
       - work/sanctuary-v2.0.20
-      - work/sanctuary-v2.0.20
       - work/issue8-library-split
       - work/issue8-quran-reader-split-v2
   push:
@@ -19,6 +18,7 @@ on:
       - feature/smart-haptics-parity-20261215
       - feature/production-readiness-20261215
       - integration/sanctuary-light-20261216
+      - work/sanctuary-v2.0.20
       - work/issue8-apk-abi-verification
       - work/issue8-adhkar-screen-split-v2
   workflow_dispatch:
