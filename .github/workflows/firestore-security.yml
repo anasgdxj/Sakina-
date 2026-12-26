@@ -5,6 +5,8 @@ on:
     branches:
       - feature/production-readiness-20261215
       - feature/smart-haptics-parity-20261215
+      - integration/sanctuary-light-20261216
+      - work/sanctuary-v2.0.20
   pull_request:
   workflow_dispatch:
 
