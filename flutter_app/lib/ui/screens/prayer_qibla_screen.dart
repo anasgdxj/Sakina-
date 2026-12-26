@@ -137,13 +137,16 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   Future<void> _restoreCityAndLoadSchedule() async {
     final prefs = await _tryLoadPreferences();
-    final shouldRequestLocationOnFirstVisit = prefs != null &&
-        prefs.getBool('prayer_location_prompted') != true &&
-        !prefs.containsKey('prayer_city_index') &&
-        prefs.getBool('prayer_uses_device_location') != true;
-    if (shouldRequestLocationOnFirstVisit) {
-      // Persist before requesting so a denial never creates a permission-prompt loop.
-      await prefs.setBool('prayer_location_prompted', true);
+    var shouldRequestLocationOnFirstVisit = false;
+    if (prefs != null) {
+      shouldRequestLocationOnFirstVisit =
+          prefs.getBool('prayer_location_prompted') != true &&
+          !prefs.containsKey('prayer_city_index') &&
+          prefs.getBool('prayer_uses_device_location') != true;
+      if (shouldRequestLocationOnFirstVisit) {
+        // Persist before requesting so a denial never creates a permission-prompt loop.
+        await prefs.setBool('prayer_location_prompted', true);
+      }
     }
     if (prefs == null) {
       // SharedPreferences may be unavailable while the native Android bridge is
