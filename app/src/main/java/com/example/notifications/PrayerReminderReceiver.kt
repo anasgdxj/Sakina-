@@ -32,56 +32,93 @@ private const val CHANNEL_ID = "sakeenah_worship_reminders"
 private const val EXTRA_TITLE = "extra_title"
 private const val EXTRA_BODY = "extra_body"
 private const val EXTRA_ID = "extra_id"
+private const val EXTRA_IS_PRAYER = "extra_is_prayer"
 
 class PrayerReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return
-        }
-
-        ensureNotificationChannel(context)
-        val title = intent.getStringExtra(EXTRA_TITLE) ?: context.getString(R.string.app_name)
-        val body = intent.getStringExtra(EXTRA_BODY) ?: ""
-        val notifId = intent.getIntExtra(EXTRA_ID, 1001)
-
-        val openIntent = Intent(context, FlutterHostActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val contentPending = PendingIntent.getActivity(
-            context,
-            notifId,
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(contentPending)
-            .build()
-
-        NotificationManagerCompat.from(context).notify(notifId, notification)
-
-        // Recompute the next daily cycle after each prayer alarm. This keeps alarms alive
-        // for following days instead of scheduling only one occurrence after installation.
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                reschedulePrayerAlarms(context.applicationContext)
+                val appContext = context.applicationContext
+                val prefs = LocalPreferencesDataStore(appContext).prefsFlow.first()
+                val hasNotificationPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ContextCompat.checkSelfPermission(
+                        appContext,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
+                } else {
+                    true
+                }
+
+                val timeZone = if (prefs.guestUsesDeviceTimeZone) {
+                    TimeZone.getDefault()
+                } else {
+                    prefs.guestTimeZoneId
+                        .takeIf { it in TimeZone.getAvailableIDs() }
+                        ?.let(TimeZone::getTimeZone)
+                        ?: TimeZone.getDefault()
+                }
+                val localCalendar = Calendar.getInstance(timeZone)
+                val localMinute = localCalendar.get(Calendar.HOUR_OF_DAY) * 60 +
+                    localCalendar.get(Calendar.MINUTE)
+                val quietConfig = QuietHoursConfig(
+                    enabled = prefs.quietHoursEnabled,
+                    startMinute = prefs.quietHoursStartMinute,
+                    endMinute = prefs.quietHoursEndMinute,
+                    allowPrayerReminders = prefs.quietHoursAllowPrayerReminders
+                )
+                val isPrayerReminder = intent.getBooleanExtra(EXTRA_IS_PRAYER, false)
+                val isSuppressed = QuietHoursPolicy.shouldSuppressNotification(
+                    localMinuteOfDay = localMinute,
+                    isPrayerReminder = isPrayerReminder,
+                    config = quietConfig
+                )
+
+                if (hasNotificationPermission && !isSuppressed) {
+                    postReminderNotification(appContext, intent)
+                }
+
+                // Recompute the next daily cycle even when quiet hours suppress this alert.
+                // Quiet hours silence delivery; they never disable prayer alarm scheduling.
+                reschedulePrayerAlarms(appContext)
+            } catch (_: Exception) {
+                // A notification or preference read failure must not crash the receiver.
+                runCatching { reschedulePrayerAlarms(context.applicationContext) }
             } finally {
                 pendingResult.finish()
             }
         }
     }
+}
+
+private fun postReminderNotification(context: Context, intent: Intent) {
+    ensureNotificationChannel(context)
+    val title = intent.getStringExtra(EXTRA_TITLE) ?: context.getString(R.string.app_name)
+    val body = intent.getStringExtra(EXTRA_BODY) ?: ""
+    val notifId = intent.getIntExtra(EXTRA_ID, 1001)
+
+    val openIntent = Intent(context, FlutterHostActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    val contentPending = PendingIntent.getActivity(
+        context,
+        notifId,
+        openIntent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(R.mipmap.ic_launcher)
+        .setContentTitle(title)
+        .setContentText(body)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        .setCategory(NotificationCompat.CATEGORY_REMINDER)
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setAutoCancel(true)
+        .setContentIntent(contentPending)
+        .build()
+
+    NotificationManagerCompat.from(context).notify(notifId, notification)
 }
 
 private suspend fun reschedulePrayerAlarms(context: Context) {
@@ -182,6 +219,7 @@ object PrayerReminderScheduler {
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_BODY, body)
                 putExtra(EXTRA_ID, reqCode)
+                putExtra(EXTRA_IS_PRAYER, true)
             }
             val pendingIntent = PendingIntent.getBroadcast(
                 context,
