@@ -18,6 +18,13 @@ import com.example.ui.theme.SakeenahPalette
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
+import com.example.core.astro.PrayerCalculator
+import com.example.core.astro.CalculationMethod
+import java.io.File
+import org.json.JSONObject
+import org.json.JSONArray
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val Context.sakeenahDataStore by preferencesDataStore(name = "sakeenah_ui_prefs")
 
@@ -102,6 +109,7 @@ class LocalPreferencesDataStore(private val context: Context) {
         val QUIET_HOURS_START = intPreferencesKey("quiet_hours_start_minute")
         val QUIET_HOURS_END = intPreferencesKey("quiet_hours_end_minute")
         val QUIET_HOURS_PRAYER_EXEMPT = booleanPreferencesKey("quiet_hours_prayer_exempt")
+        val LEGACY_NOOR_IMPORT_V2 = booleanPreferencesKey("legacy_noor_preferences_imported_v2")
         val OVERLAY_STYLE_ID = intPreferencesKey("overlay_style_id")
         val OVERLAY_OPACITY = floatPreferencesKey("overlay_opacity")
         val OVERLAY_FONT_SP = floatPreferencesKey("overlay_font_sp")
@@ -296,4 +304,133 @@ class LocalPreferencesDataStore(private val context: Context) {
             notificationsEnabled?.let { prefs[Keys.GUEST_NOTIFS] = it }
         }
     }
+
+        suspend fun importFullLegacyNoorPreferences(preferencesFile: File): Result<LegacyNoorPreferenceImportResult> =
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    require(preferencesFile.isFile) { "Legacy preference archive is missing" }
+                    val root = JSONObject(preferencesFile.readText(Charsets.UTF_8))
+                    require(root.optString("storeName") == "noor_preferences")
+                    val entries = root.optJSONArray("entries") ?: JSONArray()
+                    val byKey = buildMap<String, JSONObject> {
+                        for (i in 0 until entries.length()) {
+                            val entry = entries.optJSONObject(i) ?: continue
+                            val key = entry.optString("key").takeIf { it.isNotBlank() } ?: continue
+                            put(key, entry)
+                        }
+                    }
+                    fun stringValue(key: String): String? {
+                        val entry = byKey[key] ?: return null
+                        if (entry.optString("type") != "string") return null
+                        return entry.optString("value").takeIf { it.isNotBlank() }
+                    }
+                    fun booleanValue(key: String): Boolean? {
+                        val entry = byKey[key] ?: return null
+                        return if (entry.optString("type") == "boolean") entry.optBoolean("value") else null
+                    }
+                    fun numberValue(key: String): Double? {
+                        val entry = byKey[key] ?: return null
+                        return when (entry.optString("type")) {
+                            "int", "long", "float", "double" -> entry.optDouble("value")
+                            else -> null
+                        }
+                    }
+                    fun stringSetValue(key: String): Set<String> {
+                        val entry = byKey[key] ?: return emptySet()
+                        if (entry.optString("type") != "string_set") return emptySet()
+                        val values = entry.optJSONArray("value") ?: return emptySet()
+                        return buildSet {
+                            for (i in 0 until values.length()) {
+                                values.optString(i).trim().takeIf { it.isNotEmpty() }?.let(::add)
+                            }
+                        }
+                    }
+    
+                    val lang = normalizeLegacyNoorLanguage(stringValue("app_language"))
+                    val reciter = mapLegacyNoorReciter(stringValue("reciter_id"))
+                    val cityId = stringValue("selected_city_id") ?: "makkah"
+                    val cityKey = cityId.lowercase().replace("_", "").replace("-", "").replace(" ", "")
+                    val city = PrayerCalculator.presetCities.firstOrNull {
+                        it.nameEn.lowercase().replace(" ", "") == cityKey ||
+                            it.nameAr.replace(" ", "") == cityKey
+                    }
+                    val useGps = booleanValue("use_gps") == true
+                    val lat = numberValue("gps_lat")?.takeIf { it in -90.0..90.0 }
+                    val lon = numberValue("gps_lon")?.takeIf { it in -180.0..180.0 }
+                    val validGps = useGps && lat != null && lon != null
+                    val method = when (stringValue("calc_method")?.lowercase()) {
+                        "umm_al_qura" -> CalculationMethod.UMM_AL_QURA.id
+                        "mwl", "muslim_world_league" -> CalculationMethod.MWL.id
+                        "egyptian", "egypt" -> CalculationMethod.EGYPT.id
+                        "karachi" -> CalculationMethod.KARACHI.id
+                        else -> null
+                    }
+                    val safeSurah = numberValue("last_surah_id")?.toInt()?.coerceIn(1, 114)
+                    val safeAyah = numberValue("last_ayah_num")?.toInt()?.coerceAtLeast(1)
+                    val safeTasbih = numberValue("dhikr_lifetime")?.toLong()?.coerceAtLeast(0L)
+                    val snapshot = JSONObject().apply {
+                        byKey.forEach { (key, value) ->
+                            if (!key.startsWith("membership_")) put(key, value)
+                        }
+                    }.toString()
+    
+                    val fullImportKey = booleanPreferencesKey("legacy_noor_preferences_imported_v2")
+                    val snapshotKey = stringPreferencesKey("legacy_noor_preferences_snapshot_v2")
+                    var alreadyImported = false
+                    var importedLanguage = false
+                    var importedReciter = false
+                    context.sakeenahDataStore.edit { current ->
+                        if (current[fullImportKey] == true) {
+                            alreadyImported = true
+                            return@edit
+                        }
+                        if (current[Keys.LOCAL_LANGUAGE] == null && lang != null) {
+                            current[Keys.LOCAL_LANGUAGE] = lang
+                            importedLanguage = true
+                        }
+                        if (current[Keys.RECITER] == null && reciter != null) {
+                            current[Keys.RECITER] = reciter
+                            importedReciter = true
+                        }
+                        if (current[Keys.GUEST_SURAH] == null && safeSurah != null) current[Keys.GUEST_SURAH] = safeSurah.toLong()
+                        if (current[Keys.GUEST_AYAH] == null && safeAyah != null) current[Keys.GUEST_AYAH] = safeAyah.toLong()
+                        if (current[Keys.GUEST_TASBIH] == null && safeTasbih != null) current[Keys.GUEST_TASBIH] = safeTasbih
+                        if (current[Keys.GUEST_CITY] == null) {
+                            current[Keys.GUEST_CITY] = if (validGps) "موقعي المحفوظ" else city?.nameAr ?: cityId
+                        }
+                        if (current[Keys.GUEST_LAT] == null) current[Keys.GUEST_LAT] = if (validGps) lat!! else city?.latitude ?: 21.4225
+                        if (current[Keys.GUEST_LNG] == null) current[Keys.GUEST_LNG] = if (validGps) lon!! else city?.longitude ?: 39.8262
+                        if (current[Keys.GUEST_METHOD] == null && method != null) current[Keys.GUEST_METHOD] = method
+                        if (current[snapshotKey] == null) current[snapshotKey] = snapshot
+                        current[fullImportKey] = true
+                    }
+                    LegacyNoorPreferenceImportResult(importedLanguage, importedReciter, alreadyImported)
+                }
+            }
 }
+
+}
+
+
+data class LegacyNoorPreferenceImportResult(
+    val importedLanguage: Boolean,
+    val importedReciter: Boolean,
+    val alreadyImported: Boolean
+)
+
+internal fun normalizeLegacyNoorLanguage(value: String?): String? =
+    when (value?.trim()?.lowercase()) {
+        "ar", "arabic" -> "ar"
+        "en", "english" -> "en"
+        "tr", "turkish" -> "tr"
+        else -> null
+    }
+
+internal fun mapLegacyNoorReciter(value: String?): String? =
+    when (value?.trim()?.lowercase()) {
+        "alafasy", "ar.alafasy" -> ReciterOption.ALAFASY.id
+        "husary", "ar.husary" -> ReciterOption.HUSARY.id
+        "abdulbasit", "abdul_basit", "ar.abdulbasitmurattal" -> ReciterOption.ABDUL_BASIT.id
+        "minshawi", "ar.minshawi" -> ReciterOption.MINSHAWI.id
+        else -> null
+    }
