@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/sakeenah_theme.dart';
 
 import '../design/sakeenah_v4_tokens.dart';
+import '../features/account/account_screen.dart';
 import '../features/now/now_screen.dart';
 import '../features/provisions/provisions_screen.dart';
 import '../features/worship/adhkar/adhkar_screen.dart';
@@ -35,78 +36,15 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   bool get _isArabic => widget.locale.languageCode == 'ar';
 
   void _openSettings() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: SakeenahV4Palette.fromBrightness(Theme.of(context).brightness).surfaceRaised,
-      showDragHandle: true,
-      builder: (context) {
-        final palette = SakeenahV4Palette.fromBrightness(Theme.of(context).brightness);
-        final locales = <(Locale, String)>[
-          (const Locale('ar'), 'العربية'),
-          (const Locale('en'), 'English'),
-          (const Locale('tr'), 'Türkçe'),
-        ];
-        final themes = <(SakeenahThemeMode, String, String)>[
-          (SakeenahThemeMode.system, 'تلقائي', 'System rhythm'),
-          (SakeenahThemeMode.clayLight, 'فاتح', 'Light'),
-          (SakeenahThemeMode.obsidianNight, 'داكن', 'Dark'),
-        ];
-        return SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsetsDirectional.fromSTEB(22, 8, 22, 25),
-            children: [
-              Text(
-                _isArabic ? 'مساحتك' : 'Your space',
-                style: SakeenahV4Type.section(palette),
-              ),
-              const SizedBox(height: 17),
-              Text(
-                _isArabic ? 'اللغة' : 'Language',
-                style: SakeenahV4Type.meta(palette).copyWith(color: palette.mineral),
-              ),
-              const SizedBox(height: 4),
-              ...locales.map((entry) => ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(entry.$2),
-                    trailing: widget.locale.languageCode == entry.$1.languageCode
-                        ? Icon(Icons.check_rounded, color: palette.copper)
-                        : null,
-                    onTap: () {
-                      widget.onLocaleChanged(entry.$1);
-                      Navigator.pop(context);
-                    },
-                  )),
-              const SizedBox(height: 13),
-              Divider(height: 1, color: palette.line),
-              const SizedBox(height: 15),
-              Text(
-                _isArabic ? 'الإضاءة' : 'Appearance',
-                style: SakeenahV4Type.meta(palette).copyWith(color: palette.mineral),
-              ),
-              const SizedBox(height: 4),
-              ...themes.map((entry) => ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(_isArabic ? entry.$2 : entry.$3),
-                    trailing: widget.themeMode == entry.$1
-                        ? Icon(Icons.check_rounded, color: palette.copper)
-                        : null,
-                    onTap: () {
-                      widget.onThemeModeChanged(entry.$1);
-                      Navigator.pop(context);
-                    },
-                  )),
-              const SizedBox(height: 10),
-              Text(
-                _isArabic
-                    ? 'تغييرات اللغة والإضاءة تُحفظ محلياً على جهازك.'
-                    : 'Language and appearance preferences are saved on this device.',
-                style: SakeenahV4Type.meta(palette),
-              ),
-            ],
-          ),
-        );
-      },
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SakeenahAccountScreen(
+          locale: widget.locale,
+          themeMode: widget.themeMode,
+          onLocaleChanged: widget.onLocaleChanged,
+          onThemeModeChanged: widget.onThemeModeChanged,
+        ),
+      ),
     );
   }
 
