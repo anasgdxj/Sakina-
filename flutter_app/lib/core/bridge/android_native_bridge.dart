@@ -15,6 +15,32 @@ class AndroidNativeBridge {
   static const EventChannel _assistantEvents = EventChannel('com.aistudio.sakeenah/assistant_stream');
 
   /// Read spaced-repetition memorization records from the shared Android Room database.
+  static Future<Set<String>> getQuranBookmarks() async {
+    if (!_isAndroid) return <String>{};
+    final rows = await _method.invokeListMethod<dynamic>('getQuranBookmarks') ?? const [];
+    return rows.whereType<String>().where((value) {
+      final parts = value.split(':');
+      if (parts.length != 2) return false;
+      final surah = int.tryParse(parts[0]);
+      final ayah = int.tryParse(parts[1]);
+      return surah != null && ayah != null && surah >= 1 && surah <= 114 && ayah >= 1;
+    }).toSet();
+  }
+
+  static Future<bool> setQuranBookmark({
+    required int surahNumber,
+    required int ayahNumber,
+    required bool saved,
+  }) async {
+    if (!_isAndroid) return saved;
+    return await _method.invokeMethod<bool>('setQuranBookmark', {
+          'surahNumber': surahNumber,
+          'ayahNumber': ayahNumber,
+          'saved': saved,
+        }) ??
+        false;
+  }
+
   static Future<List<Map<String, dynamic>>> getHifzProgress() async {
     if (!_isAndroid) return const [];
     final rows = await _method.invokeListMethod<dynamic>('getHifzProgress') ?? const [];
