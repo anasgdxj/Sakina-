@@ -1054,6 +1054,66 @@ class SakeenahNativePlugin :
                 result.success(true)
             }
 
+            "getPersonalProgressSnapshot" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).personalProgressSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "PERSONAL_PROGRESS_READ_FAILED",
+                            error.localizedMessage ?: "Unable to read your saved worship progress.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "saveQuranReadingPosition" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 0
+                val ayahNumber = call.argument<Int>("ayahNumber") ?: 0
+                if (surahNumber !in 1..114 || ayahNumber <= 0) {
+                    result.error("INVALID_QURAN_POSITION", "A valid surah and ayah are required.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        LocalPreferencesDataStore(appContext).updateGuestProfileFields(
+                            lastReadSurah = surahNumber.toLong(),
+                            lastReadAyah = ayahNumber.toLong()
+                        )
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error(
+                            "QURAN_POSITION_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to save the Quran reading position.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "saveTasbihTotalCount" -> {
+                val total = call.argument<Long>("totalCount") ?: -1L
+                if (total < 0L) {
+                    result.error("INVALID_TASBIH_TOTAL", "Tasbih count cannot be negative.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        LocalPreferencesDataStore(appContext).updateGuestProfileFields(
+                            tasbihTotalCount = total
+                        )
+                        result.success(total)
+                    } catch (error: Exception) {
+                        result.error(
+                            "TASBIH_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to save the tasbih count.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getQuietHoursSettings" -> {
                 pluginScope.launch {
                     try {
