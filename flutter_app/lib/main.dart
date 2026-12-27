@@ -246,7 +246,12 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
               },
             );
           }
-          return SakeenahV4Shell(locale: _locale);
+          return SakeenahV4Shell(
+            locale: _locale,
+            themeMode: _themeMode,
+            onLocaleChanged: _updateLocale,
+            onThemeModeChanged: _updateThemeMode,
+          );
         },
       ),
     );
