@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/theme/sakeenah_theme.dart';
 import 'core/bridge/android_native_bridge.dart';
 import 'app/sakeenah_v4_shell.dart';
+import 'design/sakeenah_v4_tokens.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -93,93 +94,112 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   }
 
   ThemeData _buildMaterialTheme(Brightness brightness) {
-    final palette = SakeenahSanctuaryPalette.resolve(
-      mode: _themeMode,
-      platformBrightness: brightness,
-      now: _themeClock,
-    );
-    final effectiveBrightness = palette.isDark ? Brightness.dark : Brightness.light;
+    final palette = SakeenahV4Palette.fromBrightness(brightness);
     final scheme = ColorScheme.fromSeed(
-      seedColor: palette.terracotta,
-      brightness: effectiveBrightness,
+      seedColor: palette.copper,
+      brightness: brightness,
     ).copyWith(
-      primary: palette.celestial,
-      secondary: palette.terracotta,
-      tertiary: palette.carmine,
-      surface: palette.surface,
+      primary: palette.copper,
+      onPrimary: Colors.white,
+      secondary: palette.mineral,
+      onSecondary: Colors.white,
+      tertiary: palette.copperSoft,
+      surface: palette.surfaceRaised,
       onSurface: palette.ink,
-      outline: palette.hairline,
+      outline: palette.line,
+      error: palette.negative,
     );
 
     return ThemeData(
       useMaterial3: true,
-      fontFamily: 'IBMPlexSansArabic',
-      brightness: effectiveBrightness,
+      fontFamily: SakeenahV4Type.arabic,
+      brightness: brightness,
       colorScheme: scheme,
+      scaffoldBackgroundColor: palette.canvas,
+      dividerColor: palette.line,
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
         TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
       }),
       visualDensity: VisualDensity.standard,
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          backgroundColor: palette.copper,
+          foregroundColor: Colors.white,
           minimumSize: const Size(64, 46),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontFamily: 'IBMPlexSansArabic', fontWeight: FontWeight.w700),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle: const TextStyle(
+            fontFamily: SakeenahV4Type.arabic,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          foregroundColor: palette.ink,
           minimumSize: const Size(64, 46),
-          side: BorderSide(color: palette.hairline),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontFamily: 'IBMPlexSansArabic', fontWeight: FontWeight.w700),
+          side: BorderSide(color: palette.line),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle: const TextStyle(
+            fontFamily: SakeenahV4Type.arabic,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: palette.copper,
+          textStyle: const TextStyle(fontFamily: SakeenahV4Type.arabic),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: palette.surfaceMuted,
+        fillColor: palette.surface,
+        labelStyle: TextStyle(color: palette.inkMuted, fontFamily: SakeenahV4Type.arabic),
+        hintStyle: TextStyle(color: palette.inkFaint, fontFamily: SakeenahV4Type.arabic),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: palette.hairline),
+          borderRadius: BorderRadius.circular(13),
+          borderSide: BorderSide(color: palette.line),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: palette.hairline),
+          borderRadius: BorderRadius.circular(13),
+          borderSide: BorderSide(color: palette.line),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: palette.terracotta, width: 1.6),
+          borderRadius: BorderRadius.circular(13),
+          borderSide: BorderSide(color: palette.copper, width: 1.5),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: palette.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: palette.surfaceRaised,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: palette.surface,
+        backgroundColor: palette.surfaceRaised,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        backgroundColor: palette.surfaceRaised,
+        contentTextStyle: TextStyle(color: palette.ink, fontFamily: SakeenahV4Type.arabic),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: palette.line),
+        ),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: palette.terracotta,
-        thumbColor: palette.terracotta,
-        inactiveTrackColor: palette.hairline,
+        activeTrackColor: palette.copper,
+        thumbColor: palette.copper,
+        inactiveTrackColor: palette.line,
       ),
-      scaffoldBackgroundColor: palette.canvas,
-      dividerColor: palette.hairline,
-      chipTheme: ChipThemeData(
-        selectedColor: sanctuaryChipSelectedBackground(palette),
-        checkmarkColor: sanctuaryChipSelectedForeground(palette),
-        labelStyle: TextStyle(fontFamily: 'IBMPlexSansArabic', color: palette.ink),
-        secondaryLabelStyle: TextStyle(
-          fontFamily: 'IBMPlexSansArabic',
-          color: sanctuaryChipSelectedForeground(palette),
+      popupMenuTheme: PopupMenuThemeData(
+        color: palette.surfaceRaised,
+        textStyle: TextStyle(color: palette.ink, fontFamily: SakeenahV4Type.arabic),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(13),
+          side: BorderSide(color: palette.line),
         ),
       ),
       splashFactory: InkSparkle.splashFactory,
