@@ -37,16 +37,19 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
     );
   }
 
-  void _openAdhkar() {
+  void _openAdhkar({String initialCategory = 'ALL'}) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SakeenahAdhkarScreen(
           palette: SakeenahV4Palette.fromBrightness(Theme.of(context).brightness),
           isArabic: _isArabic,
+          initialCategory: initialCategory,
         ),
       ),
     );
   }
+
+  void _openTasbih() => _openAdhkar(initialCategory: 'TASBIH');
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +72,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
               isArabic: _isArabic,
               onOpenQuran: _openQuran,
               onOpenAdhkar: _openAdhkar,
+              onOpenTasbih: _openTasbih,
             ),
             ProvisionsScreen(
               palette: palette,
