@@ -153,6 +153,56 @@ class AndroidNativeBridge {
         false;
   }
 
+  static Future<Map<String, dynamic>> getQuietHoursSettings() async {
+    if (!_isAndroid) {
+      return <String, dynamic>{
+        'enabled': false,
+        'startMinute': 22 * 60,
+        'endMinute': 7 * 60,
+        'allowPrayerReminders': true,
+      };
+    }
+    final settings = await _method.invokeMapMethod<String, dynamic>('getQuietHoursSettings');
+    return settings ?? <String, dynamic>{
+      'enabled': false,
+      'startMinute': 22 * 60,
+      'endMinute': 7 * 60,
+      'allowPrayerReminders': true,
+    };
+  }
+
+  static Future<Map<String, dynamic>> saveQuietHoursSettings({
+    required bool enabled,
+    required int startMinute,
+    required int endMinute,
+    required bool allowPrayerReminders,
+  }) async {
+    if (!_isAndroid) {
+      return <String, dynamic>{
+        'enabled': enabled,
+        'startMinute': startMinute,
+        'endMinute': endMinute,
+        'allowPrayerReminders': allowPrayerReminders,
+      };
+    }
+    final value = await _method.invokeMapMethod<String, dynamic>(
+      'saveQuietHoursSettings',
+      <String, dynamic>{
+        'enabled': enabled,
+        'startMinute': startMinute,
+        'endMinute': endMinute,
+        'allowPrayerReminders': allowPrayerReminders,
+      },
+    );
+    if (value == null) {
+      throw PlatformException(
+        code: 'EMPTY_QUIET_HOURS_SETTINGS',
+        message: 'Android did not return the saved quiet-hours settings.',
+      );
+    }
+    return value;
+  }
+
   /// حساب مواقيت اليوم في Kotlin باستخدام إحداثيات المدينة وطريقة الحساب المختارة.
   static Future<({
     Map<String, Map<String, dynamic>> prayers,
