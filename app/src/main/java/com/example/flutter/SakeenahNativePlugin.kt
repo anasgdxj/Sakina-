@@ -459,6 +459,66 @@ class SakeenahNativePlugin :
                 }
             }
 
+            "getQuranBookmarks" -> {
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        val bookmarks = repository.observeBookmarks().first()
+                            .filter { it.itemType.equals("AYAH", ignoreCase = true) }
+                            .mapNotNull { item ->
+                                item.referenceId.trim().takeIf { it.matches(Regex("\\d{1,3}:\\d{1,3}")) }
+                            }
+                            .distinct()
+                        result.success(bookmarks)
+                    } catch (error: Exception) {
+                        result.error(
+                            "QURAN_BOOKMARK_READ_FAILED",
+                            error.localizedMessage ?: "Unable to load saved Quran bookmarks.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "setQuranBookmark" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 0
+                val ayahNumber = call.argument<Int>("ayahNumber") ?: 0
+                val shouldSave = call.argument<Boolean>("saved") ?: false
+                if (surahNumber !in 1..114 || ayahNumber !in 1..286) {
+                    result.error("INVALID_QURAN_BOOKMARK", "A valid surah and ayah are required.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        val referenceId = "$surahNumber:$ayahNumber"
+                        val existing = repository.observeBookmarks().first().filter {
+                            it.itemType.equals("AYAH", ignoreCase = true) && it.referenceId == referenceId
+                        }
+                        if (shouldSave && existing.isEmpty()) {
+                            repository.addBookmark(
+                                itemType = "AYAH",
+                                title = "سورة $surahNumber",
+                                subtitle = "آية $ayahNumber",
+                                surahNumber = surahNumber,
+                                ayahNumber = ayahNumber,
+                                referenceId = referenceId,
+                                note = null
+                            )
+                        } else if (!shouldSave && existing.isNotEmpty()) {
+                            existing.forEach { repository.deleteBookmark(it.id) }
+                        }
+                        result.success(shouldSave)
+                    } catch (error: Exception) {
+                        result.error(
+                            "QURAN_BOOKMARK_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to update this Quran bookmark.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getDhikrBookmarks" -> {
                 pluginScope.launch {
                     try {
