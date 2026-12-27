@@ -207,6 +207,7 @@ class SakeenahNativePlugin :
                                 "isBuffering" to s.isBuffering,
                                 "errorMessage" to s.errorMessage,
                                 "recitationTimerMode" to s.recitationTimerMode,
+                                "recitationTimerDurationMinutes" to s.recitationTimerDurationMinutes,
                                 "recitationTimerDeadlineElapsedMs" to s.recitationTimerDeadlineElapsedMs,
                                 "recitationTimerSurahNumber" to s.recitationTimerSurahNumber,
                                 "recitationTimerFinalAyahNumber" to s.recitationTimerFinalAyahNumber
@@ -1538,6 +1539,7 @@ class SakeenahNativePlugin :
                 result.success(
                     mapOf(
                         "mode" to state.recitationTimerMode,
+                        "durationMinutes" to state.recitationTimerDurationMinutes,
                         "deadlineElapsedRealtimeMs" to state.recitationTimerDeadlineElapsedMs,
                         "surahNumber" to state.recitationTimerSurahNumber,
                         "finalAyahNumber" to state.recitationTimerFinalAyahNumber
@@ -1577,6 +1579,7 @@ class SakeenahNativePlugin :
                     result.success(
                         mapOf(
                             "mode" to state.recitationTimerMode,
+                            "durationMinutes" to state.recitationTimerDurationMinutes,
                             "deadlineElapsedRealtimeMs" to state.recitationTimerDeadlineElapsedMs,
                             "surahNumber" to state.recitationTimerSurahNumber,
                             "finalAyahNumber" to state.recitationTimerFinalAyahNumber
