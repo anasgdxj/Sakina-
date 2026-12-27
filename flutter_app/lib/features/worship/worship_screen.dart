@@ -8,6 +8,8 @@ import 'hifz/hifz_screen.dart';
 import 'khatmah/khatmah_screen.dart';
 import 'prayer/prayer_times_screen.dart';
 import 'prayer/qibla_compass_screen.dart';
+import 'zakat/zakat_calculator_screen.dart';
+import 'hajj/hajj_umrah_guide_screen.dart';
 
 class WorshipScreen extends StatelessWidget {
   final SakeenahV4Palette palette;
@@ -141,6 +143,20 @@ class WorshipScreen extends StatelessWidget {
                 title: isArabic ? 'التقويم الهجري والصيام' : 'Hijri calendar and fasting',
                 subtitle: isArabic ? 'الأيام البيض، المناسبات، وخطة الصيام' : 'White days, occasions and a personal fasting plan',
                 onTap: () => _push(context, HijriCalendarScreen(palette: palette, isArabic: isArabic)),
+              ),
+              _divider(),
+              _featureRow(
+                icon: Icons.volunteer_activism_outlined,
+                title: isArabic ? 'حاسبة الزكاة' : 'Zakat calculator',
+                subtitle: isArabic ? 'النصاب والحول والأموال الخاضعة للزكاة' : 'Nisab, hawl and eligible wealth',
+                onTap: () => _push(context, ZakatCalculatorScreen(palette: palette, isArabic: isArabic)),
+              ),
+              _divider(),
+              _featureRow(
+                icon: Icons.route_outlined,
+                title: isArabic ? 'دليل الحج والعمرة' : 'Hajj and Umrah guide',
+                subtitle: isArabic ? 'المراحل والمناسك ومتابعة الإنجاز' : 'Rites, stages and a saved checklist',
+                onTap: () => _push(context, HajjUmrahGuideScreen(palette: palette, isArabic: isArabic)),
               ),
             ]),
           ),
