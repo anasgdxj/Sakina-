@@ -54,6 +54,8 @@ import com.example.core.astro.PrayerCalculator
 import com.example.core.i18n.AppLanguage
 import com.example.core.haptics.SmartHapticEngine
 import com.example.data.local.LocalPreferencesDataStore
+import com.example.data.local.LegacyNoorArchive
+import com.example.data.local.LegacyNoorDataImporter
 import com.example.data.local.SakeenahDatabase
 import com.example.data.local.SakeenahSeedSurahs
 import com.example.data.model.HabitLog
@@ -320,6 +322,44 @@ class SakeenahNativePlugin :
             return
         }
         when (call.method) {
+            "ensureLegacyNoorDataMigrated" -> {
+                pluginScope.launch {
+                    try {
+                        val archive = LegacyNoorArchive.archiveIfNeeded(appContext).getOrThrow()
+                        val database = SakeenahDatabase.getInstance(appContext)
+                        database.ensureSeeded()
+                        val report = LegacyNoorDataImporter.importIfNeeded(
+                            context = appContext,
+                            archiveDirectory = File(archive.archiveDirectory),
+                            database = database,
+                            preferencesStore = LocalPreferencesDataStore(appContext)
+                        ).getOrThrow()
+                        result.success(
+                            mapOf(
+                                "status" to "complete",
+                                "alreadyArchived" to archive.alreadyArchived,
+                                "alreadyImported" to report.alreadyImported,
+                                "legacyTables" to archive.databaseTables,
+                                "legacyRows" to archive.databaseRows,
+                                "preferenceEntries" to archive.preferenceEntries,
+                                "journalEntries" to report.journalEntries,
+                                "wirdCompletions" to report.dailyWirdCompletions,
+                                "knowledgeBookmarks" to report.knowledgeBookmarks,
+                                "tafsirCacheEntries" to report.tafsirCacheEntries,
+                                "quranBookmarks" to report.bookmarkedAyahs,
+                                "unknownTables" to report.unknownTableRowCounts
+                            )
+                        )
+                    } catch (error: Exception) {
+                        result.error(
+                            "NOOR_DATA_MIGRATION_FAILED",
+                            error.localizedMessage ?: "The verified Noor data archive could not be imported.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getHifzProgress" -> {
                 pluginScope.launch {
                     try {
