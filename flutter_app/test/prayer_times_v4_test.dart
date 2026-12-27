@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakeenah/core/bridge/android_native_bridge.dart';
 import 'package:sakeenah/design/sakeenah_v4_tokens.dart';
@@ -75,6 +76,7 @@ Widget _screen({
 }) =>
     MaterialApp(
       locale: locale,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [
         Locale('ar'),
         Locale('en'),
