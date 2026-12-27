@@ -378,7 +378,6 @@ class _HifzScreenState extends State<HifzScreen> {
   }
 
   Widget _errorView() {
-    final palette = _palette;
     return _stateMessage(
       _isArabic ? 'تعذّر تحميل سجل الحفظ' : 'Memorization records unavailable',
       _error ?? '',
