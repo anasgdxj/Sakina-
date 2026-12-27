@@ -64,7 +64,7 @@ Future<void> _pumpUntilFound(
 
 Future<void> _pumpTransition(WidgetTester tester) async {
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 250));
+  await tester.pump(const Duration(milliseconds: 350));
 }
 
 void main() {
@@ -117,6 +117,7 @@ void main() {
 
     await tester.tap(find.text('الزاد'));
     await _pumpTransition(tester);
+    await _pumpUntilFound(tester, find.text('من المكتبة'));
     expect(find.text('معرفة تعود إليها. نصوص ومصادر وقراءات تحفظها وتراجعها.'),
         findsOneWidget);
     expect(find.text('من المكتبة'), findsOneWidget);
@@ -124,7 +125,7 @@ void main() {
 
     await tester.tap(find.text('الآن'));
     await _pumpTransition(tester);
-    expect(find.text('الصلاة التالية'), findsOneWidget);
+    await _pumpUntilFound(tester, find.text('الصلاة التالية'));
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

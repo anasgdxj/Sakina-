@@ -9,27 +9,21 @@ class BackupRestoreSummary {
   final int addedCompletedJuz;
   final int addedJournalEntries;
   final int mergedFavoriteNames;
-  final int mergedDhikrCounters;
-  final bool restoredKhatmahPlan;
 
   const BackupRestoreSummary({
     required this.addedBookmarks,
     required this.addedCompletedJuz,
     required this.addedJournalEntries,
     required this.mergedFavoriteNames,
-    required this.mergedDhikrCounters,
-    required this.restoredKhatmahPlan,
   });
 }
 
 /// Local, user-controlled backup. The JSON keeps Noor Al-Abad's legacy field
 /// names so backups from the original app can also be restored.
 class SakeenahBackupRepository {
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 2;
   static const int maxBackupBytes = 5 * 1024 * 1024;
   static const String legacyAppId = 'NoorAlAbad';
-  static const String _khatmahPlanKey = 'sakeenah_khatmah_plan_v1';
-  static const String _dhikrCounterPrefix = 'sakeenah_v4_dhikr_count_';
   // Verified from the bundled Tanzil metadata (114 surahs).
   static const List<int> _surahAyahCounts = [7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
 
@@ -85,16 +79,6 @@ class SakeenahBackupRepository {
       fallback: 30,
     );
     final reciter = prefs.getString('quran_reciter_id') ?? 'ar.alafasy';
-    final khatmahPlan = _readKhatmahPlan(prefs.get(_khatmahPlanKey));
-    final dhikrCounters = <String, int>{};
-    for (final key in allKeys.where((key) => key.startsWith(_dhikrCounterPrefix))) {
-      final id = key.substring(_dhikrCounterPrefix.length);
-      if (!_isSafeDhikrCounterId(id)) continue;
-      dhikrCounters[id] = _readInt(
-        prefs.get(key),
-        fallback: 0,
-      ).clamp(0, 1000000).toInt();
-    }
 
     final dailyWird = <String, List<String>>{};
     final dailyKeys = allKeys
@@ -141,8 +125,6 @@ class SakeenahBackupRepository {
       'journalEntries': legacyJournal,
       'quranReciterId': _validReciters.contains(reciter) ? reciter : 'ar.alafasy',
       'dailyWirdCompleted': dailyWird,
-      'sakeenahKhatmahPlan': khatmahPlan,
-      'sakeenahV4DhikrCounters': dhikrCounters,
     };
 
     final json = const JsonEncoder.withIndent('  ').convert(payload);
@@ -211,11 +193,6 @@ class SakeenahBackupRepository {
 
     final incomingDailyWird = _parseDailyWird(decoded['dailyWirdCompleted']);
     final incomingJournal = _parseJournalEntries(decoded['journalEntries']);
-    final incomingKhatmahPlan = _readKhatmahPlan(decoded['sakeenahKhatmahPlan']);
-    if (decoded['sakeenahKhatmahPlan'] != null && incomingKhatmahPlan == null) {
-      throw const FormatException('خطة الختمة داخل النسخة الاحتياطية غير صالحة.');
-    }
-    final incomingDhikrCounters = _parseDhikrCounters(decoded['sakeenahV4DhikrCounters']);
 
     final prefs = await _preferences();
     final currentBookmarks = _validBookmarkKeys(
@@ -232,16 +209,6 @@ class SakeenahBackupRepository {
       30,
     );
     final currentJournal = await _journal.loadEntries();
-    final currentKhatmahPlan = _readKhatmahPlan(prefs.get(_khatmahPlanKey));
-    final currentDhikrCounters = <String, int>{};
-    for (final key in prefs.getKeys().where((key) => key.startsWith(_dhikrCounterPrefix))) {
-      final id = key.substring(_dhikrCounterPrefix.length);
-      if (!_isSafeDhikrCounterId(id)) continue;
-      currentDhikrCounters[id] = _readInt(
-        prefs.get(key),
-        fallback: 0,
-      ).clamp(0, 1000000).toInt();
-    }
 
     final mergedBookmarks = {...currentBookmarks, ...incomingBookmarks};
     final mergedFavorites = {...currentFavorites, ...incomingFavorites};
@@ -302,25 +269,6 @@ class SakeenahBackupRepository {
       await prefs.setStringList(key, entry.value.toList()..sort());
     }
 
-    final mergedDhikrCounters = <String, int>{...currentDhikrCounters};
-    var changedDhikrCounters = 0;
-    for (final entry in incomingDhikrCounters.entries) {
-      final current = mergedDhikrCounters[entry.key] ?? 0;
-      if (entry.value > current) {
-        mergedDhikrCounters[entry.key] = entry.value;
-        changedDhikrCounters++;
-      }
-    }
-    for (final entry in mergedDhikrCounters.entries) {
-      await prefs.setInt('$_dhikrCounterPrefix${entry.key}', entry.value);
-    }
-
-    var restoredKhatmahPlan = false;
-    if (incomingKhatmahPlan != null && currentKhatmahPlan == null) {
-      await prefs.setString(_khatmahPlanKey, jsonEncode(incomingKhatmahPlan));
-      restoredKhatmahPlan = true;
-    }
-
     await prefs.setString(
       LocalJournalRepository.storageKey,
       jsonEncode(
@@ -333,198 +281,8 @@ class SakeenahBackupRepository {
       addedCompletedJuz: mergedJuz.length - currentJuz.length,
       addedJournalEntries: journalByIdentity.length - beforeJournalCount,
       mergedFavoriteNames: mergedFavorites.length - currentFavorites.length,
-      mergedDhikrCounters: changedDhikrCounters,
-      restoredKhatmahPlan: restoredKhatmahPlan,
     );
   }
-
-
-  static Map<String, Object?>? _readKhatmahPlan(Object? raw) {
-    Object? decoded = raw;
-    if (raw is String) {
-      try {
-        decoded = jsonDecode(raw);
-      } on FormatException {
-        return null;
-      }
-    }
-    if (decoded is! Map) return null;
-    final targetDays = _readInt(decoded['targetDays'], fallback: -1);
-    final currentPage = _readInt(decoded['currentPage'], fallback: -1);
-    final totalPages = _readInt(decoded['totalPages'], fallback: 604);
-    final startRaw = decoded['startDate'];
-    if (targetDays < 1 ||
-        targetDays > 1000 ||
-        totalPages < 1 ||
-        totalPages > 604 ||
-        currentPage < 0 ||
-        currentPage > totalPages ||
-        startRaw is! String) {
-      return null;
-    }
-    final startDate = DateTime.tryParse(startRaw);
-    if (startDate == null) return null;
-    return <String, Object?>{
-      'targetDays': targetDays,
-      'currentPage': currentPage,
-      'startDate': startDate.toIso8601String(),
-      'totalPages': totalPages,
-    };
-  }
-
-  static Map<String, int> _parseDhikrCounters(Object? raw) {
-    if (raw == null) return const <String, int>{};
-    if (raw is! Map || raw.length > 300) {
-      throw const FormatException('عدادات الأذكار داخل النسخة الاحتياطية غير صالحة.');
-    }
-    final result = <String, int>{};
-    for (final entry in raw.entries) {
-      final id = entry.key;
-      final count = _readInt(entry.value, fallback: -1);
-      if (id is! String || !_isSafeDhikrCounterId(id) ||
-          count < 0 || count > 1000000) {
-        throw const FormatException('توجد قيمة غير صالحة في عدادات الأذكار.');
-      }
-      result[id] = count;
-    }
-    return result;
-  }
-
-  static bool _isSafeDhikrCounterId(String value) =>
-      value.isNotEmpty &&
-      value.length <= 80 &&
-      RegExp(r'^[a-zA-Z0-9_-]+
-    if (raw == null) return const <JournalEntry>[];
-    if (raw is! List<dynamic> || raw.length > 500) {
-      throw const FormatException('قائمة اليوميات داخل النسخة الاحتياطية غير صالحة.');
-    }
-
-    return List<JournalEntry>.generate(raw.length, (index) {
-      final value = raw[index];
-      if (value is! Map<String, dynamic>) {
-        throw const FormatException('توجد تدوينة غير صالحة في النسخة الاحتياطية.');
-      }
-      final title = (value['title'] as String? ?? '').trim();
-      final body = (value['body'] as String? ?? '').trim();
-      final createdAt = _readInt(
-        value['createdAtMillis'],
-        fallback: DateTime.now().millisecondsSinceEpoch,
-      );
-      final moodKey = _normalizeMood(
-        value['sakeenahMoodKey'] ?? value['moodKey'],
-      );
-      final rawHijriDate = value['hijriDate'];
-      final normalizedHijriDate = rawHijriDate is String ? rawHijriDate.trim() : '';
-      final hijriDate = normalizedHijriDate.length > 48
-          ? normalizedHijriDate.substring(0, 48)
-          : normalizedHijriDate;
-      if (title.isEmpty || title.length > 120 || body.isEmpty || body.length > 12000) {
-        throw const FormatException('توجد تدوينة تتجاوز حدود النص المسموح.');
-      }
-      final rawId = value['id'];
-      final id = rawId is String && rawId.trim().isNotEmpty
-          ? rawId.trim()
-          : 'restored_${createdAt}_$index';
-      return JournalEntry(
-        id: id,
-        title: title,
-        body: body,
-        moodKey: moodKey,
-        hijriDate: hijriDate,
-        createdAtMillis: createdAt,
-      );
-    }, growable: false);
-  }
-
-  static Map<String, Set<String>> _parseDailyWird(Object? raw) {
-    if (raw == null) return const <String, Set<String>>{};
-    if (raw is! Map<String, dynamic> || raw.length > 730) {
-      throw const FormatException('بيانات الورد اليومي في النسخة الاحتياطية غير صالحة.');
-    }
-    final result = <String, Set<String>>{};
-    raw.forEach((date, values) {
-      if (!_isValidDateKey(date)) return;
-      if (values is! List<dynamic>) {
-        throw const FormatException('بيانات أحد أيام الورد اليومي غير صالحة.');
-      }
-      final ids = values.whereType<String>().where(_isSafeWirdId).toSet();
-      if (ids.isNotEmpty) result[date] = ids;
-    });
-    return result;
-  }
-
-  static String _normalizeMood(Object? raw) {
-    if (raw is! String) return 'reflection';
-    final value = raw.toLowerCase();
-    if (_validJournalMoods.contains(value)) return value;
-    return switch (value) {
-      'contemplation' => 'reflection',
-      'intention' => 'goal',
-      _ => 'reflection',
-    };
-  }
-
-  static String _legacyMood(String mood) => switch (mood) {
-        'gratitude' => 'GRATITUDE',
-        'dua' => 'DUA',
-        'goal' => 'INTENTION',
-        _ => 'CONTEMPLATION',
-      };
-
-  static Set<String> _validBookmarkKeys(List<String> values) {
-    return values.where((value) {
-      final parts = value.split(':');
-      if (parts.length != 2) return false;
-      final surah = int.tryParse(parts[0]);
-      final ayah = int.tryParse(parts[1]);
-      if (surah == null || ayah == null || surah < 1 || surah > 114) return false;
-      final ayahCount = _surahAyahCounts[surah - 1];
-      return ayah >= 1 && ayah <= ayahCount;
-    }).toSet();
-  }
-
-  static Set<int> _validIntSet(Object? raw, int min, int max) {
-    if (raw is! List<dynamic>) return <int>{};
-    return raw
-        .map((value) => _readInt(value, fallback: -1))
-        .where((value) => value >= min && value <= max)
-        .toSet();
-  }
-
-  static List<String> _stringList(Object? raw) {
-    if (raw is! List<dynamic>) return const <String>[];
-    return raw.whereType<String>().toList(growable: false);
-  }
-
-  static int _readInt(Object? value, {required int fallback}) {
-    if (value is int) return value;
-    if (value is num && value.isFinite) return value.toInt();
-    if (value is String) return int.tryParse(value) ?? fallback;
-    return fallback;
-  }
-
-  static int _validatedLastAyah({
-    required int surahNumber,
-    required int ayahNumber,
-  }) {
-    final ayahCount = _surahAyahCounts[surahNumber - 1];
-    return ayahNumber.clamp(1, ayahCount).toInt();
-  }
-
-  static bool _isValidDateKey(String value) {
-    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return false;
-    final parts = value.split('-').map(int.parse).toList(growable: false);
-    final date = DateTime(parts[0], parts[1], parts[2]);
-    return date.year == parts[0] && date.month == parts[1] && date.day == parts[2];
-  }
-
-  static bool _isSafeWirdId(String value) =>
-      value.isNotEmpty && value.length <= 80 && RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(value);
-
-  static String _journalIdentity(JournalEntry entry) =>
-      '${entry.title}\\u0000${entry.body}\\u0000${entry.createdAtMillis}';
-}
-).hasMatch(value);
 
   static List<JournalEntry> _parseJournalEntries(Object? raw) {
     if (raw == null) return const <JournalEntry>[];
