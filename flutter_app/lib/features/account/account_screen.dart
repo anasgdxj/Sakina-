@@ -331,8 +331,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
       if (!mounted) return;
       _showBackupMessage(
         _isArabic
-            ? 'اكتمل الدمج: ${summary.addedBookmarks} علامة، ${summary.addedCompletedJuz} جزء، ${summary.addedJournalEntries} تدوينة، و${summary.mergedFavoriteNames} اسماً مفضلاً جديداً.'
-            : 'Restore merged ${summary.addedBookmarks} bookmarks, ${summary.addedCompletedJuz} juz, ${summary.addedJournalEntries} journal entries and ${summary.mergedFavoriteNames} favorite names.',
+            ? 'اكتمل الدمج: ${summary.addedBookmarks} علامة، ${summary.addedCompletedJuz} جزء، ${summary.addedJournalEntries} تدوينة، و${summary.mergedFavoriteNames} اسماً مفضلاً جديداً. ${summary.restoredPrayerSettings ? 'استُعيدت المدينة وإعدادات الصلاة.' : 'احتُفظ بالمدينة الموجودة.'} ${summary.restoredQuietHours ? 'استُعيدت ساعات الهدوء.' : ''}'
+            : 'Restore merged ${summary.addedBookmarks} bookmarks, ${summary.addedCompletedJuz} juz, ${summary.addedJournalEntries} journal entries and ${summary.mergedFavoriteNames} favorite names. ${summary.restoredPrayerSettings ? 'City and prayer settings restored.' : 'Existing city kept.'} ${summary.restoredQuietHours ? 'Quiet hours restored.' : ''}',
       );
     } on FormatException catch (error) {
       if (!mounted) return;
@@ -655,8 +655,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             const SizedBox(height: 8),
             Text(
               _isArabic
-                  ? 'أنشئ ملف JSON يتضمن موضع القراءة وعلامات الآيات والأسماء المفضلة والأجزاء المحددة وإعداد مدة الختمة والورد اليومي والقارئ واليوميات. يمكنك حفظه في ملفات الجهاز أو استعادته لاحقاً.'
-                  : 'Create a JSON file with reading position, ayah bookmarks, favorite names, completed juz, Khatmah duration preference, daily wird, reciter and journal entries. Save it to device storage and restore it later.',
+                  ? 'أنشئ ملف JSON يتضمن موضع القراءة والعلامات والأسماء المفضلة والأجزاء والورد واليوميات والقارئ، إضافة إلى المدينة المختارة وساعات الهدوء. لا تُستبدل مدينة محفوظة مسبقاً ولا تُفعّل تنبيهات الصلاة تلقائياً عند الاستعادة.'
+                  : 'Create a JSON file with reading position, bookmarks, favorite names, completed juz, daily wird, reciter, journal entries, selected city and quiet hours. Restore keeps an existing city and never enables prayer reminders automatically.',
               style: SakeenahV4Type.body(palette).copyWith(
                 color: palette.inkMuted,
                 height: 1.65,
@@ -704,8 +704,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             const SizedBox(height: 8),
             Text(
               _isArabic
-                  ? 'النسخة يدوية ومحلية وليست مزامنة سحابية. لا تشمل حالياً سجل الحفظ المتباعد أو الأذكار الشخصية المخزنة في قاعدة أندرويد أو إعدادات الصلاة. الاستعادة تدمج السجلات المدعومة دون حذف العلامات واليوميات الحالية.'
-                  : 'Backups are manual and local, not cloud sync. Spaced-repetition records, personal adhkar stored in the Android database, and prayer settings are not included yet. Restore merges supported records without deleting current bookmarks or journal entries.',
+                  ? 'النسخة يدوية ومحلية وليست مزامنة سحابية. لا تشمل حالياً سجل الحفظ المتباعد أو الأذكار الشخصية المخزنة في قاعدة أندرويد. الاستعادة تدمج السجلات المدعومة، وتحافظ على المدينة الحالية، ولا تعيد تفعيل تنبيهات الصلاة تلقائياً.'
+                  : 'Backups are manual and local, not cloud sync. Spaced-repetition records and personal adhkar stored in the Android database are not included yet. Restore merges supported records, keeps an existing city, and never enables prayer reminders automatically.',
               style: SakeenahV4Type.meta(palette).copyWith(
                 color: palette.inkMuted,
                 height: 1.6,

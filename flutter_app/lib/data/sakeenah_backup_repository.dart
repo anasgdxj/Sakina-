@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/bridge/android_native_bridge.dart';
+
 import 'local_journal_repository.dart';
 
 class BackupRestoreSummary {
@@ -9,19 +11,23 @@ class BackupRestoreSummary {
   final int addedCompletedJuz;
   final int addedJournalEntries;
   final int mergedFavoriteNames;
+  final bool restoredPrayerSettings;
+  final bool restoredQuietHours;
 
   const BackupRestoreSummary({
     required this.addedBookmarks,
     required this.addedCompletedJuz,
     required this.addedJournalEntries,
     required this.mergedFavoriteNames,
+    required this.restoredPrayerSettings,
+    required this.restoredQuietHours,
   });
 }
 
 /// Local, user-controlled backup. The JSON keeps Noor Al-Abad's legacy field
 /// names so backups from the original app can also be restored.
 class SakeenahBackupRepository {
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
   static const int maxBackupBytes = 5 * 1024 * 1024;
   static const String legacyAppId = 'NoorAlAbad';
   // Verified from the bundled Tanzil metadata (114 surahs).
@@ -34,6 +40,14 @@ class SakeenahBackupRepository {
     'ar.minshawi',
   };
   static const Set<int> _validKhatmahDays = {7, 15, 30, 60};
+  static const Set<String> _validPrayerMethods = {
+    'UMM_AL_QURA',
+    'MWL',
+    'ISNA',
+    'EGYPT',
+    'DIYANET',
+    'KARACHI',
+  };
   static const Set<String> _validJournalMoods = {
     'gratitude',
     'reflection',
@@ -79,6 +93,27 @@ class SakeenahBackupRepository {
       fallback: 30,
     );
     final reciter = prefs.getString('quran_reciter_id') ?? 'ar.alafasy';
+    final nativePrayerSettings =
+        await AndroidNativeBridge.getPrayerPreferences();
+    final selectedCityInFlutter =
+        prefs.containsKey('prayer_latitude') &&
+        prefs.containsKey('prayer_longitude');
+    final prayerSource = nativePrayerSettings['hasExplicitLocation'] == true
+        ? nativePrayerSettings
+        : <String, Object?>{
+            'hasExplicitLocation': selectedCityInFlutter,
+            'cityName': prefs.getString('prayer_city_name') ?? 'Makkah',
+            'latitude': prefs.get('prayer_latitude'),
+            'longitude': prefs.get('prayer_longitude'),
+            'methodId': prefs.getString('prayer_method') ?? 'UMM_AL_QURA',
+            'timeZoneId': prefs.getString('prayer_timezone_id') ?? 'UTC',
+            'usesDeviceTimeZone':
+                prefs.getBool('prayer_uses_device_timezone') ?? false,
+          };
+    final prayerSettings = _parsePrayerSettings(prayerSource);
+    final quietHoursSettings = _parseQuietHoursSettings(
+      await AndroidNativeBridge.getQuietHoursSettings(),
+    );
 
     final dailyWird = <String, List<String>>{};
     final dailyKeys = allKeys
@@ -125,6 +160,8 @@ class SakeenahBackupRepository {
       'journalEntries': legacyJournal,
       'quranReciterId': _validReciters.contains(reciter) ? reciter : 'ar.alafasy',
       'dailyWirdCompleted': dailyWird,
+      'sakeenahPrayerSettings': prayerSettings,
+      'sakeenahQuietHours': quietHoursSettings,
     };
 
     final json = const JsonEncoder.withIndent('  ').convert(payload);
@@ -193,6 +230,10 @@ class SakeenahBackupRepository {
 
     final incomingDailyWird = _parseDailyWird(decoded['dailyWirdCompleted']);
     final incomingJournal = _parseJournalEntries(decoded['journalEntries']);
+    final incomingPrayerSettings =
+        _parsePrayerSettings(decoded['sakeenahPrayerSettings']);
+    final incomingQuietHours =
+        _parseQuietHoursSettings(decoded['sakeenahQuietHours']);
 
     final prefs = await _preferences();
     final currentBookmarks = _validBookmarkKeys(
@@ -209,6 +250,59 @@ class SakeenahBackupRepository {
       30,
     );
     final currentJournal = await _journal.loadEntries();
+
+
+    var restoredPrayerSettings = false;
+    if (incomingPrayerSettings != null) {
+      final currentPrayerSettings =
+          await AndroidNativeBridge.getPrayerPreferences();
+      final hasCurrentFlutterCity =
+          prefs.containsKey('prayer_latitude') &&
+          prefs.containsKey('prayer_longitude');
+      final hasCurrentNativeCity =
+          currentPrayerSettings['hasExplicitLocation'] == true;
+      if (!hasCurrentFlutterCity && !hasCurrentNativeCity) {
+        final saved = await AndroidNativeBridge.savePrayerPreferences(
+          cityName: incomingPrayerSettings['cityName']! as String,
+          latitude: incomingPrayerSettings['latitude']! as double,
+          longitude: incomingPrayerSettings['longitude']! as double,
+          methodId: incomingPrayerSettings['methodId']! as String,
+          timeZoneId: incomingPrayerSettings['timeZoneId']! as String,
+          usesDeviceTimeZone:
+              incomingPrayerSettings['usesDeviceTimeZone']! as bool,
+        );
+        if (!saved) {
+          throw const FormatException(
+            'تعذّر استعادة إعدادات المدينة إلى مساحة أندرويد.',
+          );
+        }
+        await prefs.setString('prayer_city_name',
+            incomingPrayerSettings['cityName']! as String);
+        await prefs.setDouble('prayer_latitude',
+            incomingPrayerSettings['latitude']! as double);
+        await prefs.setDouble('prayer_longitude',
+            incomingPrayerSettings['longitude']! as double);
+        await prefs.setString('prayer_method',
+            incomingPrayerSettings['methodId']! as String);
+        await prefs.setString('prayer_timezone_id',
+            incomingPrayerSettings['timeZoneId']! as String);
+        await prefs.setBool('prayer_uses_device_timezone',
+            incomingPrayerSettings['usesDeviceTimeZone']! as bool);
+        restoredPrayerSettings = true;
+      }
+    }
+
+    var restoredQuietHours = false;
+    if (incomingQuietHours != null) {
+      await AndroidNativeBridge.saveQuietHoursSettings(
+        enabled: incomingQuietHours['enabled']! as bool,
+        startMinute: incomingQuietHours['startMinute']! as int,
+        endMinute: incomingQuietHours['endMinute']! as int,
+        allowPrayerReminders:
+            incomingQuietHours['allowPrayerReminders']! as bool,
+      );
+      restoredQuietHours = true;
+    }
 
     final mergedBookmarks = {...currentBookmarks, ...incomingBookmarks};
     final mergedFavorites = {...currentFavorites, ...incomingFavorites};
@@ -281,8 +375,72 @@ class SakeenahBackupRepository {
       addedCompletedJuz: mergedJuz.length - currentJuz.length,
       addedJournalEntries: journalByIdentity.length - beforeJournalCount,
       mergedFavoriteNames: mergedFavorites.length - currentFavorites.length,
+      restoredPrayerSettings: restoredPrayerSettings,
+      restoredQuietHours: restoredQuietHours,
     );
   }
+
+
+  static Map<String, Object?>? _parsePrayerSettings(Object? raw) {
+    if (raw == null) return null;
+    if (raw is! Map) {
+      throw const FormatException('إعدادات الصلاة داخل النسخة الاحتياطية غير صالحة.');
+    }
+    if (raw['hasExplicitLocation'] != true) return null;
+    final cityName = raw['cityName'];
+    final latitude = raw['latitude'];
+    final longitude = raw['longitude'];
+    final methodId = raw['methodId'];
+    final timeZoneId = raw['timeZoneId'];
+    final usesDeviceTimeZone = raw['usesDeviceTimeZone'];
+    final lat = latitude is num ? latitude.toDouble() : double.nan;
+    final lng = longitude is num ? longitude.toDouble() : double.nan;
+    if (cityName is! String || cityName.trim().isEmpty ||
+        cityName.trim().length > 80 || !lat.isFinite ||
+        lat < -90 || lat > 90 || !lng.isFinite ||
+        lng < -180 || lng > 180 || methodId is! String ||
+        !_validPrayerMethods.contains(methodId) ||
+        timeZoneId is! String || !_isSafeTimeZoneId(timeZoneId) ||
+        usesDeviceTimeZone is! bool) {
+      throw const FormatException('بيانات المدينة في النسخة الاحتياطية غير مكتملة أو غير صالحة.');
+    }
+    return <String, Object?>{
+      'hasExplicitLocation': true,
+      'cityName': cityName.trim(),
+      'latitude': lat,
+      'longitude': lng,
+      'methodId': methodId,
+      'timeZoneId': timeZoneId,
+      'usesDeviceTimeZone': usesDeviceTimeZone,
+    };
+  }
+
+  static Map<String, Object?>? _parseQuietHoursSettings(Object? raw) {
+    if (raw == null) return null;
+    if (raw is! Map) {
+      throw const FormatException('إعدادات ساعات الهدوء داخل النسخة الاحتياطية غير صالحة.');
+    }
+    final enabled = raw['enabled'];
+    final startMinute = _readInt(raw['startMinute'], fallback: -1);
+    final endMinute = _readInt(raw['endMinute'], fallback: -1);
+    final allowPrayerReminders = raw['allowPrayerReminders'];
+    if (enabled is! bool || startMinute < 0 || startMinute > 1439 ||
+        endMinute < 0 || endMinute > 1439 ||
+        allowPrayerReminders is! bool) {
+      throw const FormatException('قيم ساعات الهدوء في النسخة الاحتياطية غير صالحة.');
+    }
+    return <String, Object?>{
+      'enabled': enabled,
+      'startMinute': startMinute,
+      'endMinute': endMinute,
+      'allowPrayerReminders': allowPrayerReminders,
+    };
+  }
+
+  static bool _isSafeTimeZoneId(String value) =>
+      value.isNotEmpty &&
+      value.length <= 80 &&
+      RegExp(r'^[A-Za-z0-9_+./-]+').stringMatch(value) == value;
 
   static List<JournalEntry> _parseJournalEntries(Object? raw) {
     if (raw == null) return const <JournalEntry>[];

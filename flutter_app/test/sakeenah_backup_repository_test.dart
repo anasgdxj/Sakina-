@@ -1,15 +1,26 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakeenah/data/local_journal_repository.dart';
 import 'package:sakeenah/data/sakeenah_backup_repository.dart';
+import 'package:sakeenah/core/bridge/android_native_bridge.dart';
+
+const nativeChannel = MethodChannel('com.aistudio.sakeenah/native');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    AndroidNativeBridge.androidOverrideForTesting = false;
     SharedPreferences.setMockInitialValues({});
+  });
+
+  tearDown(() {
+    AndroidNativeBridge.androidOverrideForTesting = null;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, null);
   });
 
   test('exports a Noor-compatible backup with Sakeenah-specific progress', () async {
@@ -41,7 +52,14 @@ void main() {
 
     expect(decoded['app'], 'NoorAlAbad');
     expect(decoded['productId'], 'Sakeenah');
-    expect(decoded['schemaVersion'], 2);
+    expect(decoded['schemaVersion'], 3);
+    expect(decoded['sakeenahPrayerSettings'], isNull);
+    expect(decoded['sakeenahQuietHours'], {
+      'enabled': false,
+      'startMinute': 1320,
+      'endMinute': 420,
+      'allowPrayerReminders': true,
+    });
     expect(decoded['lastReadSurahId'], 18);
     expect(decoded['lastReadAyahNumber'], 10);
     expect(decoded['bookmarkedAyahKeys'], contains('2:255'));
@@ -52,6 +70,144 @@ void main() {
     expect(decoded['journalEntries'], hasLength(1));
     expect(decoded['journalEntries'][0]['sakeenahMoodKey'], 'gratitude');
     expect(decoded['journalEntries'][0]['hijriDate'], '15 جمادى الآخرة 1448 هـ');
+  });
+
+
+  test('exports explicitly selected prayer location and quiet-hours settings',
+      () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      calls.add(call);
+      switch (call.method) {
+        case 'getPrayerPreferences':
+          return <String, dynamic>{
+            'hasExplicitLocation': true,
+            'cityName': 'Bucharest',
+            'latitude': 44.4268,
+            'longitude': 26.1025,
+            'methodId': 'MWL',
+            'timeZoneId': 'Europe/Bucharest',
+            'usesDeviceTimeZone': false,
+            'notificationsEnabled': true,
+          };
+        case 'getQuietHoursSettings':
+          return <String, dynamic>{
+            'enabled': true,
+            'startMinute': 1320,
+            'endMinute': 420,
+            'allowPrayerReminders': false,
+          };
+        default:
+          return null;
+      }
+    });
+    final decoded = jsonDecode(
+      await SakeenahBackupRepository().exportBackupJson(),
+    ) as Map<String, dynamic>;
+    expect(decoded['sakeenahPrayerSettings'], {
+      'hasExplicitLocation': true,
+      'cityName': 'Bucharest',
+      'latitude': 44.4268,
+      'longitude': 26.1025,
+      'methodId': 'MWL',
+      'timeZoneId': 'Europe/Bucharest',
+      'usesDeviceTimeZone': false,
+    });
+    expect(decoded['sakeenahQuietHours'], {
+      'enabled': true,
+      'startMinute': 1320,
+      'endMinute': 420,
+      'allowPrayerReminders': false,
+    });
+    expect(calls.map((call) => call.method),
+        containsAll(['getPrayerPreferences', 'getQuietHoursSettings']));
+  });
+
+  test('restores prayer and quiet-hours settings without enabling reminders',
+      () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      calls.add(call);
+      switch (call.method) {
+        case 'getPrayerPreferences':
+          return <String, dynamic>{'hasExplicitLocation': false};
+        case 'savePrayerPreferences':
+          return true;
+        case 'saveQuietHoursSettings':
+          return Map<String, dynamic>.from(call.arguments as Map);
+        default:
+          return null;
+      }
+    });
+    final summary = await SakeenahBackupRepository().restoreBackupJson(
+      jsonEncode({
+        'app': 'NoorAlAbad',
+        'schemaVersion': 3,
+        'sakeenahPrayerSettings': {
+          'hasExplicitLocation': true,
+          'cityName': 'Bucharest',
+          'latitude': 44.4268,
+          'longitude': 26.1025,
+          'methodId': 'MWL',
+          'timeZoneId': 'Europe/Bucharest',
+          'usesDeviceTimeZone': false,
+        },
+        'sakeenahQuietHours': {
+          'enabled': true,
+          'startMinute': 1320,
+          'endMinute': 420,
+          'allowPrayerReminders': false,
+        },
+      }),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('prayer_city_name'), 'Bucharest');
+    expect(prefs.getDouble('prayer_latitude'), 44.4268);
+    expect(prefs.getDouble('prayer_longitude'), 26.1025);
+    expect(prefs.getBool('prayer_reminders_enabled'), isNull);
+    expect(calls.where((call) => call.method == 'schedulePrayerReminders'), isEmpty);
+    expect(summary.restoredPrayerSettings, isTrue);
+    expect(summary.restoredQuietHours, isTrue);
+  });
+
+  test('does not replace a city already selected on this device', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('prayer_city_name', 'Istanbul');
+    await prefs.setDouble('prayer_latitude', 41.0082);
+    await prefs.setDouble('prayer_longitude', 28.9784);
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      calls.add(call);
+      if (call.method == 'getPrayerPreferences') {
+        return <String, dynamic>{'hasExplicitLocation': true};
+      }
+      return null;
+    });
+    final summary = await SakeenahBackupRepository().restoreBackupJson(
+      jsonEncode({
+        'app': 'Sakeenah',
+        'schemaVersion': 3,
+        'sakeenahPrayerSettings': {
+          'hasExplicitLocation': true,
+          'cityName': 'Bucharest',
+          'latitude': 44.4268,
+          'longitude': 26.1025,
+          'methodId': 'MWL',
+          'timeZoneId': 'Europe/Bucharest',
+          'usesDeviceTimeZone': false,
+        },
+      }),
+    );
+    expect(prefs.getString('prayer_city_name'), 'Istanbul');
+    expect(prefs.getDouble('prayer_latitude'), 41.0082);
+    expect(calls.where((call) => call.method == 'savePrayerPreferences'), isEmpty);
+    expect(summary.restoredPrayerSettings, isFalse);
   });
 
   test('restores legacy Noor backup by merging bookmarks, favorites, juz and journal', () async {
