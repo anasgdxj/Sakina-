@@ -12,6 +12,7 @@ class BackupRestoreSummary {
   final int addedJournalEntries;
   final int mergedFavoriteNames;
   final bool restoredPrayerSettings;
+  final bool keptExistingPrayerSettings;
   final bool restoredQuietHours;
 
   const BackupRestoreSummary({
@@ -20,6 +21,7 @@ class BackupRestoreSummary {
     required this.addedJournalEntries,
     required this.mergedFavoriteNames,
     required this.restoredPrayerSettings,
+    required this.keptExistingPrayerSettings,
     required this.restoredQuietHours,
   });
 }
@@ -253,6 +255,7 @@ class SakeenahBackupRepository {
 
 
     var restoredPrayerSettings = false;
+    var keptExistingPrayerSettings = false;
     if (incomingPrayerSettings != null) {
       final currentPrayerSettings =
           await AndroidNativeBridge.getPrayerPreferences();
@@ -289,6 +292,8 @@ class SakeenahBackupRepository {
         await prefs.setBool('prayer_uses_device_timezone',
             incomingPrayerSettings['usesDeviceTimeZone']! as bool);
         restoredPrayerSettings = true;
+      } else {
+        keptExistingPrayerSettings = true;
       }
     }
 
@@ -376,6 +381,7 @@ class SakeenahBackupRepository {
       addedJournalEntries: journalByIdentity.length - beforeJournalCount,
       mergedFavoriteNames: mergedFavorites.length - currentFavorites.length,
       restoredPrayerSettings: restoredPrayerSettings,
+      keptExistingPrayerSettings: keptExistingPrayerSettings,
       restoredQuietHours: restoredQuietHours,
     );
   }

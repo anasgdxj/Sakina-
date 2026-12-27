@@ -171,6 +171,7 @@ void main() {
     expect(prefs.getBool('prayer_reminders_enabled'), isNull);
     expect(calls.where((call) => call.method == 'schedulePrayerReminders'), isEmpty);
     expect(summary.restoredPrayerSettings, isTrue);
+    expect(summary.keptExistingPrayerSettings, isFalse);
     expect(summary.restoredQuietHours, isTrue);
   });
 
@@ -208,6 +209,7 @@ void main() {
     expect(prefs.getDouble('prayer_latitude'), 41.0082);
     expect(calls.where((call) => call.method == 'savePrayerPreferences'), isEmpty);
     expect(summary.restoredPrayerSettings, isFalse);
+    expect(summary.keptExistingPrayerSettings, isTrue);
   });
 
   test('restores legacy Noor backup by merging bookmarks, favorites, juz and journal', () async {

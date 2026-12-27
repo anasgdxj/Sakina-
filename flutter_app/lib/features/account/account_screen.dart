@@ -331,8 +331,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
       if (!mounted) return;
       _showBackupMessage(
         _isArabic
-            ? 'اكتمل الدمج: ${summary.addedBookmarks} علامة، ${summary.addedCompletedJuz} جزء، ${summary.addedJournalEntries} تدوينة، و${summary.mergedFavoriteNames} اسماً مفضلاً جديداً. ${summary.restoredPrayerSettings ? 'استُعيدت المدينة وإعدادات الصلاة.' : 'احتُفظ بالمدينة الموجودة.'} ${summary.restoredQuietHours ? 'استُعيدت ساعات الهدوء.' : ''}'
-            : 'Restore merged ${summary.addedBookmarks} bookmarks, ${summary.addedCompletedJuz} juz, ${summary.addedJournalEntries} journal entries and ${summary.mergedFavoriteNames} favorite names. ${summary.restoredPrayerSettings ? 'City and prayer settings restored.' : 'Existing city kept.'} ${summary.restoredQuietHours ? 'Quiet hours restored.' : ''}',
+            ? 'اكتمل الدمج: ${summary.addedBookmarks} علامة، ${summary.addedCompletedJuz} جزء، ${summary.addedJournalEntries} تدوينة، و${summary.mergedFavoriteNames} اسماً مفضلاً جديداً. ${summary.restoredPrayerSettings ? 'استُعيدت المدينة وإعدادات الصلاة.' : summary.keptExistingPrayerSettings ? 'احتُفظ بالمدينة الموجودة.' : 'لا تتضمن النسخة مدينة مختارة.'} ${summary.restoredQuietHours ? 'استُعيدت ساعات الهدوء.' : ''}'
+            : 'Restore merged ${summary.addedBookmarks} bookmarks, ${summary.addedCompletedJuz} juz, ${summary.addedJournalEntries} journal entries and ${summary.mergedFavoriteNames} favorite names. ${summary.restoredPrayerSettings ? 'City and prayer settings restored.' : summary.keptExistingPrayerSettings ? 'Existing city kept.' : 'No selected city was in the backup.'} ${summary.restoredQuietHours ? 'Quiet hours restored.' : ''}',
       );
     } on FormatException catch (error) {
       if (!mounted) return;
