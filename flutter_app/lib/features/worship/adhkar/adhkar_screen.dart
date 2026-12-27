@@ -85,7 +85,7 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
           ..clear()
           ..addAll(counts);
         _lifetimeTotal =
-            ((progress['tasbihTotalCount'] as num?)?.toInt() ?? 0).clamp(0, 1 << 30);
+            ((progress['tasbihTotalCount'] as num?)?.toInt() ?? 0).clamp(0, 1 << 30).toInt();
         _loading = false;
       });
     } catch (error) {
