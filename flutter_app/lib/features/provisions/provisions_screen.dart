@@ -31,8 +31,8 @@ class _ProvisionsScreenState extends State<ProvisionsScreen> {
     'HADITH': ('الحديث', 'Hadith'),
     'SEERAH': ('السيرة', 'Seerah'),
     'FIQH': ('الفقه', 'Fiqh'),
-    'AKHLAQ': ('الأخلاق', 'Character'),
-    'AQEEDAH': ('العقيدة', 'Aqeedah'),
+    'MANNERS': ('الأخلاق', 'Character'),
+    'AQIDAH': ('العقيدة', 'Aqeedah'),
   };
 
   @override
@@ -137,7 +137,7 @@ class _ProvisionsScreenState extends State<ProvisionsScreen> {
       final category = entry.category.trim().toUpperCase();
       final categoryMatches = _selectedCategory == 'ALL' ||
           category == _selectedCategory ||
-          (_selectedCategory == 'AKHLAQ' && category == 'ETHICS');
+          (_selectedCategory == 'MANNERS' && category == 'ETHICS');
       final text = '${entry.titleArabic} ${entry.bodyArabic} ${entry.sourceArabic} ${entry.narratorArabic}'.toLowerCase();
       return categoryMatches && (query.isEmpty || text.contains(query));
     }).toList(growable: false);
@@ -285,6 +285,25 @@ class _ProvisionsScreenState extends State<ProvisionsScreen> {
     return category;
   }
 
+  String _gradeLabel(String grade) {
+    if (!_isArabic) {
+      return switch (grade) {
+        'MUTTAFAQ_ALAYH' => 'Agreed upon',
+        'SAHIH' => 'Authentic',
+        'HASAN' => 'Hasan',
+        'DAIF' => 'Weak',
+        _ => grade,
+      };
+    }
+    return switch (grade) {
+      'MUTTAFAQ_ALAYH' => 'متفق عليه',
+      'SAHIH' => 'صحيح',
+      'HASAN' => 'حسن',
+      'DAIF' => 'ضعيف',
+      _ => grade,
+    };
+  }
+
   void _openEntry(IslamicKnowledgeEntry entry) {
     showModalBottomSheet<void>(
       context: context,
@@ -395,7 +414,7 @@ class _KnowledgeDetailSheet extends StatelessWidget {
             if (entry.grade.isNotEmpty) ...[
               const SizedBox(height: 5),
               Text(
-                entry.grade,
+                _gradeLabel(entry.grade),
                 style: SakeenahV4Type.body(palette).copyWith(
                   color: palette.copper,
                   fontWeight: FontWeight.w700,
