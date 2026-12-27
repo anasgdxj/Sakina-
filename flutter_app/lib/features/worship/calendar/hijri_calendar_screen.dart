@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -70,31 +68,6 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
     }
   }
 
-  String _dayKey(Map<String, dynamic> day) {
-    final year = (_snapshot?['hijriYear'] as num?)?.toInt() ?? 0;
-    final month = (_snapshot?['hijriMonthIndex'] as num?)?.toInt() ?? 0;
-    final number = (day['hijriDay'] as num?)?.toInt() ?? 0;
-    return '$year-$month-$number';
-  }
-
-  Future<void> _togglePlan(Map<String, dynamic> day) async {
-    final key = _dayKey(day);
-    if (key.endsWith('-0')) return;
-    final next = Set<String>.from(_plannedDays);
-    if (!next.add(key)) next.remove(key);
-    setState(() => _plannedDays = next);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_plannedDaysKey, next.toList()..sort());
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = _isArabic
-            ? 'تعذّر حفظ أيام الصيام المخطط لها.'
-            : 'Could not save your planned fast days.');
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final palette = _palette;
@@ -114,7 +87,6 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
     final snapshot = _snapshot!;
     final monthName = snapshot['hijriMonthNameArabic']?.toString() ?? '';
     final year = (snapshot['hijriYear'] as num?)?.toInt() ?? 0;
-    final day = (snapshot['hijriDay'] as num?)?.toInt() ?? 0;
     final highlights = (snapshot['upcomingHighlights'] as List?)
             ?.map((item) => item.toString())
             .toList(growable: false) ??
