@@ -1,9 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/services/khatmah_planner.dart';
+import '../../core/theme/sanctuary_v3_tokens.dart';
 
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
 import '../widgets/sanctuary_state_card.dart';
+import '../widgets/sanctuary_khatmah_card.dart';
 
 class HabitsScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
@@ -24,6 +31,10 @@ class _HabitsScreenState extends State<HabitsScreen> {
   bool _loading = true;
   bool _saving = false;
   String? _error;
+  KhatmahPlan? _khatmahPlan;
+  bool _khatmahSaving = false;
+
+  static const String _khatmahStorageKey = 'sakeenah_khatmah_plan_v1';
 
   bool get _isAr => widget.isArabic;
   String get _todayKey {
@@ -52,8 +63,11 @@ class _HabitsScreenState extends State<HabitsScreen> {
     try {
       final rows = await AndroidNativeBridge.getHabitLogs();
       if (!mounted) return;
+      final plan = await _restoreKhatmahPlan(rows);
+      if (!mounted) return;
       setState(() {
         _logs = rows;
+        _khatmahPlan = plan;
         _loading = false;
       });
     } catch (_) {
@@ -78,7 +92,12 @@ class _HabitsScreenState extends State<HabitsScreen> {
         pagesDelta: pagesDelta,
       );
       if (!mounted) return;
-      setState(() => _logs = rows);
+      final plan = _khatmahPlan == null ? null : _planForLogs(_khatmahPlan!, rows);
+      setState(() {
+        _logs = rows;
+        if (plan != null) _khatmahPlan = plan;
+      });
+      if (plan != null) await _persistKhatmahPlan(plan);
     } catch (_) {
       if (!mounted) return;
       setState(() => _error = _isAr ? 'لم يتم حفظ التغيير. حاول مرة أخرى.' : 'The change was not saved. Please try again.');
@@ -88,6 +107,105 @@ class _HabitsScreenState extends State<HabitsScreen> {
   }
 
   int get _pagesRead => (_today['quranPagesRead'] as num?)?.toInt() ?? 0;
+
+  int _totalPagesRead(List<Map<String, dynamic>> logs) {
+    final total = logs.fold<int>(
+      0,
+      (sum, row) => sum + ((row['quranPagesRead'] as num?)?.toInt() ?? 0).clamp(0, 604),
+    );
+    return total.clamp(0, 604).toInt();
+  }
+
+  KhatmahPlan _planForLogs(KhatmahPlan plan, List<Map<String, dynamic>> logs) {
+    return KhatmahPlan(
+      targetDays: plan.safeTargetDays,
+      currentPage: _totalPagesRead(logs),
+      startDate: plan.startDate,
+      totalPages: plan.totalPages,
+    );
+  }
+
+  Future<KhatmahPlan> _restoreKhatmahPlan(List<Map<String, dynamic>> logs) async {
+    KhatmahPlan? saved;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final raw = preferences.getString(_khatmahStorageKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          saved = KhatmahPlan.fromJson(Map<String, Object?>.from(decoded));
+        }
+      }
+    } catch (_) {
+      saved = null;
+    }
+    final plan = _planForLogs(
+      saved ??
+          KhatmahPlan(
+            targetDays: 30,
+            currentPage: 0,
+            startDate: DateTime.now(),
+          ),
+      logs,
+    );
+    await _persistKhatmahPlan(plan);
+    return plan;
+  }
+
+  Future<void> _persistKhatmahPlan(KhatmahPlan plan) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(_khatmahStorageKey, jsonEncode(plan.toJson()));
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _error = _isAr
+              ? 'تعذّر حفظ خطة الختمة محلياً.'
+              : 'Could not save the Khatmah plan locally.';
+        });
+      }
+    }
+  }
+
+  Future<void> _chooseKhatmahTarget() async {
+    final current = _khatmahPlan?.safeTargetDays ?? 30;
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(_isAr ? 'مدة الختمة' : 'Khatmah duration'),
+        children: kKhatmahPresetDays.map((days) {
+          return RadioListTile<int>(
+            value: days,
+            groupValue: current,
+            title: Text(_isAr ? '$days يوماً' : '$days days'),
+            onChanged: (value) => Navigator.of(dialogContext).pop(value),
+          );
+        }).toList(growable: false),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    final base = _khatmahPlan ??
+        KhatmahPlan(targetDays: 30, currentPage: 0, startDate: DateTime.now());
+    final plan = _planForLogs(base.withTargetDays(selected), _logs);
+    setState(() => _khatmahPlan = plan);
+    await _persistKhatmahPlan(plan);
+  }
+
+  Future<void> _logDailyKhatmahWird() async {
+    final plan = _khatmahPlan;
+    if (plan == null || _khatmahSaving || _saving || plan.isCompleted) return;
+    final remaining = plan.remainingPages;
+    if (remaining <= 0) return;
+    setState(() => _khatmahSaving = true);
+    try {
+      await _update(
+        'quranPagesReadDelta',
+        pagesDelta: plan.pagesPerDay.clamp(1, remaining).toInt(),
+      );
+    } finally {
+      if (mounted) setState(() => _khatmahSaving = false);
+    }
+  }
 
   int _score(Map<String, dynamic> row) {
     const fields = [
@@ -165,7 +283,25 @@ class _HabitsScreenState extends State<HabitsScreen> {
       padding: EdgeInsets.fromLTRB(18, 14, 18, dockClearance),
       children: [
         _pageHeader(palette),
-        const SizedBox(height: 16),        Container(
+        const SizedBox(height: 12),
+        if (_khatmahPlan != null) ...[
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              onPressed: _khatmahSaving ? null : _chooseKhatmahTarget,
+              icon: const Icon(Icons.tune_rounded, size: 17),
+              label: Text(_isAr ? 'تغيير مدة الختمة' : 'Change Khatmah pace'),
+            ),
+          ),
+          SanctuaryKhatmahCard(
+            plan: _planForLogs(_khatmahPlan!, _logs),
+            isArabic: _isAr,
+            palette: SanctuaryV3Palette.ofBrightness(Theme.of(context).brightness),
+            onLogDailyWird: _logDailyKhatmahWird,
+          ),
+          const SizedBox(height: 16),
+        ],
+        Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: palette.surface, border: Border.all(color: palette.hairline), borderRadius: BorderRadius.circular(18)),
           child: Column(
