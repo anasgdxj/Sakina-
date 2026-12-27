@@ -86,6 +86,9 @@ interface SakeenahDao {
     @Query("SELECT * FROM local_habit_logs ORDER BY dateKey DESC LIMIT 365")
     fun observeLocalHabitLogs(): Flow<List<LocalHabitLogEntity>>
 
+    @Query("SELECT * FROM local_habit_logs WHERE dateKey = :dateKey LIMIT 1")
+    suspend fun getLocalHabitLog(dateKey: String): LocalHabitLogEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertLocalHabitLog(log: LocalHabitLogEntity)
 
