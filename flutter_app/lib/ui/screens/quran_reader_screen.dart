@@ -277,12 +277,13 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       _refreshAudioDownloadStatus();
       _syncPageToSurah();
     }
+    if (oldWidget.isAudioPlaying != widget.isAudioPlaying) {
+      _loadRecitationTimer();
+    }
     if (widget.isAudioPlaying &&
-        (!oldWidget.isAudioPlaying ||
-            oldWidget.playingAyah != widget.playingAyah ||
+        (oldWidget.playingAyah != widget.playingAyah ||
             oldWidget.playingSurah != widget.playingSurah)) {
       _followPlayback();
-      if (!oldWidget.isAudioPlaying) _loadRecitationTimer();
     }
   }
 
