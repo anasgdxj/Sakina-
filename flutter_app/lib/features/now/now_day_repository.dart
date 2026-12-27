@@ -177,7 +177,13 @@ class NowDayRepository {
       final dateKey = '${now.year.toString().padLeft(4, '0')}-'
           '${now.month.toString().padLeft(2, '0')}-'
           '${now.day.toString().padLeft(2, '0')}';
-      final today = logs.where((log) => log['dateKey'] == dateKey).firstOrNull;
+      Map<String, dynamic>? today;
+      for (final log in logs) {
+        if (log['dateKey'] == dateKey) {
+          today = log;
+          break;
+        }
+      }
       final pages = today?['quranPagesRead'];
       pagesReadToday = pages is num ? pages.toInt().clamp(0, 604) : 0;
     } catch (_) {
