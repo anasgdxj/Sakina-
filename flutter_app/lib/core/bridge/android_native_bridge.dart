@@ -709,10 +709,18 @@ class AndroidNativeBridge {
   }
 
   /// بث اتجاه البوصلة الفوري بالدرجات من مستشعرات أندرويد الأصلية
-  static Stream<double> observeQiblaAzimuth() {
+  static Stream<double> observeQiblaAzimuth({
+    double? latitude,
+    double? longitude,
+    double altitude = 0,
+  }) {
     if (!_isAndroid) return const Stream.empty();
     return _qiblaEvents
-        .receiveBroadcastStream()
+        .receiveBroadcastStream({
+          if (latitude != null) 'latitude': latitude,
+          if (longitude != null) 'longitude': longitude,
+          'altitude': altitude,
+        })
         .map((event) => (event as num).toDouble());
   }
 
