@@ -193,6 +193,11 @@ class QuranAudioPlayer(
     }
 
     private fun startItem(surahNumber: Int, ayahNumber: Int, audioUrl: String, repeatIteration: Int) {
+        if (recitationTimerPlan.mode == RecitationTimerMode.SURAH_END &&
+            (!currentQueueIsFullSurah || recitationTimerPlan.targetSurahNumber != surahNumber)
+        ) {
+            cancelRecitationTimer()
+        }
         val generation = playbackGeneration.incrementAndGet()
         releasePlayer(abandonFocus = false)
         pausedByTransientFocus = false
@@ -292,6 +297,7 @@ class QuranAudioPlayer(
                         }
                         else -> {
                             playbackGeneration.incrementAndGet()
+                            cancelRecitationTimer()
                             releasePlayer(abandonFocus = false)
                             currentQueue = emptyList()
                             currentIndex = 0
