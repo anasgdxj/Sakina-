@@ -592,6 +592,25 @@ extension _QuranReaderView on _QuranReaderScreenState {
           ),
         ),
         const SizedBox(height: 5),
+        OutlinedButton.icon(
+          onPressed: widget.isAudioPlaying || _recitationTimerMode != 'OFF'
+              ? () => _openRecitationTimerSheet(context, palette)
+              : null,
+          icon: Icon(
+            _recitationTimerMode == 'OFF'
+                ? Icons.timer_outlined
+                : Icons.timer,
+            size: 18,
+          ),
+          label: Text(_recitationTimerLabel),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: palette.terracotta,
+            side: BorderSide(color: palette.hairline),
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+        const SizedBox(height: 5),
         Container(
           padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 8, 4),
           decoration: BoxDecoration(
