@@ -464,7 +464,10 @@ class SakeenahNativePlugin :
                     try {
                         val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
                         val bookmarks = repository.observeBookmarks().first()
-                            .filter { it.itemType.equals("AYAH", ignoreCase = true) }
+                            .filter {
+                                it.itemType.equals("AYAH", ignoreCase = true) ||
+                                    it.itemType.equals("QURAN_AYAH", ignoreCase = true)
+                            }
                             .mapNotNull { item ->
                                 item.referenceId.trim().takeIf { it.matches(Regex("\\d{1,3}:\\d{1,3}")) }
                             }
