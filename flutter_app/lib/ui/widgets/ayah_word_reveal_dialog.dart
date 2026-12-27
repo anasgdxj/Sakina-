@@ -68,7 +68,7 @@ class _AyahWordRevealDialogState extends State<AyahWordRevealDialog> {
         return;
       }
       setState(() {
-        _visibleWords = (_visibleWords + 1).clamp(0, _totalWords);
+        _visibleWords = (_visibleWords + 1).clamp(0, _totalWords).toInt();
         if (_visibleWords >= _totalWords) {
           _isPlaying = false;
           timer.cancel();
