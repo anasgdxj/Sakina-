@@ -369,6 +369,40 @@ class AndroidNativeBridge {
     await _method.invokeMethod<void>('stopQuranAudio');
   }
 
+  static Future<Map<String, dynamic>> getQuranRecitationTimer() async {
+    if (!_isAndroid) return <String, dynamic>{'mode': 'OFF'};
+    final value = await _method.invokeMapMethod<String, dynamic>('getQuranRecitationTimer');
+    return value ?? <String, dynamic>{'mode': 'OFF'};
+  }
+
+  static Future<Map<String, dynamic>> setQuranRecitationTimer({
+    required String mode,
+    int? durationMinutes,
+  }) async {
+    if (!_isAndroid) {
+      throw UnsupportedError('The recitation timer requires Android background audio services.');
+    }
+    final value = await _method.invokeMapMethod<String, dynamic>(
+      'setQuranRecitationTimer',
+      <String, dynamic>{
+        'mode': mode,
+        if (durationMinutes != null) 'durationMinutes': durationMinutes,
+      },
+    );
+    if (value == null) {
+      throw PlatformException(
+        code: 'EMPTY_RECITATION_TIMER',
+        message: 'Android did not return the recitation timer state.',
+      );
+    }
+    return value;
+  }
+
+  static Future<bool> cancelQuranRecitationTimer() async {
+    if (!_isAndroid) return false;
+    return await _method.invokeMethod<bool>('cancelQuranRecitationTimer') ?? false;
+  }
+
   /// Read the initial launcher shortcut destination for cold-start navigation.
   static Future<String?> getLaunchDestination() async {
     if (!_isAndroid) return null;
