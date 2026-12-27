@@ -106,7 +106,7 @@ class _AyahWordRevealDialogState extends State<AyahWordRevealDialog> {
         style: TextStyle(color: palette.ink, fontWeight: FontWeight.w800),
       ),
       content: SizedBox(
-        width: 420,
+        width: double.infinity,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
