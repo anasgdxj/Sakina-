@@ -73,7 +73,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                         ? Icon(Icons.check_rounded, color: palette.copper)
                         : null,
                     onTap: () {
-                      onLocaleChanged(entry.$1);
+                      widget.onLocaleChanged(entry.$1);
                       Navigator.pop(context);
                     },
                   )),
@@ -92,7 +92,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                         ? Icon(Icons.check_rounded, color: palette.copper)
                         : null,
                     onTap: () {
-                      onThemeModeChanged(entry.$1);
+                      widget.onThemeModeChanged(entry.$1);
                       Navigator.pop(context);
                     },
                   )),
