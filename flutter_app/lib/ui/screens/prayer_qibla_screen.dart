@@ -143,10 +143,6 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           prefs.getBool('prayer_location_prompted') != true &&
           !prefs.containsKey('prayer_city_index') &&
           prefs.getBool('prayer_uses_device_location') != true;
-      if (shouldRequestLocationOnFirstVisit) {
-        // Persist before requesting so a denial never creates a permission-prompt loop.
-        await prefs.setBool('prayer_location_prompted', true);
-      }
     }
     if (prefs == null) {
       // SharedPreferences may be unavailable while the native Android bridge is
@@ -302,6 +298,15 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     // First-time users get a single location prompt when they open prayer times.
     // The fallback city schedule is already available if they decline or GPS is off.
     if (shouldRequestLocationOnFirstVisit && mounted) {
+      // The fallback schedule is now loaded. Persist the one-time prompt marker
+      // immediately before asking, so an interrupted calculation cannot consume
+      // the first-visit prompt without ever showing Android's permission dialog.
+      try {
+        await prefs.setBool('prayer_location_prompted', true);
+      } catch (error) {
+        debugPrint('Sakeenah first-visit location prompt state could not be saved: $error');
+      }
+      if (!mounted) return;
       await _useCurrentLocation();
     }
   }
