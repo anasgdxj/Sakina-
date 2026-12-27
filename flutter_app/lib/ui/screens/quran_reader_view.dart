@@ -450,6 +450,31 @@ extension _QuranReaderView on _QuranReaderScreenState {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton.icon(
+                            onPressed: () => AyahWordRevealDialog.show(
+                              context,
+                              ayahText: ayah.uthmaniText,
+                              palette: palette,
+                              isArabic: widget.isArabic,
+                              fontSize: _fontSize,
+                            ),
+                            icon: Icon(
+                              Icons.animation_rounded,
+                              size: 16,
+                              color: palette.terracotta,
+                            ),
+                            label: Text(
+                              widget.isArabic ? 'إظهار الكلمات تدريجياً' : 'Reveal words gradually',
+                              style: TextStyle(
+                                color: palette.terracotta,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
                         if (_showTranslation && ayah.translationEn.isNotEmpty) ...[
                           const SizedBox(height: 10),
                           Text(
