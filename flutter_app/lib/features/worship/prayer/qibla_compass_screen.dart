@@ -55,7 +55,10 @@ class _QiblaCompassScreenState extends State<QiblaCompassScreen> {
   @override
   void initState() {
     super.initState();
-    _subscription = AndroidNativeBridge.observeQiblaAzimuth().listen(
+    _subscription = AndroidNativeBridge.observeQiblaAzimuth(
+      latitude: widget.latitude,
+      longitude: widget.longitude,
+    ).listen(
       (value) {
         if (!mounted || !value.isFinite) return;
         setState(() {
