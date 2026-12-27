@@ -19,9 +19,9 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/sakeenah_v4_icon"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@drawable/sakeenah_v4_icon"
         android:supportsRtl="true"
         android:theme="@style/Theme.Sakeenah">
         <activity
@@ -40,7 +40,7 @@
             android:targetActivity=".FlutterHostActivity"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/sakeenah_v4_icon"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -52,7 +52,7 @@
             android:targetActivity=".FlutterHostActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/sakeenah_icon_night"
+            android:icon="@drawable/sakeenah_v4_icon_night"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -64,7 +64,7 @@
             android:targetActivity=".FlutterHostActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/sakeenah_icon_star"
+            android:icon="@drawable/sakeenah_v4_icon_star"
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
