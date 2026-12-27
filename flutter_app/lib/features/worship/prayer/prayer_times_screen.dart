@@ -86,6 +86,10 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   NowDaySnapshot? _snapshot;
   bool _loading = true;
   bool _locating = false;
+  bool _remindersEnabled = false;
+  bool _reminderBusy = false;
+  String? _reminderStatus;
+  bool _reminderStatusIsError = false;
   String? _error;
 
   bool get _isArabic => widget.isArabic;
@@ -104,9 +108,11 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     });
     try {
       final result = await _repository.load();
+      final preferences = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
         _snapshot = result;
+        _remindersEnabled = preferences.getBool('prayer_reminders_enabled') ?? false;
         _loading = false;
       });
     } catch (error) {
@@ -115,6 +121,188 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
         _error = error.toString();
         _loading = false;
       });
+    }
+  }
+
+
+  void _setReminderStatus(String message, {bool isError = false}) {
+    if (!mounted) return;
+    setState(() {
+      _reminderStatus = message;
+      _reminderStatusIsError = isError;
+    });
+  }
+
+  double? _readReminderCoordinate(Object? value, {required bool latitude}) {
+    final parsed = value is num ? value.toDouble() : double.tryParse('$value');
+    if (parsed == null || !parsed.isFinite) return null;
+    final min = latitude ? -90.0 : -180.0;
+    final max = latitude ? 90.0 : 180.0;
+    if (parsed < min || parsed > max) return null;
+    return parsed;
+  }
+
+  Future<bool> _applyPrayerReminderSchedule({
+    required bool enabled,
+    required bool requestNotificationPermission,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    final nativePreferences = await AndroidNativeBridge.getPrayerPreferences();
+
+    final hasLocalCoordinates =
+        preferences.containsKey('prayer_latitude') &&
+        preferences.containsKey('prayer_longitude');
+    final hasExplicitLocation =
+        hasLocalCoordinates || nativePreferences['hasExplicitLocation'] == true;
+    if (enabled && !hasExplicitLocation) {
+      _setReminderStatus(
+        _isArabic
+            ? 'اختر مدينتك أو استخدم موقعك الحالي أولاً حتى تكون التنبيهات صحيحة.'
+            : 'Choose your city or use your current location before enabling reminders.',
+        isError: true,
+      );
+      return false;
+    }
+
+    if (enabled) {
+      final permissions = await AndroidNativeBridge.checkAndRequestPermissions(
+        requestNotifications: requestNotificationPermission,
+        requestLocation: false,
+      );
+      if (permissions['notifications'] != true) {
+        _setReminderStatus(
+          _isArabic
+              ? 'لم يُمنح إذن الإشعارات. يمكنك تفعيله من إعدادات الجهاز ثم إعادة المحاولة.'
+              : 'Notification permission was not granted. Enable it in device settings and try again.',
+          isError: true,
+        );
+        return false;
+      }
+    }
+
+    final latitude = _readReminderCoordinate(
+      preferences.get('prayer_latitude') ?? nativePreferences['latitude'],
+      latitude: true,
+    );
+    final longitude = _readReminderCoordinate(
+      preferences.get('prayer_longitude') ?? nativePreferences['longitude'],
+      latitude: false,
+    );
+    final methodValue = preferences.getString('prayer_method') ??
+        nativePreferences['methodId']?.toString() ??
+        'UMM_AL_QURA';
+    const supportedMethods = {
+      'UMM_AL_QURA',
+      'MWL',
+      'ISNA',
+      'EGYPT',
+      'DIYANET',
+      'KARACHI',
+    };
+    final methodId = supportedMethods.contains(methodValue)
+        ? methodValue
+        : 'UMM_AL_QURA';
+    final timeZoneId = preferences.getString('prayer_timezone_id') ??
+        nativePreferences['timeZoneId']?.toString() ??
+        'UTC';
+    final usesDeviceTimeZone =
+        preferences.getBool('prayer_uses_device_timezone') ??
+        nativePreferences['usesDeviceTimeZone'] == true;
+    final cityName = preferences.getString('prayer_city_name') ??
+        nativePreferences['cityName']?.toString() ??
+        'Makkah';
+
+    if (latitude == null || longitude == null) {
+      _setReminderStatus(
+        _isArabic ? 'إحداثيات المدينة المحفوظة غير صالحة.' : 'The saved city coordinates are invalid.',
+        isError: true,
+      );
+      return false;
+    }
+
+    final scheduled = await AndroidNativeBridge.schedulePrayerReminders(
+      latitude: latitude,
+      longitude: longitude,
+      methodId: methodId,
+      languageCode: _isArabic ? 'ar' : 'en',
+      enabled: enabled,
+      timeZoneId: timeZoneId,
+      usesDeviceTimeZone: usesDeviceTimeZone,
+      cityName: cityName,
+    );
+    if (!scheduled) {
+      _setReminderStatus(
+        enabled
+            ? (_isArabic
+                ? 'تعذّرت جدولة التنبيهات. تحقق من إذن الإشعارات ثم أعد المحاولة.'
+                : 'Could not schedule reminders. Check notification permission and try again.')
+            : (_isArabic
+                ? 'تعذّر إيقاف جدول التنبيهات. أعد المحاولة.'
+                : 'Could not cancel the reminder schedule. Try again.'),
+        isError: true,
+      );
+      return false;
+    }
+
+    await preferences.setBool('prayer_reminders_enabled', enabled);
+    if (mounted) {
+      setState(() {
+        _remindersEnabled = enabled;
+        _reminderStatusIsError = false;
+        _reminderStatus = enabled
+            ? (_isArabic
+                ? 'فُعّلت تنبيهات الصلوات الخمس لهذا الموقع.'
+                : 'Five daily prayer reminders are enabled for this location.')
+            : (_isArabic ? 'أُوقفت تنبيهات الصلاة.' : 'Prayer reminders are off.');
+      });
+    }
+    return true;
+  }
+
+  Future<void> _setPrayerReminders(bool enabled) async {
+    if (_reminderBusy) return;
+    setState(() {
+      _reminderBusy = true;
+      _reminderStatus = null;
+    });
+    try {
+      await _applyPrayerReminderSchedule(
+        enabled: enabled,
+        requestNotificationPermission: enabled,
+      );
+    } catch (_) {
+      _setReminderStatus(
+        _isArabic
+            ? 'حدث خطأ أثناء تحديث التنبيهات. لم يتغير إعدادها المحفوظ.'
+            : 'An error occurred while updating reminders. The saved setting was not changed.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _reminderBusy = false);
+    }
+  }
+
+  Future<void> _refreshEnabledPrayerReminders() async {
+    if (!_remindersEnabled || _reminderBusy) return;
+    try {
+      final scheduled = await _applyPrayerReminderSchedule(
+        enabled: true,
+        requestNotificationPermission: false,
+      );
+      if (scheduled && mounted) {
+        _setReminderStatus(
+          _isArabic
+              ? 'حُدّثت التنبيهات وفق المدينة الجديدة.'
+              : 'Reminders were updated for the new city.',
+        );
+      }
+    } catch (_) {
+      _setReminderStatus(
+        _isArabic
+            ? 'تم تغيير المدينة، لكن تعذّر تحديث جدول التنبيهات.'
+            : 'The city changed, but the reminder schedule could not be updated.',
+        isError: true,
+      );
     }
   }
 
@@ -141,6 +329,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
         usesDeviceTimeZone: false,
       );
       await _load();
+      await _refreshEnabledPrayerReminders();
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -198,6 +387,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
         usesDeviceTimeZone: true,
       );
       await _load();
+      await _refreshEnabledPrayerReminders();
     } on PlatformException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -309,7 +499,77 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
               ...snapshot.prayers.map((prayer) => _prayerLine(prayer)),
               const SizedBox(height: 18),
               _divider(),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: palette.mineralSoft,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(
+                      Icons.notifications_active_outlined,
+                      color: palette.mineral,
+                    ),
+                  ),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isArabic ? 'تنبيهات الصلوات' : 'Prayer reminders',
+                          style: SakeenahV4Type.body(palette).copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          _isArabic
+                              ? 'تنبيهات محلية لخمس صلوات وفق توقيت مدينتك.'
+                              : 'Local alerts for the five prayers using your city time.',
+                          style: SakeenahV4Type.meta(palette),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_reminderBusy)
+                    SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: palette.copper,
+                      ),
+                    )
+                  else
+                    Switch.adaptive(
+                      value: _remindersEnabled,
+                      activeThumbColor: palette.copper,
+                      onChanged: _setPrayerReminders,
+                    ),
+                ],
+              ),
+              if (_reminderStatus != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _reminderStatus!,
+                  style: SakeenahV4Type.meta(palette).copyWith(
+                    color: _reminderStatusIsError ? palette.negative : palette.positive,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                _isArabic
+                    ? 'لن نطلب إذن الإشعارات إلا عند تفعيل هذا الخيار.'
+                    : 'Notification permission is requested only when you turn this on.',
+                style: SakeenahV4Type.meta(palette),
+              ),
               const SizedBox(height: 18),
+              _divider(),
+              const SizedBox(height: 10),
               _action(
                 icon: Icons.location_on_outlined,
                 title: _isArabic ? 'استخدام موقعي الحالي' : 'Use current location',
