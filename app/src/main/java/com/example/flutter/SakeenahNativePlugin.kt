@@ -1013,6 +1013,53 @@ class SakeenahNativePlugin :
                 result.success(true)
             }
 
+            "getQuietHoursSettings" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).quietHoursSettingsSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "QUIET_HOURS_READ_FAILED",
+                            error.localizedMessage ?: "Unable to read quiet-hours settings.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "saveQuietHoursSettings" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                val startMinute = call.argument<Int>("startMinute") ?: -1
+                val endMinute = call.argument<Int>("endMinute") ?: -1
+                val allowPrayerReminders = call.argument<Boolean>("allowPrayerReminders") ?: true
+                if (startMinute !in 0..1439 || endMinute !in 0..1439) {
+                    result.error(
+                        "INVALID_QUIET_HOURS",
+                        "Quiet-hours start and end must be valid minutes of the day.",
+                        null
+                    )
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val preferences = LocalPreferencesDataStore(appContext)
+                        preferences.updateQuietHours(
+                            enabled = enabled,
+                            startMinute = startMinute,
+                            endMinute = endMinute,
+                            allowPrayerReminders = allowPrayerReminders
+                        )
+                        result.success(preferences.quietHoursSettingsSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "QUIET_HOURS_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to save quiet-hours settings.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getPrayerPreferences" -> {
                 pluginScope.launch {
                     try {
