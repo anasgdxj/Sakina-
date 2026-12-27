@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../core/bridge/android_native_bridge.dart';
+
 import '../../design/sakeenah_v4_tokens.dart';
 import 'calendar/hijri_calendar_screen.dart';
 import 'hifz/hifz_screen.dart';
 import 'khatmah/khatmah_screen.dart';
 import 'prayer/prayer_times_screen.dart';
+import 'prayer/qibla_compass_screen.dart';
 
 class WorshipScreen extends StatelessWidget {
   final SakeenahV4Palette palette;
@@ -24,6 +27,35 @@ class WorshipScreen extends StatelessWidget {
 
   void _push(BuildContext context, Widget page) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  Future<void> _openQibla(BuildContext context) async {
+    try {
+      final settings = await AndroidNativeBridge.getPrayerPreferences();
+      final latitude = (settings['latitude'] as num?)?.toDouble() ?? 21.4225;
+      final longitude = (settings['longitude'] as num?)?.toDouble() ?? 39.8262;
+      if (!context.mounted) return;
+      _push(
+        context,
+        QiblaCompassScreen(
+          palette: palette,
+          isArabic: isArabic,
+          latitude: latitude,
+          longitude: longitude,
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      _push(
+        context,
+        QiblaCompassScreen(
+          palette: palette,
+          isArabic: isArabic,
+          latitude: 21.4225,
+          longitude: 39.8262,
+        ),
+      );
+    }
   }
 
   @override
@@ -62,10 +94,7 @@ class WorshipScreen extends StatelessWidget {
                 icon: Icons.explore_outlined,
                 title: isArabic ? 'اتجاه القبلة' : 'Qibla direction',
                 subtitle: isArabic ? 'بوصلة حيّة من مستشعر الجهاز' : 'Live compass from the device sensor',
-                onTap: () => _push(
-                  context,
-                  PrayerTimesScreen(palette: palette, isArabic: isArabic),
-                ),
+                onTap: () => _openQibla(context),
               ),
               const SizedBox(height: 21),
               _sectionTitle(isArabic ? 'القرآن' : 'The Quran'),
