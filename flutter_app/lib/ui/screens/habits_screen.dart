@@ -108,19 +108,13 @@ class _HabitsScreenState extends State<HabitsScreen> {
 
   int get _pagesRead => (_today['quranPagesRead'] as num?)?.toInt() ?? 0;
 
-  int _totalPagesRead(List<Map<String, dynamic>> logs) {
-    final total = logs.fold<int>(
-      0,
-      (sum, row) =>
-          sum + (((row['quranPagesRead'] as num?)?.toInt() ?? 0).clamp(0, 604).toInt()),
-    );
-    return total.clamp(0, 604).toInt();
-  }
+  int _totalPagesRead(List<Map<String, dynamic>> logs, DateTime startDate) =>
+      quranPagesReadDuringPlan(logs, startDate: startDate);
 
   KhatmahPlan _planForLogs(KhatmahPlan plan, List<Map<String, dynamic>> logs) {
     return KhatmahPlan(
       targetDays: plan.safeTargetDays,
-      currentPage: _totalPagesRead(logs),
+      currentPage: _totalPagesRead(logs, plan.startDate),
       startDate: plan.startDate,
       totalPages: plan.totalPages,
     );
