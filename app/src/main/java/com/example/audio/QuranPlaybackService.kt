@@ -9,6 +9,8 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
+import android.app.AlarmManager
 import androidx.core.app.NotificationCompat
 import com.example.FlutterHostActivity
 import com.example.R
@@ -24,6 +26,12 @@ class QuranPlaybackService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_STOP -> {
+                activeStopHandler?.invoke()
+                stopForegroundCompat()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_TIMER_EXPIRED -> {
                 activeStopHandler?.invoke()
                 stopForegroundCompat()
                 stopSelf()
@@ -119,6 +127,8 @@ class QuranPlaybackService : Service() {
         private const val ACTION_UPDATE = "com.example.audio.ACTION_UPDATE"
         private const val ACTION_TOGGLE = "com.example.audio.ACTION_TOGGLE"
         private const val ACTION_STOP = "com.example.audio.ACTION_STOP"
+        private const val ACTION_TIMER_EXPIRED = "com.example.audio.ACTION_TIMER_EXPIRED"
+        private const val TIMER_PENDING_REQUEST_CODE = 5110
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_SUBTITLE = "extra_subtitle"
         private const val EXTRA_IS_PLAYING = "extra_is_playing"
@@ -159,6 +169,44 @@ class QuranPlaybackService : Service() {
             runCatching {
                 context.stopService(Intent(context, QuranPlaybackService::class.java))
             }
+        }
+
+        /**
+         * Schedule a wake-up stop against Android's monotonic clock. The deadline is
+         * independent of track changes and continues while the Flutter screen is closed.
+         */
+        fun scheduleStopAfterDuration(context: Context, durationMinutes: Int): Long {
+            require(durationMinutes in RecitationTimerPolicy.MIN_DURATION_MINUTES..RecitationTimerPolicy.MAX_DURATION_MINUTES) {
+                "Duration is outside the supported range."
+            }
+            cancelStopTimer(context)
+            val deadline = SystemClock.elapsedRealtime() + durationMinutes.toLong() * 60_000L
+            val pendingIntent = timerPendingIntent(context)
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                deadline,
+                pendingIntent
+            )
+            return deadline
+        }
+
+        fun cancelStopTimer(context: Context) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+                ?: return
+            alarmManager.cancel(timerPendingIntent(context))
+        }
+
+        private fun timerPendingIntent(context: Context): PendingIntent {
+            val intent = Intent(context, QuranPlaybackService::class.java).apply {
+                action = ACTION_TIMER_EXPIRED
+            }
+            return PendingIntent.getService(
+                context,
+                TIMER_PENDING_REQUEST_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
 
         private fun ensurePlaybackChannel(context: Context) {
