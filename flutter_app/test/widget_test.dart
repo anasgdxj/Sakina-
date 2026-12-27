@@ -11,6 +11,8 @@ void _installNativeMocks() {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_native, (call) async {
     switch (call.method) {
+      case 'ensureLegacyNoorDataMigrated':
+        return <String, Object?>{'status': 'complete'};
       case 'getGoogleAccountStatus':
         return <String, Object?>{'signedIn': false};
       case 'checkAndRequestPermissions':

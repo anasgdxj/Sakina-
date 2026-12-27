@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../design/sakeenah_v4_tokens.dart';
+import '../../data/sakeenah_backup_repository.dart';
 
 class SakeenahAccountScreen extends StatefulWidget {
   final Locale locale;
@@ -26,6 +27,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   Map<String, dynamic> _account = const <String, dynamic>{'signedIn': false};
   bool _loading = true;
   bool _busy = false;
+  bool _backupBusy = false;
+  final SakeenahBackupRepository _backupRepository = SakeenahBackupRepository();
   String? _error;
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
@@ -123,6 +126,117 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+
+  void _showBackupMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+    final palette = _palette;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: palette.surfaceRaised,
+          content: Text(
+            message,
+            style: TextStyle(
+              color: isError ? palette.negative : palette.ink,
+              fontFamily: SakeenahV4Type.arabic,
+            ),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _exportBackup() async {
+    if (_backupBusy) return;
+    setState(() => _backupBusy = true);
+    try {
+      final json = await _backupRepository.exportBackupJson();
+      final saved = await AndroidNativeBridge.exportBackupJson(json);
+      if (!mounted) return;
+      _showBackupMessage(
+        saved
+            ? (_isArabic
+                ? 'حُفظ ملف النسخة الاحتياطية في المكان الذي اخترته.'
+                : 'The backup file was saved to your chosen location.')
+            : (_isArabic
+                ? 'أُلغيت عملية الحفظ.'
+                : 'Backup export was cancelled.'),
+      );
+    } on FormatException catch (error) {
+      if (!mounted) return;
+      _showBackupMessage(error.message.toString(), isError: true);
+    } catch (_) {
+      if (!mounted) return;
+      _showBackupMessage(
+        _isArabic
+            ? 'تعذّر إنشاء النسخة الاحتياطية أو حفظها. لم تُحذف بياناتك.'
+            : 'Could not create or save the backup. Your data was not deleted.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _backupBusy = false);
+    }
+  }
+
+  Future<void> _restoreBackup() async {
+    if (_backupBusy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_isArabic ? 'استعادة نسخة احتياطية' : 'Restore a backup'),
+        content: Text(
+          _isArabic
+              ? 'ستُدمج البيانات المدعومة مع بيانات هذا الجهاز. لن تُحذف العلامات أو اليوميات الحالية.'
+              : 'Supported data will be merged with this device. Existing bookmarks and journal entries will not be deleted.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_isArabic ? 'إلغاء' : 'Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(_isArabic ? 'اختيار ملف' : 'Choose file'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+
+    setState(() => _backupBusy = true);
+    try {
+      final rawJson = await AndroidNativeBridge.importBackupJson();
+      if (!mounted) return;
+      if (rawJson == null) {
+        _showBackupMessage(
+          _isArabic ? 'أُلغيت عملية الاستعادة.' : 'Backup restore was cancelled.',
+        );
+        return;
+      }
+      final summary = await _backupRepository.restoreBackupJson(rawJson);
+      if (!mounted) return;
+      _showBackupMessage(
+        _isArabic
+            ? 'اكتمل الدمج: ${summary.addedBookmarks} علامة، ${summary.addedCompletedJuz} جزء، ${summary.addedJournalEntries} تدوينة، و${summary.mergedFavoriteNames} اسماً مفضلاً جديداً.'
+            : 'Restore merged ${summary.addedBookmarks} bookmarks, ${summary.addedCompletedJuz} juz, ${summary.addedJournalEntries} journal entries and ${summary.mergedFavoriteNames} favorite names.',
+      );
+    } on FormatException catch (error) {
+      if (!mounted) return;
+      _showBackupMessage(error.message.toString(), isError: true);
+    } catch (_) {
+      if (!mounted) return;
+      _showBackupMessage(
+        _isArabic
+            ? 'تعذّرت استعادة الملف. تحقق من أنه نسخة JSON صالحة من نور الأبد أو سكينة.'
+            : 'The file could not be restored. Choose a valid Noor Al-Abad or Sakeenah JSON backup.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _backupBusy = false);
     }
   }
 
@@ -267,6 +381,71 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                     if (value != null) widget.onThemeModeChanged(value);
                   },
                 )),
+
+            const SizedBox(height: 28),
+            Text(
+              _isArabic ? 'بياناتك والنسخ الاحتياطي' : 'Your data and backups',
+              style: SakeenahV4Type.section(palette),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _isArabic
+                  ? 'أنشئ ملف JSON يحتفظ بموضع القراءة والعلامات والورد والتسبيح والختمة والأسماء المفضلة والقارئ واليوميات. يمكنك حفظه في ملفات الجهاز أو استعادته لاحقاً.'
+                  : 'Create a JSON file with reading position, bookmarks, wird, tasbih, khatmah, favorite names, reciter and journal entries. Save it to device storage and restore it later.',
+              style: SakeenahV4Type.body(palette).copyWith(
+                color: palette.inkMuted,
+                height: 1.65,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: palette.surfaceRaised,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: palette.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.icon(
+                    onPressed: _backupBusy ? null : _exportBackup,
+                    icon: _backupBusy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.save_alt_rounded),
+                    label: Text(_isArabic ? 'إنشاء نسخة احتياطية' : 'Create backup'),
+                  ),
+                  const SizedBox(height: 9),
+                  OutlinedButton.icon(
+                    onPressed: _backupBusy ? null : _restoreBackup,
+                    icon: const Icon(Icons.restore_rounded),
+                    label: Text(_isArabic ? 'استعادة من ملف' : 'Restore from file'),
+                  ),
+                  if (_backupBusy) ...[
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(
+                      minHeight: 2,
+                      color: palette.copper,
+                      backgroundColor: palette.line,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _isArabic
+                  ? 'النسخة يدوية ومحلية وليست مزامنة سحابية. الاستعادة تدمج السجلات المدعومة؛ احتفظ بالملف في مكان آمن.'
+                  : 'Backups are manual and local, not cloud sync. Restore merges supported records; keep the file somewhere safe.',
+              style: SakeenahV4Type.meta(palette).copyWith(
+                color: palette.inkMuted,
+                height: 1.6,
+              ),
+            ),
           ],
         ),
       ),
