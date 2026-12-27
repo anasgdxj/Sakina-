@@ -42,6 +42,7 @@ data class AudioPlaybackState(
     val reciter: ReciterOption = ReciterOption.ALAFASY,
     val errorMessage: String? = null,
     val recitationTimerMode: String = RecitationTimerMode.OFF.name,
+    val recitationTimerDurationMinutes: Int? = null,
     val recitationTimerDeadlineElapsedMs: Long? = null,
     val recitationTimerSurahNumber: Int? = null,
     val recitationTimerFinalAyahNumber: Int? = null
@@ -58,6 +59,7 @@ class QuranAudioPlayer(
 
     private var currentQueue: List<Pair<Int, String>> = emptyList() // (ayahNumber, url)
     private var currentIndex: Int = 0
+    private var currentQueueIsFullSurah: Boolean = false
     private var recitationTimerPlan: RecitationTimerPlan = RecitationTimerPlan.OFF
     private var pausedByTransientFocus: Boolean = false
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -136,7 +138,9 @@ class QuranAudioPlayer(
     fun setStopAtSurahEnd(): RecitationTimerPlan? {
         val activeSurah = _state.value.activeSurahNumber
         val finalAyah = currentQueue.lastOrNull()?.first
-        if (activeSurah !in 1..114 || finalAyah == null || finalAyah <= 0) return null
+        if (!currentQueueIsFullSurah || activeSurah !in 1..114 || finalAyah == null || finalAyah <= 0) {
+            return null
+        }
         appContext?.let(QuranPlaybackService::cancelStopTimer)
         recitationTimerPlan = RecitationTimerPolicy.atSurahEnd(activeSurah, finalAyah)
         publishRecitationTimerState()
@@ -153,6 +157,7 @@ class QuranAudioPlayer(
         val timer = recitationTimerPlan
         _state.value = _state.value.copy(
             recitationTimerMode = timer.mode.name,
+            recitationTimerDurationMinutes = timer.durationMinutes,
             recitationTimerDeadlineElapsedMs = timer.deadlineElapsedRealtimeMs,
             recitationTimerSurahNumber = timer.targetSurahNumber,
             recitationTimerFinalAyahNumber = timer.targetFinalAyahNumber
@@ -174,6 +179,7 @@ class QuranAudioPlayer(
     fun playAyah(surahNumber: Int, ayahNumber: Int, audioUrl: String) {
         currentQueue = listOf(ayahNumber to audioUrl)
         currentIndex = 0
+        currentQueueIsFullSurah = false
         startItem(surahNumber, ayahNumber, audioUrl, repeatIteration = 1)
     }
 
@@ -181,6 +187,7 @@ class QuranAudioPlayer(
         if (queue.isEmpty() || startIndex !in queue.indices) return
         currentQueue = queue
         currentIndex = startIndex
+        currentQueueIsFullSurah = true
         val (ayahNum, url) = queue[startIndex]
         startItem(surahNumber, ayahNum, url, repeatIteration = 1)
     }
@@ -201,6 +208,7 @@ class QuranAudioPlayer(
             unregisterNoisyReceiver()
             currentQueue = emptyList()
             currentIndex = 0
+            currentQueueIsFullSurah = false
             appContext?.let { context ->
                 runCatching { QuranPlaybackService.stopService(context) }
             }
@@ -408,6 +416,7 @@ class QuranAudioPlayer(
         releasePlayer(abandonFocus = true)
         currentQueue = emptyList()
         currentIndex = 0
+        currentQueueIsFullSurah = false
         appContext?.let { QuranPlaybackService.stopService(it) }
         _state.value = _state.value.copy(
             activeSurahNumber = 0,
