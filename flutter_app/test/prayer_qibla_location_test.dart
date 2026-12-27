@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:sakeenah/core/bridge/android_native_bridge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,12 +73,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    AndroidNativeBridge.androidOverrideForTesting = true;
     SharedPreferences.setMockInitialValues({});
   });
 
   tearDown(() {
-    debugDefaultTargetPlatformOverride = null;
+    AndroidNativeBridge.androidOverrideForTesting = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_nativeChannel, null);
   });
