@@ -20,6 +20,43 @@ void main() {
       expect(plan.isCompleted, isFalse);
     });
 
+    test('counts only reading recorded from the current Khatmah start date', () {
+      final logs = <Map<String, dynamic>>[
+        {'dateKey': '2026-01-15', 'quranPagesRead': 40},
+        {'dateKey': '2026-01-31', 'quranPagesRead': 604},
+        {'dateKey': '2026-02-01', 'quranPagesRead': 2},
+        {'dateKey': '2026-02-03', 'quranPagesRead': 5},
+        {'dateKey': '2026-02-04', 'quranPagesRead': 100},
+      ];
+
+      expect(
+        quranPagesReadDuringPlan(
+          logs,
+          startDate: DateTime(2026, 2, 1, 18),
+          throughDate: DateTime(2026, 2, 3, 9),
+        ),
+        7,
+      );
+    });
+
+    test('ignores malformed dates and clamps plan progress to one Mushaf', () {
+      final logs = <Map<String, dynamic>>[
+        {'dateKey': 'not-a-date', 'quranPagesRead': 50},
+        {'dateKey': '2026-02-01', 'quranPagesRead': -3},
+        {'dateKey': '2026-02-02', 'quranPagesRead': 400},
+        {'dateKey': '2026-02-03', 'quranPagesRead': 400},
+      ];
+
+      expect(
+        quranPagesReadDuringPlan(
+          logs,
+          startDate: DateTime(2026, 2, 1),
+          throughDate: DateTime(2026, 2, 3),
+        ),
+        604,
+      );
+    });
+
     test('computes ahead, onTrack, behind, and completed statuses', () {
       final start = DateTime(2026, 12, 1);
       final day3 = DateTime(2026, 12, 3); // elapsed=2, expected = 3 * 21 = 63
