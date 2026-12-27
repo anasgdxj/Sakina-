@@ -158,7 +158,7 @@ class KhatmahPlan {
     if (parsedStart == null) return null;
 
     return KhatmahPlan(
-      targetDays: math.max(1, targetDays),
+      targetDays: math.max(1, targetDays).toInt(),
       currentPage: currentPage,
       startDate: parsedStart,
       totalPages: totalPages is int && totalPages > 0 ? totalPages : kTotalMushafPages,
