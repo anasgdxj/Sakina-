@@ -1,0 +1,519 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../core/bridge/android_native_bridge.dart';
+import '../../../data/offline_corpus.dart';
+import '../../../data/quran_asset_repository.dart';
+import '../../../data/quran_reader_store.dart';
+import '../../../design/sakeenah_v4_tokens.dart';
+
+class SakeenahQuranReaderScreen extends StatefulWidget {
+  final SakeenahV4Palette palette;
+  final bool isArabic;
+
+  const SakeenahQuranReaderScreen({
+    super.key,
+    required this.palette,
+    required this.isArabic,
+  });
+
+  @override
+  State<SakeenahQuranReaderScreen> createState() => _SakeenahQuranReaderScreenState();
+}
+
+class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
+  List<OfflineSurah> _surahs = const [];
+  Set<String> _bookmarks = <String>{};
+  int _selectedSurahNumber = 1;
+  int _selectedAyahNumber = 1;
+  bool _loading = true;
+  bool _playing = false;
+  bool _busy = false;
+  String? _error;
+  StreamSubscription<Map<String, dynamic>>? _audioSubscription;
+  final ScrollController _scrollController = ScrollController();
+
+  bool get _isArabic => widget.isArabic;
+  SakeenahV4Palette get _palette => widget.palette;
+  OfflineSurah? get _selectedSurah {
+    for (final surah in _surahs) {
+      if (surah.number == _selectedSurahNumber) return surah;
+    }
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _audioSubscription = AndroidNativeBridge.observeAudioState().listen(
+      (event) {
+        if (!mounted) return;
+        setState(() => _playing = event['isPlaying'] == true);
+      },
+      onError: (_) {},
+    );
+  }
+
+  @override
+  void dispose() {
+    _audioSubscription?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final values = await Future.wait<dynamic>([
+        QuranAssetRepository.load(),
+        QuranReaderStore.loadBookmarks(),
+        QuranReaderStore.loadLastRead(),
+      ]);
+      if (!mounted) return;
+      final surahs = values[0] as List<OfflineSurah>;
+      final bookmarks = values[1] as Set<String>;
+      final lastRead = values[2] as Map<String, int>?;
+      final requestedSurah = lastRead?['surah'] ?? 1;
+      final requestedAyah = lastRead?['ayah'] ?? 1;
+      final selected = surahs.firstWhere(
+        (surah) => surah.number == requestedSurah,
+        orElse: () => surahs.first,
+      );
+      setState(() {
+        _surahs = surahs;
+        _bookmarks = bookmarks;
+        _selectedSurahNumber = selected.number;
+        _selectedAyahNumber = requestedAyah.clamp(1, selected.ayahCount);
+        _loading = false;
+      });
+      _scrollToSavedPosition();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = error.toString();
+      });
+    }
+  }
+
+  void _scrollToSavedPosition() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final roughOffset = (_selectedAyahNumber - 1) * 112.0;
+      final target = roughOffset.clamp(
+        0.0,
+        _scrollController.position.maxScrollExtent,
+      );
+      _scrollController.jumpTo(target);
+    });
+  }
+
+  Future<void> _selectSurah(int? number) async {
+    if (number == null || number == _selectedSurahNumber) return;
+    final surah = _surahs.firstWhere((item) => item.number == number);
+    setState(() {
+      _selectedSurahNumber = number;
+      _selectedAyahNumber = 1;
+    });
+    await _savePosition(surah.number, 1);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
+
+  Future<void> _savePosition(int surahNumber, int ayahNumber) async {
+    setState(() => _selectedAyahNumber = ayahNumber);
+    try {
+      await QuranReaderStore.saveLastRead(
+        surahNumber: surahNumber,
+        ayahNumber: ayahNumber,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage(_isArabic ? 'تعذّر حفظ موضع القراءة.' : 'Could not save reading position.');
+    }
+  }
+
+  Future<void> _toggleBookmark(OfflineAyah ayah) async {
+    final key = '${ayah.surahNumber}:${ayah.ayahNumber}';
+    try {
+      final next = await QuranReaderStore.toggleBookmark(
+        surahNumber: ayah.surahNumber,
+        ayahNumber: ayah.ayahNumber,
+      );
+      if (!mounted) return;
+      setState(() => _bookmarks = next);
+      _showMessage(
+        next.contains(key)
+            ? (_isArabic ? 'أُضيفت العلامة إلى محفوظاتك.' : 'Added to your bookmarks.')
+            : (_isArabic ? 'أُزيلت العلامة.' : 'Bookmark removed.'),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage(_isArabic ? 'تعذّر تحديث العلامة.' : 'Could not update the bookmark.');
+    }
+  }
+
+  Future<void> _togglePlayback() async {
+    final surah = _selectedSurah;
+    if (surah == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      if (_playing) {
+        await AndroidNativeBridge.stopQuranAudio();
+      } else {
+        await AndroidNativeBridge.playQuranSurahAudio(
+          surahNumber: surah.number,
+          ayahs: surah.ayahs
+              .map((ayah) => <String, int>{
+                    'ayahNumber': ayah.ayahNumber,
+                    'globalNumber': ayah.globalNumber,
+                  })
+              .toList(growable: false),
+          reciterArabicName: 'مشاري راشد العفاسي',
+          reciterId: 'ar.alafasy',
+        );
+        _showMessage(_isArabic ? 'بدأت التلاوة في الخلفية.' : 'Background recitation started.');
+      }
+    } on PlatformException catch (error) {
+      if (mounted) {
+        _showMessage(error.message ?? (_isArabic ? 'تعذّر تشغيل التلاوة.' : 'Recitation could not start.'));
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage(_isArabic ? 'تعذّر تشغيل التلاوة.' : 'Recitation could not start.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = _palette;
+    return Scaffold(
+      backgroundColor: palette.canvas,
+      body: SafeArea(
+        child: _loading
+            ? _loadingView()
+            : _error != null
+                ? _errorView()
+                : _readerBody(),
+      ),
+    );
+  }
+
+  Widget _readerBody() {
+    final palette = _palette;
+    final surah = _selectedSurah;
+    if (surah == null) return _errorView();
+    return Column(
+      children: [
+        _readerHeader(surah),
+        Expanded(
+          child: ListView.separated(
+            controller: _scrollController,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsetsDirectional.fromSTEB(23, 8, 23, 30),
+            itemCount: surah.ayahs.length,
+            separatorBuilder: (_, __) => Divider(
+              height: 1,
+              color: palette.line.withValues(alpha: 0.7),
+              indent: 5,
+              endIndent: 5,
+            ),
+            itemBuilder: (context, index) {
+              final ayah = surah.ayahs[index];
+              final key = '${ayah.surahNumber}:${ayah.ayahNumber}';
+              final isBookmarked = _bookmarks.contains(key);
+              final isSelected = _selectedAyahNumber == ayah.ayahNumber;
+              return InkWell(
+                onTap: () => _savePosition(ayah.surahNumber, ayah.ayahNumber),
+                borderRadius: BorderRadius.circular(9),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 19),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          _ayahMarker(ayah.ayahNumber, isSelected),
+                          const Spacer(),
+                          IconButton(
+                            tooltip: _isArabic ? 'حفظ الآية' : 'Bookmark ayah',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _toggleBookmark(ayah),
+                            icon: Icon(
+                              isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                              color: isBookmarked ? palette.copper : palette.inkFaint,
+                              size: 19,
+                            ),
+                          ),
+                          if (isSelected)
+                            Icon(Icons.visibility_rounded, size: 15, color: palette.mineral),
+                        ],
+                      ),
+                      const SizedBox(height: 7),
+                      Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Text(
+                          ayah.uthmaniText,
+                          textAlign: TextAlign.justify,
+                          style: SakeenahV4Type.quranText(palette).copyWith(
+                            color: isSelected ? palette.ink : palette.ink.withValues(alpha: 0.92),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        _readerFooter(surah),
+      ],
+    );
+  }
+
+  Widget _readerHeader(OfflineSurah surah) {
+    final palette = _palette;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 7),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: _isArabic ? 'العودة' : 'Back',
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: Icon(
+                  _isArabic ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+                  color: palette.ink,
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  _isArabic ? 'المصحف' : 'The Mushaf',
+                  textAlign: TextAlign.center,
+                  style: SakeenahV4Type.section(palette).copyWith(fontSize: 17),
+                ),
+              ),
+              IconButton(
+                tooltip: _isArabic ? 'إيقاف التلاوة' : 'Stop recitation',
+                onPressed: _playing ? AndroidNativeBridge.stopQuranAudio : null,
+                icon: Icon(Icons.stop_circle_outlined, color: _playing ? palette.copper : palette.inkFaint),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(surah.nameAr, style: SakeenahV4Type.display(palette).copyWith(fontSize: 28)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${surah.nameEn}  ·  ${surah.ayahCount} ${_isArabic ? 'آية' : 'ayahs'}',
+                      style: SakeenahV4Type.meta(palette),
+                    ),
+                  ],
+                ),
+              ),
+              _surahPicker(),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Divider(height: 1, color: palette.line),
+        ],
+      ),
+    );
+  }
+
+  Widget _surahPicker() {
+    final palette = _palette;
+    return PopupMenuButton<int>(
+      tooltip: _isArabic ? 'اختيار سورة' : 'Choose surah',
+      color: palette.surfaceRaised,
+      onSelected: _selectSurah,
+      itemBuilder: (context) => _surahs.map((surah) {
+        return PopupMenuItem<int>(
+          value: surah.number,
+          child: Text(
+            '${surah.number.toString().padLeft(3, '0')}  ${surah.nameAr}',
+            style: TextStyle(
+              color: surah.number == _selectedSurahNumber ? palette.copper : palette.ink,
+              fontFamily: SakeenahV4Type.arabic,
+            ),
+          ),
+        );
+      }).toList(growable: false),
+      child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(11, 8, 11, 8),
+        decoration: BoxDecoration(
+          border: Border.all(color: palette.line),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _isArabic ? 'السور' : 'Surahs',
+              style: SakeenahV4Type.meta(palette),
+            ),
+            const SizedBox(width: 6),
+            Icon(Icons.unfold_more_rounded, size: 16, color: palette.inkMuted),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _ayahMarker(int number, bool selected) {
+    final palette = _palette;
+    return Container(
+      width: 30,
+      height: 30,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: selected ? palette.copper : palette.line),
+        color: selected ? palette.copperSoft : Colors.transparent,
+      ),
+      child: Text(
+        '$number',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: selected ? palette.copper : palette.inkMuted,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+
+  Widget _readerFooter(OfflineSurah surah) {
+    final palette = _palette;
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 11, 20, 13),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border(top: BorderSide(color: palette.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Icon(Icons.bookmark_outline_rounded, size: 18, color: palette.mineral),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _isArabic
+                    ? 'موضعك المحفوظ: ${surah.nameAr} · $_selectedAyahNumber'
+                    : 'Saved position: ${surah.nameEn} · $_selectedAyahNumber',
+                style: SakeenahV4Type.meta(palette),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Material(
+              color: palette.copper,
+              borderRadius: BorderRadius.circular(30),
+              child: InkWell(
+                onTap: _busy ? null : _togglePlayback,
+                borderRadius: BorderRadius.circular(30),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _busy
+                            ? Icons.hourglass_top_rounded
+                            : _playing
+                                ? Icons.stop_rounded
+                                : Icons.play_arrow_rounded,
+                        color: Colors.white,
+                        size: 17,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        _playing
+                            ? (_isArabic ? 'إيقاف' : 'Stop')
+                            : (_isArabic ? 'استمع' : 'Listen'),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _loadingView() {
+    final palette = _palette;
+    return Center(
+      child: SizedBox(
+        width: 42,
+        child: LinearProgressIndicator(
+          minHeight: 2,
+          backgroundColor: palette.line,
+          color: palette.copper,
+        ),
+      ),
+    );
+  }
+
+  Widget _errorView() {
+    final palette = _palette;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.menu_book_outlined, size: 36, color: palette.copper),
+            const SizedBox(height: 14),
+            Text(
+              _isArabic ? 'تعذّر فتح المصحف' : 'The Mushaf could not be opened',
+              style: SakeenahV4Type.section(palette),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _error ?? '',
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: SakeenahV4Type.meta(palette),
+            ),
+            const SizedBox(height: 15),
+            TextButton(
+              onPressed: _load,
+              child: Text(_isArabic ? 'إعادة المحاولة' : 'Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
