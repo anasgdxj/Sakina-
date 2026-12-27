@@ -440,7 +440,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             Text(
               _isArabic
                   ? 'النسخة يدوية ومحلية وليست مزامنة سحابية. لا تشمل حالياً سجل الحفظ المتباعد أو الأذكار الشخصية المخزنة في قاعدة أندرويد أو إعدادات الصلاة. الاستعادة تدمج السجلات المدعومة دون حذف العلامات واليوميات الحالية.'
-                  : 'Backups are manual and local, not cloud sync. Spaced-repetition records, personal adhkar stored in Android's database, and prayer settings are not included yet. Restore merges supported records without deleting current bookmarks or journal entries.',
+                  : 'Backups are manual and local, not cloud sync. Spaced-repetition records, personal adhkar stored in the Android database, and prayer settings are not included yet. Restore merges supported records without deleting current bookmarks or journal entries.',
               style: SakeenahV4Type.meta(palette).copyWith(
                 color: palette.inkMuted,
                 height: 1.6,
