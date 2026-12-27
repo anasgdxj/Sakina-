@@ -89,7 +89,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
         _surahs = surahs;
         _bookmarks = bookmarks;
         _selectedSurahNumber = selected.number;
-        _selectedAyahNumber = requestedAyah.clamp(1, selected.ayahCount);
+        _selectedAyahNumber = requestedAyah.clamp(1, selected.ayahCount).toInt();
         _loading = false;
       });
       _scrollToSavedPosition();
