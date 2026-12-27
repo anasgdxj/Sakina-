@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/bridge/android_native_bridge.dart';
+
 /// Small, versioned local store for Quran reading progress and bookmarks.
 class QuranReaderStore {
   static const String _bookmarksKey = 'quran_bookmarks_v1';
@@ -45,9 +47,32 @@ class QuranReaderStore {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setInt(_lastSurahKey, surahNumber);
     await preferences.setInt(_lastAyahKey, ayahNumber);
+    try {
+      await AndroidNativeBridge.saveQuranReadingPosition(
+        surahNumber: surahNumber,
+        ayahNumber: ayahNumber,
+      );
+    } catch (_) {
+      // SharedPreferences remains a local fallback when the native host is unavailable.
+    }
   }
 
   static Future<Map<String, int>?> loadLastRead() async {
+    try {
+      final progress = await AndroidNativeBridge.getPersonalProgressSnapshot();
+      final nativeSurah = (progress['lastReadSurah'] as num?)?.toInt();
+      final nativeAyah = (progress['lastReadAyah'] as num?)?.toInt();
+      if (nativeSurah != null &&
+          nativeAyah != null &&
+          nativeSurah >= 1 &&
+          nativeSurah <= 114 &&
+          nativeAyah >= 1) {
+        return <String, int>{'surah': nativeSurah, 'ayah': nativeAyah};
+      }
+    } catch (_) {
+      // Use the previous Flutter value if the native preference store is unavailable.
+    }
+
     final preferences = await SharedPreferences.getInstance();
     final surah = preferences.getInt(_lastSurahKey);
     final ayah = preferences.getInt(_lastAyahKey);
