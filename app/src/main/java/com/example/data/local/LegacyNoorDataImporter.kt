@@ -145,8 +145,21 @@ object LegacyNoorDataImporter {
                 dao.importLegacyNoorKnowledgeBookmarks(knowledge)
                 dao.importLegacyNoorTafsirCache(tafsir)
                 dao.insertLocalBookmarks(quranBookmarks + importedKnowledgeBookmarks)
-                for (habitLog in habitLogs) {
-                    dao.upsertLocalHabitLog(habitLog)
+                for (legacyHabitLog in habitLogs) {
+                    val existing = dao.getLocalHabitLog(legacyHabitLog.dateKey)
+                    val merged = existing?.copy(
+                        fajrDone = existing.fajrDone || legacyHabitLog.fajrDone,
+                        dhuhrDone = existing.dhuhrDone || legacyHabitLog.dhuhrDone,
+                        asrDone = existing.asrDone || legacyHabitLog.asrDone,
+                        maghribDone = existing.maghribDone || legacyHabitLog.maghribDone,
+                        ishaDone = existing.ishaDone || legacyHabitLog.ishaDone,
+                        morningAdhkarDone = existing.morningAdhkarDone || legacyHabitLog.morningAdhkarDone,
+                        eveningAdhkarDone = existing.eveningAdhkarDone || legacyHabitLog.eveningAdhkarDone,
+                        quranPagesRead = maxOf(existing.quranPagesRead, legacyHabitLog.quranPagesRead),
+                        tasbihCount = maxOf(existing.tasbihCount, legacyHabitLog.tasbihCount),
+                        charityOrGoodDeed = existing.charityOrGoodDeed || legacyHabitLog.charityOrGoodDeed
+                    ) ?: legacyHabitLog
+                    dao.upsertLocalHabitLog(merged)
                 }
                 dao.insertLegacyNoorImportMetadata(
                     LegacyNoorImportMetadataEntity(
