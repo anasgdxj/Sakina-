@@ -114,6 +114,10 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <receiver
+            android:name=".audio.RecitationTimerReceiver"
+            android:exported="false" />
+
         <service
             android:name=".audio.FloatingAdhkarOverlayService"
             android:exported="false"
