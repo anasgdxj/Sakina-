@@ -277,6 +277,16 @@ class LocalPreferencesDataStore(private val context: Context) {
         )
     }
 
+    suspend fun personalProgressSnapshot(): Map<String, Any> {
+        val prefs = context.sakeenahDataStore.data.first()
+        return mapOf(
+            "lastReadSurah" to (prefs[Keys.GUEST_SURAH] ?: 1L).coerceIn(1L, 114L),
+            "lastReadAyah" to (prefs[Keys.GUEST_AYAH] ?: 1L).coerceAtLeast(1L),
+            "tasbihTotalCount" to (prefs[Keys.GUEST_TASBIH] ?: 0L).coerceAtLeast(0L),
+            "dailyQuranGoalPages" to (prefs[Keys.GUEST_GOAL] ?: 4L).coerceIn(1L, 604L)
+        )
+    }
+
     suspend fun updateGuestProfileFields(
         cityName: String? = null,
         latitude: Double? = null,
