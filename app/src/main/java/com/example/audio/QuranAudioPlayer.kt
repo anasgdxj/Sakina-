@@ -295,6 +295,7 @@ class QuranAudioPlayer(
                             releasePlayer(abandonFocus = false)
                             currentQueue = emptyList()
                             currentIndex = 0
+                            currentQueueIsFullSurah = false
                             _state.value = _state.value.copy(isPlaying = false, isBuffering = false)
                             abandonAudioFocus()
                             unregisterNoisyReceiver()
@@ -373,6 +374,7 @@ class QuranAudioPlayer(
         releasePlayer(abandonFocus = true)
         currentQueue = emptyList()
         currentIndex = 0
+        currentQueueIsFullSurah = false
         appContext?.let { context ->
             runCatching { QuranPlaybackService.stopService(context) }
         }
