@@ -143,10 +143,6 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           prefs.getBool('prayer_location_prompted') != true &&
           !prefs.containsKey('prayer_city_index') &&
           prefs.getBool('prayer_uses_device_location') != true;
-      if (shouldRequestLocationOnFirstVisit) {
-        // Persist before requesting so a denial never creates a permission-prompt loop.
-        await prefs.setBool('prayer_location_prompted', true);
-      }
     }
     if (prefs == null) {
       // SharedPreferences may be unavailable while the native Android bridge is
@@ -297,11 +293,20 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       await stored.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
     });
     await _saveNativePrayerPreferences(city, methodId: methodId);
-    await _loadSchedule(city, methodId: methodId);
+    final fallbackScheduleReady = await _loadSchedule(city, methodId: methodId);
 
     // First-time users get a single location prompt when they open prayer times.
-    // The fallback city schedule is already available if they decline or GPS is off.
-    if (shouldRequestLocationOnFirstVisit && mounted) {
+    // Do not request permission until the fallback schedule is actually available.
+    if (shouldRequestLocationOnFirstVisit && mounted && fallbackScheduleReady) {
+      // The fallback schedule is now loaded. Persist the one-time prompt marker
+      // immediately before asking, so an interrupted calculation cannot consume
+      // the first-visit prompt without ever showing Android's permission dialog.
+      try {
+        await prefs.setBool('prayer_location_prompted', true);
+      } catch (error) {
+        debugPrint('Sakeenah first-visit location prompt state could not be saved: $error');
+      }
+      if (!mounted) return;
       await _useCurrentLocation();
     }
   }
@@ -430,8 +435,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     }
   }
 
-  Future<void> _loadSchedule(_PrayerPlace city, {required String methodId}) async {
-    if (!mounted) return;
+  Future<bool> _loadSchedule(_PrayerPlace city, {required String methodId}) async {
+    if (!mounted) return false;
     setState(() {
       _isLoadingSchedule = true;
       _scheduleError = null;
@@ -456,15 +461,19 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         );
       }).toList()
         ..sort((a, b) => a.minutesOfDay.compareTo(b.minutesOfDay));
-      if (!mounted) return;
+      if (schedule.length != _prayerLabels.length) {
+        throw const FormatException('Prayer schedule is incomplete.');
+      }
+      if (!mounted) return false;
       setState(() {
         _prayerSchedule = schedule;
         _utcOffsetMinutes = result.utcOffsetMinutes;
         _isLoadingSchedule = false;
         _scheduleError = null;
       });
+      return true;
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
       final diagnostic = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
       final detail = diagnostic.isEmpty
           ? error.runtimeType.toString()
@@ -476,6 +485,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
             ? 'تعذّر حساب المواقيت حالياً. $detail'
             : 'Prayer times could not be calculated. $detail';
       });
+      return false;
     }
   }
 
