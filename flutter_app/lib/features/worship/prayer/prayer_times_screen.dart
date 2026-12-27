@@ -156,7 +156,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       _error = null;
     });
     try {
-      final permissions = await AndroidNativeBridge.checkPermissions(
+      final permissions = await AndroidNativeBridge.checkAndRequestPermissions(
         requestNotifications: false,
         requestLocation: true,
       );
