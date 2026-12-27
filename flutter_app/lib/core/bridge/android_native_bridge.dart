@@ -123,16 +123,21 @@ class AndroidNativeBridge {
   /// The native importer verifies SHA-256 manifests and keeps the source archive for recovery.
   static Future<Map<String, dynamic>> ensureLegacyNoorDataMigrated() async {
     if (!_isAndroid) return const <String, dynamic>{'status': 'not_required'};
-    final result = await _method.invokeMapMethod<String, dynamic>(
-      'ensureLegacyNoorDataMigrated',
-    );
-    if (result == null || result['status'] != 'complete') {
-      throw PlatformException(
-        code: 'NOOR_DATA_MIGRATION_FAILED',
-        message: 'Android did not confirm the Noor data archive and import.',
+    try {
+      final result = await _method.invokeMapMethod<String, dynamic>(
+        'ensureLegacyNoorDataMigrated',
       );
+      if (result == null || result['status'] != 'complete') {
+        throw PlatformException(
+          code: 'NOOR_DATA_MIGRATION_FAILED',
+          message: 'Android did not confirm the Noor data archive and import.',
+        );
+      }
+      return result;
+    } on MissingPluginException {
+      if (kReleaseMode) rethrow;
+      return const <String, dynamic>{'status': 'not_available_in_preview'};
     }
-    return result;
   }
 
   static const EventChannel _shortcutEvents = EventChannel('com.aistudio.sakeenah/shortcut_events');
