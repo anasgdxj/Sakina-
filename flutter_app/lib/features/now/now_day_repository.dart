@@ -199,7 +199,7 @@ class NowDayRepository {
 
     return NowDaySnapshot(
       prayers: List<SakeenahPrayerMoment>.unmodifiable(moments),
-      currentLocalMinutes: calculated.currentLocalMinutes.clamp(0, 1439),
+      currentLocalMinutes: calculated.currentLocalMinutes.clamp(0, 1439).toInt(),
       utcOffsetMinutes: calculated.utcOffsetMinutes,
       cityName: cityName,
       locationIsExplicit: hasExplicitLocation,
