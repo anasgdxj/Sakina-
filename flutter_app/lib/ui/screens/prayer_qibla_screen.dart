@@ -461,14 +461,17 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         );
       }).toList()
         ..sort((a, b) => a.minutesOfDay.compareTo(b.minutesOfDay));
-      if (!mounted) return;
+      if (schedule.length != _prayerLabels.length) {
+        throw const FormatException('Prayer schedule is incomplete.');
+      }
+      if (!mounted) return false;
       setState(() {
         _prayerSchedule = schedule;
         _utcOffsetMinutes = result.utcOffsetMinutes;
         _isLoadingSchedule = false;
         _scheduleError = null;
       });
-      return schedule.isNotEmpty;
+      return true;
     } catch (error) {
       if (!mounted) return false;
       final diagnostic = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
