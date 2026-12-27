@@ -178,7 +178,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                 children: [
                   CircleAvatar(
                     radius: 25,
-                    backgroundColor: palette.surfaceMuted,
+                    backgroundColor: palette.surface,
                     backgroundImage: photoUrl.startsWith('https://')
                         ? NetworkImage(photoUrl)
                         : null,
