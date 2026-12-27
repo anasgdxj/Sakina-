@@ -1,6 +1,6 @@
 # Noor Al-Abad → Sakeenah feature parity audit
 
-Audit date: 2026-12-27. This is a source-level audit of the active Flutter/Kotlin branch compared with the original Noor Al-Abad repository. Source presence is not proof of runtime acceptance.
+Audit date: 2026-12-27 (updated with Quran-cache integrity checks). This is a source-level audit of the active Flutter/Kotlin branch compared with the original Noor Al-Abad repository. Source presence is not proof of runtime acceptance.
 
 ## Eight feature groups requested for migration
 
@@ -24,6 +24,7 @@ Audit date: 2026-12-27. This is a source-level audit of the active Flutter/Kotli
 - Integrated the Android floating overlay and home-screen adhkar widget with the embedded Flutter 44-item adhkar catalogue, including source citations; persisted the overlay's current entry and screen position, normalized escaped line breaks, and improved long-text rendering in both surfaces.
 - Added `FloatingAdhkarCatalogTest` coverage for entry order, empty/malformed catalogue behavior and multiline Arabic content.
 - Added first-visit Prayer & Qibla tests for fallback-before-permission ordering, one-time prompt behavior after denial, manual-city preservation, device-coordinate application, and withholding the prompt when the fallback schedule is incomplete.
+- Hardened Quran offline downloads: preserve edition identifiers in DTO decoding, require the exact Uthmani/Muyassar/English Sahih/Turkish Diyanet editions, verify verse/global numbering and aligned page/juz metadata, and atomically replace cached surahs only after validation. Partial seed rows remain readable but never count as complete offline copies.
 - Moved the first-visit prompt marker to after successful calculation of the complete six-entry prayer schedule.
 - Replaced the old 144 px phone dock clearance across the scrollable screens, including Adhkar & Tasbih, with the shared 16 px phone breathing-room helper; the fixed `Scaffold.bottomNavigationBar` owns the safe area, while wide layouts keep a side-rail tail. Added a screen-level widget test to keep the Adhkar screen aligned.
 - The 2.1.10 (58) production release on commit `fe08d447` passed original signing-certificate/package/version checks for all ABIs. The hybrid validation on that head passed Flutter analysis/tests and Firestore, and compiled the Android host, but six Robolectric class setups failed because the Android 15 instrumented SDK artifact could not be fetched from Maven. The next candidate caches the Robolectric artifact and retries that specific transient fetch failure.
