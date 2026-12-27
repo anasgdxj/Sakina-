@@ -220,7 +220,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: SakeenahV4Type.meta(palette).copyWith(color: palette.carmine)),
+              Text(_error!, style: SakeenahV4Type.meta(palette).copyWith(color: palette.negative)),
             ],
             const SizedBox(height: 14),
             if (signedIn)
@@ -234,7 +234,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                 onPressed: _busy || _loading ? null : _signIn,
                 icon: const Icon(Icons.account_circle_outlined),
                 label: Text(_isArabic ? 'المتابعة باستخدام Google' : 'Continue with Google'),
-                style: FilledButton.styleFrom(backgroundColor: palette.celestial),
+                style: FilledButton.styleFrom(backgroundColor: palette.mineral),
               ),
             const SizedBox(height: 12),
             Text(
