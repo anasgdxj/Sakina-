@@ -40,7 +40,7 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
     for (final row in _logs) {
       if (row['dateKey'] == key) {
         final value = row['quranPagesRead'];
-        return value is num ? value.toInt().clamp(0, 604) : 0;
+        return value is num ? value.toInt().clamp(0, 604).toInt() : 0;
       }
     }
     return 0;
