@@ -21,6 +21,13 @@ void main() {
     await prefs.setStringList('islamic_library_favorite_asma', ['1', '99']);
     await prefs.setStringList('islamic_library_completed_juz', ['1', '30']);
     await prefs.setInt('islamic_library_khatmah_target_days', 15);
+    await prefs.setString('sakeenah_khatmah_plan_v1', jsonEncode({
+      'targetDays': 30,
+      'currentPage': 82,
+      'startDate': '2026-12-01T00:00:00.000',
+      'totalPages': 604,
+    }));
+    await prefs.setInt('sakeenah_v4_dhikr_count_subhanallah', 77);
     await prefs.setString('quran_reciter_id', 'ar.husary');
     await prefs.setStringList('daily_wird_completed_2026-12-14', ['morning', 'evening']);
 
@@ -41,13 +48,15 @@ void main() {
 
     expect(decoded['app'], 'NoorAlAbad');
     expect(decoded['productId'], 'Sakeenah');
-    expect(decoded['schemaVersion'], 2);
+    expect(decoded['schemaVersion'], 3);
     expect(decoded['lastReadSurahId'], 18);
     expect(decoded['lastReadAyahNumber'], 10);
     expect(decoded['bookmarkedAyahKeys'], contains('2:255'));
     expect(decoded['favoriteAsmaIds'], containsAll([1, 99]));
     expect(decoded['completedKhatmahJuz'], containsAll([1, 30]));
     expect(decoded['quranReciterId'], 'ar.husary');
+    expect(decoded['sakeenahKhatmahPlan']['currentPage'], 82);
+    expect(decoded['sakeenahV4DhikrCounters']['subhanallah'], 77);
     expect(decoded['dailyWirdCompleted']['2026-12-14'], contains('morning'));
     expect(decoded['journalEntries'], hasLength(1));
     expect(decoded['journalEntries'][0]['sakeenahMoodKey'], 'gratitude');
@@ -60,6 +69,7 @@ void main() {
     await prefs.setStringList('islamic_library_favorite_asma', ['2']);
     await prefs.setStringList('islamic_library_completed_juz', ['1']);
     await prefs.setInt('tasbih_count', 8);
+    await prefs.setInt('sakeenah_v4_dhikr_count_subhanallah', 5);
     await prefs.setStringList('daily_wird_completed_2026-12-14', ['morning']);
 
     final journal = LocalJournalRepository();
@@ -80,6 +90,16 @@ void main() {
       'favoriteAsmaIds': [1, 99, 100],
       'completedKhatmahJuz': [1, 30, 31],
       'khatmahTargetDays': 7,
+      'sakeenahKhatmahPlan': {
+        'targetDays': 15,
+        'currentPage': 120,
+        'startDate': '2026-12-01T00:00:00.000',
+        'totalPages': 604,
+      },
+      'sakeenahV4DhikrCounters': {
+        'subhanallah': 12,
+        'alhamdulillah': 3,
+      },
       'dhikrLifetimeCount': 12,
       'quranReciterId': 'ar.minshawi',
       'dailyWirdCompleted': {
@@ -114,6 +134,10 @@ void main() {
     expect(restoredPrefs.getInt('last_ayah'), 10);
     expect(restoredPrefs.getInt('islamic_library_khatmah_target_days'), 7);
     expect(restoredPrefs.getInt('tasbih_count'), 12);
+    expect(restoredPrefs.getInt('sakeenah_v4_dhikr_count_subhanallah'), 12);
+    expect(restoredPrefs.getInt('sakeenah_v4_dhikr_count_alhamdulillah'), 3);
+    final restoredPlan = jsonDecode(restoredPrefs.getString('sakeenah_khatmah_plan_v1')!);
+    expect(restoredPlan['currentPage'], 120);
     expect(restoredPrefs.getString('quran_reciter_id'), 'ar.minshawi');
     expect(
       restoredPrefs.getStringList('daily_wird_completed_2026-12-14'),
@@ -130,6 +154,8 @@ void main() {
     expect(summary.addedCompletedJuz, 1);
     expect(summary.addedJournalEntries, 1);
     expect(summary.mergedFavoriteNames, 2);
+    expect(summary.mergedDhikrCounters, 2);
+    expect(summary.restoredKhatmahPlan, isTrue);
   });
 
   test('rejects an unrelated app backup without changing local preferences', () async {

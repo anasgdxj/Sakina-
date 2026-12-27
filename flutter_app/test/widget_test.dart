@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/main.dart';
+import 'package:sakeenah/features/worship/worship_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _native = MethodChannel('com.aistudio.sakeenah/native');
@@ -48,6 +49,24 @@ void _installNativeMocks() {
   });
 }
 
+
+Future<void> _pumpUntilFound(
+  WidgetTester tester,
+  Finder finder, {
+  int maxFrames = 20,
+}) async {
+  for (var frame = 0; frame < maxFrames; frame++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    if (finder.evaluate().isNotEmpty) return;
+  }
+  expect(finder, findsOneWidget);
+}
+
+Future<void> _pumpTransition(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 250));
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -57,52 +76,93 @@ void main() {
   testWidgets('the three new worlds expose their core destinations',
       (tester) async {
     await tester.pumpWidget(const SakeenahFlutterApp());
-    await tester.pumpAndSettle();
+    await _pumpUntilFound(tester, find.text('الآن'));
 
     expect(find.text('الآن'), findsOneWidget);
     expect(find.text('العبادة'), findsOneWidget);
     expect(find.text('الزاد'), findsOneWidget);
 
     await tester.tap(find.text('العبادة'));
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
     expect(find.text('مواقيت الصلاة'), findsOneWidget);
     expect(find.text('اتجاه القبلة'), findsOneWidget);
     expect(find.text('المصحف'), findsOneWidget);
     expect(find.text('الختمة والورد'), findsOneWidget);
     expect(find.text('الحفظ والمراجعة'), findsOneWidget);
+
+    final worshipScrollable = find.descendant(
+      of: find.byType(WorshipScreen),
+      matching: find.byType(Scrollable),
+    ).first;
+    await tester.scrollUntilVisible(
+      find.text('الأذكار'),
+      260,
+      scrollable: worshipScrollable,
+    );
     expect(find.text('الأذكار'), findsOneWidget);
+    expect(find.text('التسبيح'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('حاسبة الزكاة'),
+      260,
+      scrollable: worshipScrollable,
+    );
+    expect(find.text('حاسبة الزكاة'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('دليل الحج والعمرة'),
+      260,
+      scrollable: worshipScrollable,
+    );
+    expect(find.text('دليل الحج والعمرة'), findsOneWidget);
 
     await tester.tap(find.text('الزاد'));
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
     expect(find.text('معرفة تعود إليها. نصوص ومصادر وقراءات تحفظها وتراجعها.'),
         findsOneWidget);
     expect(find.text('من المكتبة'), findsOneWidget);
     expect(find.text('ابحث في الموضوع أو المصدر'), findsOneWidget);
 
     await tester.tap(find.text('الآن'));
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
     expect(find.text('الصلاة التالية'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('an explicit dark theme is restored from local preferences',
       (tester) async {
     SharedPreferences.setMockInitialValues({'app_theme_mode': 'obsidian_night'});
     await tester.pumpWidget(const SakeenahFlutterApp());
-    await tester.pumpAndSettle();
 
+    Future<void> waitForDarkTheme() async {
+      final appFinder = find.byType(MaterialApp);
+      for (var frame = 0; frame < 20; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        if (appFinder.evaluate().isNotEmpty &&
+            tester.widget<MaterialApp>(appFinder).themeMode == ThemeMode.dark) {
+          return;
+        }
+      }
+    }
+
+    await waitForDarkTheme();
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.dark,
     );
 
     await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
     await tester.pumpWidget(const SakeenahFlutterApp());
-    await tester.pumpAndSettle();
+    await waitForDarkTheme();
 
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.dark,
     );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   test('Sanctuary Light changes with time and avoids green palette accents', () {

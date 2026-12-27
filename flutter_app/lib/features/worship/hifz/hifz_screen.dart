@@ -142,7 +142,7 @@ class _HifzScreenState extends State<HifzScreen> {
       ),
     );
     if (chosen == null) return;
-    await _setMastery(chosen.$1, chosen.$2, 'LEARNING');
+    await _setMastery(chosen.$1, chosen.$2, 'NEW');
   }
 
   Future<void> _setMastery(int surah, int ayah, String level) async {
@@ -289,7 +289,7 @@ class _HifzScreenState extends State<HifzScreen> {
     final palette = _palette;
     final surah = (item['surahNumber'] as num?)?.toInt() ?? 1;
     final ayahNumber = (item['ayahNumber'] as num?)?.toInt() ?? 1;
-    final level = item['masteryLevel']?.toString() ?? 'LEARNING';
+    final level = item['masteryLevel']?.toString() ?? 'NEW';
     final due = _isDue(item);
     final ayah = _findAyah(surah, ayahNumber);
     String surahName = 'سورة $surah';
@@ -338,7 +338,7 @@ class _HifzScreenState extends State<HifzScreen> {
               Text(status, style: SakeenahV4Type.meta(palette)),
               const Spacer(),
               TextButton(
-                onPressed: _saving ? null : () => _setMastery(surah, ayahNumber, 'NEEDS_WORK'),
+                onPressed: _saving ? null : () => _setMastery(surah, ayahNumber, 'NEW'),
                 child: Text(_isArabic ? 'تحتاج تثبيت' : 'Needs work'),
               ),
               TextButton(
