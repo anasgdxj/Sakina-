@@ -272,7 +272,7 @@ class _HijriCalendarScreenState extends State<HijriCalendarScreen> {
     final firstDay = _monthDays.isNotEmpty
         ? ((_monthDays.first['dayOfWeekCalendar'] as num?)?.toInt() ?? 1)
         : 1;
-    final leading = firstDay.clamp(0, 6).toInt();
+    final leading = (firstDay - 1).clamp(0, 6).toInt();
     final itemCount = leading + _monthDays.length;
     return GridView.builder(
       shrinkWrap: true,
