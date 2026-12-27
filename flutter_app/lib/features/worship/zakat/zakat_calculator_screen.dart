@@ -175,7 +175,17 @@ class _ZakatCalculatorScreenState extends State<ZakatCalculatorScreen> {
                 style: SakeenahV4Type.body(p).copyWith(color: p.inkMuted),
               ),
               const SizedBox(height: 20),
-              _field(_isArabic ? 'رمز العملة (EUR، TRY...)' : 'Currency code (EUR, TRY...)', _currency),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 11),
+                child: TextField(
+                  controller: _currency,
+                  keyboardType: TextInputType.text,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: InputDecoration(
+                    labelText: _isArabic ? 'رمز العملة (EUR، TRY...)' : 'Currency code (EUR, TRY...)',
+                  ),
+                ),
+              ),
               const SizedBox(height: 9),
               Text(_isArabic ? 'الأصول' : 'Assets', style: SakeenahV4Type.section(p).copyWith(fontSize: 18)),
               const SizedBox(height: 10),
