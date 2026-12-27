@@ -358,7 +358,9 @@ class LocalPreferencesDataStore(private val context: Context) {
     
                     val lang = normalizeLegacyNoorLanguage(stringValue("app_language"))
                     val reciter = mapLegacyNoorReciter(stringValue("reciter_id"))
-                    val cityId = stringValue("selected_city_id") ?: "makkah"
+                    val savedCityId = stringValue("selected_city_id")
+                    val cityId = savedCityId ?: "makkah"
+                    val hasSavedCity = !savedCityId.isNullOrBlank()
                     val cityKey = cityId.lowercase().replace("_", "").replace("-", "").replace(" ", "")
                     val city = PrayerCalculator.presetCities.firstOrNull {
                         it.nameEn.lowercase().replace(" ", "") == cityKey ||
@@ -405,12 +407,23 @@ class LocalPreferencesDataStore(private val context: Context) {
                         if (current[Keys.GUEST_SURAH] == null && safeSurah != null) current[Keys.GUEST_SURAH] = safeSurah.toLong()
                         if (current[Keys.GUEST_AYAH] == null && safeAyah != null) current[Keys.GUEST_AYAH] = safeAyah.toLong()
                         if (current[Keys.GUEST_TASBIH] == null && safeTasbih != null) current[Keys.GUEST_TASBIH] = safeTasbih
-                        if (current[Keys.GUEST_CITY] == null) {
-                            current[Keys.GUEST_CITY] = if (validGps) "موقعي المحفوظ" else city?.nameAr ?: cityId
+                        if (validGps || hasSavedCity) {
+                            if (current[Keys.GUEST_CITY] == null) {
+                                current[Keys.GUEST_CITY] = if (validGps) "موقعي المحفوظ" else city?.nameAr ?: cityId
+                            }
+                            if (current[Keys.GUEST_LAT] == null) {
+                                val savedLatitude = if (validGps) lat else city?.latitude
+                                if (savedLatitude != null) current[Keys.GUEST_LAT] = savedLatitude
+                            }
+                            if (current[Keys.GUEST_LNG] == null) {
+                                val savedLongitude = if (validGps) lon else city?.longitude
+                                if (savedLongitude != null) current[Keys.GUEST_LNG] = savedLongitude
+                            }
                         }
-                        if (current[Keys.GUEST_LAT] == null) current[Keys.GUEST_LAT] = if (validGps) lat!! else city?.latitude ?: 21.4225
-                        if (current[Keys.GUEST_LNG] == null) current[Keys.GUEST_LNG] = if (validGps) lon!! else city?.longitude ?: 39.8262
                         if (current[Keys.GUEST_METHOD] == null && method != null) current[Keys.GUEST_METHOD] = method
+                        if (current[Keys.GUEST_USES_DEVICE_TIME_ZONE] == null && validGps) {
+                            current[Keys.GUEST_USES_DEVICE_TIME_ZONE] = true
+                        }
                         if (current[snapshotKey] == null) current[snapshotKey] = snapshot
                         current[fullImportKey] = true
                     }
