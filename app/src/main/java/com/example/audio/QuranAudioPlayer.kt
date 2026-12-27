@@ -141,7 +141,7 @@ class QuranAudioPlayer(
         if (!currentQueueIsFullSurah || activeSurah !in 1..114 || finalAyah == null || finalAyah <= 0) {
             return null
         }
-        appContext?.let(QuranPlaybackService::cancelStopTimer)
+        appContext?.let { context -> QuranPlaybackService.cancelStopTimer(context) }
         recitationTimerPlan = RecitationTimerPolicy.atSurahEnd(activeSurah, finalAyah)
         publishRecitationTimerState()
         return recitationTimerPlan
