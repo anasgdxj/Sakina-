@@ -374,7 +374,7 @@ class LocalPreferencesDataStore(private val context: Context) {
                         }
                     }.toString()
     
-                    val fullImportKey = booleanPreferencesKey("legacy_noor_preferences_imported_v2")
+                    val fullImportKey = Keys.LEGACY_NOOR_IMPORT_V2
                     val snapshotKey = stringPreferencesKey("legacy_noor_preferences_snapshot_v2")
                     var alreadyImported = false
                     var importedLanguage = false
@@ -407,8 +407,6 @@ class LocalPreferencesDataStore(private val context: Context) {
                     LegacyNoorPreferenceImportResult(importedLanguage, importedReciter, alreadyImported)
                 }
             }
-}
-
 }
 
 
