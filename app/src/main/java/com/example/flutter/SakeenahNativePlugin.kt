@@ -205,7 +205,11 @@ class SakeenahNativePlugin :
                                 "activeAyahNumber" to s.activeAyahNumber,
                                 "isPlaying" to s.isPlaying,
                                 "isBuffering" to s.isBuffering,
-                                "errorMessage" to s.errorMessage
+                                "errorMessage" to s.errorMessage,
+                                "recitationTimerMode" to s.recitationTimerMode,
+                                "recitationTimerDeadlineElapsedMs" to s.recitationTimerDeadlineElapsedMs,
+                                "recitationTimerSurahNumber" to s.recitationTimerSurahNumber,
+                                "recitationTimerFinalAyahNumber" to s.recitationTimerFinalAyahNumber
                             )
                         )
                     }
@@ -1480,6 +1484,75 @@ class SakeenahNativePlugin :
             "stopQuranAudio" -> {
                 audioPlayer.stop()
                 result.success(null)
+            }
+
+            "getQuranRecitationTimer" -> {
+                val state = audioPlayer.state.value
+                result.success(
+                    mapOf(
+                        "mode" to state.recitationTimerMode,
+                        "deadlineElapsedRealtimeMs" to state.recitationTimerDeadlineElapsedMs,
+                        "surahNumber" to state.recitationTimerSurahNumber,
+                        "finalAyahNumber" to state.recitationTimerFinalAyahNumber
+                    )
+                )
+            }
+
+            "setQuranRecitationTimer" -> {
+                val mode = call.argument<String>("mode")?.trim()?.uppercase()
+                try {
+                    val state = when (mode) {
+                        "DURATION" -> {
+                            val minutes = call.argument<Int>("durationMinutes") ?: 0
+                            audioPlayer.setStopAfterDuration(minutes)
+                            audioPlayer.state.value
+                        }
+                        "SURAH_END" -> {
+                            if (audioPlayer.setStopAtSurahEnd() == null) {
+                                result.error(
+                                    "RECITATION_NOT_ACTIVE",
+                                    "Start Quran recitation before choosing the end-of-surah timer.",
+                                    null
+                                )
+                                return
+                            }
+                            audioPlayer.state.value
+                        }
+                        else -> {
+                            result.error(
+                                "INVALID_RECITATION_TIMER",
+                                "Choose a duration or the end of the current surah.",
+                                null
+                            )
+                            return
+                        }
+                    }
+                    result.success(
+                        mapOf(
+                            "mode" to state.recitationTimerMode,
+                            "deadlineElapsedRealtimeMs" to state.recitationTimerDeadlineElapsedMs,
+                            "surahNumber" to state.recitationTimerSurahNumber,
+                            "finalAyahNumber" to state.recitationTimerFinalAyahNumber
+                        )
+                    )
+                } catch (error: IllegalArgumentException) {
+                    result.error(
+                        "INVALID_RECITATION_TIMER",
+                        error.localizedMessage ?: "The recitation timer duration is invalid.",
+                        null
+                    )
+                } catch (error: Exception) {
+                    result.error(
+                        "RECITATION_TIMER_FAILED",
+                        error.localizedMessage ?: "Unable to set the recitation timer.",
+                        null
+                    )
+                }
+            }
+
+            "cancelQuranRecitationTimer" -> {
+                audioPlayer.cancelRecitationTimer()
+                result.success(true)
             }
 
             "openTanzilSource" -> {
