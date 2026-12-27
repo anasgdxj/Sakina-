@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme/sakeenah_theme.dart';
 import 'core/bridge/android_native_bridge.dart';
-import 'ui/screens/sakeenah_shell.dart';
+import 'app/sakeenah_v4_shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -226,12 +226,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
               },
             );
           }
-          return SakeenahShell(
-            currentLocale: _locale,
-            themeMode: _themeMode,
-            onLocaleChanged: _updateLocale,
-            onThemeModeChanged: _updateThemeMode,
-          );
+          return SakeenahV4Shell(locale: _locale);
         },
       ),
     );
