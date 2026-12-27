@@ -93,6 +93,22 @@ class AndroidNativeBridge {
     final rows = await _method.invokeListMethod<dynamic>('deleteDhikrBookmark', {'id': id}) ?? const [];
     return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
   }
+  /// Archive and import Noor user data exactly once before the redesigned experience opens.
+  /// The native importer verifies SHA-256 manifests and keeps the source archive for recovery.
+  static Future<Map<String, dynamic>> ensureLegacyNoorDataMigrated() async {
+    if (!_isAndroid) return const <String, dynamic>{'status': 'not_required'};
+    final result = await _method.invokeMapMethod<String, dynamic>(
+      'ensureLegacyNoorDataMigrated',
+    );
+    if (result == null || result['status'] != 'complete') {
+      throw PlatformException(
+        code: 'NOOR_DATA_MIGRATION_FAILED',
+        message: 'Android did not confirm the Noor data archive and import.',
+      );
+    }
+    return result;
+  }
+
   static const EventChannel _shortcutEvents = EventChannel('com.aistudio.sakeenah/shortcut_events');
 
   @visibleForTesting
