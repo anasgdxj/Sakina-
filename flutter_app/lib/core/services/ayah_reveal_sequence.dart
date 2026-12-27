@@ -25,5 +25,5 @@ class AyahRevealSequence {
   static int wordCount(String text) => RegExp(r'\S+').allMatches(text).length;
 
   static int clampVisibleWords(String text, int visibleWordCount) =>
-      visibleWordCount.clamp(0, wordCount(text));
+      visibleWordCount.clamp(0, wordCount(text)).toInt();
 }
