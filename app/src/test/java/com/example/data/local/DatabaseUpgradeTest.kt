@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -15,7 +16,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class DatabaseUpgradeTest {
     @Test
-    fun unsupportedUpgradePreservesOriginalFile() {
+    fun unsupportedUpgradePreservesOriginalFile() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val databaseName = "sakeenah-upgrade-preservation-test.db"
         context.deleteDatabase(databaseName)
