@@ -31,6 +31,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.GeomagneticField
 import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -172,14 +173,26 @@ class SakeenahNativePlugin :
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
                 val sm = appContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
                 val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: return
+                val coordinates = arguments as? Map<*, *>
+                val latitude = (coordinates?.get("latitude") as? Number)?.toFloat() ?: 21.4225f
+                val longitude = (coordinates?.get("longitude") as? Number)?.toFloat() ?: 39.8262f
+                val altitude = (coordinates?.get("altitude") as? Number)?.toFloat() ?: 0f
+                val geomagneticField = GeomagneticField(
+                    latitude,
+                    longitude,
+                    altitude,
+                    System.currentTimeMillis()
+                )
+                val declination = geomagneticField.declination.toDouble()
                 val matrix = FloatArray(9)
                 val orientation = FloatArray(3)
                 val l = object : SensorEventListener {
                     override fun onSensorChanged(event: SensorEvent) {
                         SensorManager.getRotationMatrixFromVector(matrix, event.values)
                         SensorManager.getOrientation(matrix, orientation)
-                        val deg = (Math.toDegrees(orientation[0].toDouble()) + 360.0) % 360.0
-                        events.success(deg)
+                        val magneticAzimuth = Math.toDegrees(orientation[0].toDouble())
+                        val trueAzimuth = (magneticAzimuth + declination + 360.0) % 360.0
+                        events.success(trueAzimuth)
                     }
 
                     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
