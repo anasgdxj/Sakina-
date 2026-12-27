@@ -670,9 +670,9 @@ class _DayCyclePainter extends CustomPainter {
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round;
     canvas.drawArc(rect, math.pi, math.pi, false, trackPaint);
-    canvas.drawArc(rect, math.pi, math.pi * progress.clamp(0.0, 1.0), false, activePaint);
+    canvas.drawArc(rect, math.pi, math.pi * progress.clamp(0.0, 1.0).toDouble(), false, activePaint);
 
-    final angle = math.pi + math.pi * progress.clamp(0.0, 1.0);
+    final angle = math.pi + math.pi * progress.clamp(0.0, 1.0).toDouble();
     final position = Offset(
       center.dx + radiusX * math.cos(angle),
       center.dy + radiusY * math.sin(angle),
