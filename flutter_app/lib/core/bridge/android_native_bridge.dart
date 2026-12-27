@@ -169,6 +169,52 @@ class AndroidNativeBridge {
         false;
   }
 
+  static Future<Map<String, dynamic>> getPersonalProgressSnapshot() async {
+    if (!_isAndroid) {
+      return const <String, dynamic>{
+        'lastReadSurah': 1,
+        'lastReadAyah': 1,
+        'tasbihTotalCount': 0,
+        'dailyQuranGoalPages': 4,
+      };
+    }
+    final result = await _method.invokeMapMethod<String, dynamic>('getPersonalProgressSnapshot');
+    if (result == null) {
+      throw PlatformException(
+        code: 'EMPTY_PERSONAL_PROGRESS',
+        message: 'Android did not return the saved worship progress.',
+      );
+    }
+    return result;
+  }
+
+  static Future<bool> saveQuranReadingPosition({
+    required int surahNumber,
+    required int ayahNumber,
+  }) async {
+    if (!_isAndroid) return false;
+    return await _method.invokeMethod<bool>('saveQuranReadingPosition', {
+          'surahNumber': surahNumber,
+          'ayahNumber': ayahNumber,
+        }) ??
+        false;
+  }
+
+  static Future<int> saveTasbihTotalCount(int totalCount) async {
+    if (totalCount < 0) throw ArgumentError.value(totalCount, 'totalCount');
+    if (!_isAndroid) return totalCount;
+    final value = await _method.invokeMethod<int>('saveTasbihTotalCount', {
+      'totalCount': totalCount,
+    });
+    if (value == null) {
+      throw PlatformException(
+        code: 'EMPTY_TASBIH_SAVE',
+        message: 'Android did not confirm the saved tasbih count.',
+      );
+    }
+    return value;
+  }
+
   static Future<Map<String, dynamic>> getQuietHoursSettings() async {
     if (!_isAndroid) {
       return <String, dynamic>{
