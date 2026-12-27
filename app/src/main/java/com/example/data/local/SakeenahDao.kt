@@ -23,6 +23,12 @@ interface SakeenahDao {
     @Query("SELECT COUNT(*) FROM ayahs WHERE surahNumber = :surahNumber")
     suspend fun getAyahCountForSurah(surahNumber: Int): Int
 
+    @Query("SELECT * FROM ayahs WHERE surahNumber = :surahNumber ORDER BY ayahNumber ASC")
+    suspend fun getAyahsForSurahSnapshot(surahNumber: Int): List<AyahEntity>
+
+    @Query("DELETE FROM ayahs WHERE surahNumber = :surahNumber")
+    suspend fun deleteAyahsForSurah(surahNumber: Int)
+
     @Query("SELECT COUNT(DISTINCT surahNumber) FROM ayahs")
     fun observeCachedSurahCount(): Flow<Int>
 
