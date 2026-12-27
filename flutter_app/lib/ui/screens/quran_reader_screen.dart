@@ -52,7 +52,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   String? _localAudioErrorMessage;
   String _recitationTimerMode = 'OFF';
   int? _recitationTimerMinutes;
-  int? _recitationTimerSurahNumber;
 
   String? get _visibleAudioErrorMessage {
     final nativeMessage = widget.audioErrorMessage?.trim();
@@ -89,8 +88,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         _recitationTimerMode = status['mode']?.toString() ?? 'OFF';
         _recitationTimerMinutes =
             (status['durationMinutes'] as num?)?.toInt();
-        _recitationTimerSurahNumber =
-            (status['surahNumber'] as num?)?.toInt();
       });
     } catch (_) {
       // Timer status is optional; it must not block reading or playback.
@@ -131,8 +128,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       setState(() {
         _recitationTimerMode = result['mode']?.toString() ?? mode;
         _recitationTimerMinutes = minutes;
-        _recitationTimerSurahNumber =
-            (result['surahNumber'] as num?)?.toInt();
       });
     });
   }
@@ -144,7 +139,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       setState(() {
         _recitationTimerMode = 'OFF';
         _recitationTimerMinutes = null;
-        _recitationTimerSurahNumber = null;
       });
     });
   }
