@@ -8,6 +8,7 @@ enum class RecitationTimerMode {
 
 data class RecitationTimerPlan(
     val mode: RecitationTimerMode = RecitationTimerMode.OFF,
+    val durationMinutes: Int? = null,
     val deadlineElapsedRealtimeMs: Long? = null,
     val targetSurahNumber: Int? = null,
     val targetFinalAyahNumber: Int? = null
@@ -44,6 +45,7 @@ object RecitationTimerPolicy {
         }
         return RecitationTimerPlan(
             mode = RecitationTimerMode.DURATION,
+            durationMinutes = durationMinutes,
             deadlineElapsedRealtimeMs =
                 nowElapsedRealtimeMs + durationMinutes.toLong() * 60_000L
         )
