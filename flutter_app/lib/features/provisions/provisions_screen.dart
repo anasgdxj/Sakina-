@@ -376,6 +376,25 @@ class _KnowledgeDetailSheet extends StatelessWidget {
     required this.isArabic,
   });
 
+  String _gradeLabel(String grade) {
+    if (!isArabic) {
+      return switch (grade) {
+        'MUTTAFAQ_ALAYH' => 'Agreed upon',
+        'SAHIH' => 'Authentic',
+        'HASAN' => 'Hasan',
+        'DAIF' => 'Weak',
+        _ => grade,
+      };
+    }
+    return switch (grade) {
+      'MUTTAFAQ_ALAYH' => 'متفق عليه',
+      'SAHIH' => 'صحيح',
+      'HASAN' => 'حسن',
+      'DAIF' => 'ضعيف',
+      _ => grade,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
