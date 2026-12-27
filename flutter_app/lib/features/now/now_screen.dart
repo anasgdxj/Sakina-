@@ -11,6 +11,7 @@ class NowScreen extends StatefulWidget {
   final bool isArabic;
   final VoidCallback onOpenQuran;
   final VoidCallback onOpenAdhkar;
+  final VoidCallback onOpenSettings;
 
   const NowScreen({
     super.key,
@@ -18,6 +19,7 @@ class NowScreen extends StatefulWidget {
     required this.isArabic,
     required this.onOpenQuran,
     required this.onOpenAdhkar,
+    required this.onOpenSettings,
   });
 
   @override
@@ -251,6 +253,12 @@ class _NowScreenState extends State<NowScreen> {
           visualDensity: VisualDensity.compact,
           onPressed: _loading ? null : _load,
           icon: Icon(Icons.refresh_rounded, color: palette.inkMuted, size: 19),
+        ),
+        IconButton(
+          tooltip: _isArabic ? 'الإعدادات' : 'Settings',
+          visualDensity: VisualDensity.compact,
+          onPressed: widget.onOpenSettings,
+          icon: Icon(Icons.tune_rounded, color: palette.inkMuted, size: 19),
         ),
       ],
     );
