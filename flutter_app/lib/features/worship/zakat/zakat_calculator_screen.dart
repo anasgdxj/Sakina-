@@ -81,18 +81,18 @@ class _ZakatCalculatorScreenState extends State<ZakatCalculatorScreen> {
       final p = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
-        _currency.text = p.getString('\${_prefix}currency') ?? '';
-        _cash.text = p.getString('\${_prefix}cash') ?? '0';
-        _savings.text = p.getString('\${_prefix}savings') ?? '0';
-        _trade.text = p.getString('\${_prefix}trade') ?? '0';
-        _investments.text = p.getString('\${_prefix}investments') ?? '0';
-        _goldValue.text = p.getString('\${_prefix}gold_value') ?? '0';
-        _silverValue.text = p.getString('\${_prefix}silver_value') ?? '0';
-        _debts.text = p.getString('\${_prefix}debts') ?? '0';
-        _goldPrice.text = p.getString('\${_prefix}gold_price') ?? '';
-        _silverPrice.text = p.getString('\${_prefix}silver_price') ?? '';
-        _hawlComplete = p.getBool('\${_prefix}hawl') ?? false;
-        final raw = p.getString('\${_prefix}standard');
+        _currency.text = p.getString('${_prefix}currency') ?? '';
+        _cash.text = p.getString('${_prefix}cash') ?? '0';
+        _savings.text = p.getString('${_prefix}savings') ?? '0';
+        _trade.text = p.getString('${_prefix}trade') ?? '0';
+        _investments.text = p.getString('${_prefix}investments') ?? '0';
+        _goldValue.text = p.getString('${_prefix}gold_value') ?? '0';
+        _silverValue.text = p.getString('${_prefix}silver_value') ?? '0';
+        _debts.text = p.getString('${_prefix}debts') ?? '0';
+        _goldPrice.text = p.getString('${_prefix}gold_price') ?? '';
+        _silverPrice.text = p.getString('${_prefix}silver_price') ?? '';
+        _hawlComplete = p.getBool('${_prefix}hawl') ?? false;
+        final raw = p.getString('${_prefix}standard');
         _standard = NisabStandard.values.firstWhere(
           (e) => e.name == raw,
           orElse: () => NisabStandard.gold85,
@@ -107,18 +107,18 @@ class _ZakatCalculatorScreenState extends State<ZakatCalculatorScreen> {
   Future<void> _persist() async {
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setString('\${_prefix}currency', _currency.text);
-      await p.setString('\${_prefix}cash', _cash.text);
-      await p.setString('\${_prefix}savings', _savings.text);
-      await p.setString('\${_prefix}trade', _trade.text);
-      await p.setString('\${_prefix}investments', _investments.text);
-      await p.setString('\${_prefix}gold_value', _goldValue.text);
-      await p.setString('\${_prefix}silver_value', _silverValue.text);
-      await p.setString('\${_prefix}debts', _debts.text);
-      await p.setString('\${_prefix}gold_price', _goldPrice.text);
-      await p.setString('\${_prefix}silver_price', _silverPrice.text);
-      await p.setBool('\${_prefix}hawl', _hawlComplete);
-      await p.setString('\${_prefix}standard', _standard.name);
+      await p.setString('${_prefix}currency', _currency.text);
+      await p.setString('${_prefix}cash', _cash.text);
+      await p.setString('${_prefix}savings', _savings.text);
+      await p.setString('${_prefix}trade', _trade.text);
+      await p.setString('${_prefix}investments', _investments.text);
+      await p.setString('${_prefix}gold_value', _goldValue.text);
+      await p.setString('${_prefix}silver_value', _silverValue.text);
+      await p.setString('${_prefix}debts', _debts.text);
+      await p.setString('${_prefix}gold_price', _goldPrice.text);
+      await p.setString('${_prefix}silver_price', _silverPrice.text);
+      await p.setBool('${_prefix}hawl', _hawlComplete);
+      await p.setString('${_prefix}standard', _standard.name);
       if (mounted && _error != null) setState(() => _error = null);
     } catch (_) {
       if (mounted) setState(() => _error = _isArabic ? 'تعذّر حفظ المدخلات محلياً.' : 'Inputs could not be saved.');
@@ -136,7 +136,7 @@ class _ZakatCalculatorScreenState extends State<ZakatCalculatorScreen> {
 
   String _money(double value) => _currencyCode.isEmpty
       ? value.toStringAsFixed(2)
-      : '\${value.toStringAsFixed(2)} $_currencyCode';
+      : '${value.toStringAsFixed(2)} $_currencyCode';
 
   Widget _field(String label, TextEditingController c) {
     return Padding(
