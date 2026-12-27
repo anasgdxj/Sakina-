@@ -224,7 +224,9 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       latitude: latitude,
       longitude: longitude,
       methodId: methodId,
-      languageCode: _isArabic ? 'ar' : 'en',
+      languageCode: _isArabic
+          ? 'ar'
+          : (Localizations.localeOf(context).languageCode == 'tr' ? 'tr' : 'en'),
       enabled: enabled,
       timeZoneId: timeZoneId,
       usesDeviceTimeZone: usesDeviceTimeZone,

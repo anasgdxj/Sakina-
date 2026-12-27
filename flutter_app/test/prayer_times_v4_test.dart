@@ -69,11 +69,21 @@ void _installMocks({
   });
 }
 
-Widget _screen() => const MaterialApp(
+Widget _screen({
+  Locale locale = const Locale('en'),
+  bool isArabic = true,
+}) =>
+    MaterialApp(
+      locale: locale,
+      supportedLocales: const [
+        Locale('ar'),
+        Locale('en'),
+        Locale('tr'),
+      ],
       home: Scaffold(
         body: PrayerTimesScreen(
           palette: SakeenahV4Palette.light,
-          isArabic: true,
+          isArabic: isArabic,
         ),
       ),
     );
@@ -233,4 +243,35 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool('prayer_reminders_enabled'), isNot(true));
   });
+  testWidgets('uses the selected Turkish locale for native prayer reminders',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'prayer_city_name': 'Bucharest',
+      'prayer_latitude': 44.4268,
+      'prayer_longitude': 26.1025,
+      'prayer_method': 'MWL',
+      'prayer_timezone_id': 'Europe/Bucharest',
+      'prayer_uses_device_timezone': false,
+    });
+    final calls = <MethodCall>[];
+    _installMocks(
+      calls: calls,
+      hasExplicitLocation: true,
+    );
+
+    await tester.pumpWidget(_screen(
+      locale: const Locale('tr'),
+      isArabic: false,
+    ));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    final scheduleCall = calls.singleWhere(
+      (call) => call.method == 'schedulePrayerReminders',
+    );
+    expect(scheduleCall.arguments['languageCode'], 'tr');
+  });
+
 }
