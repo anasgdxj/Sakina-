@@ -190,7 +190,7 @@ jobs:
             test -s "$APK"
             "$SDK_APKSIGNER" verify --verbose "$APK"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/release-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='56' versionName='2.1.8'" "$RUNNER_TEMP/release-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='57' versionName='2.1.9'" "$RUNNER_TEMP/release-badging.txt"
             printf '%s  ' "$(basename "$APK")"
             stat -c '%s bytes' "$APK"
             COUNT=$((COUNT + 1))
