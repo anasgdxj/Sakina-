@@ -95,11 +95,7 @@ class AndroidNativeBridge {
   }
   static const EventChannel _shortcutEvents = EventChannel('com.aistudio.sakeenah/shortcut_events');
 
-  @visibleForTesting
-  static bool? androidOverrideForTesting;
-
-  static bool get _isAndroid =>
-      !kIsWeb && (androidOverrideForTesting ?? (defaultTargetPlatform == TargetPlatform.android));
+  static bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   /// Read the current Hijri date and lunar phase from the native Android calendar engine.
   static Future<Map<String, dynamic>> getHijriSnapshot() async {

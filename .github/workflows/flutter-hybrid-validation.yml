@@ -93,9 +93,9 @@ jobs:
       - name: Verify synchronized Android and Flutter versions
         run: |
           set -euo pipefail
-          grep -F 'version: 2.1.10+58' flutter_app/pubspec.yaml
-          grep -F 'versionCode = 58' app/build.gradle.kts
-          grep -F 'versionName = "2.1.10"' app/build.gradle.kts
+          grep -F 'version: 2.1.11+59' flutter_app/pubspec.yaml
+          grep -F 'versionCode = 59' app/build.gradle.kts
+          grep -F 'versionName = "2.1.11"' app/build.gradle.kts
 
       - name: Analyze Dart source
         working-directory: flutter_app
@@ -122,6 +122,14 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      - name: Cache Robolectric Android runtime artifacts
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-android-sdk-15-v1
+          restore-keys: |
+            ${{ runner.os }}-robolectric-android-sdk-
+
       - name: Build Kotlin host with embedded Flutter
         env:
           # Robolectric downloads its Android runtime outside Gradle dependency resolution.
@@ -139,7 +147,7 @@ jobs:
             if [ "$status" -eq 0 ]; then
               exit 0
             fi
-            if [ "$attempt" -eq 3 ] || ! grep -Eqi 'HTTP 429|status code 429|HTTP response code: 429|Too Many Requests' "$RUNNER_TEMP/gradle-hybrid-build.log"; then
+            if [ "$attempt" -eq 3 ] || ! grep -Eqi 'HTTP 429|status code 429|HTTP response code: 429|Too Many Requests|Failed to fetch maven artifact org\.robolectric:android-all-instrumented' "$RUNNER_TEMP/gradle-hybrid-build.log"; then
               exit "$status"
             fi
             delay=$((attempt * 30))
@@ -190,7 +198,7 @@ jobs:
             test -s "$APK"
             "$SDK_APKSIGNER" verify --verbose "$APK"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/release-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='58' versionName='2.1.10'" "$RUNNER_TEMP/release-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='59' versionName='2.1.11'" "$RUNNER_TEMP/release-badging.txt"
             printf '%s  ' "$(basename "$APK")"
             stat -c '%s bytes' "$APK"
             COUNT=$((COUNT + 1))

@@ -43,13 +43,14 @@ Widget _prayerScreen() {
 void _installNativeMocks({
   required List<MethodCall> calls,
   required bool locationGranted,
+  Map<String, dynamic> prayerCalculation = _prayerCalculation,
 }) {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_nativeChannel, (call) async {
     calls.add(call);
     switch (call.method) {
       case 'calculatePrayerTimes':
-        return _prayerCalculation;
+        return prayerCalculation;
       case 'savePrayerPreferences':
         return true;
       case 'checkPermissions':
@@ -112,6 +113,7 @@ void main() {
 
       var prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('prayer_location_prompted'), isTrue);
+      expect(prefs.getBool('prayer_uses_device_location'), isNot(true));
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(_prayerScreen());
@@ -161,6 +163,42 @@ void main() {
     expect(prefs.getString('prayer_method'), 'DIYANET');
     expect(prefs.getBool('prayer_location_prompted'), isNull);
   });
+
+  testWidgets(
+    'does not consume the first-visit prompt when the fallback schedule is incomplete',
+    (tester) async {
+      final calls = <MethodCall>[];
+      final incompletePrayers = Map<String, dynamic>.from(
+        _prayerCalculation['prayers']! as Map,
+      )..remove('ISHA');
+      _installNativeMocks(
+        calls: calls,
+        locationGranted: false,
+        prayerCalculation: {
+          ..._prayerCalculation,
+          'prayers': incompletePrayers,
+        },
+      );
+
+      await tester.pumpWidget(_prayerScreen());
+      await tester.pumpAndSettle();
+
+      expect(
+        calls.where((call) => call.method == 'calculatePrayerTimes'),
+        hasLength(1),
+      );
+      expect(
+        calls.where((call) => call.method == 'checkPermissions'),
+        isEmpty,
+      );
+      expect(
+        calls.where((call) => call.method == 'getCurrentLocation'),
+        isEmpty,
+      );
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('prayer_location_prompted'), isNull);
+    },
+  );
 
   testWidgets('granted first-visit permission applies the actual device coordinates',
       (tester) async {
