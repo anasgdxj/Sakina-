@@ -31,12 +31,6 @@ class QuranPlaybackService : Service() {
                 stopSelf()
                 return START_NOT_STICKY
             }
-            ACTION_TIMER_EXPIRED -> {
-                activeStopHandler?.invoke()
-                stopForegroundCompat()
-                stopSelf()
-                return START_NOT_STICKY
-            }
             ACTION_UPDATE -> {
                 val title = intent.getStringExtra(EXTRA_TITLE) ?: getString(R.string.app_name)
                 val subtitle = intent.getStringExtra(EXTRA_SUBTITLE) ?: ""
@@ -127,7 +121,6 @@ class QuranPlaybackService : Service() {
         private const val ACTION_UPDATE = "com.example.audio.ACTION_UPDATE"
         private const val ACTION_TOGGLE = "com.example.audio.ACTION_TOGGLE"
         private const val ACTION_STOP = "com.example.audio.ACTION_STOP"
-        private const val ACTION_TIMER_EXPIRED = "com.example.audio.ACTION_TIMER_EXPIRED"
         private const val TIMER_PENDING_REQUEST_CODE = 5110
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_SUBTITLE = "extra_subtitle"
@@ -198,10 +191,10 @@ class QuranPlaybackService : Service() {
         }
 
         private fun timerPendingIntent(context: Context): PendingIntent {
-            val intent = Intent(context, QuranPlaybackService::class.java).apply {
-                action = ACTION_TIMER_EXPIRED
+            val intent = Intent(context, RecitationTimerReceiver::class.java).apply {
+                action = RecitationTimerReceiver.ACTION_RECITATION_TIMER_EXPIRED
             }
-            return PendingIntent.getService(
+            return PendingIntent.getBroadcast(
                 context,
                 TIMER_PENDING_REQUEST_CODE,
                 intent,
