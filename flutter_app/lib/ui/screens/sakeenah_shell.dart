@@ -875,7 +875,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         ];
 
         return Theme(
-          data: v3Palette.toThemeData(),
+          data: v3Palette.toThemeData(fontFamily: 'IBMPlexSansArabic'),
           child: Scaffold(
           backgroundColor: palette.canvas,
           extendBody: false,
