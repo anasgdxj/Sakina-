@@ -40,8 +40,8 @@ class _QuietHoursSettingsCardState extends State<QuietHoursSettingsCard> {
       if (!mounted) return;
       setState(() {
         _enabled = settings['enabled'] == true;
-        _startMinute = ((settings['startMinute'] as num?)?.toInt() ?? 22 * 60).clamp(0, 1439);
-        _endMinute = ((settings['endMinute'] as num?)?.toInt() ?? 7 * 60).clamp(0, 1439);
+        _startMinute = ((settings['startMinute'] as num?)?.toInt() ?? 22 * 60).clamp(0, 1439).toInt();
+        _endMinute = ((settings['endMinute'] as num?)?.toInt() ?? 7 * 60).clamp(0, 1439).toInt();
         _allowPrayerReminders = settings['allowPrayerReminders'] != false;
         _loading = false;
       });
@@ -81,8 +81,8 @@ class _QuietHoursSettingsCardState extends State<QuietHoursSettingsCard> {
       if (!mounted) return;
       setState(() {
         _enabled = saved['enabled'] == true;
-        _startMinute = ((saved['startMinute'] as num?)?.toInt() ?? nextStart).clamp(0, 1439);
-        _endMinute = ((saved['endMinute'] as num?)?.toInt() ?? nextEnd).clamp(0, 1439);
+        _startMinute = ((saved['startMinute'] as num?)?.toInt() ?? nextStart).clamp(0, 1439).toInt();
+        _endMinute = ((saved['endMinute'] as num?)?.toInt() ?? nextEnd).clamp(0, 1439).toInt();
         _allowPrayerReminders = saved['allowPrayerReminders'] == true;
       });
     } catch (_) {
