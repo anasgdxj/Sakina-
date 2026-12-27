@@ -11,6 +11,7 @@ import '../../data/quran_asset_repository.dart';
 import '../../data/quran_reader_store.dart';
 import '../../data/quran_tafsir_repository.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
+import '../widgets/ayah_word_reveal_dialog.dart';
 
 part 'quran_reader_view.dart';
 part 'quran_reader_actions.dart';
