@@ -45,7 +45,11 @@ data class LocalUiPrefs(
     val guestLastReadSurah: Long = 1L,
     val guestLastReadAyah: Long = 1L,
     val guestTasbihTotalCount: Long = 0L,
-    val guestNotificationsEnabled: Boolean = true
+    val guestNotificationsEnabled: Boolean = true,
+    val quietHoursEnabled: Boolean = false,
+    val quietHoursStartMinute: Int = 22 * 60,
+    val quietHoursEndMinute: Int = 7 * 60,
+    val quietHoursAllowPrayerReminders: Boolean = true
 ) {
     fun toGuestUserProfile(): UserProfile = UserProfile(
         userId = "guest_local",
@@ -94,6 +98,10 @@ class LocalPreferencesDataStore(private val context: Context) {
         val GUEST_AYAH = longPreferencesKey("guest_ayah")
         val GUEST_TASBIH = longPreferencesKey("guest_tasbih")
         val GUEST_NOTIFS = booleanPreferencesKey("guest_notifs")
+        val QUIET_HOURS_ENABLED = booleanPreferencesKey("quiet_hours_enabled")
+        val QUIET_HOURS_START = intPreferencesKey("quiet_hours_start_minute")
+        val QUIET_HOURS_END = intPreferencesKey("quiet_hours_end_minute")
+        val QUIET_HOURS_PRAYER_EXEMPT = booleanPreferencesKey("quiet_hours_prayer_exempt")
         val OVERLAY_STYLE_ID = intPreferencesKey("overlay_style_id")
         val OVERLAY_OPACITY = floatPreferencesKey("overlay_opacity")
         val OVERLAY_FONT_SP = floatPreferencesKey("overlay_font_sp")
@@ -131,7 +139,11 @@ class LocalPreferencesDataStore(private val context: Context) {
             guestLastReadSurah = prefs[Keys.GUEST_SURAH] ?: 1L,
             guestLastReadAyah = prefs[Keys.GUEST_AYAH] ?: 1L,
             guestTasbihTotalCount = prefs[Keys.GUEST_TASBIH] ?: 0L,
-            guestNotificationsEnabled = prefs[Keys.GUEST_NOTIFS] ?: true
+            guestNotificationsEnabled = prefs[Keys.GUEST_NOTIFS] ?: true,
+            quietHoursEnabled = prefs[Keys.QUIET_HOURS_ENABLED] ?: false,
+            quietHoursStartMinute = (prefs[Keys.QUIET_HOURS_START] ?: 22 * 60).coerceIn(0, 1439),
+            quietHoursEndMinute = (prefs[Keys.QUIET_HOURS_END] ?: 7 * 60).coerceIn(0, 1439),
+            quietHoursAllowPrayerReminders = prefs[Keys.QUIET_HOURS_PRAYER_EXEMPT] ?: true
         )
     }
 
@@ -147,6 +159,33 @@ class LocalPreferencesDataStore(private val context: Context) {
                 isOverlayActive = false
             )
         }
+
+    suspend fun updateQuietHours(
+        enabled: Boolean,
+        startMinute: Int,
+        endMinute: Int,
+        allowPrayerReminders: Boolean
+    ) {
+        require(startMinute in 0..1439 && endMinute in 0..1439) {
+            "Quiet-hours start and end must be valid minutes of the day."
+        }
+        context.sakeenahDataStore.edit { prefs ->
+            prefs[Keys.QUIET_HOURS_ENABLED] = enabled
+            prefs[Keys.QUIET_HOURS_START] = startMinute
+            prefs[Keys.QUIET_HOURS_END] = endMinute
+            prefs[Keys.QUIET_HOURS_PRAYER_EXEMPT] = allowPrayerReminders
+        }
+    }
+
+    suspend fun quietHoursSettingsSnapshot(): Map<String, Any> {
+        val prefs = context.sakeenahDataStore.data.first()
+        return mapOf(
+            "enabled" to (prefs[Keys.QUIET_HOURS_ENABLED] ?: false),
+            "startMinute" to (prefs[Keys.QUIET_HOURS_START] ?: 22 * 60).coerceIn(0, 1439),
+            "endMinute" to (prefs[Keys.QUIET_HOURS_END] ?: 7 * 60).coerceIn(0, 1439),
+            "allowPrayerReminders" to (prefs[Keys.QUIET_HOURS_PRAYER_EXEMPT] ?: true)
+        )
+    }
 
     suspend fun updateOverlaySettings(settings: OverlayCustomizationSettings) {
         context.sakeenahDataStore.edit { prefs ->
