@@ -15,7 +15,7 @@ extension _AdhkarTasbihView on _AdhkarTasbihScreenState {
         20,
         14,
         20,
-        MediaQuery.viewPaddingOf(context).bottom + 144,
+        sanctuaryDockBottomPadding(context),
       ),
       children: [
         SwissSectionBar(
