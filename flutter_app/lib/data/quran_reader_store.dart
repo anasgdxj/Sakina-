@@ -10,8 +10,15 @@ class QuranReaderStore {
 
   static Future<Set<String>> loadBookmarks() async {
     final preferences = await SharedPreferences.getInstance();
-    final saved = preferences.getStringList(_bookmarksKey) ?? const <String>[];
-    return saved.where(_isValidBookmarkKey).toSet();
+    final saved = (preferences.getStringList(_bookmarksKey) ?? const <String>[])
+        .where(_isValidBookmarkKey)
+        .toSet();
+    try {
+      saved.addAll(await AndroidNativeBridge.getQuranBookmarks());
+    } catch (_) {
+      // The local Flutter cache remains available if the native database is unavailable.
+    }
+    return saved;
   }
 
   static Future<Set<String>> toggleBookmark({
@@ -27,13 +34,20 @@ class QuranReaderStore {
         .where(_isValidBookmarkKey)
         .toSet();
     final key = '$surahNumber:$ayahNumber';
-
-    if (!bookmarks.add(key)) {
-      bookmarks.remove(key);
-    }
+    final shouldSave = bookmarks.add(key);
+    if (!shouldSave) bookmarks.remove(key);
 
     final ordered = bookmarks.toList()..sort();
     await preferences.setStringList(_bookmarksKey, ordered);
+    try {
+      await AndroidNativeBridge.setQuranBookmark(
+        surahNumber: surahNumber,
+        ayahNumber: ayahNumber,
+        saved: shouldSave,
+      );
+    } catch (_) {
+      // The local Flutter cache remains available if the native database is unavailable.
+    }
     return bookmarks;
   }
 
