@@ -42,15 +42,11 @@ extension _AdhkarTasbihView on _AdhkarTasbihScreenState {
             padding: const EdgeInsets.all(22),
             child: Column(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    SanctuaryPill(
-                      palette: palette,
-                      label: widget.isArabic ? 'المس اللوحة للتسبيح' : 'Tap surface to count',
-                      accentCarmine: true,
-                    ),
-                    Row(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 330;
+                    final controls = Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         InkWell(
                           onTap: () {
@@ -76,8 +72,39 @@ extension _AdhkarTasbihView on _AdhkarTasbihScreenState {
                           tooltip: widget.isArabic ? 'تصفير' : 'Reset',
                         ),
                       ],
-                    ),
-                  ],
+                    );
+
+                    final hint = SanctuaryPill(
+                      palette: palette,
+                      label: widget.isArabic ? 'المس اللوحة للتسبيح' : 'Tap surface to count',
+                      accentCarmine: true,
+                    );
+
+                    if (compact) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: hint,
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: controls,
+                          ),
+                        ],
+                      );
+                    }
+
+                    return Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [hint, controls],
+                    );
+                  },
                 ),
                 const SizedBox(height: 16),
 
