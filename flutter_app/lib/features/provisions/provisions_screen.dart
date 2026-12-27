@@ -285,25 +285,6 @@ class _ProvisionsScreenState extends State<ProvisionsScreen> {
     return category;
   }
 
-  String _gradeLabel(String grade) {
-    if (!_isArabic) {
-      return switch (grade) {
-        'MUTTAFAQ_ALAYH' => 'Agreed upon',
-        'SAHIH' => 'Authentic',
-        'HASAN' => 'Hasan',
-        'DAIF' => 'Weak',
-        _ => grade,
-      };
-    }
-    return switch (grade) {
-      'MUTTAFAQ_ALAYH' => 'متفق عليه',
-      'SAHIH' => 'صحيح',
-      'HASAN' => 'حسن',
-      'DAIF' => 'ضعيف',
-      _ => grade,
-    };
-  }
-
   void _openEntry(IslamicKnowledgeEntry entry) {
     showModalBottomSheet<void>(
       context: context,
