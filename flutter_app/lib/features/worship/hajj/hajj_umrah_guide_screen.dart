@@ -139,7 +139,7 @@ class _HajjUmrahGuideScreenState extends State<HajjUmrahGuideScreen> {
 
   bool get _isArabic => widget.isArabic;
   SakeenahV4Palette get _palette => widget.palette;
-  String get _storageKey => 'sakeenah_v4_ritual_\${_type.name}_v1';
+  String get _storageKey => 'sakeenah_v4_ritual_${_type.name}_v1';
   List<_RitualStep> get _steps => _type == PilgrimageType.umrah ? _umrahSteps : _hajjSteps;
 
   @override
@@ -221,7 +221,7 @@ class _HajjUmrahGuideScreenState extends State<HajjUmrahGuideScreen> {
               Row(
                 children: [
                   Expanded(child: Text(_isArabic ? 'تقدمك في الدليل' : 'Guide progress', style: SakeenahV4Type.meta(p))),
-                  Text('\${_completed.length} / \${_steps.length}',
+                  Text('${_completed.length} / ${_steps.length}',
                       style: SakeenahV4Type.meta(p).copyWith(color: p.copper, fontWeight: FontWeight.w800)),
                 ],
               ),
