@@ -251,7 +251,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.1.16: gives every independent worship destination its own Material Scaffold and SafeArea, fixing route rendering failures; preserves background Noor migration and adds navigation smoke coverage for all worship destinations.",
+              "releaseNotes": "Sakeenah 2.1.16: explicitly ensures SharedPreferences is registered in the embedded Flutter engine, fixing the missing Pigeon channel that blocked calendar, khatmah, prayer times, Quran and other local-preference screens; also retains the independent worship page Scaffold fixes and navigation regression coverage.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
