@@ -126,6 +126,12 @@ class LegacyNoorDataImporterTest {
             assertEquals(1, importedJournal.size)
             assertEquals("ملاحظة شخصية", importedJournal.single().body)
 
+            val visibleJournal = dao.getLocalJournalEntries()
+            assertEquals(1, visibleJournal.size)
+            assertEquals("noor-17", visibleJournal.single().id)
+            assertEquals("reflection", visibleJournal.single().moodKey)
+            assertEquals("ملاحظة شخصية", visibleJournal.single().body)
+
             val repeated = LegacyNoorDataImporter.importIfNeeded(
                 context = context,
                 archiveDirectory = archiveDirectory,
