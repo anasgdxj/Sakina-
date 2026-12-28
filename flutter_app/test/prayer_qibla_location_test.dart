@@ -21,7 +21,10 @@ const _prayerCalculation = <String, dynamic>{
   'utcOffsetMinutes': 180,
 };
 
-Widget _prayerScreen() {
+Widget _prayerScreen({
+  void Function(double latitude, double longitude)? onLocationChanged,
+  String? qiblaError,
+}) {
   final palette = SakeenahSanctuaryPalette.resolve(
     mode: SakeenahThemeMode.clayLight,
     platformBrightness: Brightness.light,
@@ -35,6 +38,8 @@ Widget _prayerScreen() {
         isArabic: true,
         deviceAzimuth: 0,
         notificationsEnabled: false,
+        qiblaError: qiblaError,
+        onLocationChanged: onLocationChanged,
       ),
     ),
   );
@@ -88,9 +93,14 @@ void main() {
     'first visit calculates fallback prayer times before asking location and never repeats after denial',
     (tester) async {
       final calls = <MethodCall>[];
+      final locations = <List<double>>[];
       _installNativeMocks(calls: calls, locationGranted: false);
 
-      await tester.pumpWidget(_prayerScreen());
+      await tester.pumpWidget(_prayerScreen(
+        onLocationChanged: (latitude, longitude) {
+          locations.add([latitude, longitude]);
+        },
+      ));
       await tester.pumpAndSettle();
 
       final calculationIndex = calls.indexWhere(
@@ -114,6 +124,7 @@ void main() {
       var prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('prayer_location_prompted'), isTrue);
       expect(prefs.getBool('prayer_uses_device_location'), isNot(true));
+      expect(locations, isEmpty);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(_prayerScreen());
@@ -143,11 +154,17 @@ void main() {
       'prayer_timezone_id': 'Europe/Istanbul',
       'prayer_uses_device_timezone': false,
       'prayer_uses_device_location': false,
+      'prayer_city_user_selected': true,
     });
     final calls = <MethodCall>[];
+    final locations = <List<double>>[];
     _installNativeMocks(calls: calls, locationGranted: false);
 
-    await tester.pumpWidget(_prayerScreen());
+    await tester.pumpWidget(_prayerScreen(
+      onLocationChanged: (latitude, longitude) {
+        locations.add([latitude, longitude]);
+      },
+    ));
     await tester.pumpAndSettle();
 
     expect(
@@ -162,6 +179,9 @@ void main() {
     expect(prefs.getInt('prayer_city_index'), 4);
     expect(prefs.getString('prayer_method'), 'DIYANET');
     expect(prefs.getBool('prayer_location_prompted'), isNull);
+    expect(locations, [
+      [41.0082, 28.9784],
+    ]);
   });
 
   testWidgets(
@@ -203,9 +223,14 @@ void main() {
   testWidgets('granted first-visit permission applies the actual device coordinates',
       (tester) async {
     final calls = <MethodCall>[];
+    final locations = <List<double>>[];
     _installNativeMocks(calls: calls, locationGranted: true);
 
-    await tester.pumpWidget(_prayerScreen());
+    await tester.pumpWidget(_prayerScreen(
+      onLocationChanged: (latitude, longitude) {
+        locations.add([latitude, longitude]);
+      },
+    ));
     await tester.pumpAndSettle();
 
     final firstCalculation = calls.indexWhere(
@@ -239,5 +264,21 @@ void main() {
     expect(prefs.getDouble('prayer_latitude'), 44.4268);
     expect(prefs.getDouble('prayer_longitude'), 26.1025);
     expect(prefs.getString('prayer_timezone_id'), 'Europe/Bucharest');
+    expect(locations, [
+      [44.4268, 26.1025],
+    ]);
+  });
+
+  testWidgets('Qibla errors are shown in Arabic when the sensor is unavailable',
+      (tester) async {
+    _installNativeMocks(calls: <MethodCall>[], locationGranted: false);
+
+    await tester.pumpWidget(_prayerScreen(qiblaError: 'QIBLA_SENSOR_UNAVAILABLE'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('مستشعر اتجاه الجهاز غير متاح. تحقق من المستشعرات وأعد المحاولة.'),
+      findsOneWidget,
+    );
   });
 }
