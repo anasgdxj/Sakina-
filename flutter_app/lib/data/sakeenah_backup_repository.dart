@@ -15,6 +15,8 @@ class BackupRestoreSummary {
   final bool keptExistingPrayerSettings;
   final bool restoredQuietHours;
   final bool restoredActiveKhatmahPlan;
+  final String? restoredLocale;
+  final String? restoredThemeMode;
   final int addedLocalBookmarks;
   final int addedKhatmahPlans;
   final int updatedKhatmahPlans;
@@ -34,6 +36,8 @@ class BackupRestoreSummary {
     required this.keptExistingPrayerSettings,
     required this.restoredQuietHours,
     required this.restoredActiveKhatmahPlan,
+    this.restoredLocale,
+    this.restoredThemeMode,
     required this.addedLocalBookmarks,
     required this.addedKhatmahPlans,
     required this.updatedKhatmahPlans,
@@ -49,7 +53,7 @@ class BackupRestoreSummary {
 /// Local, user-controlled backup. The JSON keeps Noor Al-Abad's legacy field
 /// names so backups from the original app can also be restored.
 class SakeenahBackupRepository {
-  static const int schemaVersion = 6;
+  static const int schemaVersion = 7;
   static const int maxBackupBytes = 5 * 1024 * 1024;
   static const String activeKhatmahPlanStorageKey = 'sakeenah_khatmah_plan_v1';
   static const String legacyAppId = 'NoorAlAbad';
@@ -63,6 +67,12 @@ class SakeenahBackupRepository {
     'ar.minshawi',
   };
   static const Set<int> _validKhatmahDays = {7, 15, 30, 60};
+  static const Set<String> _validLocales = {'ar', 'en', 'tr'};
+  static const Set<String> _validThemeModes = {
+    'system',
+    'clay_light',
+    'obsidian_night',
+  };
   static const Set<String> _validPrayerMethods = {
     'UMM_AL_QURA',
     'MWL',
@@ -181,6 +191,10 @@ class SakeenahBackupRepository {
     final quietHoursSettings = _parseQuietHoursSettings(
       await AndroidNativeBridge.getQuietHoursSettings(),
     );
+    final appearanceSettings = _parseAppearanceSettings({
+      'locale': prefs.getString('app_locale') ?? 'ar',
+      'themeMode': prefs.getString('app_theme_mode') ?? 'system',
+    });
     final localDataSnapshot =
         await AndroidNativeBridge.exportLocalDataBackupSnapshot();
 
@@ -231,6 +245,7 @@ class SakeenahBackupRepository {
       'dailyWirdCompleted': dailyWird,
       'sakeenahPrayerSettings': prayerSettings,
       'sakeenahQuietHours': quietHoursSettings,
+      'sakeenahAppearance': appearanceSettings,
       'sakeenahPersonalProgress': personalProgressSnapshot,
       'sakeenahKhatmahPlan': activeKhatmahPlan,
       'sakeenahLocalData': localDataSnapshot,
@@ -316,6 +331,11 @@ class SakeenahBackupRepository {
         _parsePrayerSettings(decoded['sakeenahPrayerSettings']);
     final incomingQuietHours =
         _parseQuietHoursSettings(decoded['sakeenahQuietHours']);
+    if (version >= 7 && decoded['sakeenahAppearance'] == null) {
+      throw const FormatException('إعدادات اللغة والمظهر غير موجودة في النسخة الاحتياطية.');
+    }
+    final incomingAppearance =
+        _parseAppearanceSettings(decoded['sakeenahAppearance']);
 
     final incomingLocalData =
         _parseLocalDataSnapshot(decoded['sakeenahLocalData']);
@@ -432,6 +452,19 @@ class SakeenahBackupRepository {
             incomingQuietHours['allowPrayerReminders']! as bool,
       );
       restoredQuietHours = true;
+    }
+
+    String? restoredLocale;
+    String? restoredThemeMode;
+    if (incomingAppearance != null) {
+      if (!prefs.containsKey('app_locale')) {
+        restoredLocale = incomingAppearance['locale']! as String;
+        await prefs.setString('app_locale', restoredLocale);
+      }
+      if (!prefs.containsKey('app_theme_mode')) {
+        restoredThemeMode = incomingAppearance['themeMode']! as String;
+        await prefs.setString('app_theme_mode', restoredThemeMode);
+      }
     }
 
     final mergedBookmarks = {...currentBookmarks, ...incomingBookmarks};
@@ -551,6 +584,8 @@ class SakeenahBackupRepository {
       keptExistingPrayerSettings: keptExistingPrayerSettings,
       restoredQuietHours: restoredQuietHours,
       restoredActiveKhatmahPlan: restoredActiveKhatmahPlan,
+      restoredLocale: restoredLocale,
+      restoredThemeMode: restoredThemeMode,
       addedLocalBookmarks: _readCount(localDataMerge['addedLocalBookmarks']),
       addedKhatmahPlans: _readCount(localDataMerge['addedKhatmahPlans']),
       updatedKhatmahPlans: _readCount(localDataMerge['updatedKhatmahPlans']),
@@ -739,6 +774,23 @@ class SakeenahBackupRepository {
       'methodId': methodId,
       'timeZoneId': timeZoneId,
       'usesDeviceTimeZone': usesDeviceTimeZone,
+    };
+  }
+
+  static Map<String, Object?>? _parseAppearanceSettings(Object? raw) {
+    if (raw == null) return null;
+    if (raw is! Map) {
+      throw const FormatException('إعدادات اللغة والمظهر داخل النسخة الاحتياطية غير صالحة.');
+    }
+    final locale = raw['locale'];
+    final themeMode = raw['themeMode'];
+    if (locale is! String || !_validLocales.contains(locale) ||
+        themeMode is! String || !_validThemeModes.contains(themeMode)) {
+      throw const FormatException('قيمة اللغة أو المظهر في النسخة الاحتياطية غير مدعومة.');
+    }
+    return <String, Object?>{
+      'locale': locale,
+      'themeMode': themeMode,
     };
   }
 

@@ -329,10 +329,18 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
       }
       final summary = await _backupRepository.restoreBackupJson(rawJson);
       if (!mounted) return;
+      if (summary.restoredLocale != null) {
+        widget.onLocaleChanged(Locale(summary.restoredLocale!));
+      }
+      if (summary.restoredThemeMode != null) {
+        widget.onThemeModeChanged(
+          SakeenahThemeMode.fromId(summary.restoredThemeMode),
+        );
+      }
       _showBackupMessage(
         _isArabic
-            ? 'اكتمل الدمج: ${summary.addedBookmarks} علامة مصحف، ${summary.addedLocalBookmarks} علامة محلية، ${summary.addedCompletedJuz} جزء، ${summary.addedJournalEntries} تدوينة، ${summary.addedKhatmahPlans} خطة ختمة، ${summary.mergedHabitDays} يوم عادات، ${summary.addedCustomDhikrs} ذكر مخصص، ${summary.addedHifzEntries} سجل حفظ، و${summary.addedResearchNotes} ملاحظة. ${summary.restoredPrayerSettings ? 'استُعيدت المدينة وإعدادات الصلاة.' : summary.keptExistingPrayerSettings ? 'احتُفظ بالمدينة الموجودة.' : 'لا تتضمن النسخة مدينة مختارة.'} ${summary.restoredActiveKhatmahPlan ? 'استُعيدت خطة الختمة الحالية.' : ''} ${summary.restoredQuietHours ? 'استُعيدت ساعات الهدوء.' : ''}'
-            : 'Restore merged ${summary.addedBookmarks} Quran bookmarks, ${summary.addedLocalBookmarks} local bookmarks, ${summary.addedCompletedJuz} juz, ${summary.addedJournalEntries} journal entries, ${summary.addedKhatmahPlans} Khatmah plans, ${summary.mergedHabitDays} habit days, ${summary.addedCustomDhikrs} custom adhkar, ${summary.addedHifzEntries} Hifz records and ${summary.addedResearchNotes} research notes. ${summary.restoredPrayerSettings ? 'City and prayer settings restored.' : summary.keptExistingPrayerSettings ? 'Existing city kept.' : 'No selected city was in the backup.'} ${summary.restoredActiveKhatmahPlan ? 'Active Khatmah plan restored.' : ''} ${summary.restoredQuietHours ? 'Quiet hours restored.' : ''}',
+            ? 'اكتمل الدمج: ${summary.addedBookmarks} علامة مصحف، ${summary.addedLocalBookmarks} علامة محلية، ${summary.addedCompletedJuz} جزء، ${summary.addedJournalEntries} تدوينة، ${summary.addedKhatmahPlans} خطة ختمة، ${summary.mergedHabitDays} يوم عادات، ${summary.addedCustomDhikrs} ذكر مخصص، ${summary.addedHifzEntries} سجل حفظ، و${summary.addedResearchNotes} ملاحظة. ${summary.restoredPrayerSettings ? 'استُعيدت المدينة وإعدادات الصلاة.' : summary.keptExistingPrayerSettings ? 'احتُفظ بالمدينة الموجودة.' : 'لا تتضمن النسخة مدينة مختارة.'} ${summary.restoredActiveKhatmahPlan ? 'استُعيدت خطة الختمة الحالية.' : ''} ${summary.restoredQuietHours ? 'استُعيدت ساعات الهدوء.' : ''} ${summary.restoredLocale != null || summary.restoredThemeMode != null ? 'استُعيدت اللغة والمظهر.' : ''}'
+            : 'Restore merged ${summary.addedBookmarks} Quran bookmarks, ${summary.addedLocalBookmarks} local bookmarks, ${summary.addedCompletedJuz} juz, ${summary.addedJournalEntries} journal entries, ${summary.addedKhatmahPlans} Khatmah plans, ${summary.mergedHabitDays} habit days, ${summary.addedCustomDhikrs} custom adhkar, ${summary.addedHifzEntries} Hifz records and ${summary.addedResearchNotes} research notes. ${summary.restoredPrayerSettings ? 'City and prayer settings restored.' : summary.keptExistingPrayerSettings ? 'Existing city kept.' : 'No selected city was in the backup.'} ${summary.restoredActiveKhatmahPlan ? 'Active Khatmah plan restored.' : ''} ${summary.restoredQuietHours ? 'Quiet hours restored.' : ''} ${summary.restoredLocale != null || summary.restoredThemeMode != null ? 'Language and appearance restored.' : ''}',
       );
     } on FormatException catch (error) {
       if (!mounted) return;

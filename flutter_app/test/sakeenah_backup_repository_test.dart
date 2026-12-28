@@ -63,7 +63,11 @@ void main() {
     expect(decoded['productId'], 'Sakeenah');
     expect(decoded['sakeenahLocalData']['schemaVersion'], 1);
     expect(decoded['sakeenahLocalData']['hifzProgress'], isEmpty);
-    expect(decoded['schemaVersion'], 6);
+    expect(decoded['schemaVersion'], 7);
+    expect(decoded['sakeenahAppearance'], {
+      'locale': 'ar',
+      'themeMode': 'system',
+    });
     expect(decoded['sakeenahPrayerSettings'], isNull);
     expect(decoded['sakeenahQuietHours'], {
       'enabled': false,
@@ -768,4 +772,109 @@ void main() {
     );
     expect(prefs.getStringList('quran_bookmarks_v1'), ['1:1']);
   });
+
+  Future<void> useEmptyNativeBackupStores() async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      if (call.method == 'restoreLocalDataBackupSnapshot') {
+        return <String, int>{};
+      }
+      if (call.method == 'mergePersonalProgressSnapshot') {
+        return Map<String, dynamic>.from(
+          (call.arguments as Map)['snapshot'] as Map,
+        );
+      }
+      return null;
+    });
+  }
+
+  test('exports the selected language and appearance mode', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_locale', 'en');
+    await prefs.setString('app_theme_mode', 'obsidian_night');
+
+    final decoded = jsonDecode(
+      await SakeenahBackupRepository().exportBackupJson(),
+    ) as Map<String, dynamic>;
+
+    expect(decoded['schemaVersion'], 7);
+    expect(decoded['sakeenahAppearance'], {
+      'locale': 'en',
+      'themeMode': 'obsidian_night',
+    });
+  });
+
+  test('restores appearance preferences only when they are not already set', () async {
+    await useEmptyNativeBackupStores();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_locale', 'tr');
+
+    final summary = await SakeenahBackupRepository().restoreBackupJson(
+      jsonEncode({
+        'app': 'Sakeenah',
+        'schemaVersion': 7,
+        'sakeenahAppearance': {
+          'locale': 'en',
+          'themeMode': 'obsidian_night',
+        },
+      }),
+    );
+
+    expect(prefs.getString('app_locale'), 'tr');
+    expect(prefs.getString('app_theme_mode'), 'obsidian_night');
+    expect(summary.restoredLocale, isNull);
+    expect(summary.restoredThemeMode, 'obsidian_night');
+  });
+
+  test('restores both appearance preferences when the device has no selection', () async {
+    await useEmptyNativeBackupStores();
+    final summary = await SakeenahBackupRepository().restoreBackupJson(
+      jsonEncode({
+        'app': 'Sakeenah',
+        'schemaVersion': 7,
+        'sakeenahAppearance': {
+          'locale': 'en',
+          'themeMode': 'clay_light',
+        },
+      }),
+    );
+    final prefs = await SharedPreferences.getInstance();
+
+    expect(prefs.getString('app_locale'), 'en');
+    expect(prefs.getString('app_theme_mode'), 'clay_light');
+    expect(summary.restoredLocale, 'en');
+    expect(summary.restoredThemeMode, 'clay_light');
+  });
+
+  test('rejects invalid appearance settings before changing device data', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    var nativeCalls = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      nativeCalls++;
+      return null;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_locale', 'tr');
+
+    await expectLater(
+      SakeenahBackupRepository().restoreBackupJson(
+        jsonEncode({
+          'app': 'Sakeenah',
+          'schemaVersion': 7,
+          'sakeenahAppearance': {
+            'locale': 'fr',
+            'themeMode': 'system',
+          },
+        }),
+      ),
+      throwsFormatException,
+    );
+
+    expect(nativeCalls, 0);
+    expect(prefs.getString('app_locale'), 'tr');
+    expect(prefs.getString('app_theme_mode'), isNull);
+  });
+
 }
