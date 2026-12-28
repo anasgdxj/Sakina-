@@ -284,24 +284,31 @@ void main() {
     await tester.pump();
   });
 
-  test('Sanctuary Light changes with time and avoids green palette accents', () {
-    final dawn = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.system,
+  test('the three Sakeenah palettes remain distinct and never use pure black', () {
+    final paper = SakeenahSanctuaryPalette.resolve(
+      mode: SakeenahThemeMode.clayLight,
       platformBrightness: Brightness.light,
       now: DateTime(2026, 12, 16, 8),
     );
-    final night = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.system,
-      platformBrightness: Brightness.light,
+    final charcoal = SakeenahSanctuaryPalette.resolve(
+      mode: SakeenahThemeMode.obsidianNight,
+      platformBrightness: Brightness.dark,
       now: DateTime(2026, 12, 16, 22),
     );
+    final sage = SakeenahSanctuaryPalette.resolve(
+      mode: SakeenahThemeMode.system,
+      platformBrightness: Brightness.dark,
+      now: DateTime(2026, 12, 16, 13),
+    );
 
-    expect(dawn.period, SakeenahChronoPhase.dawn);
-    expect(dawn.isDark, isFalse);
-    expect(night.period, SakeenahChronoPhase.night);
-    expect(night.isDark, isTrue);
-    expect(dawn.canvas, const Color(0xFFF3EFE7));
-    expect(night.canvas, const Color(0xFF000000));
+    expect(paper.isDark, isFalse);
+    expect(paper.canvas, const Color(0xFFF2EBDD));
+    expect(charcoal.isDark, isTrue);
+    expect(charcoal.canvas, const Color(0xFF211D1A));
+    expect(sage.isDark, isTrue);
+    expect(sage.canvas, const Color(0xFF1D302C));
+    expect(charcoal.canvas, isNot(const Color(0xFF000000)));
+    expect(sage.canvas, isNot(const Color(0xFF000000)));
   });
 
   testWidgets('every worship destination opens a concrete screen without a blank route',
