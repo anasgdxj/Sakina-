@@ -322,6 +322,8 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       themeMode: _resolvedThemeMode,
+      themeAnimationDuration: const Duration(milliseconds: 250),
+      themeAnimationCurve: Curves.easeInOutCubic,
       theme: _buildMaterialTheme(Brightness.light),
       darkTheme: _buildMaterialTheme(Brightness.dark),
       builder: (context, child) {
