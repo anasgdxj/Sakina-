@@ -175,7 +175,7 @@ void main() {
 
     final worshipScrollable = find.descendant(
       of: find.byType(WorshipScreen),
-      matching: find.byType(CustomScrollView),
+      matching: find.byType(Scrollable),
     ).first;
     await tester.scrollUntilVisible(
       find.text('الأذكار'),
