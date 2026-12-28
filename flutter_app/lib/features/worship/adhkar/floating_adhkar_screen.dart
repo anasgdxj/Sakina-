@@ -177,6 +177,23 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
     }
   }
 
+  Future<void> _showNow() async {
+    try {
+      final result = await AndroidNativeBridge.showFloatingAdhkarNow();
+      if (!mounted) return;
+      if (result['status'] == 'permission_required') {
+        _message(_t('امنح إذن الظهور فوق التطبيقات، ثم ارجع واضغط إظهار الآن.', 'Grant overlay permission, then return and tap Show now.'));
+      } else if (result['status'] == 'shown') {
+        _message(_t('ظهر ذكر جديد.', 'A new dhikr is on screen.'));
+      }
+      await _refreshStatus();
+    } on PlatformException catch (error) {
+      if (mounted) _message(error.message ?? _t('تعذّر إظهار ذكر جديد.', 'Could not show a new dhikr.'));
+    } catch (_) {
+      if (mounted) _message(_t('تعذّر إظهار ذكر جديد.', 'Could not show a new dhikr.'));
+    }
+  }
+
   Future<void> _stop() async {
     try {
       await AndroidNativeBridge.stopFloatingAdhkarOverlay();
@@ -228,13 +245,25 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
     if (mounted) _message(_t('نُسخت إعدادات الأذكار بصيغة JSON.', 'Settings copied as JSON.'));
   }
 
-  void _openLibrary() {
+  void _openLibrary({String category = 'ALL'}) {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => SakeenahAdhkarScreen(
         palette: _palette,
         isArabic: _isArabic,
+        initialCategory: category,
       ),
     ));
+  }
+
+  Future<void> _copySelectedStyle() async {
+    final style = _styles.firstWhere(
+      (item) => (item['id'] as num?)?.toInt() == _selectedStyleId,
+      orElse: () => <String, dynamic>{},
+    );
+    await Clipboard.setData(ClipboardData(
+      text: const JsonEncoder.withIndent('  ').convert(style),
+    ));
+    if (mounted) _message(_t('نُسخ النمط المحدد.', 'Selected style copied.'));
   }
 
   void _message(String message) {
@@ -444,6 +473,19 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
               ),
             ],
           ),
+          if (running) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _showNow,
+              icon: const Icon(Icons.bolt_rounded),
+              label: Text(_t('إظهار الذكر الآن', 'Show dhikr now')),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: palette.copper,
+                side: BorderSide(color: palette.copper.withValues(alpha: 0.6)),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ],
           if (!_permissionGranted) ...[
             const SizedBox(height: 9),
             Text(
@@ -515,6 +557,13 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
             name,
             textAlign: TextAlign.center,
             style: SakeenahV4Type.meta(palette).copyWith(color: const Color(0xFFD9A05B)),
+          ),
+          const SizedBox(height: 6),
+          TextButton.icon(
+            onPressed: _copySelectedStyle,
+            icon: const Icon(Icons.copy_rounded, size: 15),
+            label: Text(_t('نسخ النمط', 'Copy style')),
+            style: TextButton.styleFrom(foregroundColor: palette.copper),
           ),
         ],
       ),
@@ -733,8 +782,8 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
         _toggleSetting(
           title: _t('تمرير النقرات إلى التطبيق خلفه', 'Pass touches through'),
           subtitle: _t(
-            'عند التفعيل يصبح العرض غير قابل للمس؛ استخدم إشعار Android لإيقاف الخدمة أو تغييرها.',
-            'When enabled, the overlay becomes non-interactive. Use the Android notification to stop the service.',
+            'عند التفعيل يصبح العرض غير قابل للمس وتُخفض شفافيته إلى 80% كحد أقصى حتى يسمح Android بتمرير اللمس؛ استخدم إشعار الخدمة للإيقاف.',
+            'When enabled, the overlay becomes non-interactive. Its opacity is capped at 80% for Android touch pass-through. Use the Android notification to stop the service.',
           ),
           value: _bool('passThroughEnabled', false),
           onChanged: (value) => _save(passThroughEnabled: value),
@@ -826,10 +875,18 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
                 ],
               ),
             ),
-            IconButton(
-              onPressed: _openLibrary,
-              icon: Icon(Icons.arrow_forward_rounded, color: palette.copper),
-              tooltip: _t('فتح المكتبة', 'Open library'),
+            Column(
+              children: [
+                IconButton(
+                  onPressed: _openLibrary,
+                  icon: Icon(Icons.arrow_forward_rounded, color: palette.copper),
+                  tooltip: _t('فتح المكتبة', 'Open library'),
+                ),
+                TextButton(
+                  onPressed: () => _openLibrary(category: 'PRAYER'),
+                  child: Text(_t('بعد الصلاة', 'After prayer')),
+                ),
+              ],
             ),
           ],
         ),
