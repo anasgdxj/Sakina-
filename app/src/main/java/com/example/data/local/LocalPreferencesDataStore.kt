@@ -214,6 +214,23 @@ class LocalPreferencesDataStore(private val context: Context) {
         context.sakeenahDataStore.edit { it[Keys.RECITER] = reciter.id }
     }
 
+    suspend fun reciterPreferenceSnapshot(): Map<String, Any> {
+        val stored = context.sakeenahDataStore.data.first()[Keys.RECITER]
+        val reciter = ReciterOption.entries.firstOrNull { it.id == stored }
+            ?: ReciterOption.ALAFASY
+        return mapOf(
+            "hasExplicitValue" to (stored != null),
+            "reciterId" to reciter.id
+        )
+    }
+
+    suspend fun saveReciterPreference(reciterId: String): String {
+        val reciter = ReciterOption.entries.firstOrNull { it.id == reciterId }
+            ?: throw IllegalArgumentException("Unsupported Quran reciter.")
+        setReciter(reciter)
+        return reciter.id
+    }
+
     suspend fun setShowTranslation(show: Boolean) {
         context.sakeenahDataStore.edit { it[Keys.SHOW_TRANSLATION] = show }
     }
