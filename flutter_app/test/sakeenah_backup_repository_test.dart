@@ -990,8 +990,6 @@ void main() {
     });
   });
 
-}
-
   test('exports only known Hajj and Umrah checklist steps', () async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
@@ -1089,4 +1087,4 @@ void main() {
     expect(nativeCalls, 0);
     expect(prefs.getStringList('sakeenah_v4_ritual_umrah_v1'), ['ihram']);
   });
-\n}\n
+\}
