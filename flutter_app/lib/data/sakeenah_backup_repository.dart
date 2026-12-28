@@ -14,6 +14,7 @@ class BackupRestoreSummary {
   final bool restoredPrayerSettings;
   final bool keptExistingPrayerSettings;
   final bool restoredQuietHours;
+  final bool restoredActiveKhatmahPlan;
   final int addedLocalBookmarks;
   final int addedKhatmahPlans;
   final int updatedKhatmahPlans;
@@ -32,6 +33,7 @@ class BackupRestoreSummary {
     required this.restoredPrayerSettings,
     required this.keptExistingPrayerSettings,
     required this.restoredQuietHours,
+    required this.restoredActiveKhatmahPlan,
     required this.addedLocalBookmarks,
     required this.addedKhatmahPlans,
     required this.updatedKhatmahPlans,
@@ -47,8 +49,9 @@ class BackupRestoreSummary {
 /// Local, user-controlled backup. The JSON keeps Noor Al-Abad's legacy field
 /// names so backups from the original app can also be restored.
 class SakeenahBackupRepository {
-  static const int schemaVersion = 5;
+  static const int schemaVersion = 6;
   static const int maxBackupBytes = 5 * 1024 * 1024;
+  static const String activeKhatmahPlanStorageKey = 'sakeenah_khatmah_plan_v1';
   static const String legacyAppId = 'NoorAlAbad';
   // Verified from the bundled Tanzil metadata (114 surahs).
   static const List<int> _surahAyahCounts = [7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
@@ -88,6 +91,10 @@ class SakeenahBackupRepository {
     final prefs = await _preferences();
     final journalEntries = await _journal.loadEntries();
     final allKeys = prefs.getKeys();
+    final storedKhatmahPlan = prefs.getString(activeKhatmahPlanStorageKey);
+    final activeKhatmahPlan = storedKhatmahPlan == null || storedKhatmahPlan.isEmpty
+        ? null
+        : _parseKhatmahPlan(jsonDecode(storedKhatmahPlan));
     final nativeProgress = await AndroidNativeBridge.getPersonalProgressSnapshot();
     final nativeHasReadingPosition = nativeProgress['hasReadingPosition'] == true;
     final preferencesHaveReadingPosition =
@@ -225,6 +232,7 @@ class SakeenahBackupRepository {
       'sakeenahPrayerSettings': prayerSettings,
       'sakeenahQuietHours': quietHoursSettings,
       'sakeenahPersonalProgress': personalProgressSnapshot,
+      'sakeenahKhatmahPlan': activeKhatmahPlan,
       'sakeenahLocalData': localDataSnapshot,
     };
 
@@ -287,6 +295,7 @@ class SakeenahBackupRepository {
           surahNumber: lastSurah.clamp(1, 114).toInt(),
           ayahNumber: lastAyah,
         );
+    final incomingKhatmahPlan = _parseKhatmahPlan(decoded['sakeenahKhatmahPlan']);
     final incomingPersonalProgress = _parsePersonalProgress(
       decoded['sakeenahPersonalProgress'],
       hasLegacyReadingPosition: validLastRead,
@@ -312,6 +321,16 @@ class SakeenahBackupRepository {
         _parseLocalDataSnapshot(decoded['sakeenahLocalData']);
 
     final prefs = await _preferences();
+    final currentKhatmahPlanRaw = prefs.getString(activeKhatmahPlanStorageKey);
+    var hasCurrentActiveKhatmahPlan = false;
+    if (currentKhatmahPlanRaw != null && currentKhatmahPlanRaw.isNotEmpty) {
+      try {
+        hasCurrentActiveKhatmahPlan =
+            _parseKhatmahPlan(jsonDecode(currentKhatmahPlanRaw)) != null;
+      } catch (_) {
+        hasCurrentActiveKhatmahPlan = false;
+      }
+    }
     final currentTasbihForMerge = _readInt(
       prefs.get('tasbih_count'),
       fallback: 0,
@@ -514,6 +533,15 @@ class SakeenahBackupRepository {
       ),
     );
 
+    var restoredActiveKhatmahPlan = false;
+    if (incomingKhatmahPlan != null && !hasCurrentActiveKhatmahPlan) {
+      await prefs.setString(
+        activeKhatmahPlanStorageKey,
+        jsonEncode(incomingKhatmahPlan),
+      );
+      restoredActiveKhatmahPlan = true;
+    }
+
     return BackupRestoreSummary(
       addedBookmarks: mergedBookmarks.length - currentBookmarks.length,
       addedCompletedJuz: mergedJuz.length - currentJuz.length,
@@ -522,6 +550,7 @@ class SakeenahBackupRepository {
       restoredPrayerSettings: restoredPrayerSettings,
       keptExistingPrayerSettings: keptExistingPrayerSettings,
       restoredQuietHours: restoredQuietHours,
+      restoredActiveKhatmahPlan: restoredActiveKhatmahPlan,
       addedLocalBookmarks: _readCount(localDataMerge['addedLocalBookmarks']),
       addedKhatmahPlans: _readCount(localDataMerge['addedKhatmahPlans']),
       updatedKhatmahPlans: _readCount(localDataMerge['updatedKhatmahPlans']),
@@ -534,6 +563,47 @@ class SakeenahBackupRepository {
     );
   }
 
+
+  static Map<String, Object?>? _parseKhatmahPlan(Object? raw) {
+    if (raw == null) return null;
+    if (raw is! Map) {
+      throw const FormatException('خطة الختمة في النسخة الاحتياطية غير صالحة.');
+    }
+
+    Map<String, dynamic> plan;
+    try {
+      plan = Map<String, dynamic>.from(raw);
+    } catch (_) {
+      throw const FormatException('بنية خطة الختمة في النسخة الاحتياطية غير صالحة.');
+    }
+
+    final targetDays = _readInt(plan['targetDays'], fallback: -1);
+    final currentPage = _readInt(plan['currentPage'], fallback: -1);
+    final totalPages = _readInt(plan['totalPages'], fallback: 604);
+    final rawStartDate = plan['startDate'];
+    final startDate = rawStartDate is String && rawStartDate.length <= 64
+        ? DateTime.tryParse(rawStartDate)
+        : null;
+
+    if (targetDays < 1 ||
+        targetDays > 1000 ||
+        totalPages < 1 ||
+        totalPages > 604 ||
+        currentPage < 0 ||
+        currentPage > totalPages ||
+        startDate == null ||
+        startDate.year < 1900 ||
+        startDate.year > 2200) {
+      throw const FormatException('قيم خطة الختمة خارج النطاق أو ناقصة.');
+    }
+
+    return <String, Object?>{
+      'targetDays': targetDays,
+      'currentPage': currentPage,
+      'startDate': startDate.toIso8601String(),
+      'totalPages': totalPages,
+    };
+  }
 
   static Map<String, dynamic> _parsePersonalProgress(
     Object? raw, {

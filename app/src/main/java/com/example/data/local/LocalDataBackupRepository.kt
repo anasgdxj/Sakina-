@@ -169,7 +169,9 @@ class LocalDataBackupRepository(private val database: SakeenahDatabase) {
                     val completedPages = maxOf(current.completedPages, incoming.completedPages)
                         .coerceIn(0, totalPages)
                     val status = when {
-                        completedPages >= totalPages -> "COMPLETED"
+                        completedPages >= totalPages ||
+                            current.status == "COMPLETED" ||
+                            incoming.status == "COMPLETED" -> "COMPLETED"
                         current.status == "PAUSED" || incoming.status == "PAUSED" -> "PAUSED"
                         else -> "ACTIVE"
                     }

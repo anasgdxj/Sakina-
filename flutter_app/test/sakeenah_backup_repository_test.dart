@@ -34,6 +34,15 @@ void main() {
     await prefs.setInt('islamic_library_khatmah_target_days', 15);
     await prefs.setString('quran_reciter_id', 'ar.husary');
     await prefs.setStringList('daily_wird_completed_2026-12-14', ['morning', 'evening']);
+    await prefs.setString(
+      'sakeenah_khatmah_plan_v1',
+      jsonEncode({
+        'targetDays': 15,
+        'currentPage': 64,
+        'startDate': '2026-12-10T09:30:00.000',
+        'totalPages': 604,
+      }),
+    );
 
     final journal = LocalJournalRepository();
     await journal.addEntry(
@@ -54,7 +63,7 @@ void main() {
     expect(decoded['productId'], 'Sakeenah');
     expect(decoded['sakeenahLocalData']['schemaVersion'], 1);
     expect(decoded['sakeenahLocalData']['hifzProgress'], isEmpty);
-    expect(decoded['schemaVersion'], 5);
+    expect(decoded['schemaVersion'], 6);
     expect(decoded['sakeenahPrayerSettings'], isNull);
     expect(decoded['sakeenahQuietHours'], {
       'enabled': false,
@@ -64,6 +73,12 @@ void main() {
     });
     expect(decoded['lastReadSurahId'], 18);
     expect(decoded['lastReadAyahNumber'], 10);
+    expect(decoded['sakeenahKhatmahPlan'], {
+      'targetDays': 15,
+      'currentPage': 64,
+      'startDate': '2026-12-10T09:30:00.000',
+      'totalPages': 604,
+    });
     expect(decoded['bookmarkedAyahKeys'], contains('2:255'));
     expect(decoded['favoriteAsmaIds'], containsAll([1, 99]));
     expect(decoded['completedKhatmahJuz'], containsAll([1, 30]));
@@ -493,6 +508,95 @@ void main() {
     expect(summary.addedCompletedJuz, 1);
     expect(summary.addedJournalEntries, 1);
     expect(summary.mergedFavoriteNames, 2);
+  });
+
+  test('restores the saved active Khatmah plan when no valid local plan exists', () async {
+    final summary = await SakeenahBackupRepository().restoreBackupJson(
+      jsonEncode({
+        'app': 'Sakeenah',
+        'schemaVersion': 6,
+        'sakeenahKhatmahPlan': {
+          'targetDays': 30,
+          'currentPage': 120,
+          'startDate': '2026-11-20T08:15:00.000',
+          'totalPages': 604,
+        },
+      }),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    final restored = jsonDecode(
+      prefs.getString('sakeenah_khatmah_plan_v1')!,
+    ) as Map<String, dynamic>;
+
+    expect(summary.restoredActiveKhatmahPlan, isTrue);
+    expect(restored['targetDays'], 30);
+    expect(restored['currentPage'], 120);
+    expect(restored['startDate'], '2026-11-20T08:15:00.000');
+    expect(restored['totalPages'], 604);
+  });
+
+  test('keeps an existing active Khatmah plan instead of replacing its start date', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'sakeenah_khatmah_plan_v1',
+      jsonEncode({
+        'targetDays': 15,
+        'currentPage': 20,
+        'startDate': '2026-12-20T10:00:00.000',
+        'totalPages': 604,
+      }),
+    );
+
+    final summary = await SakeenahBackupRepository().restoreBackupJson(
+      jsonEncode({
+        'app': 'Sakeenah',
+        'schemaVersion': 6,
+        'sakeenahKhatmahPlan': {
+          'targetDays': 60,
+          'currentPage': 300,
+          'startDate': '2026-09-01T08:15:00.000',
+          'totalPages': 604,
+        },
+      }),
+    );
+
+    final current = jsonDecode(
+      prefs.getString('sakeenah_khatmah_plan_v1')!,
+    ) as Map<String, dynamic>;
+    expect(summary.restoredActiveKhatmahPlan, isFalse);
+    expect(current['targetDays'], 15);
+    expect(current['currentPage'], 20);
+    expect(current['startDate'], '2026-12-20T10:00:00.000');
+  });
+
+  test('rejects malformed Khatmah plan before native restore or local changes', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('quran_bookmarks_v1', ['1:1']);
+    var nativeCalls = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      nativeCalls++;
+      return null;
+    });
+
+    await expectLater(
+      SakeenahBackupRepository().restoreBackupJson(jsonEncode({
+        'app': 'Sakeenah',
+        'schemaVersion': 6,
+        'sakeenahKhatmahPlan': {
+          'targetDays': 30,
+          'currentPage': 700,
+          'startDate': '2026-11-20T08:15:00.000',
+          'totalPages': 604,
+        },
+      })),
+      throwsFormatException,
+    );
+
+    expect(nativeCalls, 0);
+    expect(prefs.getStringList('quran_bookmarks_v1'), ['1:1']);
+    expect(prefs.getString('sakeenah_khatmah_plan_v1'), isNull);
   });
 
   test('exports SharedPreferences progress when the native store has no saved values', () async {

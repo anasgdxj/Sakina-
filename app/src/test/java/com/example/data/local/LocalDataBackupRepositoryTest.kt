@@ -49,6 +49,18 @@ class LocalDataBackupRepositoryTest {
                     createdAtMs = 10L
                 )
             )
+            dao.insertLocalKhatmahPlan(
+                LocalKhatmahPlanEntity(
+                    id = "plan-3",
+                    title = "ختمة مكتملة",
+                    planType = "DAILY",
+                    totalPages = 604,
+                    completedPages = 12,
+                    targetDays = 30,
+                    status = "COMPLETED",
+                    createdAtMs = 10L
+                )
+            )
             dao.upsertLocalHabitLog(
                 LocalHabitLogEntity(
                     dateKey = "2026-12-01",
@@ -100,7 +112,8 @@ class LocalDataBackupRepositoryTest {
                 ),
                 plans = listOf(
                     plan("plan-1", "نسخة أقدم", 40, status = "PAUSED"),
-                    plan("plan-2", "ختمة جديدة", 0)
+                    plan("plan-2", "ختمة جديدة", 0),
+                    plan("plan-3", "نسخة نشطة أقدم", 9, status = "ACTIVE")
                 ),
                 habits = listOf(
                     habit("2026-12-01", fajr = true, pages = 5, tasbih = 9),
@@ -143,6 +156,8 @@ class LocalDataBackupRepositoryTest {
             assertEquals(40, plans["plan-1"]?.completedPages)
             assertEquals("ختمتي الحالية", plans["plan-1"]?.title)
             assertEquals("PAUSED", plans["plan-1"]?.status)
+            assertEquals("COMPLETED", plans["plan-3"]?.status)
+            assertEquals(12, plans["plan-3"]?.completedPages)
             assertTrue(plans.containsKey("plan-2"))
 
             val habits = dao.getLocalHabitLogsForBackup().associateBy { it.dateKey }
