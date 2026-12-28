@@ -193,6 +193,14 @@ class _HajjUmrahGuideScreenState extends State<HajjUmrahGuideScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _palette.canvas,
+      body: SafeArea(child: _buildScreenContent()),
+    );
+  }
+
+  Widget _buildScreenContent() {
+
     final p = _palette;
     final progress = _steps.isEmpty ? 0.0 : _completed.length / _steps.length;
     return CustomScrollView(
