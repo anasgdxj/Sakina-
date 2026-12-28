@@ -27,7 +27,7 @@ class FloatingAdhkarSettingsPersistenceTest {
                 selectedStyleId = 99,
                 opacity = 1.2f,
                 fontSizeSp = 25f,
-                autoDismissSeconds = 12,
+                autoDismissSeconds = 25,
                 repeatIntervalSeconds = 5,
                 repeatIntervalMinutes = 120,
                 hapticEnabled = false,
