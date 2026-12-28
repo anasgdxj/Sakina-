@@ -418,7 +418,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               onChanged: (value) {
                 if (value == null) return;
                 setState(() => _materialStyle = value);
-                widget.onMaterialStyleChanged(value);
+                widget.onMaterialStyleChanged?.call(value);
               },
             ),
             const SizedBox(height: 12),
