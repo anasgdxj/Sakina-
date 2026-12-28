@@ -200,8 +200,9 @@ class FloatingAdhkarOverlayService : Service(),
                 hideAndStopService()
                 return START_NOT_STICKY
             }
-            ACTION_SHOW_DHIKR, null -> triggerOverlayDisplay()
-            else -> triggerOverlayDisplay()
+            ACTION_SHOW_DHIKR -> triggerOverlayDisplay(manual = true)
+            null -> triggerOverlayDisplay(manual = false)
+            else -> triggerOverlayDisplay(manual = false)
         }
         return START_STICKY
     }
@@ -282,12 +283,34 @@ class FloatingAdhkarOverlayService : Service(),
         }
     }
 
-    private fun triggerOverlayDisplay() {
+    private fun triggerOverlayDisplay(manual: Boolean = false) {
         repeatJob?.cancel()
         if (overlayView == null) attachOverlayWindow()
 
         serviceScope.launch {
             val settings = localPreferences.overlaySettingsFlow.first()
+            val quietDelay = quietHoursRemainingMs(
+                settings.quietHoursEnabled,
+                settings.quietHoursStartMinute,
+                settings.quietHoursEndMinute
+            )
+            if (!manual && quietDelay > 0L) {
+                uiState.update {
+                    it.copy(
+                        visible = false,
+                        styleId = settings.selectedStyleId,
+                        opacity = settings.opacity,
+                        fontSizeSp = settings.fontSizeSp,
+                        autoDismissSeconds = settings.autoDismissSeconds,
+                        repeatIntervalMinutes = settings.repeatIntervalMinutes,
+                        quietHoursEnabled = settings.quietHoursEnabled,
+                        quietHoursStartMinute = settings.quietHoursStartMinute,
+                        quietHoursEndMinute = settings.quietHoursEndMinute
+                    )
+                }
+                scheduleNextOverlay()
+                return@launch
+            }
             val item = dhikrItems[dhikrCursor % dhikrItems.size]
             dhikrCursor = (dhikrCursor + 1) % dhikrItems.size
             overlayPreferences.edit().putInt(KEY_DHIKR_INDEX, dhikrCursor).apply()
