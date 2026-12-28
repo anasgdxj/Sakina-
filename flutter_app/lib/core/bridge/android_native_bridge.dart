@@ -27,6 +27,40 @@ class AndroidNativeBridge {
     }).toSet();
   }
 
+  static Future<Map<String, dynamic>> getQuranReciterPreference() async {
+    if (!_isAndroid) {
+      return const <String, dynamic>{
+        'hasExplicitValue': false,
+        'reciterId': 'ar.alafasy',
+      };
+    }
+    final result = await _method.invokeMapMethod<String, dynamic>(
+      'getQuranReciterPreference',
+    );
+    if (result == null) {
+      throw PlatformException(
+        code: 'EMPTY_QURAN_RECITER_PREFERENCE',
+        message: 'Android did not return the saved Quran reciter.',
+      );
+    }
+    return result;
+  }
+
+  static Future<String> setQuranReciterPreference(String reciterId) async {
+    if (!_isAndroid) return reciterId;
+    final saved = await _method.invokeMethod<String>(
+      'setQuranReciterPreference',
+      <String, Object?>{'reciterId': reciterId},
+    );
+    if (saved != reciterId) {
+      throw PlatformException(
+        code: 'QURAN_RECITER_SAVE_NOT_CONFIRMED',
+        message: 'Android did not confirm the selected Quran reciter.',
+      );
+    }
+    return saved!;
+  }
+
   static Future<bool> setQuranBookmark({
     required int surahNumber,
     required int ayahNumber,
