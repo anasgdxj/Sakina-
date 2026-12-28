@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/bridge/android_native_bridge.dart';
+import '../../../core/theme/sakeenah_theme.dart';
 import '../../../data/offline_corpus.dart';
 import '../../../data/quran_asset_repository.dart';
 import '../../../data/quran_reader_store.dart';
