@@ -286,6 +286,25 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
     );
   }
 
+  Future<void> _openTanzilSource() async {
+    try {
+      final opened = await AndroidNativeBridge.openTanzilSource();
+      if (!mounted || opened) return;
+      _showMessage(
+        _isArabic
+            ? 'تعذّر فتح صفحة مصدر النص.'
+            : 'Could not open the Quran text source page.',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage(
+        _isArabic
+            ? 'تعذّر فتح صفحة مصدر النص.'
+            : 'Could not open the Quran text source page.',
+      );
+    }
+  }
+
   Widget _readerHeader(OfflineSurah surah) {
     final palette = _palette;
     return Padding(
@@ -338,6 +357,31 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
           ),
           const SizedBox(height: 9),
           Divider(height: 1, color: palette.line),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _isArabic
+                      ? 'النص العثماني من مشروع تنزيل (Tanzil)'
+                      : 'Uthmani Quran text from the Tanzil Project',
+                  style: SakeenahV4Type.meta(palette).copyWith(
+                    color: palette.inkMuted,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _openTanzilSource,
+                icon: const Icon(Icons.open_in_new_rounded, size: 14),
+                label: const Text('Tanzil.net'),
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.copper,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 8, 4),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

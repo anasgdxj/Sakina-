@@ -3,6 +3,27 @@ import 'package:flutter/material.dart';
 import '../../data/islamic_library_catalog.dart';
 import '../../design/sakeenah_v4_tokens.dart';
 
+String _classificationLabel(String classification, bool isArabic) {
+  if (isArabic) {
+    return switch (classification) {
+      'MUTTAFAQ_ALAYH' => 'متفق عليه',
+      'SAHIH' => 'صحيح',
+      'HASAN' => 'حسن',
+      'DAIF' => 'ضعيف',
+      'EDITORIAL_SUMMARY' => 'خلاصة تحريرية',
+      _ => classification,
+    };
+  }
+  return switch (classification) {
+    'MUTTAFAQ_ALAYH' => 'Agreed upon',
+    'SAHIH' => 'Authentic',
+    'HASAN' => 'Hasan',
+    'DAIF' => 'Weak',
+    'EDITORIAL_SUMMARY' => 'Editorial summary',
+    _ => classification,
+  };
+}
+
 class ProvisionsScreen extends StatefulWidget {
   final SakeenahV4Palette palette;
   final bool isArabic;
@@ -252,9 +273,9 @@ class _ProvisionsScreenState extends State<ProvisionsScreen> {
                     children: [
                       if (entry.sourceArabic.isNotEmpty)
                         Text(entry.sourceArabic, style: SakeenahV4Type.meta(palette).copyWith(fontSize: 10)),
-                      if (entry.grade.isNotEmpty)
+                      if (entry.classification.isNotEmpty)
                         Text(
-                          entry.grade,
+                          _classificationLabel(entry.classification, _isArabic),
                           style: SakeenahV4Type.meta(palette).copyWith(
                             color: palette.copper,
                             fontSize: 10,
@@ -312,7 +333,7 @@ class _ProvisionsScreenState extends State<ProvisionsScreen> {
             child: Text(
               _isArabic
                   ? 'لا نعرض المعرفة الدينية كإجابة مولّدة. راجع المصدر والتصنيف قبل اعتماد أي نقل.'
-                  : 'Religious material is presented as sourced reference, not generated answers. Check the citation and grade.',
+                  : 'Religious material is presented as sourced reference, not generated answers. Check the source and classification.',
               style: SakeenahV4Type.meta(palette).copyWith(height: 1.7),
             ),
           ),
@@ -357,24 +378,8 @@ class _KnowledgeDetailSheet extends StatelessWidget {
     required this.isArabic,
   });
 
-  String _gradeLabel(String grade) {
-    if (!isArabic) {
-      return switch (grade) {
-        'MUTTAFAQ_ALAYH' => 'Agreed upon',
-        'SAHIH' => 'Authentic',
-        'HASAN' => 'Hasan',
-        'DAIF' => 'Weak',
-        _ => grade,
-      };
-    }
-    return switch (grade) {
-      'MUTTAFAQ_ALAYH' => 'متفق عليه',
-      'SAHIH' => 'صحيح',
-      'HASAN' => 'حسن',
-      'DAIF' => 'ضعيف',
-      _ => grade,
-    };
-  }
+  String _gradeLabel(String classification) =>
+      _classificationLabel(classification, isArabic);
 
   @override
   Widget build(BuildContext context) {
@@ -411,10 +416,10 @@ class _KnowledgeDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(entry.sourceArabic, style: SakeenahV4Type.body(palette)),
-            if (entry.grade.isNotEmpty) ...[
+            if (entry.classification.isNotEmpty) ...[
               const SizedBox(height: 5),
               Text(
-                _gradeLabel(entry.grade),
+                _gradeLabel(entry.classification),
                 style: SakeenahV4Type.body(palette).copyWith(
                   color: palette.copper,
                   fontWeight: FontWeight.w700,
