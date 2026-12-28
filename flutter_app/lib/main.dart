@@ -45,16 +45,14 @@ void main() {
                     textAlign: TextAlign.start,
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    message,
-                    style: const TextStyle(
+                  const Text(
+                    'يمكنك العودة والمحاولة مجدداً.',
+                    style: TextStyle(
                       color: Color(0xFFB6C0C9),
-                      fontSize: 12,
-                      height: 1.5,
+                      fontSize: 13,
+                      height: 1.6,
                     ),
-                    maxLines: 7,
-                    overflow: TextOverflow.ellipsis,
-                    textDirection: TextDirection.ltr,
+                    maxLines: 2,
                   ),
                 ],
               ),
@@ -231,7 +229,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: palette.ink,
-          minimumSize: const Size(64, 46),
+          minimumSize: const Size(64, 48),
           side: BorderSide(color: palette.line),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(
