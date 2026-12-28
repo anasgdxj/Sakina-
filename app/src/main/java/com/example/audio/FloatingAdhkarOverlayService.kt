@@ -68,6 +68,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import java.util.Locale
 
@@ -232,7 +233,7 @@ class FloatingAdhkarOverlayService : Service(),
                 if (pauseConfigured &&
                     uiState.value.visible &&
                     System.currentTimeMillis() >= manualOverrideUntilMs &&
-                    shouldPauseForForegroundApp(settings)
+                    withContext(Dispatchers.IO) { shouldPauseForForegroundApp(settings) }
                 ) {
                     autoDismissJob?.cancel()
                     uiState.update { it.copy(visible = false, autoDismissProgress = 0f) }
@@ -354,7 +355,12 @@ class FloatingAdhkarOverlayService : Service(),
                 settings.quietHoursStartMinute,
                 settings.quietHoursEndMinute
             )
-            val pausedByForegroundApp = !manual && shouldPauseForForegroundApp(settings)
+            if (manual) {
+                manualOverrideUntilMs = System.currentTimeMillis() +
+                    settings.autoDismissSeconds.coerceIn(3, 15) * 1_000L
+            }
+            val pausedByForegroundApp = !manual &&
+                withContext(Dispatchers.IO) { shouldPauseForForegroundApp(settings) }
             if (!manual && (quietDelay > 0L || pausedByForegroundApp)) {
                 uiState.update {
                     it.copy(
@@ -444,7 +450,9 @@ class FloatingAdhkarOverlayService : Service(),
                 settings.quietHoursStartMinute,
                 settings.quietHoursEndMinute
             )
-            val pausedByForegroundApp = shouldPauseForForegroundApp(settings)
+            val pausedByForegroundApp = withContext(Dispatchers.IO) {
+                shouldPauseForForegroundApp(settings)
+            }
             val delayMs = when {
                 quietDelay > 0L -> quietDelay
                 pausedByForegroundApp -> 5_000L
@@ -507,7 +515,7 @@ class FloatingAdhkarOverlayService : Service(),
         val normalized = foregroundPackage.lowercase(Locale.ROOT)
         if (settings.pauseCamera && (
                 normalized.contains("camera") ||
-                    normalized == "com.google.android.GoogleCamera" ||
+                    normalized == "com.google.android.googlecamera" ||
                     normalized == "com.sec.android.app.camera"
             )
         ) return true
