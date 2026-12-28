@@ -11,6 +11,56 @@ import 'design/sakeenah_v4_tokens.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  ErrorWidget.builder = (details) {
+    final message = details.exceptionAsString();
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: ColoredBox(
+        color: const Color(0xFF11191E),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    color: Color(0xFFE1958D),
+                    size: 34,
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'تعذّر عرض هذا القسم',
+                    style: TextStyle(
+                      color: Color(0xFFF4F1E9),
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    textAlign: TextAlign.start,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    message,
+                    style: const TextStyle(
+                      color: Color(0xFFB6C0C9),
+                      fontSize: 12,
+                      height: 1.5,
+                    ),
+                    maxLines: 7,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: TextDirection.ltr,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  };
   runApp(const SakeenahFlutterApp());
 }
 
@@ -28,7 +78,9 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   SakeenahThemeMode _themeMode = SakeenahThemeMode.system;
   DateTime _themeClock = DateTime.now();
   Timer? _chronoTimer;
-  late Future<Map<String, dynamic>> _legacyMigration;
+  bool _migrationPending = true;
+  bool _migrationAttempting = false;
+  String? _migrationError;
 
   @override
   void initState() {
@@ -36,7 +88,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     if (widget.initialThemeMode != null) {
       _themeMode = widget.initialThemeMode!;
     }
-    _legacyMigration = AndroidNativeBridge.ensureLegacyNoorDataMigrated();
+    unawaited(_runLegacyMigration());
     _restoreUserPreferences();
     _chronoTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() => _themeClock = DateTime.now());
@@ -47,6 +99,37 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   void dispose() {
     _chronoTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _runLegacyMigration() async {
+    if (_migrationAttempting) return;
+    if (mounted) {
+      setState(() {
+        _migrationAttempting = true;
+        _migrationPending = true;
+        _migrationError = null;
+      });
+    } else {
+      _migrationAttempting = true;
+    }
+
+    try {
+      await AndroidNativeBridge.ensureLegacyNoorDataMigrated().timeout(
+        const Duration(seconds: 20),
+        onTimeout: () => throw TimeoutException(
+          'Legacy data preservation is taking longer than expected.',
+        ),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Sakeenah legacy data preservation did not complete: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      _migrationError = error.toString();
+    } finally {
+      _migrationAttempting = false;
+      if (mounted) {
+        setState(() => _migrationPending = false);
+      }
+    }
   }
 
   Future<void> _restoreUserPreferences() async {
@@ -232,131 +315,14 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: FutureBuilder<Map<String, dynamic>>(
-        future: _legacyMigration,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const _SakeenahMigrationScreen(isLoading: true);
-          }
-          if (snapshot.hasError) {
-            return _SakeenahMigrationScreen(
-              isLoading: false,
-              error: snapshot.error.toString(),
-              onRetry: () {
-                setState(() {
-                  _legacyMigration = AndroidNativeBridge.ensureLegacyNoorDataMigrated();
-                });
-              },
-            );
-          }
-          return SakeenahV4Shell(
-            locale: _locale,
-            themeMode: _themeMode,
-            onLocaleChanged: _updateLocale,
-            onThemeModeChanged: _updateThemeMode,
-          );
-        },
-      ),
-    );
-  }
-}
-
-
-class _SakeenahMigrationScreen extends StatelessWidget {
-  final bool isLoading;
-  final String? error;
-  final VoidCallback? onRetry;
-
-  const _SakeenahMigrationScreen({
-    required this.isLoading,
-    this.error,
-    this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      'سَكِينَة',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 40),
-                  Icon(
-                    isLoading ? Icons.archive_outlined : Icons.shield_outlined,
-                    size: 38,
-                    color: colors.secondary,
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    isLoading
-                        ? (isArabic ? 'نحفظ مساحتك قبل البداية' : 'Preserving your space before we begin')
-                        : (isArabic ? 'تعذّر إكمال حفظ البيانات' : 'Data preservation needs another attempt'),
-                    textAlign: TextAlign.start,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      height: 1.35,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    isLoading
-                        ? (isArabic
-                            ? 'نتحقق من بياناتك السابقة ونحتفظ بنسخة آمنة قبل فتح تجربة سكينة الجديدة.'
-                            : 'We are verifying your previous data and keeping a safe archive before opening the new Sakeenah experience.')
-                        : (isArabic
-                            ? 'لم نغيّر بيانات المصدر. بقيت النسخة الاحتياطية محفوظة، ويمكن إعادة المحاولة بأمان.'
-                            : 'Your source data was not changed. The backup remains available and this operation can be retried safely.'),
-                    textAlign: TextAlign.start,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      height: 1.7,
-                    ),
-                  ),
-                  if (isLoading) ...[
-                    const SizedBox(height: 28),
-                    const LinearProgressIndicator(minHeight: 2),
-                  ] else ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      error ?? '',
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.error,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    FilledButton(
-                      onPressed: onRetry,
-                      child: Text(isArabic ? 'إعادة المحاولة' : 'Try again'),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
+      home: SakeenahV4Shell(
+        locale: _locale,
+        themeMode: _themeMode,
+        onLocaleChanged: _updateLocale,
+        onThemeModeChanged: _updateThemeMode,
+        migrationPending: _migrationPending,
+        migrationError: _migrationError,
+        onRetryMigration: _runLegacyMigration,
       ),
     );
   }
