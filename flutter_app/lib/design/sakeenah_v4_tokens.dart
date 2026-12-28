@@ -123,6 +123,7 @@ abstract final class SakeenahV4Type {
         height: 1.25,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.5,
+        fontFeatures: const [FontFeature.tabularFigures()],
       );
 
   static TextStyle section(SakeenahV4Palette palette) => TextStyle(
@@ -131,6 +132,7 @@ abstract final class SakeenahV4Type {
         fontSize: 20,
         height: 1.35,
         fontWeight: FontWeight.w700,
+        fontFeatures: const [FontFeature.tabularFigures()],
       );
 
   static TextStyle body(SakeenahV4Palette palette) => TextStyle(
@@ -138,6 +140,7 @@ abstract final class SakeenahV4Type {
         color: palette.ink,
         fontSize: 14,
         height: 1.75,
+        fontFeatures: const [FontFeature.tabularFigures()],
       );
 
   static TextStyle meta(SakeenahV4Palette palette) => TextStyle(
@@ -146,6 +149,7 @@ abstract final class SakeenahV4Type {
         fontSize: 11,
         height: 1.6,
         fontWeight: FontWeight.w500,
+        fontFeatures: const [FontFeature.tabularFigures()],
       );
 
   static TextStyle quranText(SakeenahV4Palette palette) => TextStyle(
