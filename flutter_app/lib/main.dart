@@ -12,7 +12,10 @@ import 'design/sakeenah_v4_tokens.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   ErrorWidget.builder = (details) {
-    final message = details.exceptionAsString();
+    assert(() {
+      debugPrint('Sakeenah rendering error: ${details.exception}');
+      return true;
+    }());
     return Directionality(
       textDirection: TextDirection.rtl,
       child: ColoredBox(
@@ -33,7 +36,7 @@ void main() {
                   ),
                   const SizedBox(height: 14),
                   const Text(
-                    'تعذّر عرض هذا القسم',
+                    'حدث خطأ غير متوقع',
                     style: TextStyle(
                       color: Color(0xFFF4F1E9),
                       fontSize: 19,
@@ -207,11 +210,17 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
         TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
       }),
       visualDensity: VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: palette.copper,
+        selectionColor: palette.copper.withValues(alpha: 0.24),
+        selectionHandleColor: palette.copper,
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: palette.copper,
           foregroundColor: palette.canvas,
-          minimumSize: const Size(64, 46),
+          minimumSize: const Size(64, 48),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(
             fontFamily: SakeenahV4Type.arabic,
