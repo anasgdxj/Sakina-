@@ -1,7 +1,7 @@
 name: sakeenah
 description: "سَكِينَة (Sakeenah) — Cross-platform Islamic Sanctuary (Flutter UI + Native Android Kotlin Bridge)."
 publish_to: "none"
-version: 2.1.17+65
+version: 2.1.18+66
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -12,6 +12,9 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   shared_preferences: ^2.3.3
+  # Keep the Android federated plugin as a direct dependency so the embedded
+  # add-to-app module registers its Pigeon API in the host APK.
+  shared_preferences_android: 2.4.28
   sqflite: ^2.4.1
   path: ^1.9.0
   flutter_svg: ^2.6.0
@@ -21,10 +24,6 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^5.0.0
 
-# 2.5.x pulls in jni (libdartjni.so), which fails to load on some devices and
-# breaks every SharedPreferences call. 2.4.x uses the plain method channel.
-dependency_overrides:
-  shared_preferences_android: 2.4.28
 
 flutter:
   uses-material-design: true
