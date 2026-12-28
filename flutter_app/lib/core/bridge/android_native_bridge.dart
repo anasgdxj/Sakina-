@@ -984,11 +984,18 @@ class AndroidNativeBridge {
         'fontSizeSp': 15.0,
         'autoDismissSeconds': 6,
         'repeatIntervalSeconds': 30,
+        'repeatIntervalMinutes': 15,
         'hapticEnabled': true,
+        'animationPreset': 'slide',
+        'passThroughEnabled': false,
+        'autoSpeak': false,
+        'quietHoursEnabled': false,
+        'quietHoursStartMinute': 1380,
+        'quietHoursEndMinute': 360,
       };
     }
     return await _method.invokeMapMethod<String, dynamic>('getFloatingAdhkarSettings') ??
-        <String, dynamic>{'selectedStyleId': 1, 'opacity': 0.92, 'fontSizeSp': 15.0, 'autoDismissSeconds': 6, 'repeatIntervalSeconds': 30, 'hapticEnabled': true};
+        <String, dynamic>{'selectedStyleId': 1, 'opacity': 0.92, 'fontSizeSp': 15.0, 'autoDismissSeconds': 6, 'repeatIntervalSeconds': 30, 'repeatIntervalMinutes': 15, 'hapticEnabled': true, 'animationPreset': 'slide', 'passThroughEnabled': false, 'autoSpeak': false, 'quietHoursEnabled': false, 'quietHoursStartMinute': 1380, 'quietHoursEndMinute': 360};
   }
 
   static Future<Map<String, dynamic>> updateFloatingAdhkarSettings({
@@ -997,7 +1004,14 @@ class AndroidNativeBridge {
     double? fontSizeSp,
     int? autoDismissSeconds,
     int? repeatIntervalSeconds,
+    int? repeatIntervalMinutes,
     bool? hapticEnabled,
+    String? animationPreset,
+    bool? passThroughEnabled,
+    bool? autoSpeak,
+    bool? quietHoursEnabled,
+    int? quietHoursStartMinute,
+    int? quietHoursEndMinute,
   }) async {
     if (!_isAndroid) throw UnsupportedError('Floating adhkar settings require Android.');
     final result = await _method.invokeMapMethod<String, dynamic>('updateFloatingAdhkarSettings', {
@@ -1006,12 +1020,37 @@ class AndroidNativeBridge {
       if (fontSizeSp != null) 'fontSizeSp': fontSizeSp,
       if (autoDismissSeconds != null) 'autoDismissSeconds': autoDismissSeconds,
       if (repeatIntervalSeconds != null) 'repeatIntervalSeconds': repeatIntervalSeconds,
+      if (repeatIntervalMinutes != null) 'repeatIntervalMinutes': repeatIntervalMinutes,
       if (hapticEnabled != null) 'hapticEnabled': hapticEnabled,
+      if (animationPreset != null) 'animationPreset': animationPreset,
+      if (passThroughEnabled != null) 'passThroughEnabled': passThroughEnabled,
+      if (autoSpeak != null) 'autoSpeak': autoSpeak,
+      if (quietHoursEnabled != null) 'quietHoursEnabled': quietHoursEnabled,
+      if (quietHoursStartMinute != null) 'quietHoursStartMinute': quietHoursStartMinute,
+      if (quietHoursEndMinute != null) 'quietHoursEndMinute': quietHoursEndMinute,
     });
     if (result == null) {
       throw PlatformException(code: 'EMPTY_OVERLAY_SETTINGS', message: 'Native overlay settings returned no data.');
     }
     return result;
+  }
+
+  static Future<Map<String, dynamic>> getFloatingAdhkarStats() async {
+    if (!_isAndroid) {
+      return const {'dailyCount': 0, 'lifetimeTotal': 0, 'streakDays': 0, 'dailyGoal': 100};
+    }
+    return await _method.invokeMapMethod<String, dynamic>('getFloatingAdhkarStats') ??
+        const {'dailyCount': 0, 'lifetimeTotal': 0, 'streakDays': 0, 'dailyGoal': 100};
+  }
+
+  static Future<Map<String, dynamic>> incrementFloatingAdhkarCount() async {
+    if (!_isAndroid) throw UnsupportedError('Floating adhkar counting requires Android.');
+    final value = await _method.invokeMapMethod<String, dynamic>('incrementFloatingAdhkarCount');
+    if (value == null) {
+      throw PlatformException(code: 'EMPTY_FLOATING_ADHKAR_COUNT', message: 'The counter returned no data.');
+    }
+    await refreshTasbihWidget();
+    return value;
   }
 
   static Future<Map<String, dynamic>> startFloatingAdhkarOverlay() async {
