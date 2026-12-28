@@ -24,8 +24,10 @@ class SakeenahAdhkarScreen extends StatefulWidget {
 
 class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
   static const _counterPrefix = 'sakeenah_v4_dhikr_count_';
+  static const _favoritesKey = 'sakeenah_v4_dhikr_favorites';
 
   IslamicLibraryCatalog? _catalog;
+  final Set<String> _favoriteIds = <String>{};
   List<Map<String, dynamic>> _personalDhikrs = const [];
   final Map<String, int> _counts = {};
   String _category = 'ALL';
@@ -39,10 +41,14 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
 
   static const Map<String, (String, String)> _categories = {
     'ALL': ('الكل', 'All'),
+    'FAVORITES': ('المفضلة', 'Favorites'),
     'MORNING': ('الصباح', 'Morning'),
     'EVENING': ('المساء', 'Evening'),
+    'PRAYER': ('بعد الصلاة', 'After prayer'),
+    'SLEEP': ('النوم', 'Sleep'),
     'TASBIH': ('التسبيح', 'Tasbih'),
     'ISTIGHFAR': ('الاستغفار', 'Istighfar'),
+    'DUA': ('أدعية متنوعة', 'Duas'),
   };
 
   @override
@@ -70,6 +76,7 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
       final personal = results[1] as List<Map<String, dynamic>>;
       final preferences = results[2] as SharedPreferences;
       final progress = results[3] as Map<String, dynamic>;
+      final favorites = preferences.getStringList(_favoritesKey)?.toSet() ?? <String>{};
 
       final counts = <String, int>{};
       for (final entry in catalog.adhkar) {
@@ -81,6 +88,9 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
       setState(() {
         _catalog = catalog;
         _personalDhikrs = personal;
+        _favoriteIds
+          ..clear()
+          ..addAll(favorites);
         _counts
           ..clear()
           ..addAll(counts);
@@ -100,13 +110,37 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
   bool _matchesCategory(String category) {
     final value = category.trim().toUpperCase();
     return switch (_category) {
-      'ALL' => true,
+      'ALL' || 'FAVORITES' => true,
       'MORNING' => value == 'MORNING' || value == 'MORNING_EVENING',
       'EVENING' => value == 'EVENING' || value == 'MORNING_EVENING',
+      'PRAYER' => value == 'PRAYER',
+      'SLEEP' => value == 'SLEEP',
       'TASBIH' => value == 'TASBIH',
       'ISTIGHFAR' => value == 'ISTIGHFAR',
+      'DUA' => value == 'DUA',
       _ => true,
     };
+  }
+
+  Future<void> _toggleFavorite(CuratedDhikrEntry entry) async {
+    final next = Set<String>.from(_favoriteIds);
+    if (!next.add(entry.id)) next.remove(entry.id);
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setStringList(_favoritesKey, next.toList()..sort());
+      if (!mounted) return;
+      setState(() {
+        _favoriteIds
+          ..clear()
+          ..addAll(next);
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_isArabic ? 'تعذّر حفظ المفضلة.' : 'Could not save favorites.')),
+        );
+      }
+    }
   }
 
   Future<void> _incrementCurated(CuratedDhikrEntry entry) async {
@@ -266,6 +300,7 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
 
     final entries = _catalog!.adhkar
         .where((entry) => _matchesCategory(entry.category))
+        .where((entry) => _category != 'FAVORITES' || _favoriteIds.contains(entry.id))
         .toList(growable: false);
 
     return CustomScrollView(
@@ -407,6 +442,19 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: IconButton(
+                tooltip: _favoriteIds.contains(entry.id)
+                    ? (_isArabic ? 'إزالة من المفضلة' : 'Remove from favorites')
+                    : (_isArabic ? 'إضافة إلى المفضلة' : 'Add to favorites'),
+                onPressed: () => _toggleFavorite(entry),
+                icon: Icon(
+                  _favoriteIds.contains(entry.id) ? Icons.star_rounded : Icons.star_outline_rounded,
+                  color: _favoriteIds.contains(entry.id) ? palette.copper : palette.inkFaint,
+                ),
+              ),
+            ),
             Text(
               entry.textArabic,
               textAlign: TextAlign.center,
