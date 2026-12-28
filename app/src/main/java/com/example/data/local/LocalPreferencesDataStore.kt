@@ -116,6 +116,16 @@ class LocalPreferencesDataStore(private val context: Context) {
         val OVERLAY_DURATION_SEC = intPreferencesKey("overlay_duration_sec")
         val OVERLAY_REPEAT_INTERVAL_SEC = intPreferencesKey("overlay_repeat_interval_sec")
         val OVERLAY_HAPTIC = booleanPreferencesKey("overlay_haptic")
+        val OVERLAY_REPEAT_MINUTES = intPreferencesKey("overlay_repeat_minutes")
+        val OVERLAY_ANIMATION_PRESET = stringPreferencesKey("overlay_animation_preset")
+        val OVERLAY_PASS_THROUGH = booleanPreferencesKey("overlay_pass_through")
+        val OVERLAY_AUTO_SPEAK = booleanPreferencesKey("overlay_auto_speak")
+        val OVERLAY_QUIET_ENABLED = booleanPreferencesKey("overlay_quiet_enabled")
+        val OVERLAY_QUIET_START = intPreferencesKey("overlay_quiet_start_minute")
+        val OVERLAY_QUIET_END = intPreferencesKey("overlay_quiet_end_minute")
+        val FLOATING_DHIKR_DAILY_DATE = stringPreferencesKey("floating_dhikr_daily_date")
+        val FLOATING_DHIKR_DAILY_COUNT = intPreferencesKey("floating_dhikr_daily_count")
+        val FLOATING_DHIKR_STREAK = intPreferencesKey("floating_dhikr_streak")
     }
 
     val prefsFlow: Flow<LocalUiPrefs> = context.sakeenahDataStore.data.map { prefs ->
@@ -163,7 +173,15 @@ class LocalPreferencesDataStore(private val context: Context) {
                 fontSizeSp = (prefs[Keys.OVERLAY_FONT_SP] ?: 15f).coerceIn(12f, 22f),
                 autoDismissSeconds = (prefs[Keys.OVERLAY_DURATION_SEC] ?: 6).coerceIn(4, 10),
                 repeatIntervalSeconds = (prefs[Keys.OVERLAY_REPEAT_INTERVAL_SEC] ?: 30).coerceIn(15, 120),
+                repeatIntervalMinutes = (prefs[Keys.OVERLAY_REPEAT_MINUTES] ?: 15).coerceIn(5, 60),
                 hapticEnabled = prefs[Keys.OVERLAY_HAPTIC] ?: true,
+                animationPreset = (prefs[Keys.OVERLAY_ANIMATION_PRESET] ?: "slide")
+                    .takeIf { it in setOf("fade", "slide", "bounce", "glow") } ?: "slide",
+                passThroughEnabled = prefs[Keys.OVERLAY_PASS_THROUGH] ?: false,
+                autoSpeak = prefs[Keys.OVERLAY_AUTO_SPEAK] ?: false,
+                quietHoursEnabled = prefs[Keys.OVERLAY_QUIET_ENABLED] ?: false,
+                quietHoursStartMinute = (prefs[Keys.OVERLAY_QUIET_START] ?: 23 * 60).coerceIn(0, 1439),
+                quietHoursEndMinute = (prefs[Keys.OVERLAY_QUIET_END] ?: 6 * 60).coerceIn(0, 1439),
                 isOverlayActive = false
             )
         }
@@ -198,12 +216,58 @@ class LocalPreferencesDataStore(private val context: Context) {
     suspend fun updateOverlaySettings(settings: OverlayCustomizationSettings) {
         context.sakeenahDataStore.edit { prefs ->
             prefs[Keys.OVERLAY_STYLE_ID] = settings.selectedStyleId.coerceIn(1, 30)
-            prefs[Keys.OVERLAY_OPACITY] = settings.opacity.coerceIn(0.45f, 1.0f)
-            prefs[Keys.OVERLAY_FONT_SP] = settings.fontSizeSp.coerceIn(12f, 22f)
-            prefs[Keys.OVERLAY_DURATION_SEC] = settings.autoDismissSeconds.coerceIn(4, 10)
+            prefs[Keys.OVERLAY_OPACITY] = settings.opacity.coerceIn(0.10f, 1.0f)
+            prefs[Keys.OVERLAY_FONT_SP] = settings.fontSizeSp.coerceIn(11f, 22f)
+            prefs[Keys.OVERLAY_DURATION_SEC] = settings.autoDismissSeconds.coerceIn(3, 15)
             prefs[Keys.OVERLAY_REPEAT_INTERVAL_SEC] = settings.repeatIntervalSeconds.coerceIn(15, 120)
+            prefs[Keys.OVERLAY_REPEAT_MINUTES] = settings.repeatIntervalMinutes.coerceIn(5, 60)
             prefs[Keys.OVERLAY_HAPTIC] = settings.hapticEnabled
+            prefs[Keys.OVERLAY_ANIMATION_PRESET] = settings.animationPreset
+                .takeIf { it in setOf("fade", "slide", "bounce", "glow") } ?: "slide"
+            prefs[Keys.OVERLAY_PASS_THROUGH] = settings.passThroughEnabled
+            prefs[Keys.OVERLAY_AUTO_SPEAK] = settings.autoSpeak
+            prefs[Keys.OVERLAY_QUIET_ENABLED] = settings.quietHoursEnabled
+            prefs[Keys.OVERLAY_QUIET_START] = settings.quietHoursStartMinute.coerceIn(0, 1439)
+            prefs[Keys.OVERLAY_QUIET_END] = settings.quietHoursEndMinute.coerceIn(0, 1439)
         }
+    }
+
+    suspend fun incrementFloatingAdhkarCount(): Map<String, Any> {
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val yesterdayCalendar = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, -1) }
+        val yesterday = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(yesterdayCalendar.time)
+        context.sakeenahDataStore.edit { prefs ->
+            val previousDate = prefs[Keys.FLOATING_DHIKR_DAILY_DATE]
+            val previousDaily = prefs[Keys.FLOATING_DHIKR_DAILY_COUNT] ?: 0
+            val nextDaily = if (previousDate == today) previousDaily + 1 else 1
+            val previousStreak = prefs[Keys.FLOATING_DHIKR_STREAK] ?: 0
+            val nextStreak = when (previousDate) {
+                today -> previousStreak.coerceAtLeast(1)
+                yesterday -> previousStreak.coerceAtLeast(1) + 1
+                else -> 1
+            }
+            prefs[Keys.FLOATING_DHIKR_DAILY_DATE] = today
+            prefs[Keys.FLOATING_DHIKR_DAILY_COUNT] = nextDaily.coerceAtMost(1_000_000)
+            prefs[Keys.FLOATING_DHIKR_STREAK] = nextStreak.coerceAtMost(100_000)
+            prefs[Keys.GUEST_TASBIH] = ((prefs[Keys.GUEST_TASBIH] ?: 0L) + 1L).coerceAtMost(1_000_000_000L)
+        }
+        return floatingAdhkarStatsSnapshot()
+    }
+
+    suspend fun floatingAdhkarStatsSnapshot(): Map<String, Any> {
+        val prefs = context.sakeenahDataStore.data.first()
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val daily = if (prefs[Keys.FLOATING_DHIKR_DAILY_DATE] == today) {
+            prefs[Keys.FLOATING_DHIKR_DAILY_COUNT] ?: 0
+        } else {
+            0
+        }
+        return mapOf(
+            "dailyCount" to daily,
+            "lifetimeTotal" to (prefs[Keys.GUEST_TASBIH] ?: 0L).coerceIn(0L, 1_000_000_000L),
+            "streakDays" to (prefs[Keys.FLOATING_DHIKR_STREAK] ?: 0).coerceAtLeast(0),
+            "dailyGoal" to 100
+        )
     }
 
     suspend fun setQuranFont(choice: QuranFontChoice) {
