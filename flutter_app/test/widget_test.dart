@@ -4,6 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/main.dart';
 import 'package:sakeenah/features/worship/worship_screen.dart';
+import 'package:sakeenah/features/worship/zakat/zakat_calculator_screen.dart';
+import 'package:sakeenah/features/worship/quran/quran_reader_screen.dart';
+import 'package:sakeenah/features/worship/prayer/qibla_compass_screen.dart';
+import 'package:sakeenah/features/worship/prayer/prayer_times_screen.dart';
+import 'package:sakeenah/features/worship/khatmah/khatmah_screen.dart';
+import 'package:sakeenah/features/worship/hifz/hifz_screen.dart';
+import 'package:sakeenah/features/worship/hajj/hajj_umrah_guide_screen.dart';
+import 'package:sakeenah/features/worship/calendar/hijri_calendar_screen.dart';
+import 'package:sakeenah/features/worship/adhkar/adhkar_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _native = MethodChannel('com.aistudio.sakeenah/native');
@@ -38,6 +47,34 @@ void _installNativeMocks() {
           'currentLocalMinutes': 600,
           'utcOffsetMinutes': 180,
         };
+      case 'getPrayerPreferences':
+        return <String, Object?>{
+          'hasExplicitLocation': true,
+          'latitude': 41.0082,
+          'longitude': 28.9784,
+          'methodId': 'DIYANET',
+          'timeZoneId': 'Europe/Istanbul',
+          'usesDeviceTimeZone': false,
+          'cityName': 'إسطنبول',
+        };
+      case 'getHijriSnapshot':
+        return <String, Object?>{
+          'formattedHijriArabic': '١٥ رجب ١٤٤٨ هـ',
+        };
+      case 'getPersonalProgressSnapshot':
+        return <String, Object?>{
+          'schemaVersion': 1,
+          'hasReadingPosition': false,
+          'lastReadSurah': 1,
+          'lastReadAyah': 1,
+          'hasTasbihTotal': false,
+          'tasbihTotalCount': 0,
+          'hasDailyQuranGoal': false,
+          'dailyQuranGoalPages': 4,
+        };
+      case 'getQuranBookmarks':
+      case 'getHifzProgress':
+        return <Object?>[];
       case 'getHabitLogs':
       case 'updateHabitLog':
       case 'getCustomDhikrs':
@@ -223,4 +260,64 @@ void main() {
     expect(dawn.canvas, const Color(0xFFF3EFE7));
     expect(night.canvas, const Color(0xFF0B1019));
   });
+
+  testWidgets('every worship destination opens a concrete screen without a blank route',
+      (tester) async {
+    await tester.pumpWidget(const SakeenahFlutterApp());
+    await _pumpUntilFound(tester, find.text('الآن'));
+
+    await tester.tap(find.text('العبادة'));
+    await _pumpTransition(tester);
+
+    final worshipScrollable = find.descendant(
+      of: find.byType(WorshipScreen),
+      matching: find.byType(Scrollable),
+    ).first;
+
+    Future<void> openDestination(String label, Type screenType) async {
+      final target = find.text(label).last;
+      if (target.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          target,
+          240,
+          scrollable: worshipScrollable,
+        );
+      }
+      await tester.tap(target);
+      await _pumpUntilFound(tester, find.byType(screenType));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'Opening "$label" must not throw a Flutter rendering exception.',
+      );
+      expect(
+        find.byType(ErrorWidget),
+        findsNothing,
+        reason: 'Opening "$label" must not render a blank/error widget.',
+      );
+      await tester.pageBack();
+      await _pumpTransition(tester);
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'Returning from "$label" must not throw.',
+      );
+    }
+
+    await openDestination('مواقيت الصلاة', PrayerTimesScreen);
+    await openDestination('اتجاه القبلة', QiblaCompassScreen);
+    await openDestination('المصحف', SakeenahQuranReaderScreen);
+    await openDestination('الختمة والورد', KhatmahScreen);
+    await openDestination('الحفظ والمراجعة', HifzScreen);
+    await openDestination('الأذكار', SakeenahAdhkarScreen);
+    await openDestination('التسبيح', SakeenahAdhkarScreen);
+    await openDestination('التقويم الهجري والصيام', HijriCalendarScreen);
+    await openDestination('حاسبة الزكاة', ZakatCalculatorScreen);
+    await openDestination('دليل الحج والعمرة', HajjUmrahGuideScreen);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
 }
