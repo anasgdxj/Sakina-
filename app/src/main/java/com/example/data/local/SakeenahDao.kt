@@ -161,6 +161,9 @@ interface SakeenahDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertLocalJournalEntry(entry: LocalJournalEntryEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun importLocalJournalEntries(entries: List<LocalJournalEntryEntity>)
+
     @Query("DELETE FROM local_journal_entries WHERE id = :id")
     suspend fun deleteLocalJournalEntry(id: String)
 
