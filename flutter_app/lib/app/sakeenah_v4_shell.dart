@@ -49,8 +49,8 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
     );
   }
 
-  void _openPrayerTimes() {
-    Navigator.of(context).push(
+  Future<void> _openPrayerTimes() async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PrayerTimesScreen(
           palette: SakeenahV4Palette.fromBrightness(

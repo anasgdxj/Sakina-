@@ -38,15 +38,15 @@ void main() {
 
   Future<void> pumpNowScreen(
     WidgetTester tester, {
-    required bool hasExplicitLocation,
-    required VoidCallback onOpenPrayerTimes,
+    required bool Function() hasExplicitLocation,
+    required Future<void> Function() onOpenPrayerTimes,
   }) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_nativeChannel, (call) async {
       switch (call.method) {
         case 'getPrayerPreferences':
           return <String, dynamic>{
-            'hasExplicitLocation': hasExplicitLocation,
+            'hasExplicitLocation': hasExplicitLocation(),
             'cityName': hasExplicitLocation ? 'Bucharest' : 'مكة المكرمة',
             'latitude': hasExplicitLocation ? 44.4268 : 21.4225,
             'longitude': hasExplicitLocation ? 26.1025 : 39.8262,
@@ -91,7 +91,7 @@ void main() {
     for (var attempt = 0;
         attempt < 30 &&
             find.byKey(const ValueKey('now_location_setup')).evaluate().isEmpty &&
-            hasExplicitLocation == false;
+            !hasExplicitLocation();
         attempt++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -101,25 +101,31 @@ void main() {
   testWidgets('shows a prominent location setup action for reference times',
       (tester) async {
     var openedPrayerTimes = false;
+    var hasExplicitLocation = false;
     await pumpNowScreen(
       tester,
-      hasExplicitLocation: false,
-      onOpenPrayerTimes: () => openedPrayerTimes = true,
+      hasExplicitLocation: () => hasExplicitLocation,
+      onOpenPrayerTimes: () async {
+        openedPrayerTimes = true;
+        hasExplicitLocation = true;
+      },
     );
 
     expect(find.text('اضبط موقعك'), findsOneWidget);
     expect(find.text('هذه مواقيت مرجعية لمكة المكرمة. اختر مدينتك لضبطها بدقة.'),
         findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('now_location_setup')));
+    await tester.pumpAndSettle();
     expect(openedPrayerTimes, isTrue);
+    expect(find.byKey(const ValueKey('now_location_setup')), findsNothing);
   });
 
   testWidgets('hides the reference-location action after a city is saved',
       (tester) async {
     await pumpNowScreen(
       tester,
-      hasExplicitLocation: true,
-      onOpenPrayerTimes: () {},
+      hasExplicitLocation: () => true,
+      onOpenPrayerTimes: () async {},
     );
 
     expect(find.byKey(const ValueKey('now_location_setup')), findsNothing);

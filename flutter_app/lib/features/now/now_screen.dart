@@ -12,7 +12,7 @@ class NowScreen extends StatefulWidget {
   final VoidCallback onOpenQuran;
   final VoidCallback onOpenAdhkar;
   final VoidCallback onOpenSettings;
-  final VoidCallback onOpenPrayerTimes;
+  final Future<void> Function() onOpenPrayerTimes;
 
   const NowScreen({
     super.key,
@@ -573,7 +573,10 @@ class _NowScreenState extends State<NowScreen> {
           const SizedBox(width: 8),
           TextButton(
             key: const ValueKey('now_location_setup'),
-            onPressed: widget.onOpenPrayerTimes,
+            onPressed: () async {
+              await widget.onOpenPrayerTimes();
+              if (mounted) await _load();
+            },
             style: TextButton.styleFrom(
               foregroundColor: palette.copper,
               visualDensity: VisualDensity.compact,
