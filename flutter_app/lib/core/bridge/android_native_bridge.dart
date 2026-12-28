@@ -1053,6 +1053,12 @@ class AndroidNativeBridge {
     return value;
   }
 
+  static Future<Map<String, dynamic>> showFloatingAdhkarNow() async {
+    if (!_isAndroid) return const {'status': 'unsupported', 'running': false};
+    final value = await _method.invokeMapMethod<String, dynamic>('showFloatingAdhkarNow');
+    return value ?? const {'status': 'failed', 'running': false};
+  }
+
   static Future<Map<String, dynamic>> startFloatingAdhkarOverlay() async {
     if (!_isAndroid) return const {'status': 'unsupported', 'running': false};
     final value = await _method.invokeMapMethod<String, dynamic>('startFloatingAdhkarOverlay');
