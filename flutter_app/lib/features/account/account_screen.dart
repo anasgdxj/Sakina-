@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../design/sakeenah_v4_tokens.dart';
-import '../../data/sakeenah_backup_repository.dart';
 
 class SakeenahAccountScreen extends StatefulWidget {
   final Locale locale;
@@ -27,7 +26,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   Map<String, dynamic> _account = const <String, dynamic>{'signedIn': false};
   bool _loading = true;
   bool _busy = false;
-  bool _backupBusy = false;
   bool _quietHoursLoading = true;
   bool _quietHoursBusy = false;
   bool _quietHoursEnabled = false;
@@ -35,7 +33,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   int _quietHoursStartMinute = 22 * 60;
   int _quietHoursEndMinute = 7 * 60;
   String? _quietHoursError;
-  final SakeenahBackupRepository _backupRepository = SakeenahBackupRepository();
   String? _error;
   late Locale _locale;
   late SakeenahThemeMode _themeMode;
@@ -253,126 +250,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     ).format(context);
   }
 
-  void _showBackupMessage(String message, {bool isError = false}) {
-    if (!mounted) return;
-    final palette = _palette;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          backgroundColor: palette.surfaceRaised,
-          content: Text(
-            message,
-            style: TextStyle(
-              color: isError ? palette.negative : palette.ink,
-              fontFamily: SakeenahV4Type.arabic,
-            ),
-          ),
-        ),
-      );
-  }
-
-  Future<void> _exportBackup() async {
-    if (_backupBusy) return;
-    setState(() => _backupBusy = true);
-    try {
-      final json = await _backupRepository.exportBackupJson();
-      final saved = await AndroidNativeBridge.exportBackupJson(json);
-      if (!mounted) return;
-      _showBackupMessage(
-        saved
-            ? (_isArabic
-                ? 'حُفظ ملف النسخة الاحتياطية في المكان الذي اخترته.'
-                : 'The backup file was saved to your chosen location.')
-            : (_isArabic
-                ? 'أُلغيت عملية الحفظ.'
-                : 'Backup export was cancelled.'),
-      );
-    } on FormatException catch (error) {
-      if (!mounted) return;
-      _showBackupMessage(error.message.toString(), isError: true);
-    } catch (_) {
-      if (!mounted) return;
-      _showBackupMessage(
-        _isArabic
-            ? 'تعذّر إنشاء النسخة الاحتياطية أو حفظها. لم تُحذف بياناتك.'
-            : 'Could not create or save the backup. Your data was not deleted.',
-        isError: true,
-      );
-    } finally {
-      if (mounted) setState(() => _backupBusy = false);
-    }
-  }
-
-  Future<void> _restoreBackup() async {
-    if (_backupBusy) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(_isArabic ? 'استعادة نسخة احتياطية' : 'Restore a backup'),
-        content: Text(
-          _isArabic
-              ? 'ستُدمج البيانات المدعومة مع بيانات هذا الجهاز. لن تُحذف العلامات أو اليوميات الحالية.'
-              : 'Supported data will be merged with this device. Existing bookmarks and journal entries will not be deleted.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(_isArabic ? 'إلغاء' : 'Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(_isArabic ? 'اختيار ملف' : 'Choose file'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-
-    setState(() => _backupBusy = true);
-    try {
-      final rawJson = await AndroidNativeBridge.importBackupJson();
-      if (!mounted) return;
-      if (rawJson == null) {
-        _showBackupMessage(
-          _isArabic ? 'أُلغيت عملية الاستعادة.' : 'Backup restore was cancelled.',
-        );
-        return;
-      }
-      final summary = await _backupRepository.restoreBackupJson(rawJson);
-      if (!mounted) return;
-      if (summary.restoredLocale != null) {
-        final locale = Locale(summary.restoredLocale!);
-        setState(() => _locale = locale);
-        widget.onLocaleChanged(locale);
-      }
-      if (summary.restoredThemeMode != null) {
-        final mode = SakeenahThemeMode.fromId(summary.restoredThemeMode);
-        setState(() => _themeMode = mode);
-        widget.onThemeModeChanged(mode);
-      }
-      _showBackupMessage(
-        _isArabic
-            ? 'اكتمل الدمج: ${summary.addedBookmarks} علامة مصحف، ${summary.addedLocalBookmarks} علامة محلية، ${summary.addedCompletedJuz} جزء، ${summary.addedJournalEntries} تدوينة، ${summary.addedKhatmahPlans} خطة ختمة، ${summary.mergedHabitDays} يوم عادات، ${summary.addedCustomDhikrs} ذكر مخصص، ${summary.addedHifzEntries} سجل حفظ، و${summary.addedResearchNotes} ملاحظة. ${summary.restoredPrayerSettings ? 'استُعيدت المدينة وإعدادات الصلاة، وبقيت التنبيهات متوقفة حتى تفعيلها يدوياً.' : summary.keptExistingPrayerSettings ? 'احتُفظ بالمدينة الموجودة.' : 'لا تتضمن النسخة مدينة مختارة.'} ${summary.restoredActiveKhatmahPlan ? 'استُعيدت خطة الختمة الحالية.' : ''} ${summary.restoredQuietHours ? 'استُعيدت ساعات الهدوء.' : ''} ${summary.restoredLocale != null || summary.restoredThemeMode != null ? 'استُعيدت اللغة والمظهر.' : ''} ${summary.restoredCuratedDhikrCounters} عداد ذكر، و${summary.mergedPilgrimageSteps} خطوة من دليل الحج والعمرة.'
-            : 'Restore merged ${summary.addedBookmarks} Quran bookmarks, ${summary.addedLocalBookmarks} local bookmarks, ${summary.addedCompletedJuz} juz, ${summary.addedJournalEntries} journal entries, ${summary.addedKhatmahPlans} Khatmah plans, ${summary.mergedHabitDays} habit days, ${summary.addedCustomDhikrs} custom adhkar, ${summary.addedHifzEntries} Hifz records and ${summary.addedResearchNotes} research notes. ${summary.restoredPrayerSettings ? 'City and prayer settings restored; reminders remain off until you enable them.' : summary.keptExistingPrayerSettings ? 'Existing city kept.' : 'No selected city was in the backup.'} ${summary.restoredActiveKhatmahPlan ? 'Active Khatmah plan restored.' : ''} ${summary.restoredQuietHours ? 'Quiet hours restored.' : ''} ${summary.restoredLocale != null || summary.restoredThemeMode != null ? 'Language and appearance restored.' : ''} ${summary.restoredCuratedDhikrCounters} dhikr counters and ${summary.mergedPilgrimageSteps} pilgrimage checklist steps merged.',
-      );
-    } on FormatException catch (error) {
-      if (!mounted) return;
-      _showBackupMessage(error.message.toString(), isError: true);
-    } catch (_) {
-      if (!mounted) return;
-      _showBackupMessage(
-        _isArabic
-            ? 'تعذّرت استعادة الملف. تحقق من أنه نسخة JSON صالحة من نور الأبد أو سكينة.'
-            : 'The file could not be restored. Choose a valid Noor Al-Abad or Sakeenah JSON backup.',
-        isError: true,
-      );
-    } finally {
-      if (mounted) setState(() => _backupBusy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final palette = _palette;
@@ -489,8 +366,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             const SizedBox(height: 12),
             Text(
               _isArabic
-                  ? 'تسجيل الدخول لا يعني أن المزامنة السحابية مفعّلة. تبقى بيانات العبادة على هذا الجهاز، واستخدم النسخ الاحتياطي لنقلها بأمان.'
-                  : 'Signing in does not mean cloud sync is enabled. Worship data stays on this device; use backup to move it safely.',
+                  ? 'تسجيل الدخول لا يفعّل المزامنة السحابية. تبقى بيانات العبادة على هذا الجهاز ولا تُرفع تلقائياً.'
+                  : 'Signing in does not enable cloud sync. Worship data stays on this device and is not uploaded automatically.',
               style: SakeenahV4Type.meta(palette).copyWith(height: 1.65, color: palette.inkMuted),
             ),
             const SizedBox(height: 30),
@@ -676,70 +553,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                     ),
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(height: 28),
-            Text(
-              _isArabic ? 'بياناتك والنسخ الاحتياطي' : 'Your data and backups',
-              style: SakeenahV4Type.section(palette),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _isArabic
-                  ? 'أنشئ ملف JSON يتضمن موضع القراءة والعلامات والختمة والورد واليوميات والأذكار المخصصة وسجل الحفظ والمراجعة وخطوات الحج والعمرة والخطط والعادات والملاحظات، إضافة إلى المدينة المختارة وساعات الهدوء. تدمج الاستعادة السجلات وتحافظ على التقدم الأحدث.'
-                  : 'Create a JSON file with reading position, bookmarks, Khatmah plans, Hajj and Umrah checklist progress, habits, custom adhkar, Hifz review progress, research notes, daily wird, journal entries, selected city and quiet hours. Restore merges records and keeps the most advanced progress.',
-              style: SakeenahV4Type.body(palette).copyWith(
-                color: palette.inkMuted,
-                height: 1.65,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: palette.surfaceRaised,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: palette.line),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  FilledButton.icon(
-                    onPressed: _backupBusy ? null : _exportBackup,
-                    icon: _backupBusy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.save_alt_rounded),
-                    label: Text(_isArabic ? 'إنشاء نسخة احتياطية' : 'Create backup'),
-                  ),
-                  const SizedBox(height: 9),
-                  OutlinedButton.icon(
-                    onPressed: _backupBusy ? null : _restoreBackup,
-                    icon: const Icon(Icons.restore_rounded),
-                    label: Text(_isArabic ? 'استعادة من ملف' : 'Restore from file'),
-                  ),
-                  if (_backupBusy) ...[
-                    const SizedBox(height: 12),
-                    LinearProgressIndicator(
-                      minHeight: 2,
-                      color: palette.copper,
-                      backgroundColor: palette.line,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _isArabic
-                  ? 'النسخة يدوية ومحلية وليست مزامنة سحابية. تشمل بيانات Room الشخصية المدعومة حالياً، والاستعادة لا تحذف السجلات الموجودة بل تدمجها وتحافظ على التقدم الأعلى. لا تستبدل المدينة المختارة ولا تعيد تفعيل تنبيهات الصلاة تلقائياً. ملف JSON غير مشفّر؛ احفظه في مكان خاص ولا تشاركه عبر روابط عامة.'
-                  : 'Backups are manual and local, not cloud sync. Supported Room-backed personal records are included. Restore never clears existing rows; it merges records and preserves stronger progress. It keeps an already selected city and does not enable prayer reminders automatically. The JSON file is not encrypted; keep it private and do not share it through public links.',
-              style: SakeenahV4Type.meta(palette).copyWith(
-                color: palette.inkMuted,
-                height: 1.6,
               ),
             ),
           ],
