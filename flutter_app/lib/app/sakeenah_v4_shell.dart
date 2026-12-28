@@ -7,6 +7,7 @@ import '../features/account/account_screen.dart';
 import '../features/now/now_screen.dart';
 import '../features/provisions/provisions_screen.dart';
 import '../features/worship/adhkar/adhkar_screen.dart';
+import '../features/worship/prayer/prayer_times_screen.dart';
 import '../features/worship/quran/quran_reader_screen.dart';
 import '../features/worship/worship_screen.dart';
 
@@ -43,6 +44,19 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
           themeMode: widget.themeMode,
           onLocaleChanged: widget.onLocaleChanged,
           onThemeModeChanged: widget.onThemeModeChanged,
+        ),
+      ),
+    );
+  }
+
+  void _openPrayerTimes() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PrayerTimesScreen(
+          palette: SakeenahV4Palette.fromBrightness(
+            Theme.of(context).brightness,
+          ),
+          isArabic: _isArabic,
         ),
       ),
     );
@@ -89,6 +103,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
               onOpenQuran: _openQuran,
               onOpenAdhkar: _openAdhkar,
               onOpenSettings: _openSettings,
+              onOpenPrayerTimes: _openPrayerTimes,
             ),
             WorshipScreen(
               palette: palette,

@@ -12,6 +12,7 @@ class NowScreen extends StatefulWidget {
   final VoidCallback onOpenQuran;
   final VoidCallback onOpenAdhkar;
   final VoidCallback onOpenSettings;
+  final VoidCallback onOpenPrayerTimes;
 
   const NowScreen({
     super.key,
@@ -20,6 +21,7 @@ class NowScreen extends StatefulWidget {
     required this.onOpenQuran,
     required this.onOpenAdhkar,
     required this.onOpenSettings,
+    required this.onOpenPrayerTimes,
   });
 
   @override
@@ -170,6 +172,10 @@ class _NowScreenState extends State<NowScreen> {
                 _topLine(snapshot),
                 const SizedBox(height: 34),
                 _dateHeader(snapshot),
+                if (!snapshot.locationIsExplicit) ...[
+                  const SizedBox(height: 14),
+                  _locationNote(),
+                ],
                 const SizedBox(height: 20),
                 _dayCycle(progress),
                 const SizedBox(height: 16),
@@ -205,7 +211,6 @@ class _NowScreenState extends State<NowScreen> {
                   onTap: widget.onOpenAdhkar,
                 ),
                 const SizedBox(height: 25),
-                if (!snapshot.locationIsExplicit) _locationNote(),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   Text(
@@ -528,15 +533,55 @@ class _NowScreenState extends State<NowScreen> {
   Widget _locationNote() {
     final palette = _palette;
     return Container(
-      padding: const EdgeInsetsDirectional.only(start: 12, end: 12, top: 10, bottom: 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 12),
       decoration: BoxDecoration(
-        border: BorderDirectional(start: BorderSide(color: palette.copper, width: 2)),
+        border: BorderDirectional(
+          start: BorderSide(color: palette.copper, width: 2),
+        ),
       ),
-      child: Text(
-        _isArabic
-            ? 'هذه مواقيت مرجعية لمكة المكرمة. اختر مدينتك لضبطها بدقة.'
-            : 'These are reference times for Makkah. Set your city for accurate local times.',
-        style: SakeenahV4Type.meta(palette),
+      child: Row(
+        children: [
+          Icon(
+            Icons.location_on_outlined,
+            color: palette.copper,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _isArabic ? 'اضبط موقعك' : 'Set your location',
+                  style: SakeenahV4Type.meta(palette).copyWith(
+                    color: palette.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  _isArabic
+                      ? 'هذه مواقيت مرجعية لمكة المكرمة. اختر مدينتك لضبطها بدقة.'
+                      : 'These are reference times for Makkah. Set your city for accurate local times.',
+                  style: SakeenahV4Type.meta(palette).copyWith(
+                    color: palette.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            key: const ValueKey('now_location_setup'),
+            onPressed: widget.onOpenPrayerTimes,
+            style: TextButton.styleFrom(
+              foregroundColor: palette.copper,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsetsDirectional.fromSTEB(8, 6, 8, 6),
+            ),
+            child: Text(_isArabic ? 'ضبط الموقع' : 'Set location'),
+          ),
+        ],
       ),
     );
   }
