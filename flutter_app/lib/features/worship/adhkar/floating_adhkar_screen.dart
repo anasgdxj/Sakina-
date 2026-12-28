@@ -1041,13 +1041,34 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
     required ValueChanged<bool> onChanged,
   }) {
     final palette = _palette;
-    return SwitchListTile.adaptive(
-      contentPadding: EdgeInsets.zero,
-      value: value,
-      activeThumbColor: palette.copper,
-      title: Text(title, style: SakeenahV4Type.body(palette)),
-      subtitle: Text(subtitle, style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted, height: 1.45)),
-      onChanged: _saving ? null : onChanged,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: SakeenahV4Type.body(palette)),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: SakeenahV4Type.meta(palette).copyWith(
+                    color: palette.inkMuted,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Switch.adaptive(
+            value: value,
+            activeThumbColor: palette.copper,
+            onChanged: _saving ? null : onChanged,
+          ),
+        ],
+      ),
     );
   }
 
