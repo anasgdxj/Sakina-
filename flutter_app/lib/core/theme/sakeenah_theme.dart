@@ -13,7 +13,7 @@ enum SakeenahThemeMode {
       'charcoal' || 'obsidian_night' || 'charcoal_night' => SakeenahThemeMode.obsidianNight,
       'paper' || 'clay_light' => SakeenahThemeMode.clayLight,
       'sage' || 'system' => SakeenahThemeMode.system,
-      _ => SakeenahThemeMode.paper,
+      _ => SakeenahThemeMode.clayLight,
     };
   }
 }
