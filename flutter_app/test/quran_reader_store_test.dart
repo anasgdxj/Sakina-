@@ -224,4 +224,72 @@ void main() {
     );
   });
 
+
+  test('writes new reading positions to Android DataStore before using fallback',
+      () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    var hasReadingPosition = false;
+    var nativeSurah = 1;
+    var nativeAyah = 1;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_native, (call) async {
+      switch (call.method) {
+        case 'saveQuranReadingPosition':
+          final arguments = Map<String, dynamic>.from(call.arguments as Map);
+          nativeSurah = arguments['surahNumber'] as int;
+          nativeAyah = arguments['ayahNumber'] as int;
+          hasReadingPosition = true;
+          return true;
+        case 'getPersonalProgressSnapshot':
+          return <String, dynamic>{
+            'schemaVersion': 1,
+            'hasReadingPosition': hasReadingPosition,
+            'lastReadSurah': nativeSurah,
+            'lastReadAyah': nativeAyah,
+            'hasTasbihTotal': false,
+            'tasbihTotalCount': 0,
+            'hasDailyQuranGoal': false,
+            'dailyQuranGoalPages': 4,
+          };
+        default:
+          return null;
+      }
+    });
+
+    await QuranReaderStore.saveLastRead(surahNumber: 36, ayahNumber: 12);
+    final preferences = await SharedPreferences.getInstance();
+    expect(hasReadingPosition, isTrue);
+    expect(nativeSurah, 36);
+    expect(nativeAyah, 12);
+    expect(preferences.getInt('last_surah'), isNull);
+    expect(preferences.getInt('last_ayah'), isNull);
+  });
+
+  test('falls back to local preferences when Android DataStore cannot save',
+      () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_native, (call) async {
+      if (call.method == 'saveQuranReadingPosition') return false;
+      if (call.method == 'getPersonalProgressSnapshot') {
+        return <String, dynamic>{
+          'schemaVersion': 1,
+          'hasReadingPosition': false,
+          'lastReadSurah': 1,
+          'lastReadAyah': 1,
+          'hasTasbihTotal': false,
+          'tasbihTotalCount': 0,
+          'hasDailyQuranGoal': false,
+          'dailyQuranGoalPages': 4,
+        };
+      }
+      return null;
+    });
+
+    await QuranReaderStore.saveLastRead(surahNumber: 36, ayahNumber: 12);
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getInt('last_surah'), 36);
+    expect(preferences.getInt('last_ayah'), 12);
+  });
+
 }
