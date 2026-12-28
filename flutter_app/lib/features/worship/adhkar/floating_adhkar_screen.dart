@@ -123,6 +123,9 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
     bool? quietHoursEnabled,
     int? quietHoursStartMinute,
     int? quietHoursEndMinute,
+    bool? pauseGames,
+    bool? pauseVideo,
+    bool? pauseCamera,
   }) async {
     if (_saving) return;
     setState(() => _saving = true);
@@ -140,6 +143,9 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
         quietHoursEnabled: quietHoursEnabled,
         quietHoursStartMinute: quietHoursStartMinute,
         quietHoursEndMinute: quietHoursEndMinute,
+        pauseGames: pauseGames,
+        pauseVideo: pauseVideo,
+        pauseCamera: pauseCamera,
       );
       if (!mounted) return;
       setState(() => _settings = <String, dynamic>{..._settings, ...saved});
@@ -207,6 +213,39 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
   Future<void> _refreshStatus() async {
     final status = await AndroidNativeBridge.getFloatingAdhkarStatus();
     if (mounted) setState(() => _status = status);
+  }
+
+  Future<void> _openUsageAccessSettings() async {
+    try {
+      final opened = await AndroidNativeBridge.openFloatingAdhkarUsageSettings();
+      if (mounted && opened) {
+        _message(_t(
+          'فعّل «السماح بالوصول إلى سجل الاستخدام» لسكينة، ثم ارجع واضغط تحديث حالة الإذن.',
+          'Enable Usage Access for Sakeenah, then return and refresh the permission status.',
+        ));
+      }
+    } on PlatformException catch (error) {
+      if (mounted) _message(error.message ?? _t('تعذّر فتح إعدادات إذن الاستخدام.', 'Could not open usage access settings.'));
+    } catch (_) {
+      if (mounted) _message(_t('إذن الاستخدام متاح على Android فقط.', 'Usage access is available on Android only.'));
+    }
+  }
+
+  Future<void> _setPauseCategory(String key, bool enabled) async {
+    switch (key) {
+      case 'games':
+        await _save(pauseGames: enabled);
+        break;
+      case 'video':
+        await _save(pauseVideo: enabled);
+        break;
+      case 'camera':
+        await _save(pauseCamera: enabled);
+        break;
+    }
+    if (enabled && _status['usageAccessGranted'] != true) {
+      await _openUsageAccessSettings();
+    }
   }
 
   Future<void> _refreshStats() async {
@@ -826,28 +865,64 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
           onChanged: (value) => _save(autoSpeak: value),
         ),
         _separator(),
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: palette.surfaceRaised,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.privacy_tip_outlined, color: palette.mineral, size: 19),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  _t(
-                    'إيقاف الظهور داخل الألعاب وYouTube والكاميرا غير مفعّل تلقائياً؛ اكتشاف التطبيق الأمامي يحتاج إذن الوصول إلى سجل الاستخدام، ولم نطلب هذا الإذن احتراماً لخصوصيتك.',
-                    'Automatic pausing inside games, YouTube and the camera is not enabled. Detecting the foreground app requires usage-access permission, which Sakeenah does not request by default.',
-                  ),
-                  style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted, height: 1.55),
+        _separator(),
+        _toggleSetting(
+          title: _t('إيقاف داخل الألعاب', 'Pause inside games'),
+          subtitle: _t('يوقف الذكر تلقائياً أثناء فتح لعبة معروفة أو مصنّفة كلعبة في Android.', 'Pauses the overlay while a recognized or Android game-category app is in front.'),
+          value: _bool('pauseGames', false),
+          onChanged: (value) => _setPauseCategory('games', value),
+        ),
+        _separator(),
+        _toggleSetting(
+          title: _t('إيقاف داخل YouTube والفيديو', 'Pause in YouTube and video apps'),
+          subtitle: _t('يشمل تطبيقات الفيديو الشائعة ومشغلات الفيديو المعروفة.', 'Covers common video apps and known video players.'),
+          value: _bool('pauseVideo', false),
+          onChanged: (value) => _setPauseCategory('video', value),
+        ),
+        _separator(),
+        _toggleSetting(
+          title: _t('إيقاف عند فتح الكاميرا', 'Pause when camera opens'),
+          subtitle: _t('يخفي الذكر أثناء استخدام تطبيق الكاميرا.', 'Hides the overlay while using a camera app.'),
+          value: _bool('pauseCamera', false),
+          onChanged: (value) => _setPauseCategory('camera', value),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _status['usageAccessGranted'] == true
+                    ? _t('إذن الاستخدام مفعّل', 'Usage access is enabled')
+                    : _t('إذن الاستخدام غير مفعّل', 'Usage access is not enabled'),
+                style: SakeenahV4Type.meta(palette).copyWith(
+                  color: _status['usageAccessGranted'] == true ? const Color(0xFF4D9E83) : palette.copper,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ],
+            ),
+            TextButton.icon(
+              onPressed: _refreshStatus,
+              icon: const Icon(Icons.refresh_rounded, size: 15),
+              label: Text(_t('تحديث', 'Refresh')),
+            ),
+          ],
+        ),
+        OutlinedButton.icon(
+          onPressed: _openUsageAccessSettings,
+          icon: const Icon(Icons.open_in_new_rounded, size: 16),
+          label: Text(_t('فتح إعدادات إذن الاستخدام', 'Open Usage Access settings')),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: palette.ink,
+            side: BorderSide(color: palette.line),
           ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _t(
+            'تستخدم سكينة اسم التطبيق الأمامي فقط لمقارنته بالفئات المحددة. لا تقرأ محتوى الشاشة أو الرسائل أو سجل التصفح. هذا إذن خاص اختياري من Android، ويعمل الإيقاف التلقائي عند منحه فقط.',
+            'Sakeenah reads only the foreground app package name to compare it with the selected categories. It does not read screen content, messages or browsing history. This optional Android special access is required for automatic pausing.',
+          ),
+          style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted, height: 1.55),
         ),
       ],
     );
