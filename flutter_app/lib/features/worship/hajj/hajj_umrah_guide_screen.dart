@@ -258,7 +258,7 @@ class _HajjUmrahGuideScreenState extends State<HajjUmrahGuideScreen> {
               const SizedBox(height: 6),
               SelectableText(
                 _type == PilgrimageType.umrah
-                    ? 'Nusuk — https://www.nusuk.sa/en/coming-for-umrah/how-to-perform-umrah/\\nوزارة الحج والعمرة — https://haj.gov.sa/-/media/Project/HAJJ/PDF-and-FILES/umrah-hero-guide/EN-Umrah-Guide.pdf'
+                    ? 'Nusuk — https://www.nusuk.sa/en/coming-for-umrah/how-to-perform-umrah/\nوزارة الحج والعمرة — https://haj.gov.sa/-/media/Project/HAJJ/PDF-and-FILES/umrah-hero-guide/EN-Umrah-Guide.pdf'
                     : 'وزارة الحج والعمرة — دليل الحج: https://haj.gov.sa/en/Awareness-Center/Awareness-Guides',
                 style: SakeenahV4Type.meta(p).copyWith(color: p.mineral, fontSize: 10),
               ),
