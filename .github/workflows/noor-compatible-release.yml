@@ -193,7 +193,7 @@ jobs:
             test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='67' versionName='2.1.19'" "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='68' versionName='2.1.20'" "$RUNNER_TEMP/apk-badging.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
@@ -285,8 +285,8 @@ jobs:
       - name: Generate ABI-aware update manifest
         id: update-manifest
         env:
-          ANDROID_VERSION_NAME: '2.1.19'
-          ANDROID_VERSION_CODE: '67'
+          ANDROID_VERSION_NAME: '2.1.20'
+          ANDROID_VERSION_CODE: '68'
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/release"
@@ -330,7 +330,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.1.19: backs up and safely merges Hajj and Umrah checklist progress, retains compatibility with backup schemas 1–8, validates pilgrimage step IDs before restore, and corrects official pilgrimage reference formatting; preserves Noor signing compatibility.",
+              "releaseNotes": "Sakeenah 2.1.20: stores private journal entries locally in Android Room, safely migrates legacy journal records and previously imported Noor journal archives, improves Quran bookmark and reading-position storage, and removes manual backup and restore controls while preserving Noor signing compatibility.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
@@ -343,7 +343,7 @@ jobs:
       - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.1.19-67
+          name: sakeenah-hybrid-release-v2.1.20-68
           path: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
@@ -358,7 +358,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v2.1.19
+          tag_name: v2.1.20
           target_commitish: ${{ github.sha }}
           name: Sakeenah ${{ github.ref_name }}
           generate_release_notes: true
@@ -366,4 +366,4 @@ jobs:
           files: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
-            RELEASE_NOTES_2.1.19.md
+            RELEASE_NOTES_2.1.20.md
