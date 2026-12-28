@@ -192,6 +192,14 @@ class _HifzScreenState extends State<HifzScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _palette.canvas,
+      body: SafeArea(child: _buildScreenContent()),
+    );
+  }
+
+  Widget _buildScreenContent() {
+
     final palette = _palette;
     if (_loading) {
       return _stateMessage(
