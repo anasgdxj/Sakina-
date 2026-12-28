@@ -58,6 +58,7 @@ import com.example.data.local.LocalPreferencesDataStore
 import com.example.data.local.LegacyNoorArchive
 import com.example.data.local.LegacyNoorDataImporter
 import com.example.data.local.LocalDataBackupRepository
+import com.example.data.local.LocalJournalEntryEntity
 import com.example.data.local.SakeenahDatabase
 import com.example.data.local.SakeenahSeedSurahs
 import com.example.data.model.HabitLog
