@@ -27,7 +27,7 @@ void main() {
       expect(dawn.copper, isNot(daylight.copper));
       expect(daylight.copper, isNot(dusk.copper));
       expect(dusk.copper, isNot(night.copper));
-      expect(dawn.mineral, isNot(night.mineral));
+      expect(dawn.mineralSoft, isNot(night.mineralSoft));
       expect(dawn.canvas, isNot(dusk.canvas));
     });
 
