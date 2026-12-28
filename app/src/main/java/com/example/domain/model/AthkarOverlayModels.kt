@@ -89,5 +89,8 @@ data class OverlayCustomizationSettings(
     val quietHoursEnabled: Boolean = false,
     val quietHoursStartMinute: Int = 23 * 60,
     val quietHoursEndMinute: Int = 6 * 60,
+    val pauseGames: Boolean = false,
+    val pauseVideo: Boolean = false,
+    val pauseCamera: Boolean = false,
     val isOverlayActive: Boolean = false
 )
