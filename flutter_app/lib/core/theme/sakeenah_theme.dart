@@ -111,12 +111,9 @@ class SakeenahSanctuaryPalette {
     };
 
     if (isDark) {
-      final nightCanvas = switch (period) {
-        SakeenahChronoPhase.dawn => const Color(0xFF101923),
-        SakeenahChronoPhase.daylight => const Color(0xFF111A20),
-        SakeenahChronoPhase.dusk => const Color(0xFF1B1718),
-        SakeenahChronoPhase.night => const Color(0xFF0B1019),
-      };
+      // True OLED black keeps dark-mode pixels off where the display supports it.
+      // Time-of-day character remains in the warm/mineral accents and raised surfaces.
+      const nightCanvas = Color(0xFF000000);
       final nightSurface = switch (period) {
         SakeenahChronoPhase.dawn => const Color(0xFF17232D),
         SakeenahChronoPhase.daylight => const Color(0xFF19242A),
