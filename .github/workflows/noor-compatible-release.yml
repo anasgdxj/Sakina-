@@ -16,6 +16,7 @@ on:
       - work/sanctuary-v2.0.20
       - release/sakeenah-2.1
       - fix/flutter-prayer-location-20261226
+      - redesign/sakeenah-product-v4-20261228
     tags:
       - 'v*'
   workflow_dispatch:
