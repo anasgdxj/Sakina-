@@ -20,7 +20,7 @@ class SakeenahQuranReaderScreen extends StatefulWidget {
     super.key,
     required this.palette,
     required this.isArabic,
-    required this.materialStyle,
+    this.materialStyle = SakeenahMaterialStyle.glass,
   });
 
   @override
