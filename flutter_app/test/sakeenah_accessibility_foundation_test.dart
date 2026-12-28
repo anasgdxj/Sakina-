@@ -1,15 +1,16 @@
+import 'dart:ui' show SemanticsAction, SemanticsFlag;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sakeenah/app/sakeenah_v4_shell.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
-import 'package:sakeenah/design/sakeenah_v4_tokens.dart';
 
 void main() {
   testWidgets('the three-world dock exposes labels, button roles and selection',
       (tester) async {
-    final semantics = SemanticsTester(tester);
-    addTearDown(semantics.dispose);
+    final semanticsHandle = tester.ensureSemantics();
+    addTearDown(semanticsHandle.dispose);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -23,58 +24,32 @@ void main() {
     );
     await tester.pump();
 
-    expect(
-      semantics,
-      includesNodeWith(
-        label: 'الآن',
-        flags: <SemanticsFlag>{SemanticsFlag.isButton, SemanticsFlag.isSelected},
-        actions: <SemanticsAction>{SemanticsAction.tap},
-      ),
-    );
-    expect(
-      semantics,
-      includesNodeWith(
-        label: 'العبادة',
-        flags: <SemanticsFlag>{SemanticsFlag.isButton},
-        actions: <SemanticsAction>{SemanticsAction.tap},
-      ),
-    );
-    expect(
-      semantics,
-      includesNodeWith(
-        label: 'الزاد',
-        flags: <SemanticsFlag>{SemanticsFlag.isButton},
-        actions: <SemanticsAction>{SemanticsAction.tap},
-      ),
-    );
+    void expectDockItem(String label, {required bool selected}) {
+      final item = find.ancestor(
+        of: find.text(label).last,
+        matching: find.byType(Semantics),
+      ).first;
+      final node = tester.getSemantics(item);
+      expect(node.label, label);
+      expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
+      expect(node.hasFlag(SemanticsFlag.isSelected), selected);
+      expect(node.hasAction(SemanticsAction.tap), isTrue);
+    }
+
+    expectDockItem('الآن', selected: true);
+    expectDockItem('العبادة', selected: false);
+    expectDockItem('الزاد', selected: false);
+
+    final worshipHitTarget = find.ancestor(
+      of: find.text('العبادة').last,
+      matching: find.byType(InkWell),
+    ).first;
+    expect(tester.getRect(worshipHitTarget).height, greaterThanOrEqualTo(48));
 
     await tester.tap(find.text('العبادة').last);
     await tester.pump(const Duration(milliseconds: 250));
 
-    expect(
-      semantics,
-      includesNodeWith(
-        label: 'العبادة',
-        flags: <SemanticsFlag>{SemanticsFlag.isButton, SemanticsFlag.isSelected},
-        actions: <SemanticsAction>{SemanticsAction.tap},
-      ),
-    );
-  });
-
-  testWidgets('the global theme keeps standard padded material tap targets',
-      (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ThemeData(
-          materialTapTargetSize: MaterialTapTargetSize.padded,
-        ),
-        home: const SizedBox.shrink(),
-      ),
-    );
-
-    expect(
-      Theme.of(tester.element(find.byType(SizedBox))).materialTapTargetSize,
-      MaterialTapTargetSize.padded,
-    );
+    expectDockItem('الآن', selected: false);
+    expectDockItem('العبادة', selected: true);
   });
 }
