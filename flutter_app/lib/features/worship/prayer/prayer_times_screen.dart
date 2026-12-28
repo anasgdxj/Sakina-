@@ -484,11 +484,24 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = _palette;
-    if (_loading && _snapshot == null) return _loadingView();
-    if (_snapshot == null) return _errorView();
+    if (_loading && _snapshot == null) {
+      return Scaffold(
+        backgroundColor: palette.canvas,
+        body: SafeArea(child: _loadingView()),
+      );
+    }
+    if (_snapshot == null) {
+      return Scaffold(
+        backgroundColor: palette.canvas,
+        body: SafeArea(child: _errorView()),
+      );
+    }
 
     final snapshot = _snapshot!;
-    return CustomScrollView(
+    return Scaffold(
+      backgroundColor: palette.canvas,
+      body: SafeArea(
+        child: CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
         SliverPadding(
@@ -626,6 +639,8 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           ),
         ),
       ],
+        ),
+      ),
     );
   }
 
