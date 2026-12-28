@@ -948,6 +948,34 @@ class SakeenahNativePlugin :
                     }
                 }
             }
+            "showFloatingAdhkarNow" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(appContext)) {
+                    val act = activity
+                    if (act == null) {
+                        result.error("OVERLAY_ACTIVITY_UNAVAILABLE", "Open Sakeenah before granting overlay permission.", null)
+                        return
+                    }
+                    try {
+                        act.startActivity(
+                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + appContext.packageName))
+                        )
+                        result.success(mapOf("status" to "permission_required", "running" to false))
+                    } catch (error: Exception) {
+                        result.error("OVERLAY_SETTINGS_UNAVAILABLE", error.localizedMessage ?: "Unable to open overlay permission settings.", null)
+                    }
+                    return
+                }
+                try {
+                    ContextCompat.startForegroundService(
+                        appContext,
+                        Intent(appContext, FloatingAdhkarOverlayService::class.java)
+                            .setAction(FloatingAdhkarOverlayService.ACTION_SHOW_DHIKR)
+                    )
+                    result.success(mapOf("status" to "shown", "running" to true))
+                } catch (error: Exception) {
+                    result.error("OVERLAY_SHOW_FAILED", error.localizedMessage ?: "Unable to show a new dhikr.", null)
+                }
+            }
             "startFloatingAdhkarOverlay" -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(appContext)) {
                     val act = activity
