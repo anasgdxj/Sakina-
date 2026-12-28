@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,11 +13,13 @@ import '../../../design/sakeenah_v4_tokens.dart';
 class SakeenahQuranReaderScreen extends StatefulWidget {
   final SakeenahV4Palette palette;
   final bool isArabic;
+  final SakeenahMaterialStyle materialStyle;
 
   const SakeenahQuranReaderScreen({
     super.key,
     required this.palette,
     required this.isArabic,
+    required this.materialStyle,
   });
 
   @override
@@ -37,6 +40,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
 
   bool get _isArabic => widget.isArabic;
   SakeenahV4Palette get _palette => widget.palette;
+  SakeenahMaterialStyle get _materialStyle => widget.materialStyle;
   OfflineSurah? get _selectedSurah {
     for (final surah in _surahs) {
       if (surah.number == _selectedSurahNumber) return surah;
@@ -452,12 +456,22 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
   Widget _readerFooter(OfflineSurah surah) {
     final palette = _palette;
     return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 11, 20, 13),
+      margin: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 8, 4),
       decoration: BoxDecoration(
-        color: palette.surface,
-        border: Border(top: BorderSide(color: palette.line)),
+        color: _materialStyle == SakeenahMaterialStyle.glass
+            ? palette.surfaceRaised.withValues(alpha: 0.82)
+            : palette.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: palette.line, width: 0.7),
       ),
-      child: SafeArea(
+      clipBehavior: Clip.antiAlias,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(
+          sigmaX: _materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
+          sigmaY: _materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
+        ),
+        child: SafeArea(
         top: false,
         child: Row(
           children: [
@@ -509,6 +523,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
