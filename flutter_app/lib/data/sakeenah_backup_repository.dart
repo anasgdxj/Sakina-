@@ -14,6 +14,15 @@ class BackupRestoreSummary {
   final bool restoredPrayerSettings;
   final bool keptExistingPrayerSettings;
   final bool restoredQuietHours;
+  final int addedLocalBookmarks;
+  final int addedKhatmahPlans;
+  final int updatedKhatmahPlans;
+  final int mergedHabitDays;
+  final int addedCustomDhikrs;
+  final int updatedCustomDhikrs;
+  final int addedHifzEntries;
+  final int updatedHifzEntries;
+  final int addedResearchNotes;
 
   const BackupRestoreSummary({
     required this.addedBookmarks,
@@ -23,13 +32,22 @@ class BackupRestoreSummary {
     required this.restoredPrayerSettings,
     required this.keptExistingPrayerSettings,
     required this.restoredQuietHours,
+    required this.addedLocalBookmarks,
+    required this.addedKhatmahPlans,
+    required this.updatedKhatmahPlans,
+    required this.mergedHabitDays,
+    required this.addedCustomDhikrs,
+    required this.updatedCustomDhikrs,
+    required this.addedHifzEntries,
+    required this.updatedHifzEntries,
+    required this.addedResearchNotes,
   });
 }
 
 /// Local, user-controlled backup. The JSON keeps Noor Al-Abad's legacy field
 /// names so backups from the original app can also be restored.
 class SakeenahBackupRepository {
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
   static const int maxBackupBytes = 5 * 1024 * 1024;
   static const String legacyAppId = 'NoorAlAbad';
   // Verified from the bundled Tanzil metadata (114 surahs).
@@ -116,6 +134,8 @@ class SakeenahBackupRepository {
     final quietHoursSettings = _parseQuietHoursSettings(
       await AndroidNativeBridge.getQuietHoursSettings(),
     );
+    final localDataSnapshot =
+        await AndroidNativeBridge.exportLocalDataBackupSnapshot();
 
     final dailyWird = <String, List<String>>{};
     final dailyKeys = allKeys
@@ -164,6 +184,7 @@ class SakeenahBackupRepository {
       'dailyWirdCompleted': dailyWird,
       'sakeenahPrayerSettings': prayerSettings,
       'sakeenahQuietHours': quietHoursSettings,
+      'sakeenahLocalData': localDataSnapshot,
     };
 
     final json = const JsonEncoder.withIndent('  ').convert(payload);
@@ -236,6 +257,14 @@ class SakeenahBackupRepository {
         _parsePrayerSettings(decoded['sakeenahPrayerSettings']);
     final incomingQuietHours =
         _parseQuietHoursSettings(decoded['sakeenahQuietHours']);
+
+    final incomingLocalData =
+        _parseLocalDataSnapshot(decoded['sakeenahLocalData']);
+    final localDataMerge =
+        await AndroidNativeBridge.restoreLocalDataBackupSnapshot(
+      snapshot: incomingLocalData,
+      quranBookmarks: incomingBookmarks.toList()..sort(),
+    );
 
     final prefs = await _preferences();
     final currentBookmarks = _validBookmarkKeys(
@@ -383,9 +412,61 @@ class SakeenahBackupRepository {
       restoredPrayerSettings: restoredPrayerSettings,
       keptExistingPrayerSettings: keptExistingPrayerSettings,
       restoredQuietHours: restoredQuietHours,
+      addedLocalBookmarks: _readCount(localDataMerge['addedLocalBookmarks']),
+      addedKhatmahPlans: _readCount(localDataMerge['addedKhatmahPlans']),
+      updatedKhatmahPlans: _readCount(localDataMerge['updatedKhatmahPlans']),
+      mergedHabitDays: _readCount(localDataMerge['mergedHabitDays']),
+      addedCustomDhikrs: _readCount(localDataMerge['addedCustomDhikrs']),
+      updatedCustomDhikrs: _readCount(localDataMerge['updatedCustomDhikrs']),
+      addedHifzEntries: _readCount(localDataMerge['addedHifzEntries']),
+      updatedHifzEntries: _readCount(localDataMerge['updatedHifzEntries']),
+      addedResearchNotes: _readCount(localDataMerge['addedResearchNotes']),
     );
   }
 
+
+  static Map<String, dynamic> _parseLocalDataSnapshot(Object? raw) {
+    const empty = <String, dynamic>{
+      'schemaVersion': 1,
+      'bookmarks': <dynamic>[],
+      'khatmahPlans': <dynamic>[],
+      'habitLogs': <dynamic>[],
+      'customDhikrs': <dynamic>[],
+      'hifzProgress': <dynamic>[],
+      'researchNotes': <dynamic>[],
+    };
+    if (raw == null) return empty;
+    if (raw is! Map) {
+      throw const FormatException('قسم البيانات المحلية في النسخة الاحتياطية غير صالح.');
+    }
+    final snapshot = Map<String, dynamic>.from(raw);
+    if (_readInt(snapshot['schemaVersion'], fallback: 0) != 1) {
+      throw const FormatException('إصدار بيانات سكينة المحلية غير مدعوم.');
+    }
+    const limits = <String, int>{
+      'bookmarks': 3000,
+      'khatmahPlans': 300,
+      'habitLogs': 5000,
+      'customDhikrs': 1000,
+      'hifzProgress': 7000,
+      'researchNotes': 500,
+    };
+    for (final entry in limits.entries) {
+      final rows = snapshot[entry.key];
+      if (rows is! List || rows.length > entry.value) {
+        throw FormatException('قسم ${entry.key} في النسخة الاحتياطية غير صالح أو أكبر من الحد المسموح.');
+      }
+      if (rows.any((row) => row is! Map)) {
+        throw FormatException('توجد سجلات غير صالحة في قسم ${entry.key}.');
+      }
+    }
+    return snapshot;
+  }
+
+  static int _readCount(Object? value) {
+    final parsed = value is num ? value.toInt() : int.tryParse('$value');
+    return parsed == null || parsed < 0 ? 0 : parsed;
+  }
 
   static Map<String, Object?>? _parsePrayerSettings(Object? raw) {
     if (raw == null) return null;

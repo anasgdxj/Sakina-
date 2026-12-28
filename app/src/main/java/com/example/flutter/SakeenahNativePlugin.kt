@@ -57,6 +57,7 @@ import com.example.core.haptics.SmartHapticEngine
 import com.example.data.local.LocalPreferencesDataStore
 import com.example.data.local.LegacyNoorArchive
 import com.example.data.local.LegacyNoorDataImporter
+import com.example.data.local.LocalDataBackupRepository
 import com.example.data.local.SakeenahDatabase
 import com.example.data.local.SakeenahSeedSurahs
 import com.example.data.model.HabitLog
@@ -367,6 +368,52 @@ class SakeenahNativePlugin :
                         result.error(
                             "NOOR_DATA_MIGRATION_FAILED",
                             error.localizedMessage ?: "The verified Noor data archive could not be imported.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "exportLocalDataBackupSnapshot" -> {
+                pluginScope.launch {
+                    try {
+                        val repository = LocalDataBackupRepository(SakeenahDatabase.getInstance(appContext))
+                        result.success(repository.exportSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "LOCAL_BACKUP_EXPORT_FAILED",
+                            error.localizedMessage ?: "Unable to export local worship data.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "restoreLocalDataBackupSnapshot" -> {
+                val snapshot = call.argument<Map<*, *>>("snapshot")
+                val quranBookmarks = call.argument<List<*>>("quranBookmarks") ?: emptyList<Any>()
+                if (snapshot == null) {
+                    result.error(
+                        "LOCAL_BACKUP_INVALID",
+                        "The local backup snapshot is missing.",
+                        null
+                    )
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val repository = LocalDataBackupRepository(SakeenahDatabase.getInstance(appContext))
+                        result.success(repository.restoreSnapshot(snapshot, quranBookmarks))
+                    } catch (error: IllegalArgumentException) {
+                        result.error(
+                            "LOCAL_BACKUP_INVALID",
+                            error.localizedMessage ?: "The local backup data is invalid.",
+                            null
+                        )
+                    } catch (error: Exception) {
+                        result.error(
+                            "LOCAL_BACKUP_RESTORE_FAILED",
+                            error.localizedMessage ?: "Unable to merge local worship data.",
                             null
                         )
                     }

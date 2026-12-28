@@ -655,8 +655,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             const SizedBox(height: 8),
             Text(
               _isArabic
-                  ? 'أنشئ ملف JSON يتضمن موضع القراءة والعلامات والأسماء المفضلة والأجزاء والورد واليوميات والقارئ، إضافة إلى المدينة المختارة وساعات الهدوء. لا تُستبدل مدينة محفوظة مسبقاً ولا تُفعّل تنبيهات الصلاة تلقائياً عند الاستعادة.'
-                  : 'Create a JSON file with reading position, bookmarks, favorite names, completed juz, daily wird, reciter, journal entries, selected city and quiet hours. Restore keeps an existing city and never enables prayer reminders automatically.',
+                  ? 'أنشئ ملف JSON يتضمن موضع القراءة والعلامات والختمة والورد واليوميات والأذكار المخصصة وسجل الحفظ والمراجعة والخطط والعادات والملاحظات، إضافة إلى المدينة المختارة وساعات الهدوء. تدمج الاستعادة السجلات وتحافظ على التقدم الأحدث.'
+                  : 'Create a JSON file with reading position, bookmarks, Khatmah plans, habits, custom adhkar, Hifz review progress, research notes, daily wird, journal entries, selected city and quiet hours. Restore merges records and keeps the most advanced progress.',
               style: SakeenahV4Type.body(palette).copyWith(
                 color: palette.inkMuted,
                 height: 1.65,
@@ -704,8 +704,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             const SizedBox(height: 8),
             Text(
               _isArabic
-                  ? 'النسخة يدوية ومحلية وليست مزامنة سحابية. لا تشمل حالياً سجل الحفظ المتباعد أو الأذكار الشخصية المخزنة في قاعدة أندرويد. الاستعادة تدمج السجلات المدعومة، وتحافظ على المدينة الحالية، ولا تعيد تفعيل تنبيهات الصلاة تلقائياً.'
-                  : 'Backups are manual and local, not cloud sync. Spaced-repetition records and personal adhkar stored in the Android database are not included yet. Restore merges supported records, keeps an existing city, and never enables prayer reminders automatically.',
+                  ? 'النسخة يدوية ومحلية وليست مزامنة سحابية. تشمل بيانات Room الشخصية المدعومة حالياً، والاستعادة لا تحذف السجلات الموجودة بل تدمجها وتحافظ على التقدم الأعلى. لا تستبدل المدينة المختارة ولا تعيد تفعيل تنبيهات الصلاة تلقائياً.'
+                  : 'Backups are manual and local, not cloud sync. Supported Room-backed personal records are included. Restore never clears existing rows; it merges records and preserves stronger progress. It keeps an already selected city and does not enable prayer reminders automatically.',
               style: SakeenahV4Type.meta(palette).copyWith(
                 color: palette.inkMuted,
                 height: 1.6,

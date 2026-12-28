@@ -658,6 +658,69 @@ class AndroidNativeBridge {
     return await _method.invokeMethod<String>('installAppUpdate') ?? 'failed';
   }
 
+  /// Read every Room-backed personal record for the explicit local backup flow.
+  static Future<Map<String, dynamic>> exportLocalDataBackupSnapshot() async {
+    if (!_isAndroid) {
+      return <String, dynamic>{
+        'schemaVersion': 1,
+        'bookmarks': <Map<String, dynamic>>[],
+        'khatmahPlans': <Map<String, dynamic>>[],
+        'habitLogs': <Map<String, dynamic>>[],
+        'customDhikrs': <Map<String, dynamic>>[],
+        'hifzProgress': <Map<String, dynamic>>[],
+        'researchNotes': <Map<String, dynamic>>[],
+      };
+    }
+    final result = await _method.invokeMapMethod<String, dynamic>(
+      'exportLocalDataBackupSnapshot',
+    );
+    if (result == null || result['schemaVersion'] != 1) {
+      throw PlatformException(
+        code: 'LOCAL_BACKUP_EXPORT_FAILED',
+        message: 'Android did not return a valid local-data snapshot.',
+      );
+    }
+    return result;
+  }
+
+  /// Merge Room-backed records transactionally. Existing user rows are never cleared.
+  static Future<Map<String, dynamic>> restoreLocalDataBackupSnapshot({
+    required Map<String, dynamic> snapshot,
+    required List<String> quranBookmarks,
+  }) async {
+    if (!_isAndroid) {
+      return <String, dynamic>{
+        'addedLocalBookmarks': 0,
+        'addedKhatmahPlans': 0,
+        'updatedKhatmahPlans': 0,
+        'mergedHabitDays': 0,
+        'addedCustomDhikrs': 0,
+        'updatedCustomDhikrs': 0,
+        'addedHifzEntries': 0,
+        'updatedHifzEntries': 0,
+        'addedResearchNotes': 0,
+      };
+    }
+    final result = await _method.invokeMapMethod<String, dynamic>(
+      'restoreLocalDataBackupSnapshot',
+      <String, dynamic>{
+        'snapshot': snapshot,
+        'quranBookmarks': quranBookmarks,
+      },
+    );
+    return result ?? <String, dynamic>{
+      'addedLocalBookmarks': 0,
+      'addedKhatmahPlans': 0,
+      'updatedKhatmahPlans': 0,
+      'mergedHabitDays': 0,
+      'addedCustomDhikrs': 0,
+      'updatedCustomDhikrs': 0,
+      'addedHifzEntries': 0,
+      'updatedHifzEntries': 0,
+      'addedResearchNotes': 0,
+    };
+  }
+
   static Future<bool> exportBackupJson(String json) async {
     if (!_isAndroid) {
       throw UnsupportedError('Backup export currently requires Android document storage.');
