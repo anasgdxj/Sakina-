@@ -61,11 +61,11 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
           for attempt in 1 2 3; do
-            rm -rf "$ANDROID_HOME/ndk/28.2.13676458" "$ANDROID_HOME/.temp"
+            rm -rf "$ANDROID_HOME/ndk/28.2.13676358" "$ANDROID_HOME/.temp"
             yes | "$SDKMANAGER" --licenses >/dev/null || true
-            if "$SDKMANAGER" --install "ndk;28.2.13676458"; then
-              if test -s "$ANDROID_HOME/ndk/28.2.13676458/source.properties"; then
-                echo "Installed Android NDK 28.2.13676458."
+            if "$SDKMANAGER" --install "ndk;28.2.13676358"; then
+              if test -s "$ANDROID_HOME/ndk/28.2.13676358/source.properties"; then
+                echo "Installed Android NDK 28.2.13676358."
                 exit 0
               fi
             fi
@@ -75,7 +75,7 @@ jobs:
               sleep "$delay"
             fi
           done
-          echo "::error::Could not install Android NDK 28.2.13676458 after three attempts."
+          echo "::error::Could not install Android NDK 28.2.13676358 after three attempts."
           exit 1
 
       - name: Verify Java 21 runtime
