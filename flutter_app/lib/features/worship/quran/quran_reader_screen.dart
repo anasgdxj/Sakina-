@@ -497,7 +497,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
                         _playing
                             ? (_isArabic ? 'إيقاف' : 'Stop')
                             : (_isArabic ? 'استمع' : 'Listen'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: palette.canvas,
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
