@@ -85,6 +85,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
         builder: (_) => SakeenahQuranReaderScreen(
           palette: _currentPalette(),
           isArabic: _isArabic,
+          materialStyle: widget.materialStyle,
         ),
       ),
     );
