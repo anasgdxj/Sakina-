@@ -27,8 +27,8 @@ void main() {
       find.byType(SelectableText),
     );
 
-    expect(references.data, contains('\\n'));
-    expect(references.data, isNot(contains(r'\\n')));
+    expect(references.data, contains('\n'));
+    expect(references.data, isNot(contains(r'\n')));
     expect(references.data, contains('Nusuk'));
     expect(references.data, contains('وزارة الحج والعمرة'));
   });
