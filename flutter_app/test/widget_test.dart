@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'dart:ui' show Size;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
@@ -263,6 +265,11 @@ void main() {
 
   testWidgets('every worship destination opens a concrete screen without a blank route',
       (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 852);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(const SakeenahFlutterApp());
     await _pumpUntilFound(tester, find.text('الآن'));
 
