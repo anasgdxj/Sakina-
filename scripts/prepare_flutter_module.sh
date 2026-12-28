@@ -53,9 +53,17 @@ import sys
 from pathlib import Path
 
 module = Path(sys.argv[1])
-metadata_path = module / ".flutter-plugins-dependencies"
-if not metadata_path.is_file():
-    raise SystemExit("Flutter plugin metadata was not generated.")
+metadata_candidates = sorted(module.rglob(".flutter-plugins-dependencies"))
+if not metadata_candidates:
+    package_configs = sorted(module.rglob("package_config.json"))
+    registrants = sorted(module.rglob("GeneratedPluginRegistrant.java"))
+    raise SystemExit(
+        "Flutter plugin metadata was not generated anywhere in the module. "
+        f"package_config files: {[str(path) for path in package_configs]}; "
+        f"registrant files: {[str(path) for path in registrants]}"
+    )
+metadata_path = metadata_candidates[0]
+print(f"Using Flutter plugin metadata: {metadata_path}")
 
 metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
 android_plugins = metadata.get("plugins", {}).get("android", [])
@@ -74,12 +82,11 @@ plugin_android = Path(matches[0]["path"]) / "android"
 if not plugin_android.is_dir() or not (plugin_android / "build.gradle").exists() and not (plugin_android / "build.gradle.kts").exists():
     raise SystemExit(f"SharedPreferences Android plugin project is incomplete: {plugin_android}")
 
-registrant = (
-    module / ".android" / "Flutter" / "src" / "main" / "java" /
-    "io" / "flutter" / "plugins" / "GeneratedPluginRegistrant.java"
-)
-if not registrant.is_file():
-    raise SystemExit(f"Generated Android plugin registrant is missing: {registrant}")
+registrant_candidates = sorted(module.rglob("GeneratedPluginRegistrant.java"))
+if not registrant_candidates:
+    raise SystemExit("Generated Android plugin registrant is missing from the Flutter module.")
+registrant = registrant_candidates[0]
+print(f"Using generated Android plugin registrant: {registrant}")
 
 registrant_source = registrant.read_text(encoding="utf-8")
 if "SharedPreferencesPlugin" not in registrant_source:
