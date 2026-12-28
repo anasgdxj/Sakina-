@@ -43,5 +43,54 @@ YAML
   flutter pub get
 )
 
+# Fail the build unless the generated add-to-app module actually sees the
+# Android SharedPreferences federated plugin and wires it into its registrant.
+# A successful Dart dependency resolution alone does not prove that the
+# Android host APK will contain the plugin implementation.
+python3 - "$MODULE_DIR" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+module = Path(sys.argv[1])
+metadata_path = module / ".flutter-plugins-dependencies"
+if not metadata_path.is_file():
+    raise SystemExit("Flutter plugin metadata was not generated.")
+
+metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+android_plugins = metadata.get("plugins", {}).get("android", [])
+matches = [
+    plugin for plugin in android_plugins
+    if plugin.get("name") == "shared_preferences_android"
+]
+if not matches:
+    names = sorted(str(plugin.get("name")) for plugin in android_plugins)
+    raise SystemExit(
+        "shared_preferences_android is absent from the module's Android plugins. "
+        f"Registered Android plugins: {names}"
+    )
+
+plugin_android = Path(matches[0]["path"]) / "android"
+if not plugin_android.is_dir() or not (plugin_android / "build.gradle").exists() and not (plugin_android / "build.gradle.kts").exists():
+    raise SystemExit(f"SharedPreferences Android plugin project is incomplete: {plugin_android}")
+
+registrant = (
+    module / ".android" / "Flutter" / "src" / "main" / "java" /
+    "io" / "flutter" / "plugins" / "GeneratedPluginRegistrant.java"
+)
+if not registrant.is_file():
+    raise SystemExit(f"Generated Android plugin registrant is missing: {registrant}")
+
+registrant_source = registrant.read_text(encoding="utf-8")
+if "SharedPreferencesPlugin" not in registrant_source:
+    raise SystemExit(
+        "GeneratedPluginRegistrant does not register SharedPreferencesPlugin. "
+        f"Registrant path: {registrant}"
+    )
+
+print(f"Android SharedPreferences plugin dependency: {plugin_android}")
+print(f"Generated registrant includes SharedPreferencesPlugin: {registrant}")
+PY
+
 test -f "$MODULE_INCLUDE"
-echo "Flutter add-to-app module prepared at $MODULE_DIR"
+echo "Flutter add-to-app module prepared and Android SharedPreferences plugin verified at $MODULE_DIR"
