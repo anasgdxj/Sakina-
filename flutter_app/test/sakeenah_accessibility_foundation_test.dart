@@ -10,45 +10,47 @@ void main() {
   testWidgets('the three-world dock exposes labels, button roles and selection',
       (tester) async {
     final semanticsHandle = tester.ensureSemantics();
-    addTearDown(semanticsHandle.dispose);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SakeenahV4Shell(
-          locale: const Locale('ar'),
-          themeMode: SakeenahThemeMode.obsidianNight,
-          onLocaleChanged: (_) {},
-          onThemeModeChanged: (_) {},
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SakeenahV4Shell(
+            locale: const Locale('ar'),
+            themeMode: SakeenahThemeMode.obsidianNight,
+            onLocaleChanged: (_) {},
+            onThemeModeChanged: (_) {},
+          ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    void expectDockItem(String label, {required bool selected}) {
-      final item = find.ancestor(
-        of: find.text(label).last,
-        matching: find.byType(Semantics),
+      void expectDockItem(String label, {required bool selected}) {
+        final item = find.ancestor(
+          of: find.text(label).last,
+          matching: find.byType(Semantics),
+        ).first;
+        final node = tester.getSemantics(item);
+        expect(node.label, label);
+        expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
+        expect(node.hasFlag(SemanticsFlag.isSelected), selected);
+      }
+
+      expectDockItem('الآن', selected: true);
+      expectDockItem('العبادة', selected: false);
+      expectDockItem('الزاد', selected: false);
+
+      final worshipHitTarget = find.ancestor(
+        of: find.text('العبادة').last,
+        matching: find.byType(InkWell),
       ).first;
-      final node = tester.getSemantics(item);
-      expect(node.label, label);
-      expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
-      expect(node.hasFlag(SemanticsFlag.isSelected), selected);
+      expect(tester.getRect(worshipHitTarget).height, greaterThanOrEqualTo(48));
+
+      await tester.tap(find.text('العبادة').last);
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expectDockItem('الآن', selected: false);
+      expectDockItem('العبادة', selected: true);
+    } finally {
+      semanticsHandle.dispose();
     }
-
-    expectDockItem('الآن', selected: true);
-    expectDockItem('العبادة', selected: false);
-    expectDockItem('الزاد', selected: false);
-
-    final worshipHitTarget = find.ancestor(
-      of: find.text('العبادة').last,
-      matching: find.byType(InkWell),
-    ).first;
-    expect(tester.getRect(worshipHitTarget).height, greaterThanOrEqualTo(48));
-
-    await tester.tap(find.text('العبادة').last);
-    await tester.pump(const Duration(milliseconds: 250));
-
-    expectDockItem('الآن', selected: false);
-    expectDockItem('العبادة', selected: true);
   });
 }
