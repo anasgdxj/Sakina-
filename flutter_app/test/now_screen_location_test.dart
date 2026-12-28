@@ -47,9 +47,9 @@ void main() {
         case 'getPrayerPreferences':
           return <String, dynamic>{
             'hasExplicitLocation': hasExplicitLocation(),
-            'cityName': hasExplicitLocation ? 'Bucharest' : 'مكة المكرمة',
-            'latitude': hasExplicitLocation ? 44.4268 : 21.4225,
-            'longitude': hasExplicitLocation ? 26.1025 : 39.8262,
+            'cityName': hasExplicitLocation() ? 'Bucharest' : 'مكة المكرمة',
+            'latitude': hasExplicitLocation() ? 44.4268 : 21.4225,
+            'longitude': hasExplicitLocation() ? 26.1025 : 39.8262,
             'methodId': 'MWL',
             'timeZoneId': 'Europe/Bucharest',
             'usesDeviceTimeZone': false,
