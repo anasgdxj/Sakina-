@@ -152,6 +152,14 @@ class _ZakatCalculatorScreenState extends State<ZakatCalculatorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _palette.canvas,
+      body: SafeArea(child: _buildScreenContent()),
+    );
+  }
+
+  Widget _buildScreenContent() {
+
     final p = _palette;
     if (_loading) {
       return Center(child: SizedBox(width: 40, child: LinearProgressIndicator(
