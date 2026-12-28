@@ -76,13 +76,13 @@ void main() {
     );
     expect(tester.widget<RadioListTile<String>>(localeTile.first).groupValue, 'en');
 
-    await tester.ensureVisible(find.text('Sanctuary Night'));
-    await tester.tap(find.text('Sanctuary Night'));
+    await tester.ensureVisible(find.text('Warm charcoal'));
+    await tester.tap(find.text('Warm charcoal'));
     await tester.pumpAndSettle();
 
     expect(themeChanges, [SakeenahThemeMode.obsidianNight]);
     final nightTile = find.ancestor(
-      of: find.text('Sanctuary Night'),
+      of: find.text('Warm charcoal'),
       matching: find.byType(RadioListTile<SakeenahThemeMode>),
     );
     expect(
