@@ -948,4 +948,18 @@ void main() {
     expect(prefs.getInt('sakeenah_v4_dhikr_count_subhanallah'), 9);
   });
 
+  test('caps oversized stored adhkar counters instead of omitting them from backup', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('sakeenah_v4_dhikr_count_subhanallah', 1000001);
+
+    final decoded = jsonDecode(
+      await SakeenahBackupRepository().exportBackupJson(),
+    ) as Map<String, dynamic>;
+
+    expect(
+      decoded['sakeenahCuratedDhikrCounts']['subhanallah'],
+      1000000,
+    );
+  });
+
 }

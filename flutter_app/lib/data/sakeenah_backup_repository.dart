@@ -164,11 +164,11 @@ class SakeenahBackupRepository {
     for (final key in curatedDhikrKeys) {
       final id = key.substring(_curatedDhikrCounterPrefix.length);
       final value = prefs.get(key);
-      if (!_isSafeDhikrId(id) || value is! int ||
-          value < 0 || value > _maximumCuratedDhikrCount) {
+      if (!_isSafeDhikrId(id) || value is! int || value < 0) {
         continue;
       }
-      curatedDhikrCounts[id] = value;
+      curatedDhikrCounts[id] =
+          value.clamp(0, _maximumCuratedDhikrCount).toInt();
     }
 
     final bookmarks = _validBookmarkKeys(
@@ -836,181 +836,7 @@ class SakeenahBackupRepository {
 
   static bool _isSafeDhikrId(String value) =>
       value.isNotEmpty && value.length <= 80 &&
-      RegExp(r'^[a-zA-Z0-9_-]+    if (raw == null) return null;
-    if (raw is! Map) {
-      throw const FormatException('إعدادات اللغة والمظهر داخل النسخة الاحتياطية غير صالحة.');
-    }
-    final locale = raw['locale'];
-    final themeMode = raw['themeMode'];
-    if (locale is! String || !_validLocales.contains(locale) ||
-        themeMode is! String || !_validThemeModes.contains(themeMode)) {
-      throw const FormatException('قيمة اللغة أو المظهر في النسخة الاحتياطية غير مدعومة.');
-    }
-    return <String, Object?>{
-      'locale': locale,
-      'themeMode': themeMode,
-    };
-  }
-
-  static Map<String, Object?>? _parseQuietHoursSettings(Object? raw) {
-    if (raw == null) return null;
-    if (raw is! Map) {
-      throw const FormatException('إعدادات ساعات الهدوء داخل النسخة الاحتياطية غير صالحة.');
-    }
-    final enabled = raw['enabled'];
-    final startMinute = _readInt(raw['startMinute'], fallback: -1);
-    final endMinute = _readInt(raw['endMinute'], fallback: -1);
-    final allowPrayerReminders = raw['allowPrayerReminders'];
-    if (enabled is! bool || startMinute < 0 || startMinute > 1439 ||
-        endMinute < 0 || endMinute > 1439 ||
-        allowPrayerReminders is! bool) {
-      throw const FormatException('قيم ساعات الهدوء في النسخة الاحتياطية غير صالحة.');
-    }
-    return <String, Object?>{
-      'enabled': enabled,
-      'startMinute': startMinute,
-      'endMinute': endMinute,
-      'allowPrayerReminders': allowPrayerReminders,
-    };
-  }
-
-  static bool _isSafeTimeZoneId(String value) =>
-      value.isNotEmpty &&
-      value.length <= 80 &&
-      RegExp(r'^[A-Za-z0-9_+./-]+').stringMatch(value) == value;
-
-  static List<JournalEntry> _parseJournalEntries(Object? raw) {
-    if (raw == null) return const <JournalEntry>[];
-    if (raw is! List<dynamic> || raw.length > 500) {
-      throw const FormatException('قائمة اليوميات داخل النسخة الاحتياطية غير صالحة.');
-    }
-
-    return List<JournalEntry>.generate(raw.length, (index) {
-      final value = raw[index];
-      if (value is! Map<String, dynamic>) {
-        throw const FormatException('توجد تدوينة غير صالحة في النسخة الاحتياطية.');
-      }
-      final title = (value['title'] as String? ?? '').trim();
-      final body = (value['body'] as String? ?? '').trim();
-      final createdAt = _readInt(
-        value['createdAtMillis'],
-        fallback: DateTime.now().millisecondsSinceEpoch,
-      );
-      final moodKey = _normalizeMood(
-        value['sakeenahMoodKey'] ?? value['moodKey'],
-      );
-      final rawHijriDate = value['hijriDate'];
-      final normalizedHijriDate = rawHijriDate is String ? rawHijriDate.trim() : '';
-      final hijriDate = normalizedHijriDate.length > 48
-          ? normalizedHijriDate.substring(0, 48)
-          : normalizedHijriDate;
-      if (title.isEmpty || title.length > 120 || body.isEmpty || body.length > 12000) {
-        throw const FormatException('توجد تدوينة تتجاوز حدود النص المسموح.');
-      }
-      final rawId = value['id'];
-      final id = rawId is String && rawId.trim().isNotEmpty
-          ? rawId.trim()
-          : 'restored_${createdAt}_$index';
-      return JournalEntry(
-        id: id,
-        title: title,
-        body: body,
-        moodKey: moodKey,
-        hijriDate: hijriDate,
-        createdAtMillis: createdAt,
-      );
-    }, growable: false);
-  }
-
-  static Map<String, Set<String>> _parseDailyWird(Object? raw) {
-    if (raw == null) return const <String, Set<String>>{};
-    if (raw is! Map<String, dynamic> || raw.length > 730) {
-      throw const FormatException('بيانات الورد اليومي في النسخة الاحتياطية غير صالحة.');
-    }
-    final result = <String, Set<String>>{};
-    raw.forEach((date, values) {
-      if (!_isValidDateKey(date)) return;
-      if (values is! List<dynamic>) {
-        throw const FormatException('بيانات أحد أيام الورد اليومي غير صالحة.');
-      }
-      final ids = values.whereType<String>().where(_isSafeWirdId).toSet();
-      if (ids.isNotEmpty) result[date] = ids;
-    });
-    return result;
-  }
-
-  static String _normalizeMood(Object? raw) {
-    if (raw is! String) return 'reflection';
-    final value = raw.toLowerCase();
-    if (_validJournalMoods.contains(value)) return value;
-    return switch (value) {
-      'contemplation' => 'reflection',
-      'intention' => 'goal',
-      _ => 'reflection',
-    };
-  }
-
-  static String _legacyMood(String mood) => switch (mood) {
-        'gratitude' => 'GRATITUDE',
-        'dua' => 'DUA',
-        'goal' => 'INTENTION',
-        _ => 'CONTEMPLATION',
-      };
-
-  static Set<String> _validBookmarkKeys(List<String> values) {
-    return values.where((value) {
-      final parts = value.split(':');
-      if (parts.length != 2) return false;
-      final surah = int.tryParse(parts[0]);
-      final ayah = int.tryParse(parts[1]);
-      if (surah == null || ayah == null || surah < 1 || surah > 114) return false;
-      final ayahCount = _surahAyahCounts[surah - 1];
-      return ayah >= 1 && ayah <= ayahCount;
-    }).toSet();
-  }
-
-  static Set<int> _validIntSet(Object? raw, int min, int max) {
-    if (raw is! List<dynamic>) return <int>{};
-    return raw
-        .map((value) => _readInt(value, fallback: -1))
-        .where((value) => value >= min && value <= max)
-        .toSet();
-  }
-
-  static List<String> _stringList(Object? raw) {
-    if (raw is! List<dynamic>) return const <String>[];
-    return raw.whereType<String>().toList(growable: false);
-  }
-
-  static int _readInt(Object? value, {required int fallback}) {
-    if (value is int) return value;
-    if (value is num && value.isFinite) return value.toInt();
-    if (value is String) return int.tryParse(value) ?? fallback;
-    return fallback;
-  }
-
-  static int _validatedLastAyah({
-    required int surahNumber,
-    required int ayahNumber,
-  }) {
-    final ayahCount = _surahAyahCounts[surahNumber - 1];
-    return ayahNumber.clamp(1, ayahCount).toInt();
-  }
-
-  static bool _isValidDateKey(String value) {
-    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return false;
-    final parts = value.split('-').map(int.parse).toList(growable: false);
-    final date = DateTime(parts[0], parts[1], parts[2]);
-    return date.year == parts[0] && date.month == parts[1] && date.day == parts[2];
-  }
-
-  static bool _isSafeWirdId(String value) =>
-      value.isNotEmpty && value.length <= 80 && RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(value);
-
-  static String _journalIdentity(JournalEntry entry) =>
-      '${entry.title}\\u0000${entry.body}\\u0000${entry.createdAtMillis}';
-}
-).hasMatch(value);
+      RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(value);
 
   static Map<String, Object?>? _parseAppearanceSettings(Object? raw) {
     if (raw == null) return null;
