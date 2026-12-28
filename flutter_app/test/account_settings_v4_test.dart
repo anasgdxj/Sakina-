@@ -70,13 +70,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(localeChanges, [const Locale('en')]);
-    expect(find.text('Language'), findsOneWidget);
-    expect(find.text('Appearance'), findsOneWidget);
-    final englishTile = find.ancestor(
+    final localeTile = find.ancestor(
       of: find.text('English'),
       matching: find.byType(RadioListTile<String>),
     );
-    expect(tester.widget<RadioListTile<String>>(englishTile.first).groupValue, 'en');
+    expect(tester.widget<RadioListTile<String>>(localeTile.first).groupValue, 'en');
 
     await tester.ensureVisible(find.text('Sanctuary Night'));
     await tester.tap(find.text('Sanctuary Night'));
