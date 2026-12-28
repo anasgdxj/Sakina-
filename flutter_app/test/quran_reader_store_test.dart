@@ -1,12 +1,23 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sakeenah/core/bridge/android_native_bridge.dart';
 import 'package:sakeenah/data/quran_reader_store.dart';
+
+const _native = MethodChannel('com.aistudio.sakeenah/native');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    AndroidNativeBridge.androidOverrideForTesting = false;
     SharedPreferences.setMockInitialValues({});
+  });
+
+  tearDown(() {
+    AndroidNativeBridge.androidOverrideForTesting = null;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_native, null);
   });
 
   test('bookmarks are added, loaded and removed without duplicates', () async {
@@ -44,4 +55,112 @@ void main() {
       equals({'surah': 18, 'ayah': 10}),
     );
   });
+
+  test('migrates legacy Flutter bookmarks into Android Room without losing them',
+      () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    SharedPreferences.setMockInitialValues({
+      'quran_bookmarks_v1': ['2:255', '18:10'],
+    });
+
+    final nativeBookmarks = <String>{'1:1'};
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_native, (call) async {
+      switch (call.method) {
+        case 'getQuranBookmarks':
+          return nativeBookmarks.toList();
+        case 'setQuranBookmark':
+          final arguments = Map<String, dynamic>.from(call.arguments as Map);
+          final key = '${arguments['surahNumber']}:${arguments['ayahNumber']}';
+          if (arguments['saved'] == true) {
+            nativeBookmarks.add(key);
+          } else {
+            nativeBookmarks.remove(key);
+          }
+          return arguments['saved'] as bool;
+        default:
+          return null;
+      }
+    });
+
+    expect(
+      await QuranReaderStore.loadBookmarks(),
+      equals({'1:1', '2:255', '18:10'}),
+    );
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getStringList('quran_bookmarks_v1'), isNull);
+    expect(nativeBookmarks, equals({'1:1', '2:255', '18:10'}));
+  });
+
+  test('migrates a legacy reading position only after Android Room confirms it',
+      () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    SharedPreferences.setMockInitialValues({
+      'last_surah': 18,
+      'last_ayah': 10,
+    });
+
+    var hasReadingPosition = false;
+    var nativeSurah = 1;
+    var nativeAyah = 1;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_native, (call) async {
+      switch (call.method) {
+        case 'getPersonalProgressSnapshot':
+          return <String, dynamic>{
+            'schemaVersion': 1,
+            'hasReadingPosition': hasReadingPosition,
+            'lastReadSurah': nativeSurah,
+            'lastReadAyah': nativeAyah,
+            'hasTasbihTotal': false,
+            'tasbihTotalCount': 0,
+            'hasDailyQuranGoal': false,
+            'dailyQuranGoalPages': 4,
+          };
+        case 'saveQuranReadingPosition':
+          final arguments = Map<String, dynamic>.from(call.arguments as Map);
+          nativeSurah = arguments['surahNumber'] as int;
+          nativeAyah = arguments['ayahNumber'] as int;
+          hasReadingPosition = true;
+          return true;
+        default:
+          return null;
+      }
+    });
+
+    expect(
+      await QuranReaderStore.loadLastRead(),
+      equals({'surah': 18, 'ayah': 10}),
+    );
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getInt('last_surah'), isNull);
+    expect(preferences.getInt('last_ayah'), isNull);
+    expect(hasReadingPosition, isTrue);
+    expect(nativeSurah, 18);
+    expect(nativeAyah, 10);
+  });
+
+  test('does not treat Room default coordinates as a saved reading position',
+      () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_native, (call) async {
+      if (call.method == 'getPersonalProgressSnapshot') {
+        return <String, dynamic>{
+          'schemaVersion': 1,
+          'hasReadingPosition': false,
+          'lastReadSurah': 1,
+          'lastReadAyah': 1,
+          'hasTasbihTotal': false,
+          'tasbihTotalCount': 0,
+          'hasDailyQuranGoal': false,
+          'dailyQuranGoalPages': 4,
+        };
+      }
+      return null;
+    });
+
+    expect(await QuranReaderStore.loadLastRead(), isNull);
+  });
+
 }
