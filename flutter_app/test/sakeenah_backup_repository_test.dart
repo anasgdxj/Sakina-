@@ -535,6 +535,36 @@ void main() {
     expect(restored['totalPages'], 604);
   });
 
+  test('rejects unsupported Khatmah duration before restoring any data', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('quran_bookmarks_v1', ['1:1']);
+    var nativeCalls = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      nativeCalls++;
+      return null;
+    });
+
+    await expectLater(
+      SakeenahBackupRepository().restoreBackupJson(jsonEncode({
+        'app': 'Sakeenah',
+        'schemaVersion': 6,
+        'sakeenahKhatmahPlan': {
+          'targetDays': 45,
+          'currentPage': 120,
+          'startDate': '2026-11-20T08:15:00.000',
+          'totalPages': 604,
+        },
+      })),
+      throwsFormatException,
+    );
+
+    expect(nativeCalls, 0);
+    expect(prefs.getStringList('quran_bookmarks_v1'), ['1:1']);
+    expect(prefs.getString('sakeenah_khatmah_plan_v1'), isNull);
+  });
+
   test('keeps an existing active Khatmah plan instead of replacing its start date', () async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(

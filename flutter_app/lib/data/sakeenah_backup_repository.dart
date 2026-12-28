@@ -585,8 +585,7 @@ class SakeenahBackupRepository {
         ? DateTime.tryParse(rawStartDate)
         : null;
 
-    if (targetDays < 1 ||
-        targetDays > 1000 ||
+    if (!_validKhatmahDays.contains(targetDays) ||
         totalPages < 1 ||
         totalPages > 604 ||
         currentPage < 0 ||
