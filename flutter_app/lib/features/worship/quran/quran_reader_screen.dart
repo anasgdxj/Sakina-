@@ -467,6 +467,10 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
 
   Widget _readerHeader(OfflineSurah surah) {
     final palette = _palette;
+    final currentAyah = surah.ayahs.firstWhere(
+      (ayah) => ayah.ayahNumber == _selectedAyahNumber,
+      orElse: () => surah.ayahs.first,
+    );
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 7),
       child: Column(
@@ -514,6 +518,32 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
               ),
               _surahPicker(),
             ],
+          ),
+          const SizedBox(height: 9),
+          if (surah.number != 1 && surah.number != 9) ...[
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Text(
+                  'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                  textAlign: TextAlign.center,
+                  softWrap: true,
+                  style: SakeenahV4Type.quranText(palette).copyWith(
+                    fontSize: 24,
+                    height: 1.8,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          Text(
+            _isArabic
+                ? 'الصفحة ${_pageForAyah(currentAyah)}  ·  الجزء ${_juzForAyah(currentAyah)}'
+                : 'Page ${_pageForAyah(currentAyah)}  ·  Juz ${_juzForAyah(currentAyah)}',
+            textAlign: TextAlign.center,
+            style: SakeenahV4Type.meta(palette).copyWith(color: palette.mineral),
           ),
           const SizedBox(height: 9),
           Divider(height: 1, color: palette.line),
