@@ -63,7 +63,7 @@ void main() {
     expect(decoded['productId'], 'Sakeenah');
     expect(decoded['sakeenahLocalData']['schemaVersion'], 1);
     expect(decoded['sakeenahLocalData']['hifzProgress'], isEmpty);
-    expect(decoded['schemaVersion'], 8);
+    expect(decoded['schemaVersion'], 9);
     expect(decoded['sakeenahAppearance'], {
       'locale': 'ar',
       'themeMode': 'system',
@@ -805,7 +805,7 @@ void main() {
       await SakeenahBackupRepository().exportBackupJson(),
     ) as Map<String, dynamic>;
 
-    expect(decoded['schemaVersion'], 8);
+    expect(decoded['schemaVersion'], 9);
     expect(decoded['sakeenahAppearance'], {
       'locale': 'en',
       'themeMode': 'obsidian_night',
@@ -895,7 +895,7 @@ void main() {
       await SakeenahBackupRepository().exportBackupJson(),
     ) as Map<String, dynamic>;
 
-    expect(decoded['schemaVersion'], 8);
+    expect(decoded['schemaVersion'], 9);
     expect(decoded['sakeenahCuratedDhikrCounts'], {
       'subhanallah': 33,
       'morning': 12,
@@ -991,3 +991,102 @@ void main() {
   });
 
 }
+
+  test('exports only known Hajj and Umrah checklist steps', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      'sakeenah_v4_ritual_umrah_v1',
+      ['tawaf', 'unknown_step', 'ihram', 'ihram'],
+    );
+    await prefs.setStringList(
+      'sakeenah_v4_ritual_hajj_v1',
+      ['farewell', 'arafah', 'not_a_rite'],
+    );
+
+    final decoded = jsonDecode(
+      await SakeenahBackupRepository().exportBackupJson(),
+    ) as Map<String, dynamic>;
+
+    expect(decoded['schemaVersion'], 9);
+    expect(decoded['sakeenahPilgrimageProgress'], {
+      'umrah': ['ihram', 'tawaf'],
+      'hajj': ['arafah', 'farewell'],
+    });
+  });
+
+  test('restores Hajj and Umrah checklist progress by union without losing local steps', () async {
+    await useEmptyNativeBackupStores();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      'sakeenah_v4_ritual_umrah_v1',
+      ['ihram', 'tawaf'],
+    );
+    await prefs.setStringList(
+      'sakeenah_v4_ritual_hajj_v1',
+      ['mina'],
+    );
+
+    final summary = await SakeenahBackupRepository().restoreBackupJson(
+      jsonEncode({
+        'app': 'Sakeenah',
+        'schemaVersion': 9,
+        'sakeenahAppearance': {
+          'locale': 'ar',
+          'themeMode': 'system',
+        },
+        'sakeenahCuratedDhikrCounts': <String, int>{},
+        'sakeenahPilgrimageProgress': {
+          'umrah': ['tahallul', 'tawaf'],
+          'hajj': ['arafah'],
+        },
+      }),
+    );
+
+    expect(
+      prefs.getStringList('sakeenah_v4_ritual_umrah_v1'),
+      ['ihram', 'tahallul', 'tawaf'],
+    );
+    expect(
+      prefs.getStringList('sakeenah_v4_ritual_hajj_v1'),
+      ['arafah', 'mina'],
+    );
+    expect(summary.mergedPilgrimageSteps, 2);
+  });
+
+  test('rejects unknown pilgrimage step IDs before native calls or local changes', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    var nativeCalls = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      nativeCalls++;
+      return null;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      'sakeenah_v4_ritual_umrah_v1',
+      ['ihram'],
+    );
+
+    await expectLater(
+      SakeenahBackupRepository().restoreBackupJson(
+        jsonEncode({
+          'app': 'Sakeenah',
+          'schemaVersion': 9,
+          'sakeenahAppearance': {
+            'locale': 'ar',
+            'themeMode': 'system',
+          },
+          'sakeenahCuratedDhikrCounts': <String, int>{},
+          'sakeenahPilgrimageProgress': {
+            'umrah': ['unknown_step'],
+            'hajj': <String>[],
+          },
+        }),
+      ),
+      throwsFormatException,
+    );
+
+    expect(nativeCalls, 0);
+    expect(prefs.getStringList('sakeenah_v4_ritual_umrah_v1'), ['ihram']);
+  });
+\n}\n
