@@ -962,9 +962,9 @@ class AndroidNativeBridge {
   }
 
   static Future<Map<String, dynamic>> getFloatingAdhkarStatus() async {
-    if (!_isAndroid) return const {'permissionGranted': false, 'running': false};
+    if (!_isAndroid) return const {'permissionGranted': false, 'usageAccessGranted': false, 'running': false};
     final value = await _method.invokeMapMethod<String, dynamic>('getFloatingAdhkarStatus');
-    return value ?? const {'permissionGranted': false, 'running': false};
+    return value ?? const {'permissionGranted': false, 'usageAccessGranted': false, 'running': false};
   }
 
   static Future<List<Map<String, dynamic>>> getFloatingAdhkarStyles() async {
@@ -992,10 +992,13 @@ class AndroidNativeBridge {
         'quietHoursEnabled': false,
         'quietHoursStartMinute': 1380,
         'quietHoursEndMinute': 360,
+        'pauseGames': false,
+        'pauseVideo': false,
+        'pauseCamera': false,
       };
     }
     return await _method.invokeMapMethod<String, dynamic>('getFloatingAdhkarSettings') ??
-        <String, dynamic>{'selectedStyleId': 1, 'opacity': 0.92, 'fontSizeSp': 15.0, 'autoDismissSeconds': 6, 'repeatIntervalSeconds': 30, 'repeatIntervalMinutes': 15, 'hapticEnabled': true, 'animationPreset': 'slide', 'passThroughEnabled': false, 'autoSpeak': false, 'quietHoursEnabled': false, 'quietHoursStartMinute': 1380, 'quietHoursEndMinute': 360};
+        <String, dynamic>{'selectedStyleId': 1, 'opacity': 0.92, 'fontSizeSp': 15.0, 'autoDismissSeconds': 6, 'repeatIntervalSeconds': 30, 'repeatIntervalMinutes': 15, 'hapticEnabled': true, 'animationPreset': 'slide', 'passThroughEnabled': false, 'autoSpeak': false, 'quietHoursEnabled': false, 'quietHoursStartMinute': 1380, 'quietHoursEndMinute': 360, 'pauseGames': false, 'pauseVideo': false, 'pauseCamera': false};
   }
 
   static Future<Map<String, dynamic>> updateFloatingAdhkarSettings({
@@ -1012,6 +1015,9 @@ class AndroidNativeBridge {
     bool? quietHoursEnabled,
     int? quietHoursStartMinute,
     int? quietHoursEndMinute,
+    bool? pauseGames,
+    bool? pauseVideo,
+    bool? pauseCamera,
   }) async {
     if (!_isAndroid) throw UnsupportedError('Floating adhkar settings require Android.');
     final result = await _method.invokeMapMethod<String, dynamic>('updateFloatingAdhkarSettings', {
@@ -1028,6 +1034,9 @@ class AndroidNativeBridge {
       if (quietHoursEnabled != null) 'quietHoursEnabled': quietHoursEnabled,
       if (quietHoursStartMinute != null) 'quietHoursStartMinute': quietHoursStartMinute,
       if (quietHoursEndMinute != null) 'quietHoursEndMinute': quietHoursEndMinute,
+      if (pauseGames != null) 'pauseGames': pauseGames,
+      if (pauseVideo != null) 'pauseVideo': pauseVideo,
+      if (pauseCamera != null) 'pauseCamera': pauseCamera,
     });
     if (result == null) {
       throw PlatformException(code: 'EMPTY_OVERLAY_SETTINGS', message: 'Native overlay settings returned no data.');
@@ -1051,6 +1060,12 @@ class AndroidNativeBridge {
     }
     await refreshTasbihWidget();
     return value;
+  }
+
+  static Future<bool> openFloatingAdhkarUsageSettings() async {
+    if (!_isAndroid) throw UnsupportedError('Usage access settings require Android.');
+    final opened = await _method.invokeMethod<bool>('openUsageAccessSettings');
+    return opened ?? false;
   }
 
   static Future<Map<String, dynamic>> showFloatingAdhkarNow() async {
