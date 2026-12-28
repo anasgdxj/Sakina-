@@ -57,6 +57,21 @@ metadata_candidates = sorted(module.rglob(".flutter-plugins-dependencies"))
 if not metadata_candidates:
     package_configs = sorted(module.rglob("package_config.json"))
     registrants = sorted(module.rglob("GeneratedPluginRegistrant.java"))
+    print("Flutter module file inventory:")
+    for candidate in sorted(module.rglob("*")):
+        if candidate.is_file() and (
+            candidate.name in {"include_flutter.groovy", "build.gradle", "build.gradle.kts"}
+            or candidate.name == "GeneratedPluginRegistrant.java"
+        ):
+            print(f"--- {candidate} ---")
+            print(candidate.read_text(encoding="utf-8", errors="replace")[:12000])
+    for package_config in package_configs:
+        data = json.loads(package_config.read_text(encoding="utf-8"))
+        matching = [
+            package for package in data.get("packages", [])
+            if package.get("name") in {"shared_preferences", "shared_preferences_android"}
+        ]
+        print(f"Packages in {package_config}: {matching}")
     raise SystemExit(
         "Flutter plugin metadata was not generated anywhere in the module. "
         f"package_config files: {[str(path) for path in package_configs]}; "
