@@ -17,6 +17,17 @@ private val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+private val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `local_journal_entries` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `body` TEXT NOT NULL, `moodKey` TEXT NOT NULL, `hijriDate` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+        )
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_local_journal_entries_createdAtMillis` ON `local_journal_entries` (`createdAtMillis`)"
+        )
+    }
+}
+
 private val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL("CREATE TABLE IF NOT EXISTS `local_bookmarks` (`id` TEXT NOT NULL, `itemType` TEXT NOT NULL, `title` TEXT NOT NULL, `subtitle` TEXT NOT NULL, `surahNumber` INTEGER NOT NULL, `ayahNumber` INTEGER NOT NULL, `referenceId` TEXT NOT NULL, `note` TEXT, `createdAtMs` INTEGER NOT NULL, PRIMARY KEY(`id`))")
@@ -44,9 +55,10 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
         LegacyNoorWirdCompletionEntity::class,
         LegacyNoorKnowledgeBookmarkEntity::class,
         LegacyNoorTafsirCacheEntity::class,
-        LegacyNoorImportMetadataEntity::class
+        LegacyNoorImportMetadataEntity::class,
+        LocalJournalEntryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class SakeenahDatabase : RoomDatabase() {
@@ -75,7 +87,7 @@ abstract class SakeenahDatabase : RoomDatabase() {
                     SakeenahDatabase::class.java,
                     "sakeenah_offline.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }
