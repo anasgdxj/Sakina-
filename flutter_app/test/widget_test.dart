@@ -15,6 +15,7 @@ import 'package:sakeenah/features/worship/hifz/hifz_screen.dart';
 import 'package:sakeenah/features/worship/hajj/hajj_umrah_guide_screen.dart';
 import 'package:sakeenah/features/worship/calendar/hijri_calendar_screen.dart';
 import 'package:sakeenah/features/worship/adhkar/adhkar_screen.dart';
+import 'package:sakeenah/features/worship/adhkar/floating_adhkar_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _native = MethodChannel('com.aistudio.sakeenah/native');
@@ -62,6 +63,41 @@ void _installNativeMocks() {
       case 'getHijriSnapshot':
         return <String, Object?>{
           'formattedHijriArabic': '١٥ رجب ١٤٤٨ هـ',
+        };
+      case 'getFloatingAdhkarStyles':
+        return <Object?>[
+          <String, Object?>{
+            'id': 1,
+            'nameAr': 'الجزيرة الديناميكية',
+            'descriptionAr': 'ذكر عائم في شريط علوي',
+            'category': 'الجزيرة الديناميكية والكبسولات',
+            'position': 'أعلى المنتصف',
+          },
+        ];
+      case 'getFloatingAdhkarSettings':
+        return <String, Object?>{
+          'selectedStyleId': 1,
+          'opacity': 0.92,
+          'fontSizeSp': 15.0,
+          'autoDismissSeconds': 6,
+          'repeatIntervalSeconds': 30,
+          'repeatIntervalMinutes': 15,
+          'hapticEnabled': true,
+          'animationPreset': 'slide',
+          'passThroughEnabled': false,
+          'autoSpeak': false,
+          'quietHoursEnabled': false,
+          'quietHoursStartMinute': 1380,
+          'quietHoursEndMinute': 360,
+        };
+      case 'getFloatingAdhkarStatus':
+        return <String, Object?>{'permissionGranted': false, 'running': false};
+      case 'getFloatingAdhkarStats':
+        return <String, Object?>{
+          'dailyCount': 0,
+          'lifetimeTotal': 0,
+          'streakDays': 0,
+          'dailyGoal': 100,
         };
       case 'getPersonalProgressSnapshot':
         return <String, Object?>{
@@ -147,6 +183,11 @@ void main() {
       scrollable: worshipScrollable,
     );
     expect(find.text('الأذكار'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('التسبيح'),
+      220,
+      scrollable: worshipScrollable,
+    );
     expect(find.text('التسبيح'), findsOneWidget);
 
     await tester.scrollUntilVisible(
@@ -294,6 +335,9 @@ void main() {
       await tester.pump();
       await tester.tap(target);
       await _pumpUntilFound(tester, find.byType(screenType));
+      if (screenType == FloatingAdhkarScreen) {
+        await _pumpUntilFound(tester, find.text('أنماط العرض'));
+      }
       await tester.pump(const Duration(milliseconds: 150));
       expect(
         tester.takeException(),
@@ -320,6 +364,7 @@ void main() {
     await openDestination('الختمة والورد', KhatmahScreen);
     await openDestination('الحفظ والمراجعة', HifzScreen);
     await openDestination('الأذكار', SakeenahAdhkarScreen);
+    await openDestination('الأذكار العائمة', FloatingAdhkarScreen);
     await openDestination('التسبيح', SakeenahAdhkarScreen);
     await openDestination('التقويم الهجري والصيام', HijriCalendarScreen);
     await openDestination('حاسبة الزكاة', ZakatCalculatorScreen);
