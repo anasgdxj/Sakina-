@@ -9,6 +9,7 @@ import '../../../core/theme/sakeenah_theme.dart';
 import '../../../data/offline_corpus.dart';
 import '../../../data/quran_asset_repository.dart';
 import '../../../data/quran_reader_store.dart';
+import '../../../data/quran_tafsir_repository.dart';
 import '../../../design/sakeenah_v4_tokens.dart';
 
 class SakeenahQuranReaderScreen extends StatefulWidget {
@@ -29,6 +30,7 @@ class SakeenahQuranReaderScreen extends StatefulWidget {
 
 class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
   List<OfflineSurah> _surahs = const [];
+  List<({int surah, int ayah})> _pageStarts = const [];
   Set<String> _bookmarks = <String>{};
   int _selectedSurahNumber = 1;
   int _selectedAyahNumber = 1;
@@ -79,11 +81,13 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
         QuranAssetRepository.load(),
         QuranReaderStore.loadBookmarks(),
         QuranReaderStore.loadLastRead(),
+        QuranAssetRepository.loadPageStarts(),
       ]);
       if (!mounted) return;
       final surahs = values[0] as List<OfflineSurah>;
       final bookmarks = values[1] as Set<String>;
       final lastRead = values[2] as Map<String, int>?;
+      final pageStarts = values[3] as List<({int surah, int ayah})>;
       final requestedSurah = lastRead?['surah'] ?? 1;
       final requestedAyah = lastRead?['ayah'] ?? 1;
       final selected = surahs.firstWhere(
@@ -92,6 +96,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
       );
       setState(() {
         _surahs = surahs;
+        _pageStarts = pageStarts;
         _bookmarks = bookmarks;
         _selectedSurahNumber = selected.number;
         _selectedAyahNumber = requestedAyah.clamp(1, selected.ayahCount).toInt();
@@ -163,6 +168,156 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
     }
   }
 
+  int _pageForAyah(OfflineAyah ayah) {
+    var page = 1;
+    for (var index = 0; index < _pageStarts.length; index++) {
+      final start = _pageStarts[index];
+      final isAtOrBefore = start.surah < ayah.surahNumber ||
+          (start.surah == ayah.surahNumber && start.ayah <= ayah.ayahNumber);
+      if (!isAtOrBefore) break;
+      page = index + 1;
+    }
+    return page;
+  }
+
+  int _juzForAyah(OfflineAyah ayah) {
+    const starts = <int>[
+      1, 149, 260, 386, 517, 641, 751, 900, 1042, 1201,
+      1328, 1479, 1649, 1803, 2030, 2215, 2484, 2674, 2876, 3215,
+      3386, 3564, 3733, 4090, 4265, 4511, 4706, 5105, 5242, 5673,
+    ];
+    var juz = 1;
+    for (var index = 0; index < starts.length; index++) {
+      if (ayah.globalNumber < starts[index]) break;
+      juz = index + 1;
+    }
+    return juz;
+  }
+
+  Future<void> _openAyahActions(OfflineAyah ayah) async {
+    await _savePosition(ayah.surahNumber, ayah.ayahNumber);
+    if (!mounted) return;
+    final surah = _selectedSurah;
+    if (surah == null) return;
+    final tafsirFuture = QuranTafsirRepository.instance.loadAyahTafsir(
+      surahNumber: surah.number,
+      ayahNumber: ayah.ayahNumber,
+      expectedAyahCount: surah.ayahCount,
+    );
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _palette.surfaceRaised,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(22, 4, 22, 18 + MediaQuery.viewInsetsOf(sheetContext).bottom),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  surah.nameAr + ' · ' + (_isArabic ? 'الآية' : 'Ayah') + ' ' + ayah.ayahNumber.toString(),
+                  style: SakeenahV4Type.section(_palette),
+                ),
+                const SizedBox(height: 14),
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Text(ayah.uthmaniText, textAlign: TextAlign.center,
+                    style: SakeenahV4Type.quranText(_palette).copyWith(fontSize: 27)),
+                ),
+                const SizedBox(height: 18),
+                Text(_isArabic ? 'التفسير الميسّر' : 'Concise tafsir',
+                  style: SakeenahV4Type.section(_palette).copyWith(fontSize: 16)),
+                const SizedBox(height: 7),
+                FutureBuilder<QuranTafsirEntry?>(
+                  future: tafsirFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(children: [
+                          SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: _palette.copper)),
+                          const SizedBox(width: 10),
+                          Text(_isArabic ? 'جارٍ تحميل التفسير…' : 'Loading tafsir…', style: SakeenahV4Type.meta(_palette)),
+                        ]),
+                      );
+                    }
+                    final entry = snapshot.data;
+                    if (snapshot.hasError || entry == null || entry.text.trim().isEmpty) {
+                      return Text(
+                        _isArabic
+                            ? 'التفسير غير متاح حالياً. يمكنك المحاولة عند توفر الاتصال؛ ولن يتأثر نص الآية.'
+                            : 'Tafsir is unavailable right now. Try again when connected; the Quran text is unaffected.',
+                        style: SakeenahV4Type.body(_palette).copyWith(color: _palette.inkMuted),
+                      );
+                    }
+                    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text(entry.text, textDirection: TextDirection.rtl, style: SakeenahV4Type.body(_palette).copyWith(fontSize: 15)),
+                      if (entry.footnotes.trim().isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(entry.footnotes, textDirection: TextDirection.rtl, style: SakeenahV4Type.meta(_palette)),
+                      ],
+                      const SizedBox(height: 5),
+                      Text(QuranTafsirRepository.sourceName, style: SakeenahV4Type.meta(_palette).copyWith(color: _palette.mineral)),
+                    ]);
+                  },
+                ),
+                const SizedBox(height: 18),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      await _toggleBookmark(ayah);
+                      if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+                    },
+                    icon: Icon(_bookmarks.contains(ayah.surahNumber.toString() + ':' + ayah.ayahNumber.toString()) ? Icons.bookmark_remove_outlined : Icons.bookmark_add_outlined),
+                    label: Text(_isArabic ? 'حفظ الآية' : 'Bookmark'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: ayah.uthmaniText));
+                      if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+                      if (mounted) _showMessage(_isArabic ? 'نُسخت الآية.' : 'Ayah copied.');
+                    },
+                    icon: const Icon(Icons.copy_rounded),
+                    label: Text(_isArabic ? 'نسخ' : 'Copy'),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () { Navigator.of(sheetContext).pop(); _playFromAyah(ayah); },
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: Text(_isArabic ? 'استمع من الآية' : 'Play from ayah'),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _playFromAyah(OfflineAyah ayah) async {
+    final surah = _selectedSurah;
+    if (surah == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await AndroidNativeBridge.playQuranSurahAudio(
+        surahNumber: surah.number,
+        ayahs: surah.ayahs.where((item) => item.ayahNumber >= ayah.ayahNumber).map((item) => <String, int>{
+          'ayahNumber': item.ayahNumber,
+          'globalNumber': item.globalNumber,
+        }).toList(growable: false),
+        reciterArabicName: 'مشاري راشد العفاسي',
+        reciterId: 'ar.alafasy',
+      );
+      if (mounted) _showMessage(_isArabic ? 'بدأت التلاوة من الآية المحددة.' : 'Recitation started from the selected ayah.');
+    } catch (_) {
+      if (mounted) _showMessage(_isArabic ? 'تعذّر تشغيل التلاوة من هذه الآية.' : 'Could not play from this ayah.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
   Future<void> _togglePlayback() async {
     final surah = _selectedSurah;
     if (surah == null || _busy) return;
@@ -243,7 +398,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
               final isBookmarked = _bookmarks.contains(key);
               final isSelected = _selectedAyahNumber == ayah.ayahNumber;
               return InkWell(
-                onTap: () => _savePosition(ayah.surahNumber, ayah.ayahNumber),
+                onTap: () => _openAyahActions(ayah),
                 borderRadius: BorderRadius.circular(9),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 19),
