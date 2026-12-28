@@ -44,16 +44,16 @@ class WorshipScreen extends StatelessWidget {
       final hasExplicitLocation = settings['hasExplicitLocation'] == true;
       final latitude = (settings['latitude'] as num?)?.toDouble();
       final longitude = (settings['longitude'] as num?)?.toDouble();
-      final validCoordinates = latitude != null &&
-          longitude != null &&
-          latitude.isFinite &&
-          longitude.isFinite &&
-          latitude >= -90 &&
-          latitude <= 90 &&
-          longitude >= -180 &&
-          longitude <= 180;
       if (!context.mounted) return;
-      if (!hasExplicitLocation || !validCoordinates) {
+      if (!hasExplicitLocation ||
+          latitude == null ||
+          longitude == null ||
+          !latitude.isFinite ||
+          !longitude.isFinite ||
+          latitude < -90 ||
+          latitude > 90 ||
+          longitude < -180 ||
+          longitude > 180) {
         _openPrayerTimesForLocation(context);
         return;
       }
