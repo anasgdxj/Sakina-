@@ -103,7 +103,7 @@ class UserSyncRepository(
                 "lastReadSurah" to 1,
                 "lastReadAyah" to 1,
                 "tasbihTotalCount" to 0,
-                "notificationsEnabled" to true,
+                "notificationsEnabled" to false,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
