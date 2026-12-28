@@ -296,7 +296,7 @@ void main() {
         findsNothing,
         reason: 'Opening "$label" must not render a blank/error widget.',
       );
-      await tester.pageBack();
+      Navigator.of(tester.element(find.byType(screenType))).pop();
       await _pumpTransition(tester);
       expect(
         tester.takeException(),
