@@ -149,7 +149,7 @@ class AndroidNativeBridge {
       !kIsWeb && (androidOverrideForTesting ?? (defaultTargetPlatform == TargetPlatform.android));
 
   /// True when persistent personal records are backed by the Android Room database.
-  static bool get usesAndroidLocalDatabase => _isAndroid;
+  static bool get usesAndroidNativeStorage => _isAndroid;
 
   /// Read the current Hijri date and lunar phase from the native Android calendar engine.
   static Future<Map<String, dynamic>> getHijriSnapshot() async {
