@@ -2,6 +2,7 @@ package com.example.flutter
 
 import android.Manifest
 import android.app.NotificationManager
+import android.app.AppOpsManager
 import android.annotation.SuppressLint
 import android.location.Location
 import android.app.Activity
@@ -110,6 +111,17 @@ import java.util.TimeZone
  * 3. بث مستشعر القبلة الفوري (TYPE_ROTATION_VECTOR) عبر EventChannel.
  * 4. صلاحيات أندرويد ومشاركة الملفات المحلية بأمان عبر FileProvider.
  */
+private fun usageAccessGranted(context: Context): Boolean {
+    return runCatching {
+        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        appOps.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            android.os.Process.myUid(),
+            context.packageName
+        ) == AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
+}
+
 class SakeenahNativePlugin :
     FlutterPlugin,
     ActivityAware,
@@ -827,6 +839,7 @@ class SakeenahNativePlugin :
                 result.success(
                     mapOf(
                         "permissionGranted" to (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(appContext)),
+                        "usageAccessGranted" to usageAccessGranted(appContext),
                         "running" to FloatingAdhkarOverlayService.isRunning
                     )
                 )
@@ -883,7 +896,10 @@ class SakeenahNativePlugin :
                                 "autoSpeak" to settings.autoSpeak,
                                 "quietHoursEnabled" to settings.quietHoursEnabled,
                                 "quietHoursStartMinute" to settings.quietHoursStartMinute,
-                                "quietHoursEndMinute" to settings.quietHoursEndMinute
+                                "quietHoursEndMinute" to settings.quietHoursEndMinute,
+                                "pauseGames" to settings.pauseGames,
+                                "pauseVideo" to settings.pauseVideo,
+                                "pauseCamera" to settings.pauseCamera
                             )
                         )
                     } catch (error: Exception) {
@@ -922,7 +938,10 @@ class SakeenahNativePlugin :
                             autoSpeak = call.argument<Boolean>("autoSpeak") ?: currentSettings.autoSpeak,
                             quietHoursEnabled = call.argument<Boolean>("quietHoursEnabled") ?: currentSettings.quietHoursEnabled,
                             quietHoursStartMinute = call.argument<Int>("quietHoursStartMinute") ?: currentSettings.quietHoursStartMinute,
-                            quietHoursEndMinute = call.argument<Int>("quietHoursEndMinute") ?: currentSettings.quietHoursEndMinute
+                            quietHoursEndMinute = call.argument<Int>("quietHoursEndMinute") ?: currentSettings.quietHoursEndMinute,
+                            pauseGames = call.argument<Boolean>("pauseGames") ?: currentSettings.pauseGames,
+                            pauseVideo = call.argument<Boolean>("pauseVideo") ?: currentSettings.pauseVideo,
+                            pauseCamera = call.argument<Boolean>("pauseCamera") ?: currentSettings.pauseCamera
                         )
                         store.updateOverlaySettings(updated)
                         val saved = store.overlaySettingsFlow.first()
@@ -940,12 +959,31 @@ class SakeenahNativePlugin :
                                 "autoSpeak" to saved.autoSpeak,
                                 "quietHoursEnabled" to saved.quietHoursEnabled,
                                 "quietHoursStartMinute" to saved.quietHoursStartMinute,
-                                "quietHoursEndMinute" to saved.quietHoursEndMinute
+                                "quietHoursEndMinute" to saved.quietHoursEndMinute,
+                                "pauseGames" to saved.pauseGames,
+                                "pauseVideo" to saved.pauseVideo,
+                                "pauseCamera" to saved.pauseCamera
                             )
                         )
                     } catch (error: Exception) {
                         result.error("OVERLAY_SETTINGS_WRITE_FAILED", error.localizedMessage ?: "Unable to save overlay settings.", null)
                     }
+                }
+            }
+            "openUsageAccessSettings" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    val hostActivity = activity
+                    if (hostActivity != null) {
+                        hostActivity.startActivity(intent)
+                    } else {
+                        appContext.startActivity(intent)
+                    }
+                    result.success(true)
+                } catch (error: Exception) {
+                    result.error("USAGE_ACCESS_SETTINGS_UNAVAILABLE", error.localizedMessage ?: "Unable to open usage access settings.", null)
                 }
             }
             "showFloatingAdhkarNow" -> {
