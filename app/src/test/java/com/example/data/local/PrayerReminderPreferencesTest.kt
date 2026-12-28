@@ -5,15 +5,18 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
+import org.junit.FixMethodOrder
 import org.junit.Test
+import org.junit.runners.MethodSorters
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class PrayerReminderPreferencesTest {
 
     @Test
-    fun prayerRemindersDefaultToOptOutUntilTheUserEnablesThem() = runBlocking {
+    fun aPrayerRemindersDefaultToOptOutUntilTheUserEnablesThem() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = LocalPreferencesDataStore(context)
 
@@ -25,7 +28,7 @@ class PrayerReminderPreferencesTest {
     }
 
     @Test
-    fun persistsSelectedCityAndTimeZoneForAlarmRescheduling() = runBlocking {
+    fun bPersistsSelectedCityAndTimeZoneForAlarmRescheduling() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = LocalPreferencesDataStore(context)
 
@@ -55,7 +58,7 @@ class PrayerReminderPreferencesTest {
     }
 
     @Test
-    fun keepsPrayerRemindersExplicitlyDisabledAfterRestoringAPrayerCity() = runBlocking {
+    fun cKeepsPrayerRemindersExplicitlyDisabledAfterRestoringAPrayerCity() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = LocalPreferencesDataStore(context)
 
