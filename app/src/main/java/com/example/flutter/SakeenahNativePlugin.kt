@@ -172,16 +172,31 @@ class SakeenahNativePlugin :
             private var listener: SensorEventListener? = null
 
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                val coordinates = QiblaLocationPolicy.parse(arguments)
+                if (coordinates == null) {
+                    events.error(
+                        "QIBLA_LOCATION_REQUIRED",
+                        "Select a saved city or current location before using the Qibla compass.",
+                        null
+                    )
+                    return
+                }
+
                 val sm = appContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-                val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: return
-                val coordinates = arguments as? Map<*, *>
-                val latitude = (coordinates?.get("latitude") as? Number)?.toFloat() ?: 21.4225f
-                val longitude = (coordinates?.get("longitude") as? Number)?.toFloat() ?: 39.8262f
-                val altitude = (coordinates?.get("altitude") as? Number)?.toFloat() ?: 0f
+                val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+                if (sensor == null) {
+                    events.error(
+                        "QIBLA_SENSOR_UNAVAILABLE",
+                        "This device does not provide a rotation-vector sensor.",
+                        null
+                    )
+                    return
+                }
+
                 val geomagneticField = GeomagneticField(
-                    latitude,
-                    longitude,
-                    altitude,
+                    coordinates.latitude,
+                    coordinates.longitude,
+                    coordinates.altitude,
                     System.currentTimeMillis()
                 )
                 val declination = geomagneticField.declination.toDouble()
@@ -206,6 +221,7 @@ class SakeenahNativePlugin :
             override fun onCancel(arguments: Any?) {
                 listener?.let { sensorManager?.unregisterListener(it) }
                 listener = null
+                sensorManager = null
             }
         })
 
