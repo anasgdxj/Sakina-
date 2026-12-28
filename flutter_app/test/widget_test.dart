@@ -260,7 +260,7 @@ void main() {
     expect(night.period, SakeenahChronoPhase.night);
     expect(night.isDark, isTrue);
     expect(dawn.canvas, const Color(0xFFF3EFE7));
-    expect(night.canvas, const Color(0xFF0B1019));
+    expect(night.canvas, const Color(0xFF000000));
   });
 
   testWidgets('every worship destination opens a concrete screen without a blank route',
