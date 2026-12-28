@@ -124,6 +124,33 @@ object LegacyNoorDataImporter {
                 )
             }
 
+            val personalJournalEntries = journals.mapNotNull { legacy ->
+                val title = legacy.title.trim()
+                val body = legacy.body.trim()
+                val hijriDate = legacy.hijriDate.trim()
+                if (title.isEmpty() || title.length > 120 ||
+                    body.isEmpty() || body.length > 12000 ||
+                    hijriDate.length > 48 || legacy.createdAtMillis <= 0L
+                ) {
+                    null
+                } else {
+                    val mood = when (legacy.moodKey.trim().lowercase()) {
+                        "gratitude", "thankfulness" -> "gratitude"
+                        "dua", "supplication" -> "dua"
+                        "goal", "intention" -> "goal"
+                        else -> "reflection"
+                    }
+                    LocalJournalEntryEntity(
+                        id = "noor-${legacy.legacyId}",
+                        title = title,
+                        body = body,
+                        moodKey = mood,
+                        hijriDate = hijriDate,
+                        createdAtMillis = legacy.createdAtMillis
+                    )
+                }
+            }
+
             val habitLogs = mergeWirdIntoHabitLogs(wird)
             val knownTables = setOf(
                 "journal_entries",
@@ -141,6 +168,7 @@ object LegacyNoorDataImporter {
 
             database.withTransaction {
                 dao.importLegacyNoorJournalEntries(journals)
+                dao.importLocalJournalEntries(personalJournalEntries)
                 dao.importLegacyNoorWirdCompletions(wird)
                 dao.importLegacyNoorKnowledgeBookmarks(knowledge)
                 dao.importLegacyNoorTafsirCache(tafsir)
