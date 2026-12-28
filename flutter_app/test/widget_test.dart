@@ -7,12 +7,19 @@ import 'package:sakeenah/features/worship/worship_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _native = MethodChannel('com.aistudio.sakeenah/native');
+bool _failLegacyMigration = false;
 
 void _installNativeMocks() {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_native, (call) async {
     switch (call.method) {
       case 'ensureLegacyNoorDataMigrated':
+        if (_failLegacyMigration) {
+          throw PlatformException(
+            code: 'NOOR_DATA_MIGRATION_FAILED',
+            message: 'Archive verification is temporarily unavailable.',
+          );
+        }
         return <String, Object?>{'status': 'complete'};
       case 'getGoogleAccountStatus':
         return <String, Object?>{'signedIn': false};
@@ -69,6 +76,7 @@ Future<void> _pumpTransition(WidgetTester tester) async {
 
 void main() {
   setUp(() {
+    _failLegacyMigration = false;
     SharedPreferences.setMockInitialValues({});
     _installNativeMocks();
   });
@@ -126,6 +134,37 @@ void main() {
     await tester.tap(find.text('الآن'));
     await _pumpTransition(tester);
     await _pumpUntilFound(tester, find.text('الصلاة التالية'));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('migration failure never blocks the three Sakeenah worlds', (tester) async {
+    _failLegacyMigration = true;
+
+    await tester.pumpWidget(const SakeenahFlutterApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('الآن'), findsOneWidget);
+    expect(find.text('العبادة'), findsOneWidget);
+    expect(find.text('الزاد'), findsOneWidget);
+    expect(
+      find.text('تعذّر استيراد بعض بيانات نور. لم تُحذف بيانات المصدر، ويمكن إعادة المحاولة.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('العبادة'));
+    await tester.pumpAndSettle();
+    expect(find.text('مواقيت الصلاة'), findsOneWidget);
+
+    _failLegacyMigration = false;
+    await tester.tap(find.byKey(const ValueKey('migration_retry')));
+    await tester.pumpAndSettle();
+    expect(find.text('مواقيت الصلاة'), findsOneWidget);
+    expect(
+      find.text('تعذّر استيراد بعض بيانات نور. لم تُحذف بيانات المصدر، ويمكن إعادة المحاولة.'),
+      findsNothing,
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
