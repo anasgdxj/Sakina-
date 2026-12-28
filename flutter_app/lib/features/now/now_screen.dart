@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../core/theme/sakeenah_theme.dart';
 import '../../design/sakeenah_v4_tokens.dart';
 import 'now_day_repository.dart';
 
 class NowScreen extends StatefulWidget {
   final SakeenahV4Palette palette;
   final bool isArabic;
+  final SakeenahMaterialStyle materialStyle;
   final VoidCallback onOpenQuran;
   final VoidCallback onOpenAdhkar;
   final VoidCallback onOpenSettings;
@@ -18,6 +21,7 @@ class NowScreen extends StatefulWidget {
     super.key,
     required this.palette,
     required this.isArabic,
+    this.materialStyle = SakeenahMaterialStyle.glass,
     required this.onOpenQuran,
     required this.onOpenAdhkar,
     required this.onOpenSettings,
@@ -38,6 +42,7 @@ class _NowScreenState extends State<NowScreen> {
   Timer? _minuteTimer;
 
   bool get _isArabic => widget.isArabic;
+  SakeenahMaterialStyle get _materialStyle => widget.materialStyle;
   SakeenahV4Palette get _palette => widget.palette;
 
   @override
@@ -345,7 +350,26 @@ class _NowScreenState extends State<NowScreen> {
 
   Widget _nextPrayerLine(_NextPrayer next) {
     final palette = _palette;
-    return Row(
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(25),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(
+          sigmaX: _materialStyle == SakeenahMaterialStyle.glass ? 20 : 0,
+          sigmaY: _materialStyle == SakeenahMaterialStyle.glass ? 20 : 0,
+        ),
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 18),
+          decoration: BoxDecoration(
+            color: _materialStyle == SakeenahMaterialStyle.glass
+                ? palette.surfaceRaised.withValues(alpha: 0.82)
+                : palette.surfaceRaised,
+            borderRadius: BorderRadius.circular(25),
+            border: Border.all(color: palette.line.withValues(alpha: 0.9)),
+            boxShadow: _materialStyle == SakeenahMaterialStyle.glass
+                ? [BoxShadow(color: palette.ink.withValues(alpha: 0.06), blurRadius: 22, offset: const Offset(0, 8))]
+                : const [],
+          ),
+          child: Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
@@ -390,6 +414,9 @@ class _NowScreenState extends State<NowScreen> {
           ],
         ),
       ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -458,7 +485,7 @@ class _NowScreenState extends State<NowScreen> {
               ),
             ),
             Text(
-              '${snapshot.pagesReadToday} / 604',
+              '${snapshot.pagesReadToday} / 604  ·  ${(pageProgress * 100).toStringAsFixed(1)}%',
               style: TextStyle(
                 color: palette.copper,
                 fontWeight: FontWeight.w800,
@@ -481,8 +508,8 @@ class _NowScreenState extends State<NowScreen> {
         const SizedBox(height: 8),
         Text(
           _isArabic
-              ? 'التقدم المسجل على هذا الجهاز'
-              : 'Progress recorded on this device',
+              ? 'صفحات اليوم من إجمالي المصحف · تابع من موضعك المحفوظ أدناه'
+              : 'Pages read today out of the full Mushaf · resume from your saved place below',
           style: SakeenahV4Type.meta(palette),
         ),
       ],
