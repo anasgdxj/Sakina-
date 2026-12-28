@@ -142,6 +142,9 @@ class FloatingAdhkarOverlayService : Service(),
     private var personalDhikrsObserverJob: Job? = null
     private var appPauseMonitorJob: Job? = null
     private var manualOverrideUntilMs: Long = 0L
+    private var usageTrackingInitialized: Boolean = false
+    private var lastUsageEventTimestampMs: Long = 0L
+    private var lastKnownForegroundPackage: String? = null
     private var textToSpeech: TextToSpeech? = null
     private var textToSpeechReady: Boolean = false
 
@@ -479,34 +482,50 @@ class FloatingAdhkarOverlayService : Service(),
     }
 
     private fun currentForegroundPackage(): String? {
-        if (!usageAccessGranted()) return null
+        if (!usageAccessGranted()) {
+            usageTrackingInitialized = false
+            lastUsageEventTimestampMs = 0L
+            lastKnownForegroundPackage = null
+            return null
+        }
         return runCatching {
             val usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
             val now = System.currentTimeMillis()
-            val events = usageStatsManager.queryEvents(now - 60_000L, now)
+            val beginTime = if (usageTrackingInitialized) {
+                (lastUsageEventTimestampMs - 1L).coerceAtLeast(now - 7L * 24L * 60L * 60L * 1000L)
+            } else {
+                now - 7L * 24L * 60L * 60L * 1000L
+            }
+            val events = usageStatsManager.queryEvents(beginTime, now)
             val event = UsageEvents.Event()
-            var foreground: String? = null
             while (events.hasNextEvent()) {
                 events.getNextEvent(event)
                 val eventPackage = event.packageName ?: continue
+                lastUsageEventTimestampMs = maxOf(lastUsageEventTimestampMs, event.timeStamp)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     when (event.eventType) {
-                        UsageEvents.Event.ACTIVITY_RESUMED -> foreground = eventPackage
+                        UsageEvents.Event.ACTIVITY_RESUMED -> lastKnownForegroundPackage = eventPackage
                         UsageEvents.Event.ACTIVITY_PAUSED -> {
-                            if (foreground == eventPackage) foreground = null
+                            if (lastKnownForegroundPackage == eventPackage) lastKnownForegroundPackage = null
                         }
                     }
                 } else {
                     when (event.eventType) {
-                        UsageEvents.Event.MOVE_TO_FOREGROUND -> foreground = eventPackage
+                        UsageEvents.Event.MOVE_TO_FOREGROUND -> lastKnownForegroundPackage = eventPackage
                         UsageEvents.Event.MOVE_TO_BACKGROUND -> {
-                            if (foreground == eventPackage) foreground = null
+                            if (lastKnownForegroundPackage == eventPackage) lastKnownForegroundPackage = null
                         }
                     }
                 }
             }
-            foreground?.takeIf { it != packageName }
-        }.getOrNull()
+            usageTrackingInitialized = true
+            lastKnownForegroundPackage?.takeIf { it != packageName }
+        }.getOrElse {
+            usageTrackingInitialized = false
+            lastUsageEventTimestampMs = 0L
+            lastKnownForegroundPackage = null
+            null
+        }
     }
 
     private fun shouldPauseForForegroundApp(settings: com.example.domain.model.OverlayCustomizationSettings): Boolean {
