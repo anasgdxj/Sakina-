@@ -23,9 +23,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final references = tester.widget<SelectableText>(
-      find.byType(SelectableText),
+    final referencesFinder = find.byWidgetPredicate(
+      (widget) => widget is SelectableText && (widget.data?.contains('Nusuk') ?? false),
     );
+    expect(referencesFinder, findsOneWidget);
+    final references = tester.widget<SelectableText>(referencesFinder);
 
     expect(references.data, contains('\n'));
     expect(references.data, isNot(contains(r'\n')));
@@ -47,9 +49,13 @@ void main() {
     await tester.tap(find.text('الحج'));
     await tester.pumpAndSettle();
 
-    final references = tester.widget<SelectableText>(
-      find.byType(SelectableText),
+    final referencesFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is SelectableText &&
+          (widget.data?.contains('Awareness-Guides') ?? false),
     );
+    expect(referencesFinder, findsOneWidget);
+    final references = tester.widget<SelectableText>(referencesFinder);
 
     expect(
       references.data,
