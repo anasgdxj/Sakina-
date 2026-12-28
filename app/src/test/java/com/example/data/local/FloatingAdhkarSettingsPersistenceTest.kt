@@ -37,6 +37,9 @@ class FloatingAdhkarSettingsPersistenceTest {
                 quietHoursEnabled = true,
                 quietHoursStartMinute = 1500,
                 quietHoursEndMinute = -20,
+                pauseGames = true,
+                pauseVideo = true,
+                pauseCamera = true,
                 isOverlayActive = true
             )
         )
@@ -55,6 +58,9 @@ class FloatingAdhkarSettingsPersistenceTest {
         assertTrue(saved.quietHoursEnabled)
         assertEquals(1439, saved.quietHoursStartMinute)
         assertEquals(0, saved.quietHoursEndMinute)
+        assertTrue(saved.pauseGames)
+        assertTrue(saved.pauseVideo)
+        assertTrue(saved.pauseCamera)
         assertFalse(saved.isOverlayActive)
     }
 
