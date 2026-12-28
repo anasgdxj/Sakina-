@@ -867,8 +867,8 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
                   const SizedBox(height: 4),
                   Text(
                     _t(
-                      'تستخدم الخدمة مكتبة سكينة الموثقة، وتبقى أذكارك الشخصية محفوظة في مساحتك.',
-                      'The overlay uses Sakeenah’s curated library; personal adhkar remain in your own space.',
+                      'تستخدم الخدمة المكتبة الموثقة وتضيف أذكارك الشخصية إلى التناوب تلقائياً بعد حفظها.',
+                      'The service uses the curated library and automatically adds your saved personal adhkar to its rotation.',
                     ),
                     style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted, height: 1.5),
                   ),
@@ -876,6 +876,7 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
               ),
             ),
             Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 IconButton(
                   onPressed: _openLibrary,
@@ -885,6 +886,11 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
                 TextButton(
                   onPressed: () => _openLibrary(category: 'PRAYER'),
                   child: Text(_t('بعد الصلاة', 'After prayer')),
+                ),
+                TextButton.icon(
+                  onPressed: _openLibrary,
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: Text(_t('إضافة ذكر خاص', 'Add personal dhikr')),
                 ),
               ],
             ),
