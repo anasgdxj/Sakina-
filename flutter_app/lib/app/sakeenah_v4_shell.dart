@@ -117,24 +117,25 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
               child: IndexedStack(
                 index: _world.index,
                 children: [
-            NowScreen(
-              palette: palette,
-              isArabic: _isArabic,
-              onOpenQuran: _openQuran,
-              onOpenAdhkar: _openAdhkar,
-              onOpenSettings: _openSettings,
-              onOpenPrayerTimes: _openPrayerTimes,
-            ),
-            WorshipScreen(
-              palette: palette,
-              isArabic: _isArabic,
-              onOpenQuran: _openQuran,
-              onOpenAdhkar: _openAdhkar,
-              onOpenTasbih: _openTasbih,
-            ),
-            ProvisionsScreen(
-              palette: palette,
-              isArabic: _isArabic,
+                  NowScreen(
+                    palette: palette,
+                    isArabic: _isArabic,
+                    onOpenQuran: _openQuran,
+                    onOpenAdhkar: _openAdhkar,
+                    onOpenSettings: _openSettings,
+                    onOpenPrayerTimes: _openPrayerTimes,
+                  ),
+                  WorshipScreen(
+                    palette: palette,
+                    isArabic: _isArabic,
+                    onOpenQuran: _openQuran,
+                    onOpenAdhkar: _openAdhkar,
+                    onOpenTasbih: _openTasbih,
+                  ),
+                  ProvisionsScreen(
+                    palette: palette,
+                    isArabic: _isArabic,
+                  ),
                 ],
               ),
             ),
