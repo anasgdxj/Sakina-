@@ -52,7 +52,7 @@ data class LocalUiPrefs(
     val guestLastReadSurah: Long = 1L,
     val guestLastReadAyah: Long = 1L,
     val guestTasbihTotalCount: Long = 0L,
-    val guestNotificationsEnabled: Boolean = true,
+    val guestNotificationsEnabled: Boolean = false,
     val quietHoursEnabled: Boolean = false,
     val quietHoursStartMinute: Int = 22 * 60,
     val quietHoursEndMinute: Int = 7 * 60,
@@ -147,7 +147,7 @@ class LocalPreferencesDataStore(private val context: Context) {
             guestLastReadSurah = prefs[Keys.GUEST_SURAH] ?: 1L,
             guestLastReadAyah = prefs[Keys.GUEST_AYAH] ?: 1L,
             guestTasbihTotalCount = prefs[Keys.GUEST_TASBIH] ?: 0L,
-            guestNotificationsEnabled = prefs[Keys.GUEST_NOTIFS] ?: true,
+            guestNotificationsEnabled = prefs[Keys.GUEST_NOTIFS] ?: false,
             quietHoursEnabled = prefs[Keys.QUIET_HOURS_ENABLED] ?: false,
             quietHoursStartMinute = (prefs[Keys.QUIET_HOURS_START] ?: 22 * 60).coerceIn(0, 1439),
             quietHoursEndMinute = (prefs[Keys.QUIET_HOURS_END] ?: 7 * 60).coerceIn(0, 1439),
@@ -273,7 +273,7 @@ class LocalPreferencesDataStore(private val context: Context) {
             "methodId" to (stored[Keys.GUEST_METHOD] ?: "UMM_AL_QURA"),
             "timeZoneId" to (stored[Keys.GUEST_TIME_ZONE_ID] ?: "Asia/Riyadh"),
             "usesDeviceTimeZone" to (stored[Keys.GUEST_USES_DEVICE_TIME_ZONE] ?: false),
-            "notificationsEnabled" to (stored[Keys.GUEST_NOTIFS] ?: true)
+            "notificationsEnabled" to (stored[Keys.GUEST_NOTIFS] ?: false)
         )
     }
 

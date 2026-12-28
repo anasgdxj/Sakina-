@@ -13,6 +13,18 @@ import org.robolectric.RobolectricTestRunner
 class PrayerReminderPreferencesTest {
 
     @Test
+    fun prayerRemindersDefaultToOptOutUntilTheUserEnablesThem() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = LocalPreferencesDataStore(context)
+
+        val snapshot = store.prayerSettingsSnapshot()
+        val preferences = store.prefsFlow.first()
+
+        assertEquals(false, snapshot["notificationsEnabled"])
+        assertEquals(false, preferences.guestNotificationsEnabled)
+    }
+
+    @Test
     fun persistsSelectedCityAndTimeZoneForAlarmRescheduling() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val store = LocalPreferencesDataStore(context)
