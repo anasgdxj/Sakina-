@@ -1,7 +1,10 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/bridge/android_native_bridge.dart';
-
+import '../../core/theme/sakeenah_theme.dart';
 import '../../design/sakeenah_v4_tokens.dart';
 import 'calendar/hijri_calendar_screen.dart';
 import 'hifz/hifz_screen.dart';
@@ -15,6 +18,7 @@ import 'adhkar/floating_adhkar_screen.dart';
 class WorshipScreen extends StatelessWidget {
   final SakeenahV4Palette palette;
   final bool isArabic;
+  final SakeenahMaterialStyle materialStyle;
   final VoidCallback onOpenQuran;
   final VoidCallback onOpenAdhkar;
   final VoidCallback onOpenTasbih;
@@ -23,6 +27,7 @@ class WorshipScreen extends StatelessWidget {
     super.key,
     required this.palette,
     required this.isArabic,
+    this.materialStyle = SakeenahMaterialStyle.glass,
     required this.onOpenQuran,
     required this.onOpenAdhkar,
     required this.onOpenTasbih,
@@ -32,11 +37,8 @@ class WorshipScreen extends StatelessWidget {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
-  void _openPrayerTimesForLocation(BuildContext context) {
-    _push(
-      context,
-      PrayerTimesScreen(palette: palette, isArabic: isArabic),
-    );
+  void _openPrayerTimes(BuildContext context) {
+    _push(context, PrayerTimesScreen(palette: palette, isArabic: isArabic));
   }
 
   Future<void> _openQibla(BuildContext context) async {
@@ -55,7 +57,7 @@ class WorshipScreen extends StatelessWidget {
           latitude > 90 ||
           longitude < -180 ||
           longitude > 180) {
-        _openPrayerTimesForLocation(context);
+        _openPrayerTimes(context);
         return;
       }
       _push(
@@ -69,7 +71,7 @@ class WorshipScreen extends StatelessWidget {
       );
     } catch (_) {
       if (!context.mounted) return;
-      _openPrayerTimesForLocation(context);
+      _openPrayerTimes(context);
     }
   }
 
@@ -89,82 +91,83 @@ class WorshipScreen extends StatelessWidget {
               const SizedBox(height: 7),
               Text(
                 isArabic
-                    ? 'مسارات متصلة للصلاة والقرآن والذكر والمواسم.'
-                    : 'Connected paths for prayer, Quran, remembrance and sacred seasons.',
+                    ? 'مساحة واضحة تجمع أهم عباداتك اليومية دون ازدحام.'
+                    : 'A clear space for the essentials of daily worship.',
                 style: SakeenahV4Type.body(palette).copyWith(color: palette.inkMuted),
               ),
-              const SizedBox(height: 29),
-              _sectionTitle(isArabic ? 'الصلاة والوقت' : 'Prayer and time'),
-              _featureRow(
-                icon: Icons.schedule_rounded,
-                title: isArabic ? 'مواقيت الصلاة' : 'Prayer times',
-                subtitle: isArabic ? 'موقعك، حسابك، والشروق' : 'Your location, calculation and sunrise',
-                onTap: () => _push(
-                  context,
-                  PrayerTimesScreen(palette: palette, isArabic: isArabic),
-                ),
+              const SizedBox(height: 22),
+              GridView.count(
+                crossAxisCount: 2,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 1.18,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  _WorshipTile(
+                    palette: palette,
+                    materialStyle: materialStyle,
+                    icon: Icons.menu_book_rounded,
+                    title: isArabic ? 'المصحف' : 'Mushaf',
+                    subtitle: isArabic ? 'قراءة عثمانية وعلاماتك' : 'Uthmani reading and bookmarks',
+                    onTap: onOpenQuran,
+                  ),
+                  _WorshipTile(
+                    palette: palette,
+                    materialStyle: materialStyle,
+                    icon: Icons.repeat_rounded,
+                    title: isArabic ? 'الختمة والورد' : 'Khatmah',
+                    subtitle: isArabic ? 'خطة قراءة يومية' : 'A daily reading plan',
+                    onTap: () => _push(context, KhatmahScreen(palette: palette, isArabic: isArabic)),
+                  ),
+                  _WorshipTile(
+                    palette: palette,
+                    materialStyle: materialStyle,
+                    icon: Icons.explore_outlined,
+                    title: isArabic ? 'المواقيت والقبلة' : 'Prayer & Qibla',
+                    subtitle: isArabic ? 'مواقيت الصلاة' : 'Prayer times',
+                    secondaryLabel: isArabic ? 'اتجاه القبلة' : 'Qibla direction',
+                    onSecondaryTap: () => _openQibla(context),
+                    onTap: () => _openPrayerTimes(context),
+                  ),
+                  _WorshipTile(
+                    palette: palette,
+                    materialStyle: materialStyle,
+                    icon: Icons.psychology_alt_outlined,
+                    title: isArabic ? 'الحفظ' : 'Memorization',
+                    subtitle: isArabic ? 'الحفظ والمراجعة' : 'Memorization and review',
+                    onTap: () => _push(context, HifzScreen(palette: palette, isArabic: isArabic)),
+                  ),
+                  _WorshipTile(
+                    palette: palette,
+                    materialStyle: materialStyle,
+                    icon: Icons.spa_outlined,
+                    title: isArabic ? 'الأذكار' : 'Adhkar',
+                    subtitle: isArabic ? 'الصباح والمساء والدعاء' : 'Morning, evening and duas',
+                    onTap: onOpenAdhkar,
+                  ),
+                ],
               ),
-              _divider(),
-              _featureRow(
-                icon: Icons.explore_outlined,
-                title: isArabic ? 'اتجاه القبلة' : 'Qibla direction',
-                subtitle: isArabic ? 'بوصلة حيّة من مستشعر الجهاز' : 'Live compass from the device sensor',
-                onTap: () => _openQibla(context),
+              const SizedBox(height: 14),
+              _QuickTasbihCounter(
+                palette: palette,
+                materialStyle: materialStyle,
+                isArabic: isArabic,
+                onOpenDetails: onOpenTasbih,
               ),
-              const SizedBox(height: 21),
-              _sectionTitle(isArabic ? 'القرآن' : 'The Quran'),
-              _featureRow(
-                icon: Icons.menu_book_rounded,
-                title: isArabic ? 'المصحف' : 'The Mushaf',
-                subtitle: isArabic ? 'قراءة عثمانية، حفظ موضعك، وعلاماتك' : 'Uthmani text, saved position and bookmarks',
-                onTap: onOpenQuran,
-                prominent: true,
-              ),
-              _divider(),
-              _featureRow(
-                icon: Icons.repeat_rounded,
-                title: isArabic ? 'الختمة والورد' : 'Khatmah and wird',
-                subtitle: isArabic ? 'خطة قراءة تقاس من يوم بدايتها' : 'A reading plan measured from its start',
-                onTap: () => _push(context, KhatmahScreen(palette: palette, isArabic: isArabic)),
-              ),
-              _divider(),
-              _featureRow(
-                icon: Icons.psychology_alt_outlined,
-                title: isArabic ? 'الحفظ والمراجعة' : 'Memorization and review',
-                subtitle: isArabic ? 'تثبيت الآيات ومواعيد مراجعتها' : 'Track verses and spaced review',
-                onTap: () => _push(context, HifzScreen(palette: palette, isArabic: isArabic)),
-              ),
-              const SizedBox(height: 21),
-              _sectionTitle(isArabic ? 'الذكر' : 'Remembrance'),
-              _featureRow(
-                icon: Icons.spa_outlined,
-                title: isArabic ? 'الأذكار' : 'Adhkar',
-                subtitle: isArabic ? 'الصباح والمساء وما بعد الصلاة' : 'Morning, evening and post-prayer',
-                onTap: onOpenAdhkar,
-              ),
-              _divider(),
+              const SizedBox(height: 27),
+              _sectionTitle(isArabic ? 'المواسم والأدوات' : 'Seasons & tools'),
               _featureRow(
                 icon: Icons.auto_awesome_rounded,
                 title: isArabic ? 'الأذكار العائمة' : 'Floating adhkar',
-                subtitle: isArabic ? '30 نمطاً، توقيت ذكي، وتخصيص للظهور فوق التطبيقات' : '30 styles, smart timing and overlay controls',
-                onTap: () => _push(
-                  context,
-                  FloatingAdhkarScreen(palette: palette, isArabic: isArabic),
-                ),
+                subtitle: isArabic ? '30 نمطاً وتخصيص للظهور فوق التطبيقات' : '30 styles and customizable overlay',
+                onTap: () => _push(context, FloatingAdhkarScreen(palette: palette, isArabic: isArabic)),
               ),
               _divider(),
               _featureRow(
-                icon: Icons.fingerprint_rounded,
-                title: isArabic ? 'التسبيح' : 'Tasbih',
-                subtitle: isArabic ? 'عدادات شخصية وذكر محفوظ المصدر' : 'Personal counters with cited remembrances',
-                onTap: onOpenTasbih,
-              ),
-              const SizedBox(height: 21),
-              _sectionTitle(isArabic ? 'المواسم' : 'Sacred seasons'),
-              _featureRow(
                 icon: Icons.calendar_month_outlined,
                 title: isArabic ? 'التقويم الهجري والصيام' : 'Hijri calendar and fasting',
-                subtitle: isArabic ? 'الأيام البيض، المناسبات، وخطة الصيام' : 'White days, occasions and a personal fasting plan',
+                subtitle: isArabic ? 'الأيام البيض والمناسبات وخطة الصيام' : 'White days, occasions and fasting plan',
                 onTap: () => _push(context, HijriCalendarScreen(palette: palette, isArabic: isArabic)),
               ),
               _divider(),
@@ -178,7 +181,7 @@ class WorshipScreen extends StatelessWidget {
               _featureRow(
                 icon: Icons.route_outlined,
                 title: isArabic ? 'دليل الحج والعمرة' : 'Hajj and Umrah guide',
-                subtitle: isArabic ? 'المراحل والمناسك ومتابعة الإنجاز' : 'Rites, stages and a saved checklist',
+                subtitle: isArabic ? 'المراحل والمناسك ومتابعة الإنجاز' : 'Rites, stages and saved checklist',
                 onTap: () => _push(context, HajjUmrahGuideScreen(palette: palette, isArabic: isArabic)),
               ),
             ]),
@@ -189,14 +192,13 @@ class WorshipScreen extends StatelessWidget {
   }
 
   Widget _sectionTitle(String title) => Padding(
-        padding: const EdgeInsetsDirectional.only(bottom: 6),
+        padding: const EdgeInsetsDirectional.only(bottom: 7),
         child: Text(
           title,
           style: SakeenahV4Type.meta(palette).copyWith(
             color: palette.mineral,
             fontWeight: FontWeight.w800,
             fontSize: 12,
-            letterSpacing: 0.2,
           ),
         ),
       );
@@ -206,35 +208,22 @@ class WorshipScreen extends StatelessWidget {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
-    bool prominent = false,
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: prominent ? 20 : 15),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
-            SizedBox(
-              width: 35,
-              child: Icon(
-                icon,
-                size: prominent ? 24 : 20,
-                color: prominent ? palette.copper : palette.mineral,
-              ),
-            ),
-            const SizedBox(width: 13),
+            SizedBox(width: 35, child: Icon(icon, size: 20, color: palette.mineral)),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: SakeenahV4Type.section(palette).copyWith(
-                      fontSize: prominent ? 19 : 16,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
+                  Text(title, style: SakeenahV4Type.section(palette).copyWith(fontSize: 15)),
+                  const SizedBox(height: 2),
                   Text(subtitle, style: SakeenahV4Type.meta(palette)),
                 ],
               ),
@@ -251,4 +240,250 @@ class WorshipScreen extends StatelessWidget {
   }
 
   Widget _divider() => Divider(height: 1, color: palette.line);
+}
+
+class _WorshipTile extends StatelessWidget {
+  final SakeenahV4Palette palette;
+  final SakeenahMaterialStyle materialStyle;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondaryTap;
+
+  const _WorshipTile({
+    required this.palette,
+    required this.materialStyle,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.secondaryLabel,
+    this.onSecondaryTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(19),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: materialStyle == SakeenahMaterialStyle.glass ? 16 : 0,
+          sigmaY: materialStyle == SakeenahMaterialStyle.glass ? 16 : 0,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: materialStyle == SakeenahMaterialStyle.glass
+                ? palette.surfaceRaised.withValues(alpha: 0.82)
+                : palette.surfaceRaised,
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: palette.line.withValues(alpha: 0.85)),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(13, 13, 13, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon, size: 22, color: palette.copper),
+                    const Spacer(),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SakeenahV4Type.section(palette).copyWith(fontSize: 15),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SakeenahV4Type.meta(palette),
+                    ),
+                    if (secondaryLabel != null && onSecondaryTap != null)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          onPressed: onSecondaryTap,
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 2),
+                            minimumSize: const Size(0, 25),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            secondaryLabel!,
+                            style: SakeenahV4Type.meta(palette).copyWith(color: palette.copper),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickTasbihCounter extends StatefulWidget {
+  final SakeenahV4Palette palette;
+  final SakeenahMaterialStyle materialStyle;
+  final bool isArabic;
+  final VoidCallback onOpenDetails;
+
+  const _QuickTasbihCounter({
+    required this.palette,
+    required this.materialStyle,
+    required this.isArabic,
+    required this.onOpenDetails,
+  });
+
+  @override
+  State<_QuickTasbihCounter> createState() => _QuickTasbihCounterState();
+}
+
+class _QuickTasbihCounterState extends State<_QuickTasbihCounter> {
+  static const _storageKey = 'sakeenah_quick_tasbih_count_v1';
+  int _count = 0;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() => _count = (preferences.getInt(_storageKey) ?? 0).clamp(0, 999999).toInt());
+    } catch (_) {}
+  }
+
+  Future<void> _increment() async {
+    if (_saving) return;
+    final next = _count + 1;
+    setState(() {
+      _count = next;
+      _saving = true;
+    });
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setInt(_storageKey, next);
+      await AndroidNativeBridge.triggerTasbihHapticPulse(
+        next % 33 == 0 ? 'MILESTONE_33' : 'SINGLE_TICK',
+      );
+    } catch (_) {
+      // The visible count remains available even if haptics or storage are unavailable.
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _reset() async {
+    if (_saving) return;
+    setState(() {
+      _count = 0;
+      _saving = true;
+    });
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setInt(_storageKey, 0);
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = widget.palette;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: widget.materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
+          sigmaY: widget.materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
+        ),
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 13, 12, 13),
+          decoration: BoxDecoration(
+            color: widget.materialStyle == SakeenahMaterialStyle.glass
+                ? palette.surfaceRaised.withValues(alpha: 0.84)
+                : palette.surfaceRaised,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: palette.line),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: widget.onOpenDetails,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.isArabic ? 'التسبيح' : 'Tasbih',
+                        style: SakeenahV4Type.section(palette).copyWith(fontSize: 16),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        widget.isArabic
+                            ? 'اضغط الدائرة للعدّ · كل 33 تسبيحة دورة'
+                            : 'Tap the circle to count · every 33 completes a cycle',
+                        style: SakeenahV4Type.meta(palette),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: widget.isArabic ? 'تصفير العداد' : 'Reset counter',
+                onPressed: _saving ? null : _reset,
+                icon: Icon(Icons.restart_alt_rounded, color: palette.inkMuted),
+              ),
+              InkWell(
+                onTap: _increment,
+                customBorder: const CircleBorder(),
+                child: Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: palette.copper.withValues(alpha: 0.12),
+                    border: Border.all(color: palette.copper, width: 1.3),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        _count.toString(),
+                        style: TextStyle(
+                          color: palette.ink,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      Text(
+                        widget.isArabic ? 'اضغط' : 'Tap',
+                        style: SakeenahV4Type.meta(palette).copyWith(fontSize: 9),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -138,6 +138,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                   WorshipScreen(
                     palette: palette,
                     isArabic: _isArabic,
+                    materialStyle: widget.materialStyle,
                     onOpenQuran: _openQuran,
                     onOpenAdhkar: _openAdhkar,
                     onOpenTasbih: _openTasbih,
