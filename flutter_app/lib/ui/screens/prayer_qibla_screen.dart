@@ -13,6 +13,8 @@ class PrayerQiblaScreen extends StatefulWidget {
   final bool isArabic;
   final double deviceAzimuth;
   final bool notificationsEnabled;
+  final String? qiblaError;
+  final void Function(double latitude, double longitude)? onLocationChanged;
 
   const PrayerQiblaScreen({
     super.key,
@@ -20,6 +22,8 @@ class PrayerQiblaScreen extends StatefulWidget {
     required this.isArabic,
     required this.deviceAzimuth,
     required this.notificationsEnabled,
+    this.qiblaError,
+    this.onLocationChanged,
   });
 
   @override
@@ -47,6 +51,20 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
   String? _scheduleError;
 
   _PrayerPlace get _activePlace => _deviceLocation ?? _cities[_selectedCityIdx];
+
+  void _notifyQiblaLocation(_PrayerPlace place) {
+    final latitude = place.lat;
+    final longitude = place.lng;
+    if (!latitude.isFinite ||
+        !longitude.isFinite ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180) {
+      return;
+    }
+    widget.onLocationChanged?.call(latitude, longitude);
+  }
 
   // Preferences are persistence, not a prerequisite for calculating prayer times.
   // If Android fails to attach the Pigeon plugin channel, keep the observatory usable.
@@ -194,6 +212,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
             _deviceLocation = matchingCityIndex >= 0 ? null : place;
             _selectedMethodId = methodId;
           });
+          _notifyQiblaLocation(place);
           await _loadSchedule(place, methodId: methodId);
           return;
         }
@@ -265,6 +284,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           _deviceLocation = place;
           _selectedMethodId = methodId;
         });
+        _notifyQiblaLocation(place);
         await _savePreferences((stored) async {
           await stored.setString('prayer_timezone_id', place.timeZoneId);
           await stored.setBool('prayer_uses_device_timezone', true);
@@ -283,6 +303,10 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       _deviceLocation = null;
       _selectedMethodId = methodId;
     });
+    final hasExplicitSavedCity =
+        prefs.getBool('prayer_city_user_selected') == true ||
+        (!shouldRequestLocationOnFirstVisit && savedIndex != 0);
+    if (hasExplicitSavedCity) _notifyQiblaLocation(city);
     await _savePreferences((stored) async {
       await stored.setDouble('prayer_latitude', city.lat);
       await stored.setDouble('prayer_longitude', city.lng);
@@ -320,8 +344,10 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       _isLoadingSchedule = true;
       _scheduleError = null;
     });
+    _notifyQiblaLocation(city);
     await _savePreferences((prefs) async {
       await prefs.setInt('prayer_city_index', index);
+      await prefs.setBool('prayer_city_user_selected', true);
       await prefs.setBool('prayer_uses_device_location', false);
       await prefs.setDouble('prayer_latitude', city.lat);
       await prefs.setDouble('prayer_longitude', city.lng);
@@ -396,8 +422,10 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         _isLoadingSchedule = true;
         _scheduleError = null;
       });
+      _notifyQiblaLocation(place);
       await _savePreferences((prefs) async {
         await prefs.setBool('prayer_uses_device_location', true);
+        await prefs.setBool('prayer_city_user_selected', false);
         await prefs.setDouble('prayer_latitude', latitude);
         await prefs.setDouble('prayer_longitude', longitude);
         await prefs.setString('prayer_method', methodId);
@@ -689,18 +717,58 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: 190,
-                height: 190,
-                child: CustomPaint(
-                  painter: _AstronomicalQiblaPainter(
-                    angleDegrees: relativeAngle,
-                    accentColor: aligned ? palette.carmine : palette.terracotta,
-                    ringColor: palette.celestial,
-                    tickColor: palette.hairline,
+              if (widget.qiblaError != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: palette.carmine.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: palette.carmine.withValues(alpha: 0.22),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        color: palette.carmine,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          widget.qiblaError == 'QIBLA_LOCATION_REQUIRED'
+                              ? (widget.isArabic
+                                  ? 'اختر مدينتك من القائمة أو استخدم موقعك الحالي لتشغيل بوصلة القبلة.'
+                                  : 'Select your city or use your current location to enable the Qibla compass.')
+                              : (widget.isArabic
+                                  ? 'مستشعر اتجاه الجهاز غير متاح. تحقق من المستشعرات وأعد المحاولة.'
+                                  : 'The device heading sensor is unavailable. Check the device sensors and try again.'),
+                          style: TextStyle(
+                            color: palette.ink,
+                            fontSize: 13,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                SizedBox(
+                  width: 190,
+                  height: 190,
+                  child: CustomPaint(
+                    painter: _AstronomicalQiblaPainter(
+                      angleDegrees: relativeAngle,
+                      accentColor: aligned ? palette.carmine : palette.terracotta,
+                      ringColor: palette.celestial,
+                      tickColor: palette.hairline,
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () async {
