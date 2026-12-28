@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 
 enum SakeenahThemeMode {
-  clayLight('clay_light'),
-  obsidianNight('obsidian_night'),
-  system('system');
+  clayLight('paper'),
+  obsidianNight('charcoal'),
+  system('sage');
 
   final String id;
   const SakeenahThemeMode(this.id);
 
   static SakeenahThemeMode fromId(String? id) {
     return switch (id) {
-      'obsidian_night' || 'charcoal_night' => SakeenahThemeMode.obsidianNight,
-      'clay_light' => SakeenahThemeMode.clayLight,
-      _ => SakeenahThemeMode.system,
+      'charcoal' || 'obsidian_night' || 'charcoal_night' => SakeenahThemeMode.obsidianNight,
+      'paper' || 'clay_light' => SakeenahThemeMode.clayLight,
+      'sage' || 'system' => SakeenahThemeMode.system,
+      _ => SakeenahThemeMode.paper,
     };
   }
 }
@@ -91,11 +92,7 @@ class SakeenahSanctuaryPalette {
   }) {
     final moment = now ?? DateTime.now();
     final period = SakeenahChronoColors.phaseAt(moment);
-    final isDark = switch (mode) {
-      SakeenahThemeMode.clayLight => false,
-      SakeenahThemeMode.obsidianNight => true,
-      SakeenahThemeMode.system => period == SakeenahChronoPhase.night,
-    };
+    final isDark = mode != SakeenahThemeMode.clayLight;
 
     final accent = switch (period) {
       SakeenahChronoPhase.dawn => const Color(0xFF927B62),
@@ -111,15 +108,14 @@ class SakeenahSanctuaryPalette {
     };
 
     if (isDark) {
-      // True OLED black keeps dark-mode pixels off where the display supports it.
-      // Time-of-day character remains in the warm/mineral accents and raised surfaces.
-      const nightCanvas = Color(0xFF000000);
-      final nightSurface = switch (period) {
-        SakeenahChronoPhase.dawn => const Color(0xFF17232D),
-        SakeenahChronoPhase.daylight => const Color(0xFF19242A),
-        SakeenahChronoPhase.dusk => const Color(0xFF251E20),
-        SakeenahChronoPhase.night => const Color(0xFF141C29),
-      };
+      // Warm charcoal is used instead of absolute black for comfortable reading.
+      const nightCanvas = Color(0xFF211D1A);
+      final nightCanvas = mode == SakeenahThemeMode.system
+          ? const Color(0xFF1D302C)
+          : const Color(0xFF211D1A);
+      final nightSurface = mode == SakeenahThemeMode.system
+          ? const Color(0xFF294039)
+          : const Color(0xFF302822);
       return SakeenahSanctuaryPalette(
         isDark: true,
         period: period,
@@ -138,23 +134,13 @@ class SakeenahSanctuaryPalette {
         dockBackground: nightSurface.withValues(alpha: 0.94),
         glowCenter: warmAccent.withValues(alpha: 0.13),
         gradientTop: nightCanvas,
-        gradientBottom: const Color(0xFF111821),
+        gradientBottom: mode == SakeenahThemeMode.system ? const Color(0xFF192A26) : const Color(0xFF171411),
         arcTrack: const Color(0xFF485563).withValues(alpha: 0.48),
       );
     }
 
-    final lightCanvas = switch (period) {
-      SakeenahChronoPhase.dawn => const Color(0xFFF3EFE7),
-      SakeenahChronoPhase.daylight => const Color(0xFFF5F1E8),
-      SakeenahChronoPhase.dusk => const Color(0xFFF5EDE3),
-      SakeenahChronoPhase.night => const Color(0xFFEEF0F3),
-    };
-    final lightSurface = switch (period) {
-      SakeenahChronoPhase.dawn => const Color(0xFFFBF8F1),
-      SakeenahChronoPhase.daylight => const Color(0xFFFCFAF5),
-      SakeenahChronoPhase.dusk => const Color(0xFFFBF6EF),
-      SakeenahChronoPhase.night => const Color(0xFFF8F9FB),
-    };
+    const lightCanvas = Color(0xFFF2EBDD);
+    const lightSurface = Color(0xFFFAF6EC);
     return SakeenahSanctuaryPalette(
       isDark: false,
       period: period,
@@ -162,12 +148,12 @@ class SakeenahSanctuaryPalette {
       surface: lightSurface,
       surfaceMuted: const Color(0xFFEAE3D8),
       hairline: const Color(0xFFC5B8A7).withValues(alpha: 0.34),
-      ink: const Color(0xFF27211D),
-      inkMuted: const Color(0xFF665D53),
-      inkSubtle: const Color(0xFF8F8375),
-      terracotta: warmAccent,
-      carmine: accent,
-      celestial: const Color(0xFF3B4655),
+      ink: const Color(0xFF30271F),
+      inkMuted: const Color(0xFF716252),
+      inkSubtle: const Color(0xFF988875),
+      terracotta: const Color(0xFF9A7446),
+      carmine: const Color(0xFF9A7446),
+      celestial: const Color(0xFF65513A),
       celestialSoft: accent.withValues(alpha: 0.13),
       terracottaSoft: warmAccent.withValues(alpha: 0.14),
       dockBackground: lightSurface.withValues(alpha: 0.94),
