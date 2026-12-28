@@ -59,6 +59,37 @@ interface SakeenahDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertKnowledgeArticles(articles: List<KnowledgeArticleEntity>)
 
+    // Complete snapshots used only by the explicit user-controlled backup flow.
+    @Query("SELECT * FROM local_bookmarks ORDER BY createdAtMs ASC")
+    suspend fun getLocalBookmarksForBackup(): List<LocalBookmarkEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBackupLocalBookmarks(items: List<LocalBookmarkEntity>)
+
+    @Query("SELECT * FROM local_khatmah_plans ORDER BY createdAtMs ASC")
+    suspend fun getLocalKhatmahPlansForBackup(): List<LocalKhatmahPlanEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBackupLocalKhatmahPlans(items: List<LocalKhatmahPlanEntity>)
+
+    @Query("SELECT * FROM local_habit_logs ORDER BY dateKey ASC")
+    suspend fun getLocalHabitLogsForBackup(): List<LocalHabitLogEntity>
+
+    @Query("SELECT * FROM local_custom_dhikrs ORDER BY id ASC")
+    suspend fun getLocalCustomDhikrsForBackup(): List<LocalCustomDhikrEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBackupLocalCustomDhikrs(items: List<LocalCustomDhikrEntity>)
+
+    @Query("SELECT * FROM local_hifz_progress ORDER BY ayahId ASC")
+    suspend fun getLocalHifzProgressForBackup(): List<LocalHifzProgressEntity>
+
+    @Query("SELECT * FROM local_research_notes ORDER BY createdAtMs ASC")
+    suspend fun getLocalResearchNotesForBackup(): List<LocalResearchNoteEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBackupLocalResearchNotes(items: List<LocalResearchNoteEntity>)
+
     // Local Guest Bookmarks
     @Query("SELECT * FROM local_bookmarks ORDER BY createdAtMs DESC")
     fun observeLocalBookmarks(): Flow<List<LocalBookmarkEntity>>
