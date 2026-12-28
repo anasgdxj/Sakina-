@@ -22,9 +22,6 @@ private val MIGRATION_3_4 = object : Migration(3, 4) {
         database.execSQL(
             "CREATE TABLE IF NOT EXISTS `local_journal_entries` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `body` TEXT NOT NULL, `moodKey` TEXT NOT NULL, `hijriDate` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, PRIMARY KEY(`id`))"
         )
-        database.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_local_journal_entries_createdAtMillis` ON `local_journal_entries` (`createdAtMillis`)"
-        )
     }
 }
 
