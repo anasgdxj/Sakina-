@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/sakeenah_theme.dart';
+
 /// Design primitives for the independent Sakeenah V4 experience.
 ///
 /// This system intentionally avoids the legacy green/gold Islamic-app template:
@@ -75,6 +77,37 @@ class SakeenahV4Palette {
 
   factory SakeenahV4Palette.fromBrightness(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
+
+  factory SakeenahV4Palette.fromChrono({
+    required SakeenahThemeMode mode,
+    DateTime? now,
+  }) {
+    final moment = now ?? DateTime.now();
+    final chrono = SakeenahSanctuaryPalette.resolve(
+      mode: mode,
+      platformBrightness: mode == SakeenahThemeMode.obsidianNight
+          ? Brightness.dark
+          : Brightness.light,
+      now: moment,
+    );
+    final base = chrono.isDark ? dark : light;
+    return SakeenahV4Palette(
+      isDark: chrono.isDark,
+      canvas: chrono.canvas,
+      surface: Color.lerp(chrono.canvas, chrono.surface, 0.46)!,
+      surfaceRaised: chrono.surface,
+      ink: chrono.ink,
+      inkMuted: chrono.inkMuted,
+      inkFaint: chrono.inkSubtle,
+      line: chrono.hairline,
+      copper: chrono.terracotta,
+      copperSoft: chrono.terracottaSoft,
+      mineral: chrono.celestial,
+      mineralSoft: chrono.celestialSoft,
+      positive: base.positive,
+      negative: base.negative,
+    );
+  }
 }
 
 abstract final class SakeenahV4Type {

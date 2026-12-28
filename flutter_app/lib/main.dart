@@ -94,7 +94,10 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   }
 
   ThemeData _buildMaterialTheme(Brightness brightness) {
-    final palette = SakeenahV4Palette.fromBrightness(brightness);
+    final palette = SakeenahV4Palette.fromChrono(
+      mode: _themeMode,
+      now: _themeClock,
+    );
     final scheme = ColorScheme.fromSeed(
       seedColor: palette.copper,
       brightness: brightness,

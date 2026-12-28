@@ -36,6 +36,11 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
 
+  SakeenahV4Palette _currentPalette() => SakeenahV4Palette.fromChrono(
+        mode: widget.themeMode,
+        now: DateTime.now(),
+      );
+
   void _openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -53,9 +58,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PrayerTimesScreen(
-          palette: SakeenahV4Palette.fromBrightness(
-            Theme.of(context).brightness,
-          ),
+          palette: _currentPalette(),
           isArabic: _isArabic,
         ),
       ),
@@ -66,7 +69,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SakeenahQuranReaderScreen(
-          palette: SakeenahV4Palette.fromBrightness(Theme.of(context).brightness),
+          palette: _currentPalette(),
           isArabic: _isArabic,
         ),
       ),
@@ -77,7 +80,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SakeenahAdhkarScreen(
-          palette: SakeenahV4Palette.fromBrightness(Theme.of(context).brightness),
+          palette: _currentPalette(),
           isArabic: _isArabic,
           initialCategory: initialCategory,
         ),
@@ -89,7 +92,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = SakeenahV4Palette.fromBrightness(Theme.of(context).brightness);
+    final palette = _currentPalette();
     return Scaffold(
       backgroundColor: palette.canvas,
       body: SafeArea(

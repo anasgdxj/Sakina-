@@ -1529,7 +1529,7 @@ class SakeenahNativePlugin :
                 val cityName = call.argument<String>("cityName")?.take(80) ?: "Saved location"
                 val timeZoneId = call.argument<String>("timeZoneId")
                 val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
-                val enabled = call.argument<Boolean>("enabled") ?: true
+                val enabled = call.argument<Boolean>("enabled") ?: false
                 if (lat == null || lng == null || methodId.isNullOrBlank()) {
                     result.error("INVALID_ARGUMENTS", "latitude, longitude and methodId are required", null)
                     return

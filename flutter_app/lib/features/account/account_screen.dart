@@ -39,8 +39,12 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   String? _error;
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
-  SakeenahV4Palette get _palette =>
-      SakeenahV4Palette.fromBrightness(Theme.of(context).brightness);
+  SakeenahV4Palette get _palette => SakeenahV4Palette.fromChrono(
+        mode: Theme.of(context).brightness == Brightness.dark
+            ? SakeenahThemeMode.obsidianNight
+            : SakeenahThemeMode.clayLight,
+        now: DateTime.now(),
+      );
 
   @override
   void initState() {
