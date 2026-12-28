@@ -650,7 +650,7 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
       children: [
         _sliderSetting(
           title: _t('الشفافية', 'Opacity'),
-          value: opacity.clamp(0.1, 1.0),
+          value: opacity.clamp(0.1, 1.0).toDouble(),
           min: 0.1,
           max: 1,
           divisions: 18,
@@ -661,7 +661,7 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
         _separator(),
         _sliderSetting(
           title: _t('حجم الخط', 'Text size'),
-          value: size.clamp(11, 22),
+          value: size.clamp(11, 22).toDouble(),
           min: 11,
           max: 22,
           divisions: 11,
@@ -672,7 +672,7 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
         _separator(),
         _sliderSetting(
           title: _t('مدة بقاء الذكر', 'Display duration'),
-          value: duration.toDouble().clamp(3, 15),
+          value: duration.toDouble().clamp(3, 15).toDouble(),
           min: 3,
           max: 15,
           divisions: 12,
@@ -964,7 +964,7 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
           ],
         ),
         Slider(
-          value: value.clamp(min, max),
+          value: value.clamp(min, max).toDouble(),
           min: min,
           max: max,
           divisions: divisions,
