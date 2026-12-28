@@ -442,10 +442,35 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   }
 
   Future<void> _openQibla() async {
-    final prefs = await AndroidNativeBridge.getPrayerPreferences();
-    final latitude = (prefs['latitude'] as num?)?.toDouble() ?? 21.4225;
-    final longitude = (prefs['longitude'] as num?)?.toDouble() ?? 39.8262;
+    if (_snapshot?.locationIsExplicit != true) {
+      await _chooseCity();
+      if (!mounted || _snapshot?.locationIsExplicit != true) return;
+    }
+
+    final preferences = await SharedPreferences.getInstance();
+    Map<String, dynamic> nativePreferences = const <String, dynamic>{};
+    try {
+      nativePreferences = await AndroidNativeBridge.getPrayerPreferences();
+    } catch (_) {
+      // Flutter's saved coordinates remain a valid local fallback.
+    }
+    final latitude = _readReminderCoordinate(
+      preferences.get('prayer_latitude') ?? nativePreferences['latitude'],
+      latitude: true,
+    );
+    final longitude = _readReminderCoordinate(
+      preferences.get('prayer_longitude') ?? nativePreferences['longitude'],
+      latitude: false,
+    );
     if (!mounted) return;
+    if (latitude == null || longitude == null) {
+      setState(() {
+        _error = _isArabic
+            ? 'تعذّر تحديد موقع صالح للقبلة. اختر مدينتك أو استخدم موقعك الحالي.'
+            : 'No valid Qibla location is saved. Choose a city or use your current location.';
+      });
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => QiblaCompassScreen(
         palette: _palette,

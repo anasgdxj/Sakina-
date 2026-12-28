@@ -31,12 +31,32 @@ class WorshipScreen extends StatelessWidget {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
+  void _openPrayerTimesForLocation(BuildContext context) {
+    _push(
+      context,
+      PrayerTimesScreen(palette: palette, isArabic: isArabic),
+    );
+  }
+
   Future<void> _openQibla(BuildContext context) async {
     try {
       final settings = await AndroidNativeBridge.getPrayerPreferences();
-      final latitude = (settings['latitude'] as num?)?.toDouble() ?? 21.4225;
-      final longitude = (settings['longitude'] as num?)?.toDouble() ?? 39.8262;
+      final hasExplicitLocation = settings['hasExplicitLocation'] == true;
+      final latitude = (settings['latitude'] as num?)?.toDouble();
+      final longitude = (settings['longitude'] as num?)?.toDouble();
+      final validCoordinates = latitude != null &&
+          longitude != null &&
+          latitude.isFinite &&
+          longitude.isFinite &&
+          latitude >= -90 &&
+          latitude <= 90 &&
+          longitude >= -180 &&
+          longitude <= 180;
       if (!context.mounted) return;
+      if (!hasExplicitLocation || !validCoordinates) {
+        _openPrayerTimesForLocation(context);
+        return;
+      }
       _push(
         context,
         QiblaCompassScreen(
@@ -48,15 +68,7 @@ class WorshipScreen extends StatelessWidget {
       );
     } catch (_) {
       if (!context.mounted) return;
-      _push(
-        context,
-        QiblaCompassScreen(
-          palette: palette,
-          isArabic: isArabic,
-          latitude: 21.4225,
-          longitude: 39.8262,
-        ),
-      );
+      _openPrayerTimesForLocation(context);
     }
   }
 

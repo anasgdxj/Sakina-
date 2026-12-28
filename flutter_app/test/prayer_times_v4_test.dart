@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakeenah/core/bridge/android_native_bridge.dart';
 import 'package:sakeenah/design/sakeenah_v4_tokens.dart';
 import 'package:sakeenah/features/worship/prayer/prayer_times_screen.dart';
+import 'package:sakeenah/features/worship/prayer/qibla_compass_screen.dart';
 
 const _native = MethodChannel('com.aistudio.sakeenah/native');
 
@@ -102,6 +103,27 @@ void main() {
     AndroidNativeBridge.androidOverrideForTesting = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_native, null);
+  });
+
+  testWidgets('does not open the Qibla compass using the Makkah reference location',
+      (tester) async {
+    final calls = <MethodCall>[];
+    _installMocks(
+      calls: calls,
+      hasExplicitLocation: false,
+    );
+
+    await tester.pumpWidget(_screen());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('القبلة'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اختر مدينتك'), findsOneWidget);
+    expect(find.byType(QiblaCompassScreen), findsNothing);
+    expect(
+      calls.where((call) => call.method == 'getPrayerPreferences'),
+      isNotEmpty,
+    );
   });
 
   testWidgets('does not request notification permission before an explicit opt-in',
