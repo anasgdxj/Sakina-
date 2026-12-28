@@ -100,7 +100,9 @@ class SakeenahV4Palette {
       inkMuted: chrono.inkMuted,
       inkFaint: chrono.inkSubtle,
       line: chrono.hairline,
-      copper: chrono.terracotta,
+      copper: chrono.isDark
+          ? chrono.terracotta
+          : Color.lerp(chrono.terracotta, chrono.ink, 0.55)!,
       copperSoft: chrono.terracottaSoft,
       mineral: chrono.celestial,
       mineralSoft: chrono.celestialSoft,

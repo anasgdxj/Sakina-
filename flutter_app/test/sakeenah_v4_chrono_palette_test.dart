@@ -1,7 +1,16 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/design/sakeenah_v4_tokens.dart';
+
+double _contrastRatio(Color foreground, Color background) {
+  final first = foreground.computeLuminance();
+  final second = background.computeLuminance();
+  final lighter = first > second ? first : second;
+  final darker = first > second ? second : first;
+  return (lighter + 0.05) / (darker + 0.05);
+}
 
 void main() {
   group('Sakeenah V4 chrono palette', () {
@@ -28,6 +37,25 @@ void main() {
       expect(dusk.copper, isNot(night.copper));
       expect(dawn.mineralSoft, isNot(night.mineralSoft));
       expect(dawn.canvas, isNot(dusk.canvas));
+    });
+
+    test('foreground accents meet WCAG AA contrast in every daily phase', () {
+      const hours = [7, 13, 17, 22];
+      for (final mode in [
+        SakeenahThemeMode.clayLight,
+        SakeenahThemeMode.obsidianNight,
+      ]) {
+        for (final hour in hours) {
+          final palette = SakeenahV4Palette.fromChrono(
+            mode: mode,
+            now: DateTime(2026, 12, 28, hour),
+          );
+          expect(_contrastRatio(palette.copper, palette.canvas),
+              greaterThanOrEqualTo(4.5));
+          expect(_contrastRatio(palette.mineral, palette.canvas),
+              greaterThanOrEqualTo(4.5));
+        }
+      }
     });
 
     test('system mode follows the night phase while manual modes remain fixed', () {

@@ -280,7 +280,7 @@ class _HajjUmrahGuideScreenState extends State<HajjUmrahGuideScreen> {
                 color: done ? p.copper : Colors.transparent,
                 border: Border.all(color: done ? p.copper : p.line),
               ),
-              child: done ? const Icon(Icons.check_rounded, color: Colors.white, size: 15) : Text('$number', style: SakeenahV4Type.meta(p)),
+              child: done ? Icon(Icons.check_rounded, color: p.canvas, size: 15) : Text('$number', style: SakeenahV4Type.meta(p)),
             ),
             const SizedBox(width: 13),
             Expanded(

@@ -470,7 +470,10 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                 onPressed: _busy || _loading ? null : _signIn,
                 icon: const Icon(Icons.account_circle_outlined),
                 label: Text(_isArabic ? 'المتابعة باستخدام Google' : 'Continue with Google'),
-                style: FilledButton.styleFrom(backgroundColor: palette.mineral),
+                style: FilledButton.styleFrom(
+                  backgroundColor: palette.mineral,
+                  foregroundColor: palette.canvas,
+                ),
               ),
             const SizedBox(height: 12),
             Text(

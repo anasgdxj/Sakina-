@@ -393,7 +393,7 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
                 onPressed: _saving || plan.isCompleted || dailyRemaining == 0 ? null : _logDailyWird,
                 style: FilledButton.styleFrom(
                   backgroundColor: palette.copper,
-                  foregroundColor: Colors.white,
+                  foregroundColor: palette.canvas,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 child: Text(

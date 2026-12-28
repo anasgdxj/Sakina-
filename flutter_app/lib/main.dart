@@ -103,9 +103,9 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       brightness: brightness,
     ).copyWith(
       primary: palette.copper,
-      onPrimary: Colors.white,
+      onPrimary: palette.canvas,
       secondary: palette.mineral,
-      onSecondary: Colors.white,
+      onSecondary: palette.canvas,
       tertiary: palette.copperSoft,
       surface: palette.surfaceRaised,
       onSurface: palette.ink,
@@ -127,7 +127,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: palette.copper,
-          foregroundColor: Colors.white,
+          foregroundColor: palette.canvas,
           minimumSize: const Size(64, 46),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(

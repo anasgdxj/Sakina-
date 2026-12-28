@@ -489,7 +489,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
                             : _playing
                                 ? Icons.stop_rounded
                                 : Icons.play_arrow_rounded,
-                        color: Colors.white,
+                        color: palette.canvas,
                         size: 17,
                       ),
                       const SizedBox(width: 5),
@@ -498,7 +498,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
                             ? (_isArabic ? 'إيقاف' : 'Stop')
                             : (_isArabic ? 'استمع' : 'Listen'),
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: palette.canvas,
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
