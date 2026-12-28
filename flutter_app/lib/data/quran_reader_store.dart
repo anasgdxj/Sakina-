@@ -4,9 +4,9 @@ import '../core/bridge/android_native_bridge.dart';
 
 /// Local Quran reading state.
 ///
-/// Android Room is the primary store on Android. SharedPreferences remains a
-/// compatibility fallback for iOS, previews, and devices where the native
-/// database bridge is unavailable.
+/// Android native storage is primary on Android: bookmarks use Room and the
+/// reading position uses DataStore. SharedPreferences remains a compatibility
+/// fallback for iOS, previews, and devices where the native bridge is unavailable.
 class QuranReaderStore {
   static const String _bookmarksKey = 'quran_bookmarks_v1';
   static const String _lastSurahKey = 'last_surah';
@@ -18,7 +18,7 @@ class QuranReaderStore {
         .where(_isValidBookmarkKey)
         .toSet();
 
-    if (!AndroidNativeBridge.usesAndroidLocalDatabase) return cached;
+    if (!AndroidNativeBridge.usesAndroidNativeStorage) return cached;
 
     final combined = <String>{...cached};
     try {
@@ -69,7 +69,7 @@ class QuranReaderStore {
       updated.remove(key);
     }
 
-    if (AndroidNativeBridge.usesAndroidLocalDatabase) {
+    if (AndroidNativeBridge.usesAndroidNativeStorage) {
       try {
         await AndroidNativeBridge.setQuranBookmark(
           surahNumber: surahNumber,
@@ -101,7 +101,7 @@ class QuranReaderStore {
     }
 
     final preferences = await SharedPreferences.getInstance();
-    if (AndroidNativeBridge.usesAndroidLocalDatabase) {
+    if (AndroidNativeBridge.usesAndroidNativeStorage) {
       try {
         final saved = await AndroidNativeBridge.saveQuranReadingPosition(
           surahNumber: surahNumber,
@@ -127,7 +127,7 @@ class QuranReaderStore {
   }
 
   static Future<Map<String, int>?> loadLastRead() async {
-    if (AndroidNativeBridge.usesAndroidLocalDatabase) {
+    if (AndroidNativeBridge.usesAndroidNativeStorage) {
       try {
         final progress = await AndroidNativeBridge.getPersonalProgressSnapshot();
         final nativeSurah = (progress['lastReadSurah'] as num?)?.toInt();
@@ -153,7 +153,7 @@ class QuranReaderStore {
     }
 
     // Migrate a legacy Flutter reading position only after Room confirms the write.
-    if (AndroidNativeBridge.usesAndroidLocalDatabase) {
+    if (AndroidNativeBridge.usesAndroidNativeStorage) {
       try {
         final saved = await AndroidNativeBridge.saveQuranReadingPosition(
           surahNumber: surah,
