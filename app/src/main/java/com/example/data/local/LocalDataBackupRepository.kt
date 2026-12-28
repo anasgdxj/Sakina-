@@ -1,7 +1,9 @@
 package com.example.data.local
 
 import androidx.room.withTransaction
-import java.time.LocalDate
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Explicit, local-only backup bridge for Room-backed user data.
@@ -297,7 +299,7 @@ class LocalDataBackupRepository(private val database: SakeenahDatabase) {
 
     private fun parseHabitLog(row: Map<*, *>): LocalHabitLogEntity {
         val dateKey = readText(row, "dateKey", 10, true)
-        require(DATE_KEY_PATTERN.matches(dateKey) && runCatching { LocalDate.parse(dateKey) }.isSuccess) {
+        require(isValidDateKey(dateKey)) {
             "A habit date is invalid."
         }
         return LocalHabitLogEntity(
@@ -409,6 +411,18 @@ class LocalDataBackupRepository(private val database: SakeenahDatabase) {
             else -> 1
         }
         return if (rank(first) >= rank(second)) first else second
+    }
+
+    private fun isValidDateKey(value: String): Boolean {
+        if (!DATE_KEY_PATTERN.matches(value)) return false
+        return runCatching {
+            val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                isLenient = false
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+            val parsed = formatter.parse(value) ?: return false
+            formatter.format(parsed) == value
+        }.getOrDefault(false)
     }
 
     companion object {
