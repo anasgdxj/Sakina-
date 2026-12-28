@@ -283,6 +283,8 @@ void main() {
           scrollable: worshipScrollable,
         );
       }
+      await tester.ensureVisible(target);
+      await tester.pump();
       await tester.tap(target);
       await _pumpUntilFound(tester, find.byType(screenType));
       await tester.pump(const Duration(milliseconds: 150));
