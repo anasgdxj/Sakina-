@@ -169,9 +169,9 @@ class LocalPreferencesDataStore(private val context: Context) {
         context.sakeenahDataStore.data.map { prefs ->
             OverlayCustomizationSettings(
                 selectedStyleId = (prefs[Keys.OVERLAY_STYLE_ID] ?: 1).coerceIn(1, 30),
-                opacity = (prefs[Keys.OVERLAY_OPACITY] ?: 0.92f).coerceIn(0.45f, 1.0f),
-                fontSizeSp = (prefs[Keys.OVERLAY_FONT_SP] ?: 15f).coerceIn(12f, 22f),
-                autoDismissSeconds = (prefs[Keys.OVERLAY_DURATION_SEC] ?: 6).coerceIn(4, 10),
+                opacity = (prefs[Keys.OVERLAY_OPACITY] ?: 0.92f).coerceIn(0.10f, 1.0f),
+                fontSizeSp = (prefs[Keys.OVERLAY_FONT_SP] ?: 15f).coerceIn(11f, 22f),
+                autoDismissSeconds = (prefs[Keys.OVERLAY_DURATION_SEC] ?: 6).coerceIn(3, 15),
                 repeatIntervalSeconds = (prefs[Keys.OVERLAY_REPEAT_INTERVAL_SEC] ?: 30).coerceIn(15, 120),
                 repeatIntervalMinutes = (prefs[Keys.OVERLAY_REPEAT_MINUTES] ?: 15).coerceIn(5, 60),
                 hapticEnabled = prefs[Keys.OVERLAY_HAPTIC] ?: true,
