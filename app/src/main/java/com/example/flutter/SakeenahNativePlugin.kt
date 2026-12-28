@@ -436,6 +436,108 @@ class SakeenahNativePlugin :
                 }
             }
 
+            "getLocalJournalEntries" -> {
+                pluginScope.launch {
+                    try {
+                        val entries = SakeenahDatabase.getInstance(appContext)
+                            .sakeenahDao()
+                            .getLocalJournalEntries()
+                            .map { entry ->
+                                mapOf(
+                                    "id" to entry.id,
+                                    "title" to entry.title,
+                                    "body" to entry.body,
+                                    "moodKey" to entry.moodKey,
+                                    "hijriDate" to entry.hijriDate,
+                                    "createdAtMillis" to entry.createdAtMillis
+                                )
+                            }
+                        result.success(entries)
+                    } catch (error: Exception) {
+                        result.error(
+                            "LOCAL_JOURNAL_READ_FAILED",
+                            error.localizedMessage ?: "Unable to load your private journal.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "saveLocalJournalEntry" -> {
+                val id = call.argument<String>("id")?.trim().orEmpty()
+                val title = call.argument<String>("title")?.trim().orEmpty()
+                val body = call.argument<String>("body")?.trim().orEmpty()
+                val moodKey = call.argument<String>("moodKey")?.trim().orEmpty()
+                val hijriDate = call.argument<String>("hijriDate")?.trim().orEmpty()
+                val createdAtMillis = call.argument<Number>("createdAtMillis")?.toLong() ?: 0L
+                if (id.isBlank() || id.length > 80 ||
+                    title.isBlank() || title.length > 120 ||
+                    body.isBlank() || body.length > 12000 ||
+                    moodKey !in setOf("gratitude", "reflection", "dua", "goal") ||
+                    hijriDate.length > 48 || createdAtMillis <= 0L
+                ) {
+                    result.error(
+                        "INVALID_LOCAL_JOURNAL_ENTRY",
+                        "The journal entry is invalid or exceeds the supported limits.",
+                        null
+                    )
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val entry = LocalJournalEntryEntity(
+                            id = id,
+                            title = title,
+                            body = body,
+                            moodKey = moodKey,
+                            hijriDate = hijriDate,
+                            createdAtMillis = createdAtMillis
+                        )
+                        SakeenahDatabase.getInstance(appContext)
+                            .sakeenahDao()
+                            .upsertLocalJournalEntry(entry)
+                        result.success(
+                            mapOf(
+                                "id" to entry.id,
+                                "title" to entry.title,
+                                "body" to entry.body,
+                                "moodKey" to entry.moodKey,
+                                "hijriDate" to entry.hijriDate,
+                                "createdAtMillis" to entry.createdAtMillis
+                            )
+                        )
+                    } catch (error: Exception) {
+                        result.error(
+                            "LOCAL_JOURNAL_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to save your private journal.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "deleteLocalJournalEntry" -> {
+                val id = call.argument<String>("id")?.trim().orEmpty()
+                if (id.isBlank() || id.length > 80) {
+                    result.error("INVALID_LOCAL_JOURNAL_ID", "A valid journal entry ID is required.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val dao = SakeenahDatabase.getInstance(appContext).sakeenahDao()
+                        dao.deleteLocalJournalEntry(id)
+                        val stillExists = dao.getLocalJournalEntries().any { it.id == id }
+                        result.success(!stillExists)
+                    } catch (error: Exception) {
+                        result.error(
+                            "LOCAL_JOURNAL_DELETE_FAILED",
+                            error.localizedMessage ?: "Unable to delete your private journal entry.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getHifzProgress" -> {
                 pluginScope.launch {
                     try {
