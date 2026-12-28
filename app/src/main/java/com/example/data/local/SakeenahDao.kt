@@ -198,6 +198,9 @@ interface SakeenahDao {
     @Query("SELECT * FROM legacy_noor_journal_entries ORDER BY createdAtMillis DESC")
     fun observeImportedLegacyJournalEntries(): Flow<List<LegacyNoorJournalEntryEntity>>
 
+    @Query("SELECT * FROM legacy_noor_journal_entries ORDER BY createdAtMillis DESC")
+    suspend fun getImportedLegacyJournalEntries(): List<LegacyNoorJournalEntryEntity>
+
     @Query("SELECT * FROM legacy_noor_wird_completions ORDER BY dateKey DESC, habitId ASC")
     fun observeImportedLegacyWirdCompletions(): Flow<List<LegacyNoorWirdCompletionEntity>>
 
