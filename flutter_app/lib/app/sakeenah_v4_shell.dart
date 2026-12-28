@@ -18,6 +18,9 @@ class SakeenahV4Shell extends StatefulWidget {
   final SakeenahThemeMode themeMode;
   final ValueChanged<Locale> onLocaleChanged;
   final ValueChanged<SakeenahThemeMode> onThemeModeChanged;
+  final bool migrationPending;
+  final String? migrationError;
+  final VoidCallback? onRetryMigration;
 
   const SakeenahV4Shell({
     super.key,
@@ -25,6 +28,9 @@ class SakeenahV4Shell extends StatefulWidget {
     required this.themeMode,
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
+    this.migrationPending = false,
+    this.migrationError,
+    this.onRetryMigration,
   });
 
   @override
@@ -97,9 +103,20 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
       backgroundColor: palette.canvas,
       body: SafeArea(
         bottom: false,
-        child: IndexedStack(
-          index: _world.index,
+        child: Column(
           children: [
+            if (widget.migrationPending || widget.migrationError != null)
+              _MigrationNotice(
+                palette: palette,
+                isArabic: _isArabic,
+                isLoading: widget.migrationPending,
+                error: widget.migrationError,
+                onRetry: widget.onRetryMigration,
+              ),
+            Expanded(
+              child: IndexedStack(
+                index: _world.index,
+                children: [
             NowScreen(
               palette: palette,
               isArabic: _isArabic,
@@ -118,6 +135,8 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
             ProvisionsScreen(
               palette: palette,
               isArabic: _isArabic,
+                ],
+              ),
             ),
           ],
         ),
@@ -127,6 +146,82 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
         palette: palette,
         isArabic: _isArabic,
         onSelect: (world) => setState(() => _world = world),
+      ),
+    );
+  }
+}
+
+class _MigrationNotice extends StatelessWidget {
+  final SakeenahV4Palette palette;
+  final bool isArabic;
+  final bool isLoading;
+  final String? error;
+  final VoidCallback? onRetry;
+
+  const _MigrationNotice({
+    required this.palette,
+    required this.isArabic,
+    required this.isLoading,
+    required this.error,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsetsDirectional.fromSTEB(14, 8, 14, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 8),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isLoading ? palette.line : palette.negative.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isLoading ? Icons.backup_outlined : Icons.info_outline_rounded,
+            color: isLoading ? palette.mineral : palette.negative,
+            size: 18,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              isLoading
+                  ? (isArabic
+                      ? 'نحفظ بيانات نور السابقة في الخلفية؛ يمكنك استخدام سكينة الآن.'
+                      : 'Preserving previous Noor data in the background. You can use Sakeenah now.')
+                  : (isArabic
+                      ? 'تعذّر استيراد بعض بيانات نور. لم تُحذف بيانات المصدر، ويمكن إعادة المحاولة.'
+                      : 'Some Noor data could not be imported. Source data was not deleted; you can retry.'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: SakeenahV4Type.meta(palette).copyWith(color: palette.ink),
+            ),
+          ),
+          if (isLoading)
+            SizedBox(
+              width: 34,
+              child: LinearProgressIndicator(
+                minHeight: 2,
+                backgroundColor: palette.line,
+                color: palette.mineral,
+              ),
+            )
+          else
+            TextButton(
+              key: const ValueKey('migration_retry'),
+              onPressed: onRetry,
+              style: TextButton.styleFrom(
+                minimumSize: Size.zero,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(isArabic ? 'إعادة المحاولة' : 'Retry'),
+            ),
+        ],
       ),
     );
   }
