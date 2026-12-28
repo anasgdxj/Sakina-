@@ -47,6 +47,7 @@ import com.example.FlutterHostActivity
 import com.example.R
 import com.example.data.local.AthkarOverlayStylesCatalog
 import com.example.data.local.LocalPreferencesDataStore
+import com.example.data.local.SakeenahDatabase
 import com.example.domain.model.OverlayAnimationType
 import com.example.domain.model.OverlayPosition
 import com.example.ui.components.AthkarOverlayRenderer
@@ -130,6 +131,7 @@ class FloatingAdhkarOverlayService : Service(),
     private val uiState = MutableStateFlow(OverlayServiceState())
     private val localPreferences by lazy { LocalPreferencesDataStore(applicationContext) }
     private var settingsObserverJob: Job? = null
+    private var personalDhikrsObserverJob: Job? = null
     private var textToSpeech: TextToSpeech? = null
     private var textToSpeechReady: Boolean = false
 
@@ -146,6 +148,35 @@ class FloatingAdhkarOverlayService : Service(),
         dhikrItems = FloatingAdhkarCatalog.load(applicationContext)
         dhikrCursor = overlayPreferences.getInt(KEY_DHIKR_INDEX, 0)
             .coerceIn(0, dhikrItems.lastIndex.coerceAtLeast(0))
+        personalDhikrsObserverJob = serviceScope.launch {
+            runCatching {
+                SakeenahDatabase.getInstance(applicationContext)
+                    .sakeenahDao()
+                    .observeLocalCustomDhikrs()
+                    .collect { entries ->
+                        val previousNextItemId = dhikrItems.getOrNull(dhikrCursor)?.id
+                        val curated = FloatingAdhkarCatalog.load(applicationContext)
+                        val personal = entries.mapNotNull { entry ->
+                            val text = entry.arabicText.trim()
+                            if (text.isEmpty()) {
+                                null
+                            } else {
+                                FloatingDhikrItem(
+                                    id = "personal-" + entry.id,
+                                    text = text,
+                                    source = entry.sourceNote.trim()
+                                )
+                            }
+                        }
+                        val updated = curated + personal
+                        val preservedIndex = previousNextItemId?.let { id ->
+                            updated.indexOfFirst { it.id == id }.takeIf { it >= 0 }
+                        }
+                        dhikrItems = updated.ifEmpty { FloatingAdhkarCatalog.fallback }
+                        dhikrCursor = preservedIndex ?: dhikrCursor.coerceIn(0, dhikrItems.lastIndex)
+                    }
+            }
+        }
         windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
         textToSpeech = TextToSpeech(applicationContext) { status ->
             textToSpeechReady = status == TextToSpeech.SUCCESS &&
@@ -637,6 +668,7 @@ class FloatingAdhkarOverlayService : Service(),
         autoDismissJob?.cancel()
         repeatJob?.cancel()
         settingsObserverJob?.cancel()
+        personalDhikrsObserverJob?.cancel()
         textToSpeechReady = false
         textToSpeech?.stop()
         textToSpeech?.shutdown()
