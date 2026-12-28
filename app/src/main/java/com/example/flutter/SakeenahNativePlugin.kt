@@ -437,6 +437,41 @@ class SakeenahNativePlugin :
                 }
             }
 
+            "getQuranReciterPreference" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).reciterPreferenceSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "QURAN_RECITER_READ_FAILED",
+                            error.localizedMessage ?: "Unable to read the saved Quran reciter.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "setQuranReciterPreference" -> {
+                val reciterId = call.argument<String>("reciterId")?.trim().orEmpty()
+                if (reciterId.isBlank() || reciterId.length > 64) {
+                    result.error("INVALID_QURAN_RECITER", "A supported Quran reciter is required.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).saveReciterPreference(reciterId))
+                    } catch (error: IllegalArgumentException) {
+                        result.error("INVALID_QURAN_RECITER", error.localizedMessage, null)
+                    } catch (error: Exception) {
+                        result.error(
+                            "QURAN_RECITER_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to save the Quran reciter.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getLocalJournalEntries" -> {
                 pluginScope.launch {
                     try {
