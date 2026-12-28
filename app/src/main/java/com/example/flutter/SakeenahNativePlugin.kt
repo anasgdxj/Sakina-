@@ -1330,6 +1330,7 @@ class SakeenahNativePlugin :
                 val methodId = call.argument<String>("methodId")?.trim()
                 val timeZoneId = call.argument<String>("timeZoneId")
                 val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
+                val notificationsEnabled = call.argument<Boolean>("notificationsEnabled")
 
                 if (cityName.isNullOrBlank() || latitude == null || longitude == null || methodId.isNullOrBlank()) {
                     result.error(
@@ -1347,14 +1348,33 @@ class SakeenahNativePlugin :
                 val prayerTimeZone = resolvePrayerTimeZone(timeZoneId, usesDeviceTimeZone)
                 pluginScope.launch {
                     try {
-                        LocalPreferencesDataStore(appContext).updateGuestProfileFields(
+                        val preferences = LocalPreferencesDataStore(appContext)
+                        preferences.updateGuestProfileFields(
                             cityName = cityName,
                             latitude = latitude,
                             longitude = longitude,
                             calculationMethod = methodId,
                             timeZoneId = prayerTimeZone.id,
-                            usesDeviceTimeZone = usesDeviceTimeZone
+                            usesDeviceTimeZone = usesDeviceTimeZone,
+                            notificationsEnabled = notificationsEnabled
                         )
+                        if (notificationsEnabled == false) {
+                            val schedule = PrayerCalculator.calculateToday(
+                                latitude = latitude,
+                                longitude = longitude,
+                                method = CalculationMethod.fromId(methodId),
+                                calendar = Calendar.getInstance(prayerTimeZone)
+                            )
+                            PrayerReminderScheduler.scheduleDailyReminders(
+                                context = appContext,
+                                schedule = schedule,
+                                language = AppLanguage.fromCode(
+                                    preferences.prefsFlow.first().localLanguageFallback
+                                ),
+                                enabled = false,
+                                timeZone = prayerTimeZone
+                            )
+                        }
                         result.success(true)
                     } catch (error: Exception) {
                         result.error(

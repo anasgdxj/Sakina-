@@ -41,4 +41,27 @@ class PrayerReminderPreferencesTest {
         assertEquals(false, saved.guestUsesDeviceTimeZone)
         assertEquals(true, saved.guestNotificationsEnabled)
     }
+
+    @Test
+    fun keepsPrayerRemindersExplicitlyDisabledAfterRestoringAPrayerCity() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = LocalPreferencesDataStore(context)
+
+        store.updateGuestProfileFields(
+            cityName = "Bucharest",
+            latitude = 44.4268,
+            longitude = 26.1025,
+            calculationMethod = "MWL",
+            timeZoneId = "Europe/Bucharest",
+            usesDeviceTimeZone = false,
+            notificationsEnabled = false
+        )
+
+        val snapshot = store.prayerSettingsSnapshot()
+        val saved = store.prefsFlow.first()
+
+        assertEquals(true, snapshot["hasExplicitLocation"])
+        assertEquals(false, snapshot["notificationsEnabled"])
+        assertEquals(false, saved.guestNotificationsEnabled)
+    }
 }

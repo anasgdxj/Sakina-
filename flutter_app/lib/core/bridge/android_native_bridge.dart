@@ -187,6 +187,7 @@ class AndroidNativeBridge {
     required String methodId,
     required String timeZoneId,
     required bool usesDeviceTimeZone,
+    bool? notificationsEnabled,
   }) async {
     if (!_isAndroid) return true;
     return await _method.invokeMethod<bool>('savePrayerPreferences', {
@@ -196,6 +197,8 @@ class AndroidNativeBridge {
           'methodId': methodId,
           'timeZoneId': timeZoneId,
           'usesDeviceTimeZone': usesDeviceTimeZone,
+          if (notificationsEnabled != null)
+            'notificationsEnabled': notificationsEnabled,
         }) ??
         false;
   }

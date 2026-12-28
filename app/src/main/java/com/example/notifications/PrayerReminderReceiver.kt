@@ -74,7 +74,10 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                     config = quietConfig
                 )
 
-                if (hasNotificationPermission && !isSuppressed) {
+                if (hasNotificationPermission &&
+                    prefs.guestNotificationsEnabled &&
+                    !isSuppressed
+                ) {
                     postReminderNotification(appContext, intent)
                 }
 

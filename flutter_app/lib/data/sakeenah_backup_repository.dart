@@ -444,12 +444,16 @@ class SakeenahBackupRepository {
           timeZoneId: incomingPrayerSettings['timeZoneId']! as String,
           usesDeviceTimeZone:
               incomingPrayerSettings['usesDeviceTimeZone']! as bool,
+          // Restoring a city must not opt the user into notifications.
+          // The native bridge also cancels any stale pending prayer alarms.
+          notificationsEnabled: false,
         );
         if (!saved) {
           throw const FormatException(
             'تعذّر استعادة إعدادات المدينة إلى مساحة أندرويد.',
           );
         }
+        await prefs.setBool('prayer_reminders_enabled', false);
         await prefs.setString('prayer_city_name',
             incomingPrayerSettings['cityName']! as String);
         await prefs.setDouble('prayer_latitude',

@@ -345,9 +345,13 @@ void main() {
       () async {
     AndroidNativeBridge.androidOverrideForTesting = true;
     final calls = <MethodCall>[];
+    Map<String, dynamic>? savedPrayerSettings;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(nativeChannel, (call) async {
       calls.add(call);
+      if (call.method == 'savePrayerPreferences') {
+        savedPrayerSettings = Map<String, dynamic>.from(call.arguments as Map);
+      }
       switch (call.method) {
         case 'getPrayerPreferences':
           return <String, dynamic>{'hasExplicitLocation': false};
@@ -388,7 +392,9 @@ void main() {
     expect(prefs.getString('prayer_city_name'), 'Bucharest');
     expect(prefs.getDouble('prayer_latitude'), 44.4268);
     expect(prefs.getDouble('prayer_longitude'), 26.1025);
-    expect(prefs.getBool('prayer_reminders_enabled'), isNull);
+    expect(prefs.getBool('prayer_reminders_enabled'), isFalse);
+    expect(savedPrayerSettings?['notificationsEnabled'], isFalse);
+    // Saving a restored city cancels existing native alarms; it never schedules new ones.
     expect(calls.where((call) => call.method == 'schedulePrayerReminders'), isEmpty);
     expect(summary.restoredPrayerSettings, isTrue);
     expect(summary.keptExistingPrayerSettings, isFalse);
