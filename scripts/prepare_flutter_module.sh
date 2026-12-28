@@ -32,10 +32,10 @@ cp "$ROOT_DIR/flutter_app/pubspec.yaml" "$MODULE_DIR/pubspec.yaml"
 
 cat >> "$MODULE_DIR/pubspec.yaml" <<'YAML'
 
-module:
-  androidX: true
-  androidPackage: com.aistudio.sakeenah
-  iosBundleIdentifier: com.aistudio.sakeenah
+  module:
+    androidX: true
+    androidPackage: com.aistudio.sakeenah
+    iosBundleIdentifier: com.aistudio.sakeenah
 YAML
 
 (
