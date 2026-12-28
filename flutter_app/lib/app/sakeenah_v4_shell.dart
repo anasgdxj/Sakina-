@@ -129,6 +129,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                   NowScreen(
                     palette: palette,
                     isArabic: _isArabic,
+                    materialStyle: widget.materialStyle,
                     onOpenQuran: _openQuran,
                     onOpenAdhkar: _openAdhkar,
                     onOpenSettings: _openSettings,
