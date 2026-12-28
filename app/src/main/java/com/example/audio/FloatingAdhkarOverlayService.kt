@@ -3,10 +3,14 @@ package com.example.audio
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.AppOpsManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.graphics.PixelFormat
@@ -83,6 +87,9 @@ private data class OverlayServiceState(
     val quietHoursEnabled: Boolean = false,
     val quietHoursStartMinute: Int = 23 * 60,
     val quietHoursEndMinute: Int = 6 * 60,
+    val pauseGames: Boolean = false,
+    val pauseVideo: Boolean = false,
+    val pauseCamera: Boolean = false,
     val expanded: Boolean = false,
     val tasbihCount: Int = 0,
     val autoDismissProgress: Float = 1f
@@ -132,6 +139,8 @@ class FloatingAdhkarOverlayService : Service(),
     private val localPreferences by lazy { LocalPreferencesDataStore(applicationContext) }
     private var settingsObserverJob: Job? = null
     private var personalDhikrsObserverJob: Job? = null
+    private var appPauseMonitorJob: Job? = null
+    private var manualOverrideUntilMs: Long = 0L
     private var textToSpeech: TextToSpeech? = null
     private var textToSpeechReady: Boolean = false
 
@@ -200,7 +209,10 @@ class FloatingAdhkarOverlayService : Service(),
                         autoSpeak = settings.autoSpeak,
                         quietHoursEnabled = settings.quietHoursEnabled,
                         quietHoursStartMinute = settings.quietHoursStartMinute,
-                        quietHoursEndMinute = settings.quietHoursEndMinute
+                        quietHoursEndMinute = settings.quietHoursEndMinute,
+                        pauseGames = settings.pauseGames,
+                        pauseVideo = settings.pauseVideo,
+                        pauseCamera = settings.pauseCamera
                     )
                 }
                 updateWindowTouchPolicy(settings.passThroughEnabled)
@@ -210,6 +222,23 @@ class FloatingAdhkarOverlayService : Service(),
                 if (!uiState.value.visible && repeatJob?.isActive == true) {
                     scheduleNextOverlay()
                 }
+            }
+        }
+
+        appPauseMonitorJob = serviceScope.launch {
+            while (true) {
+                val settings = localPreferences.overlaySettingsFlow.first()
+                val pauseConfigured = settings.pauseGames || settings.pauseVideo || settings.pauseCamera
+                if (pauseConfigured &&
+                    uiState.value.visible &&
+                    System.currentTimeMillis() >= manualOverrideUntilMs &&
+                    shouldPauseForForegroundApp(settings)
+                ) {
+                    autoDismissJob?.cancel()
+                    uiState.update { it.copy(visible = false, autoDismissProgress = 0f) }
+                    scheduleNextOverlay()
+                }
+                delay(3_000L)
             }
         }
 
@@ -325,7 +354,8 @@ class FloatingAdhkarOverlayService : Service(),
                 settings.quietHoursStartMinute,
                 settings.quietHoursEndMinute
             )
-            if (!manual && quietDelay > 0L) {
+            val pausedByForegroundApp = !manual && shouldPauseForForegroundApp(settings)
+            if (!manual && (quietDelay > 0L || pausedByForegroundApp)) {
                 uiState.update {
                     it.copy(
                         visible = false,
@@ -336,7 +366,10 @@ class FloatingAdhkarOverlayService : Service(),
                         repeatIntervalMinutes = settings.repeatIntervalMinutes,
                         quietHoursEnabled = settings.quietHoursEnabled,
                         quietHoursStartMinute = settings.quietHoursStartMinute,
-                        quietHoursEndMinute = settings.quietHoursEndMinute
+                        quietHoursEndMinute = settings.quietHoursEndMinute,
+                        pauseGames = settings.pauseGames,
+                        pauseVideo = settings.pauseVideo,
+                        pauseCamera = settings.pauseCamera
                     )
                 }
                 scheduleNextOverlay()
@@ -411,10 +444,11 @@ class FloatingAdhkarOverlayService : Service(),
                 settings.quietHoursStartMinute,
                 settings.quietHoursEndMinute
             )
-            val delayMs = if (quietDelay > 0L) {
-                quietDelay
-            } else {
-                settings.repeatIntervalMinutes.coerceIn(5, 60) * 60_000L
+            val pausedByForegroundApp = shouldPauseForForegroundApp(settings)
+            val delayMs = when {
+                quietDelay > 0L -> quietDelay
+                pausedByForegroundApp -> 5_000L
+                else -> settings.repeatIntervalMinutes.coerceIn(5, 60) * 60_000L
             }
             delay(delayMs)
             if (isRunning && !uiState.value.visible &&
@@ -423,6 +457,101 @@ class FloatingAdhkarOverlayService : Service(),
                 triggerOverlayDisplay()
             }
         }
+    }
+
+    private fun usageAccessGranted(): Boolean {
+        return runCatching {
+            val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+            appOps.checkOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS,
+                android.os.Process.myUid(),
+                packageName
+            ) == AppOpsManager.MODE_ALLOWED
+        }.getOrDefault(false)
+    }
+
+    private fun currentForegroundPackage(): String? {
+        if (!usageAccessGranted()) return null
+        return runCatching {
+            val usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+            val now = System.currentTimeMillis()
+            val events = usageStatsManager.queryEvents(now - 60_000L, now)
+            val event = UsageEvents.Event()
+            var foreground: String? = null
+            while (events.hasNextEvent()) {
+                events.getNextEvent(event)
+                val eventPackage = event.packageName ?: continue
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    when (event.eventType) {
+                        UsageEvents.Event.ACTIVITY_RESUMED -> foreground = eventPackage
+                        UsageEvents.Event.ACTIVITY_PAUSED -> {
+                            if (foreground == eventPackage) foreground = null
+                        }
+                    }
+                } else {
+                    when (event.eventType) {
+                        UsageEvents.Event.MOVE_TO_FOREGROUND -> foreground = eventPackage
+                        UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                            if (foreground == eventPackage) foreground = null
+                        }
+                    }
+                }
+            }
+            foreground?.takeIf { it != packageName }
+        }.getOrNull()
+    }
+
+    private fun shouldPauseForForegroundApp(settings: com.example.domain.model.OverlayCustomizationSettings): Boolean {
+        if (!settings.pauseGames && !settings.pauseVideo && !settings.pauseCamera) return false
+        val foregroundPackage = currentForegroundPackage() ?: return false
+        val normalized = foregroundPackage.lowercase(Locale.ROOT)
+        if (settings.pauseCamera && (
+                normalized.contains("camera") ||
+                    normalized == "com.google.android.GoogleCamera" ||
+                    normalized == "com.sec.android.app.camera"
+            )
+        ) return true
+        if (settings.pauseVideo && (
+                normalized in setOf(
+                    "com.google.android.youtube",
+                    "com.google.android.apps.youtube.music",
+                    "com.google.android.videos",
+                    "com.netflix.mediaclient",
+                    "com.amazon.avod.thirdpartyclient",
+                    "com.disney.disneyplus",
+                    "org.videolan.vlc",
+                    "com.mxtech.videoplayer.ad",
+                    "com.ss.android.ugc.aweme"
+                ) || normalized.contains("youtube") ||
+                    normalized.contains("netflix") ||
+                    normalized.contains("video") ||
+                    normalized.contains("disneyplus")
+            )
+        ) return true
+        if (settings.pauseGames) {
+            val knownGame = normalized in setOf(
+                "com.tencent.ig",
+                "com.vng.pubgmobile",
+                "com.pubg.krmobile",
+                "com.dts.freefireth",
+                "com.dts.freefiremax",
+                "com.roblox.client",
+                "com.mojang.minecraftpe",
+                "com.supercell.clashofclans",
+                "com.supercell.clashroyale",
+                "com.supercell.brawlstars",
+                "com.mihoyo.genshinimpact",
+                "com.activision.callofduty.shooter"
+            ) || listOf("pubg", "freefire", "roblox", "minecraft", "clash", "brawl", "genshin", ".game", ".games").any(normalized::contains)
+            if (knownGame) return true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val isGameCategory = runCatching {
+                    packageManager.getApplicationInfo(foregroundPackage, 0).category == ApplicationInfo.CATEGORY_GAME
+                }.getOrDefault(false)
+                if (isGameCategory) return true
+            }
+        }
+        return false
     }
 
     private fun attachOverlayWindow() {
@@ -669,6 +798,7 @@ class FloatingAdhkarOverlayService : Service(),
         repeatJob?.cancel()
         settingsObserverJob?.cancel()
         personalDhikrsObserverJob?.cancel()
+        appPauseMonitorJob?.cancel()
         textToSpeechReady = false
         textToSpeech?.stop()
         textToSpeech?.shutdown()
