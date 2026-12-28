@@ -19,7 +19,7 @@ class SakeenahV4Shell extends StatefulWidget {
   final Locale locale;
   final SakeenahThemeMode themeMode;
   final SakeenahMaterialStyle materialStyle;
-  final ValueChanged<SakeenahMaterialStyle> onMaterialStyleChanged;
+  final ValueChanged<SakeenahMaterialStyle>? onMaterialStyleChanged;
   final ValueChanged<Locale> onLocaleChanged;
   final ValueChanged<SakeenahThemeMode> onThemeModeChanged;
   final bool migrationPending;
@@ -30,8 +30,8 @@ class SakeenahV4Shell extends StatefulWidget {
     super.key,
     required this.locale,
     required this.themeMode,
-    required this.materialStyle,
-    required this.onMaterialStyleChanged,
+    this.materialStyle = SakeenahMaterialStyle.glass,
+    this.onMaterialStyleChanged,
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
     this.migrationPending = false,
