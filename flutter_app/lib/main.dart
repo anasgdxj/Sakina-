@@ -76,7 +76,8 @@ class SakeenahFlutterApp extends StatefulWidget {
 
 class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   Locale _locale = const Locale('ar');
-  SakeenahThemeMode _themeMode = SakeenahThemeMode.system;
+  SakeenahThemeMode _themeMode = SakeenahThemeMode.clayLight;
+  SakeenahMaterialStyle _materialStyle = SakeenahMaterialStyle.glass;
   DateTime _themeClock = DateTime.now();
   Timer? _chronoTimer;
   bool _migrationPending = true;
@@ -138,6 +139,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       final prefs = await SharedPreferences.getInstance();
       final savedLang = prefs.getString('app_locale');
       final savedTheme = prefs.getString('app_theme_mode');
+      final savedMaterial = prefs.getString('app_material_style');
       if (!mounted) return;
       setState(() {
         if (savedLang != null && ['ar', 'en', 'tr'].contains(savedLang)) {
@@ -146,6 +148,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
         if (savedTheme != null) {
           _themeMode = SakeenahThemeMode.fromId(savedTheme);
         }
+        _materialStyle = SakeenahMaterialStyle.fromId(savedMaterial);
       });
     } catch (_) {}
   }
@@ -155,6 +158,14 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('app_locale', locale.languageCode);
+    } catch (_) {}
+  }
+
+  Future<void> _updateMaterialStyle(SakeenahMaterialStyle style) async {
+    setState(() => _materialStyle = style);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('app_material_style', style.id);
     } catch (_) {}
   }
 
@@ -322,6 +333,8 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       home: SakeenahV4Shell(
         locale: _locale,
         themeMode: _themeMode,
+        materialStyle: _materialStyle,
+        onMaterialStyleChanged: _updateMaterialStyle,
         onLocaleChanged: _updateLocale,
         onThemeModeChanged: _updateThemeMode,
         migrationPending: _migrationPending,
