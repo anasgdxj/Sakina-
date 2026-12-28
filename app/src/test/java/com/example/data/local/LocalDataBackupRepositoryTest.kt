@@ -99,7 +99,7 @@ class LocalDataBackupRepositoryTest {
                     bookmark("backup-dhikr", "DHIKR", "morning:1", 0, 0)
                 ),
                 plans = listOf(
-                    plan("plan-1", "نسخة أقدم", 10),
+                    plan("plan-1", "نسخة أقدم", 40),
                     plan("plan-2", "ختمة جديدة", 0)
                 ),
                 habits = listOf(

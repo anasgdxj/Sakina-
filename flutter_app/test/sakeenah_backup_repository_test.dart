@@ -247,6 +247,16 @@ void main() {
             'endMinute': 420,
             'allowPrayerReminders': false,
           };
+        case 'exportLocalDataBackupSnapshot':
+          return <String, dynamic>{
+            'schemaVersion': 1,
+            'bookmarks': <dynamic>[],
+            'khatmahPlans': <dynamic>[],
+            'habitLogs': <dynamic>[],
+            'customDhikrs': <dynamic>[],
+            'hifzProgress': <dynamic>[],
+            'researchNotes': <dynamic>[],
+          };
         default:
           return null;
       }
