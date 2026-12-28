@@ -10,6 +10,7 @@ import 'prayer/prayer_times_screen.dart';
 import 'prayer/qibla_compass_screen.dart';
 import 'zakat/zakat_calculator_screen.dart';
 import 'hajj/hajj_umrah_guide_screen.dart';
+import 'adhkar/floating_adhkar_screen.dart';
 
 class WorshipScreen extends StatelessWidget {
   final SakeenahV4Palette palette;
@@ -140,6 +141,16 @@ class WorshipScreen extends StatelessWidget {
                 title: isArabic ? 'الأذكار' : 'Adhkar',
                 subtitle: isArabic ? 'الصباح والمساء وما بعد الصلاة' : 'Morning, evening and post-prayer',
                 onTap: onOpenAdhkar,
+              ),
+              _divider(),
+              _featureRow(
+                icon: Icons.auto_awesome_rounded,
+                title: isArabic ? 'الأذكار العائمة' : 'Floating adhkar',
+                subtitle: isArabic ? '30 نمطاً، توقيت ذكي، وتخصيص للظهور فوق التطبيقات' : '30 styles, smart timing and overlay controls',
+                onTap: () => _push(
+                  context,
+                  FloatingAdhkarScreen(palette: palette, isArabic: isArabic),
+                ),
               ),
               _divider(),
               _featureRow(
