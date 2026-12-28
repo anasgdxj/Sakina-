@@ -906,6 +906,10 @@ void main() {
       jsonEncode({
         'app': 'Sakeenah',
         'schemaVersion': 8,
+        'sakeenahAppearance': {
+          'locale': 'ar',
+          'themeMode': 'system',
+        },
         'sakeenahCuratedDhikrCounts': {
           'subhanallah': 21,
           'morning': 12,
@@ -936,6 +940,10 @@ void main() {
         jsonEncode({
           'app': 'Sakeenah',
           'schemaVersion': 8,
+          'sakeenahAppearance': {
+            'locale': 'ar',
+            'themeMode': 'system',
+          },
           'sakeenahCuratedDhikrCounts': {
             'subhanallah': 1000001,
           },
