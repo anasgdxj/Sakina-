@@ -534,6 +534,7 @@ class _QuickTasbihCounterState extends State<_QuickTasbihCounter> {
           ),
         ),
       ),
+      ),
     );
   }
 }
