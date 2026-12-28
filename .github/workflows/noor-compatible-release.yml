@@ -234,7 +234,7 @@ jobs:
                       raise ValueError("Invalid DEX ULEB128 value")
 
           def defined_classes(dex):
-              if len(dex) < 112 or not dex.startswith(b"dex\\n"):
+              if len(dex) < 112 or not (dex[:3] == b"dex" and dex[3] == 10):
                   raise ValueError("Invalid DEX header")
               string_count, string_offset = struct.unpack_from("<II", dex, 56)
               type_count, type_offset = struct.unpack_from("<II", dex, 64)
@@ -244,7 +244,9 @@ jobs:
               for index in range(string_count):
                   item_offset = struct.unpack_from("<I", dex, string_offset + index * 4)[0]
                   _, item_offset = read_uleb128(dex, item_offset)
-                  end = dex.index(b"\\0", item_offset)
+                  end = dex.find(bytes([0]), item_offset)
+                  if end < 0:
+                      raise ValueError("Unterminated DEX string")
                   strings.append(dex[item_offset:end].decode("utf-8", "replace"))
 
               types = []
@@ -266,7 +268,7 @@ jobs:
               with zipfile.ZipFile(apk) as archive:
                   dex_names = sorted(
                       name for name in archive.namelist()
-                      if re.fullmatch(r"classes[0-9]*\\.dex", name)
+                      if name == "classes.dex" or (name.startswith("classes") and name.endswith(".dex") and name[7:-4].isdigit())
                   )
                   found = set()
                   for dex_name in dex_names:
