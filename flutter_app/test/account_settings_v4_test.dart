@@ -150,4 +150,27 @@ void main() {
       hasLength(1),
     );
   });
+
+  testWidgets('manual backup and restore are not exposed in account settings',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: SakeenahAccountScreen(
+        locale: const Locale('ar'),
+        themeMode: SakeenahThemeMode.system,
+        onLocaleChanged: (_) {},
+        onThemeModeChanged: (_) {},
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('بياناتك والنسخ الاحتياطي'), findsNothing);
+    expect(find.text('إنشاء نسخة احتياطية'), findsNothing);
+    expect(find.text('استعادة من ملف'), findsNothing);
+    expect(
+      calls.where((call) =>
+          call.method == 'exportBackup' || call.method == 'importBackup'),
+      isEmpty,
+    );
+  });
+
 }
