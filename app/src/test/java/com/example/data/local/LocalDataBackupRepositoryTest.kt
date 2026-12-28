@@ -99,7 +99,7 @@ class LocalDataBackupRepositoryTest {
                     bookmark("backup-dhikr", "DHIKR", "morning:1", 0, 0)
                 ),
                 plans = listOf(
-                    plan("plan-1", "نسخة أقدم", 40),
+                    plan("plan-1", "نسخة أقدم", 40, status = "PAUSED"),
                     plan("plan-2", "ختمة جديدة", 0)
                 ),
                 habits = listOf(
@@ -142,6 +142,7 @@ class LocalDataBackupRepositoryTest {
             val plans = dao.getLocalKhatmahPlansForBackup().associateBy { it.id }
             assertEquals(40, plans["plan-1"]?.completedPages)
             assertEquals("ختمتي الحالية", plans["plan-1"]?.title)
+            assertEquals("PAUSED", plans["plan-1"]?.status)
             assertTrue(plans.containsKey("plan-2"))
 
             val habits = dao.getLocalHabitLogsForBackup().associateBy { it.dateKey }
@@ -266,14 +267,19 @@ class LocalDataBackupRepositoryTest {
         "createdAtMs" to 20L
     )
 
-    private fun plan(id: String, title: String, completedPages: Int): Map<String, Any?> = mapOf(
+    private fun plan(
+        id: String,
+        title: String,
+        completedPages: Int,
+        status: String = "ACTIVE"
+    ): Map<String, Any?> = mapOf(
         "id" to id,
         "title" to title,
         "planType" to "DAILY",
         "totalPages" to 604,
         "completedPages" to completedPages,
         "targetDays" to 30,
-        "status" to "ACTIVE",
+        "status" to status,
         "createdAtMs" to 20L
     )
 

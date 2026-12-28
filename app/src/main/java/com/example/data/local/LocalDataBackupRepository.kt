@@ -170,7 +170,7 @@ class LocalDataBackupRepository(private val database: SakeenahDatabase) {
                         .coerceIn(0, totalPages)
                     val status = when {
                         completedPages >= totalPages -> "COMPLETED"
-                        current.status == "PAUSED" -> "PAUSED"
+                        current.status == "PAUSED" || incoming.status == "PAUSED" -> "PAUSED"
                         else -> "ACTIVE"
                     }
                     val merged = current.copy(
