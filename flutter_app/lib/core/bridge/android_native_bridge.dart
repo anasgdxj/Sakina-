@@ -203,9 +203,13 @@ class AndroidNativeBridge {
   static Future<Map<String, dynamic>> getPersonalProgressSnapshot() async {
     if (!_isAndroid) {
       return const <String, dynamic>{
+        'schemaVersion': 1,
+        'hasReadingPosition': false,
         'lastReadSurah': 1,
         'lastReadAyah': 1,
+        'hasTasbihTotal': false,
         'tasbihTotalCount': 0,
+        'hasDailyQuranGoal': false,
         'dailyQuranGoalPages': 4,
       };
     }
@@ -214,6 +218,23 @@ class AndroidNativeBridge {
       throw PlatformException(
         code: 'EMPTY_PERSONAL_PROGRESS',
         message: 'Android did not return the saved worship progress.',
+      );
+    }
+    return result;
+  }
+
+  static Future<Map<String, dynamic>> mergePersonalProgressSnapshot({
+    required Map<String, dynamic> snapshot,
+  }) async {
+    if (!_isAndroid) return Map<String, dynamic>.from(snapshot);
+    final result = await _method.invokeMapMethod<String, dynamic>(
+      'mergePersonalProgressSnapshot',
+      <String, dynamic>{'snapshot': snapshot},
+    );
+    if (result == null) {
+      throw PlatformException(
+        code: 'EMPTY_PERSONAL_PROGRESS_RESTORE',
+        message: 'Android did not confirm the restored worship progress.',
       );
     }
     return result;

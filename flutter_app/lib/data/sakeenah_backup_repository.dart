@@ -47,7 +47,7 @@ class BackupRestoreSummary {
 /// Local, user-controlled backup. The JSON keeps Noor Al-Abad's legacy field
 /// names so backups from the original app can also be restored.
 class SakeenahBackupRepository {
-  static const int schemaVersion = 4;
+  static const int schemaVersion = 5;
   static const int maxBackupBytes = 5 * 1024 * 1024;
   static const String legacyAppId = 'NoorAlAbad';
   // Verified from the bundled Tanzil metadata (114 surahs).
@@ -88,12 +88,52 @@ class SakeenahBackupRepository {
     final prefs = await _preferences();
     final journalEntries = await _journal.loadEntries();
     final allKeys = prefs.getKeys();
-
-    final lastSurah = _readInt(prefs.get('last_surah'), fallback: 1).clamp(1, 114).toInt();
+    final nativeProgress = await AndroidNativeBridge.getPersonalProgressSnapshot();
+    final nativeHasReadingPosition = nativeProgress['hasReadingPosition'] == true;
+    final preferencesHaveReadingPosition =
+        prefs.containsKey('last_surah') && prefs.containsKey('last_ayah');
+    final hasReadingPosition =
+        nativeHasReadingPosition || preferencesHaveReadingPosition;
+    final lastSurah = (nativeHasReadingPosition
+            ? _readInt(nativeProgress['lastReadSurah'], fallback: 1)
+            : _readInt(prefs.get('last_surah'), fallback: 1))
+        .clamp(1, 114)
+        .toInt();
     final lastAyah = _validatedLastAyah(
       surahNumber: lastSurah,
-      ayahNumber: _readInt(prefs.get('last_ayah'), fallback: 1),
+      ayahNumber: nativeHasReadingPosition
+          ? _readInt(nativeProgress['lastReadAyah'], fallback: 1)
+          : _readInt(prefs.get('last_ayah'), fallback: 1),
     );
+    final nativeTasbih = _readInt(
+      nativeProgress['tasbihTotalCount'],
+      fallback: 0,
+    ).clamp(0, 1000000000).toInt();
+    final preferencesTasbih = _readInt(
+      prefs.get('tasbih_count'),
+      fallback: 0,
+    ).clamp(0, 1000000000).toInt();
+    final hasTasbihTotal =
+        nativeProgress['hasTasbihTotal'] == true ||
+        prefs.containsKey('tasbih_count');
+    final tasbihTotal = nativeTasbih > preferencesTasbih
+        ? nativeTasbih
+        : preferencesTasbih;
+    final hasDailyQuranGoal = nativeProgress['hasDailyQuranGoal'] == true;
+    final dailyQuranGoalPages = _readInt(
+      nativeProgress['dailyQuranGoalPages'],
+      fallback: 4,
+    ).clamp(1, 604).toInt();
+    final personalProgressSnapshot = <String, Object?>{
+      'schemaVersion': 1,
+      'hasReadingPosition': hasReadingPosition,
+      'lastReadSurah': lastSurah,
+      'lastReadAyah': lastAyah,
+      'hasTasbihTotal': hasTasbihTotal,
+      'tasbihTotalCount': tasbihTotal,
+      'hasDailyQuranGoal': hasDailyQuranGoal,
+      'dailyQuranGoalPages': dailyQuranGoalPages,
+    };
 
     final bookmarks = _validBookmarkKeys(
       prefs.getStringList('quran_bookmarks_v1') ?? const <String>[],
@@ -176,7 +216,7 @@ class SakeenahBackupRepository {
       'favoriteSurahIds': <int>[],
       'favoriteAsmaIds': favoriteAsma.toList()..sort(),
       'selectedDhikrId': 'subhanallah',
-      'dhikrLifetimeCount': _readInt(prefs.get('tasbih_count'), fallback: 0).clamp(0, 1000000000).toInt(),
+      'dhikrLifetimeCount': tasbihTotal,
       'khatmahTargetDays': _validKhatmahDays.contains(targetDays) ? targetDays : 30,
       'completedKhatmahJuz': completedJuz.toList()..sort(),
       'journalEntries': legacyJournal,
@@ -184,6 +224,7 @@ class SakeenahBackupRepository {
       'dailyWirdCompleted': dailyWird,
       'sakeenahPrayerSettings': prayerSettings,
       'sakeenahQuietHours': quietHoursSettings,
+      'sakeenahPersonalProgress': personalProgressSnapshot,
       'sakeenahLocalData': localDataSnapshot,
     };
 
@@ -246,6 +287,15 @@ class SakeenahBackupRepository {
           surahNumber: lastSurah.clamp(1, 114).toInt(),
           ayahNumber: lastAyah,
         );
+    final incomingPersonalProgress = _parsePersonalProgress(
+      decoded['sakeenahPersonalProgress'],
+      hasLegacyReadingPosition: validLastRead,
+      legacySurah: validLastRead ? lastSurah : 1,
+      legacyAyah: validLastRead ? lastAyah : 1,
+      hasLegacyTasbih: decoded.containsKey('dhikrLifetimeCount') ||
+          decoded.containsKey('tasbihCount'),
+      legacyTasbih: incomingTasbih,
+    );
 
     final rawReciter = decoded['quranReciterId'];
     final incomingReciter =
@@ -260,13 +310,40 @@ class SakeenahBackupRepository {
 
     final incomingLocalData =
         _parseLocalDataSnapshot(decoded['sakeenahLocalData']);
+
+    final prefs = await _preferences();
+    final currentTasbihForMerge = _readInt(
+      prefs.get('tasbih_count'),
+      fallback: 0,
+    ).clamp(0, 1000000000).toInt();
+    final preferencesHaveReadingPosition =
+        prefs.containsKey('last_surah') && prefs.containsKey('last_ayah');
+    final progressToMerge =
+        Map<String, dynamic>.from(incomingPersonalProgress);
+    if (preferencesHaveReadingPosition) {
+      progressToMerge['hasReadingPosition'] = false;
+    }
+    final progressTasbih = _readInt(
+      progressToMerge['tasbihTotalCount'],
+      fallback: 0,
+    ).clamp(0, 1000000000).toInt();
+    progressToMerge['tasbihTotalCount'] = progressTasbih > currentTasbihForMerge
+        ? progressTasbih
+        : currentTasbihForMerge;
+    progressToMerge['hasTasbihTotal'] =
+        progressToMerge['hasTasbihTotal'] == true ||
+        prefs.containsKey('tasbih_count');
+
     final localDataMerge =
         await AndroidNativeBridge.restoreLocalDataBackupSnapshot(
       snapshot: incomingLocalData,
       quranBookmarks: incomingBookmarks.toList()..sort(),
     );
+    final mergedPersonalProgress =
+        await AndroidNativeBridge.mergePersonalProgressSnapshot(
+      snapshot: progressToMerge,
+    );
 
-    final prefs = await _preferences();
     final currentBookmarks = _validBookmarkKeys(
       prefs.getStringList('quran_bookmarks_v1') ?? const <String>[],
     );
@@ -382,11 +459,44 @@ class SakeenahBackupRepository {
     if (_validKhatmahDays.contains(targetDays)) {
       await prefs.setInt('islamic_library_khatmah_target_days', targetDays);
     }
-    final currentTasbih = _readInt(prefs.get('tasbih_count'), fallback: 0);
-    await prefs.setInt('tasbih_count', currentTasbih > incomingTasbih ? currentTasbih : incomingTasbih);
-    if (validLastRead) {
-      await prefs.setInt('last_surah', lastSurah);
-      await prefs.setInt('last_ayah', lastAyah);
+    final mergedNativeTasbih = _readInt(
+      mergedPersonalProgress['tasbihTotalCount'],
+      fallback: incomingTasbih,
+    ).clamp(0, 1000000000).toInt();
+    final restoredTasbih = [
+      currentTasbihForMerge,
+      incomingTasbih,
+      progressTasbih,
+      mergedNativeTasbih,
+    ].reduce((left, right) => left > right ? left : right);
+    await prefs.setInt('tasbih_count', restoredTasbih);
+
+    if (!preferencesHaveReadingPosition) {
+      final mergedSurah = _readInt(
+        mergedPersonalProgress['lastReadSurah'],
+        fallback: incomingPersonalProgress['lastReadSurah'] as int,
+      );
+      final mergedAyah = _readInt(
+        mergedPersonalProgress['lastReadAyah'],
+        fallback: incomingPersonalProgress['lastReadAyah'] as int,
+      );
+      final mergedHasReadingPosition =
+          mergedPersonalProgress['hasReadingPosition'] == true;
+      final mergedReadingIsValid = mergedHasReadingPosition &&
+          mergedSurah >= 1 &&
+          mergedSurah <= 114 &&
+          mergedAyah >= 1 &&
+          mergedAyah == _validatedLastAyah(
+            surahNumber: mergedSurah,
+            ayahNumber: mergedAyah,
+          );
+      if (mergedReadingIsValid) {
+        await prefs.setInt('last_surah', mergedSurah);
+        await prefs.setInt('last_ayah', mergedAyah);
+      } else if (validLastRead) {
+        await prefs.setInt('last_surah', lastSurah);
+        await prefs.setInt('last_ayah', lastAyah);
+      }
     }
     if (incomingReciter != null) {
       await prefs.setString('quran_reciter_id', incomingReciter);
@@ -424,6 +534,67 @@ class SakeenahBackupRepository {
     );
   }
 
+
+  static Map<String, dynamic> _parsePersonalProgress(
+    Object? raw, {
+    required bool hasLegacyReadingPosition,
+    required int legacySurah,
+    required int legacyAyah,
+    required bool hasLegacyTasbih,
+    required int legacyTasbih,
+  }) {
+    if (raw == null) {
+      return <String, dynamic>{
+        'schemaVersion': 1,
+        'hasReadingPosition': hasLegacyReadingPosition,
+        'lastReadSurah': legacySurah,
+        'lastReadAyah': legacyAyah,
+        'hasTasbihTotal': hasLegacyTasbih,
+        'tasbihTotalCount': legacyTasbih,
+        'hasDailyQuranGoal': false,
+        'dailyQuranGoalPages': 4,
+      };
+    }
+    if (raw is! Map) {
+      throw const FormatException('قسم التقدّم الشخصي في النسخة الاحتياطية غير صالح.');
+    }
+    final progress = Map<String, dynamic>.from(raw);
+    if (_readInt(progress['schemaVersion'], fallback: 0) != 1) {
+      throw const FormatException('إصدار بيانات التقدّم الشخصي غير مدعوم.');
+    }
+    final hasReadingPosition = progress['hasReadingPosition'];
+    final hasTasbihTotal = progress['hasTasbihTotal'];
+    final hasDailyQuranGoal = progress['hasDailyQuranGoal'];
+    if (hasReadingPosition is! bool ||
+        hasTasbihTotal is! bool ||
+        hasDailyQuranGoal is! bool) {
+      throw const FormatException('علامات حفظ التقدّم الشخصي غير صالحة.');
+    }
+    final surah = _readInt(progress['lastReadSurah'], fallback: -1);
+    final ayah = _readInt(progress['lastReadAyah'], fallback: -1);
+    final tasbih = _readInt(progress['tasbihTotalCount'], fallback: -1);
+    final goal = _readInt(progress['dailyQuranGoalPages'], fallback: -1);
+    if (surah < 1 ||
+        surah > 114 ||
+        ayah < 1 ||
+        ayah != _validatedLastAyah(surahNumber: surah, ayahNumber: ayah) ||
+        tasbih < 0 ||
+        tasbih > 1000000000 ||
+        goal < 1 ||
+        goal > 604) {
+      throw const FormatException('قيم التقدّم الشخصي خارج النطاق المسموح.');
+    }
+    return <String, dynamic>{
+      'schemaVersion': 1,
+      'hasReadingPosition': hasReadingPosition,
+      'lastReadSurah': surah,
+      'lastReadAyah': ayah,
+      'hasTasbihTotal': hasTasbihTotal,
+      'tasbihTotalCount': tasbih,
+      'hasDailyQuranGoal': hasDailyQuranGoal,
+      'dailyQuranGoalPages': goal,
+    };
+  }
 
   static Map<String, dynamic> _parseLocalDataSnapshot(Object? raw) {
     const empty = <String, dynamic>{

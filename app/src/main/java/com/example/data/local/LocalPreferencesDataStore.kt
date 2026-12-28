@@ -279,12 +279,81 @@ class LocalPreferencesDataStore(private val context: Context) {
 
     suspend fun personalProgressSnapshot(): Map<String, Any> {
         val prefs = context.sakeenahDataStore.data.first()
+        val hasReadingPosition =
+            prefs[Keys.GUEST_SURAH] != null && prefs[Keys.GUEST_AYAH] != null
         return mapOf(
+            "schemaVersion" to 1,
+            "hasReadingPosition" to hasReadingPosition,
             "lastReadSurah" to (prefs[Keys.GUEST_SURAH] ?: 1L).coerceIn(1L, 114L),
-            "lastReadAyah" to (prefs[Keys.GUEST_AYAH] ?: 1L).coerceAtLeast(1L),
-            "tasbihTotalCount" to (prefs[Keys.GUEST_TASBIH] ?: 0L).coerceAtLeast(0L),
+            "lastReadAyah" to (prefs[Keys.GUEST_AYAH] ?: 1L).coerceIn(1L, 286L),
+            "hasTasbihTotal" to (prefs[Keys.GUEST_TASBIH] != null),
+            "tasbihTotalCount" to (prefs[Keys.GUEST_TASBIH] ?: 0L).coerceIn(0L, 1_000_000_000L),
+            "hasDailyQuranGoal" to (prefs[Keys.GUEST_GOAL] != null),
             "dailyQuranGoalPages" to (prefs[Keys.GUEST_GOAL] ?: 4L).coerceIn(1L, 604L)
         )
+    }
+
+    /**
+     * Merge personal progress from a local backup without overwriting progress already
+     * saved on this device. Reading position and daily goal are imported only when absent;
+     * the lifetime tasbih count is monotonic and therefore keeps the larger value.
+     */
+    suspend fun mergePersonalProgressSnapshot(snapshot: Map<*, *>): Map<String, Any> {
+        val schemaVersion = (snapshot["schemaVersion"] as? Number)?.toInt()
+        require(schemaVersion == 1) { "Unsupported personal progress backup schema." }
+
+        val hasReadingPosition = snapshot["hasReadingPosition"] as? Boolean
+            ?: (snapshot["lastReadSurah"] is Number && snapshot["lastReadAyah"] is Number)
+        val hasTasbihTotal = snapshot["hasTasbihTotal"] as? Boolean
+            ?: (snapshot["tasbihTotalCount"] is Number)
+        val hasDailyQuranGoal = snapshot["hasDailyQuranGoal"] as? Boolean
+            ?: (snapshot["dailyQuranGoalPages"] is Number)
+
+        fun longValue(key: String, min: Long, max: Long): Long? {
+            val raw = snapshot[key] ?: return null
+            val number = raw as? Number
+                ?: throw IllegalArgumentException("$key must be a number.")
+            val value = number.toLong()
+            require(number.toDouble() == value.toDouble() && value in min..max) {
+                "$key is outside its supported range."
+            }
+            return value
+        }
+
+        val incomingSurah = longValue("lastReadSurah", 1L, 114L)
+        val incomingAyah = longValue("lastReadAyah", 1L, 286L)
+        val incomingTasbih = longValue("tasbihTotalCount", 0L, 1_000_000_000L)
+        val incomingGoal = longValue("dailyQuranGoalPages", 1L, 604L)
+
+        if (hasReadingPosition) {
+            require(incomingSurah != null && incomingAyah != null) {
+                "A reading position requires both surah and ayah."
+            }
+        }
+        if (hasTasbihTotal) require(incomingTasbih != null) {
+            "A tasbih total is required when the field is marked as saved."
+        }
+        if (hasDailyQuranGoal) require(incomingGoal != null) {
+            "A Quran goal is required when the field is marked as saved."
+        }
+
+        context.sakeenahDataStore.edit { prefs ->
+            if (hasReadingPosition &&
+                prefs[Keys.GUEST_SURAH] == null &&
+                prefs[Keys.GUEST_AYAH] == null
+            ) {
+                prefs[Keys.GUEST_SURAH] = incomingSurah!!
+                prefs[Keys.GUEST_AYAH] = incomingAyah!!
+            }
+            if (hasTasbihTotal) {
+                val current = prefs[Keys.GUEST_TASBIH] ?: 0L
+                prefs[Keys.GUEST_TASBIH] = maxOf(current, incomingTasbih!!)
+            }
+            if (hasDailyQuranGoal && prefs[Keys.GUEST_GOAL] == null) {
+                prefs[Keys.GUEST_GOAL] = incomingGoal!!
+            }
+        }
+        return personalProgressSnapshot()
     }
 
     suspend fun updateGuestProfileFields(

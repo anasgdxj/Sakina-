@@ -1237,6 +1237,31 @@ class SakeenahNativePlugin :
                 }
             }
 
+            "mergePersonalProgressSnapshot" -> {
+                val snapshot = call.argument<Map<*, *>>("snapshot")
+                if (snapshot == null) {
+                    result.error(
+                        "PERSONAL_PROGRESS_BACKUP_INVALID",
+                        "The personal progress backup is missing.",
+                        null
+                    )
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        result.success(
+                            LocalPreferencesDataStore(appContext).mergePersonalProgressSnapshot(snapshot)
+                        )
+                    } catch (error: Exception) {
+                        result.error(
+                            "PERSONAL_PROGRESS_RESTORE_FAILED",
+                            error.localizedMessage ?: "Unable to restore saved worship progress.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getQuietHoursSettings" -> {
                 pluginScope.launch {
                     try {

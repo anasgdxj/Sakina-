@@ -54,7 +54,7 @@ void main() {
     expect(decoded['productId'], 'Sakeenah');
     expect(decoded['sakeenahLocalData']['schemaVersion'], 1);
     expect(decoded['sakeenahLocalData']['hifzProgress'], isEmpty);
-    expect(decoded['schemaVersion'], 4);
+    expect(decoded['schemaVersion'], 5);
     expect(decoded['sakeenahPrayerSettings'], isNull);
     expect(decoded['sakeenahQuietHours'], {
       'enabled': false,
@@ -90,6 +90,18 @@ void main() {
           'startMinute': 1320,
           'endMinute': 420,
           'allowPrayerReminders': true,
+        };
+      }
+      if (call.method == 'getPersonalProgressSnapshot') {
+        return <String, dynamic>{
+          'schemaVersion': 1,
+          'hasReadingPosition': true,
+          'lastReadSurah': 2,
+          'lastReadAyah': 255,
+          'hasTasbihTotal': true,
+          'tasbihTotalCount': 67,
+          'hasDailyQuranGoal': true,
+          'dailyQuranGoalPages': 6,
         };
       }
       if (call.method == 'exportLocalDataBackupSnapshot') {
@@ -133,6 +145,16 @@ void main() {
 
     expect(decoded['sakeenahLocalData']['bookmarks'], hasLength(1));
     expect(decoded['sakeenahLocalData']['hifzProgress'], hasLength(1));
+    expect(decoded['sakeenahPersonalProgress'], {
+      'schemaVersion': 1,
+      'hasReadingPosition': true,
+      'lastReadSurah': 2,
+      'lastReadAyah': 255,
+      'hasTasbihTotal': true,
+      'tasbihTotalCount': 67,
+      'hasDailyQuranGoal': true,
+      'dailyQuranGoalPages': 6,
+    });
     expect(calls.map((call) => call.method),
         contains('exportLocalDataBackupSnapshot'));
   });
@@ -142,6 +164,11 @@ void main() {
     MethodCall? restoreCall;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(nativeChannel, (call) async {
+      if (call.method == 'mergePersonalProgressSnapshot') {
+        return Map<String, dynamic>.from(
+          (call.arguments as Map)['snapshot'] as Map,
+        );
+      }
       if (call.method == 'restoreLocalDataBackupSnapshot') {
         restoreCall = call;
         return <String, dynamic>{
@@ -247,6 +274,17 @@ void main() {
             'endMinute': 420,
             'allowPrayerReminders': false,
           };
+        case 'getPersonalProgressSnapshot':
+          return <String, dynamic>{
+            'schemaVersion': 1,
+            'hasReadingPosition': false,
+            'lastReadSurah': 1,
+            'lastReadAyah': 1,
+            'hasTasbihTotal': false,
+            'tasbihTotalCount': 0,
+            'hasDailyQuranGoal': false,
+            'dailyQuranGoalPages': 4,
+          };
         case 'exportLocalDataBackupSnapshot':
           return <String, dynamic>{
             'schemaVersion': 1,
@@ -293,6 +331,10 @@ void main() {
       switch (call.method) {
         case 'getPrayerPreferences':
           return <String, dynamic>{'hasExplicitLocation': false};
+        case 'mergePersonalProgressSnapshot':
+          return Map<String, dynamic>.from(
+            (call.arguments as Map)['snapshot'] as Map,
+          );
         case 'savePrayerPreferences':
           return true;
         case 'saveQuietHoursSettings':
@@ -345,6 +387,11 @@ void main() {
       calls.add(call);
       if (call.method == 'getPrayerPreferences') {
         return <String, dynamic>{'hasExplicitLocation': true};
+      }
+      if (call.method == 'mergePersonalProgressSnapshot') {
+        return Map<String, dynamic>.from(
+          (call.arguments as Map)['snapshot'] as Map,
+        );
       }
       return null;
     });
@@ -446,6 +493,108 @@ void main() {
     expect(summary.addedCompletedJuz, 1);
     expect(summary.addedJournalEntries, 1);
     expect(summary.mergedFavoriteNames, 2);
+  });
+
+  test('exports SharedPreferences progress when the native store has no saved values', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('last_surah', 18);
+    await prefs.setInt('last_ayah', 10);
+    await prefs.setInt('tasbih_count', 24);
+
+    final decoded = jsonDecode(
+      await SakeenahBackupRepository().exportBackupJson(),
+    ) as Map<String, dynamic>;
+
+    expect(decoded['sakeenahPersonalProgress'], {
+      'schemaVersion': 1,
+      'hasReadingPosition': true,
+      'lastReadSurah': 18,
+      'lastReadAyah': 10,
+      'hasTasbihTotal': true,
+      'tasbihTotalCount': 24,
+      'hasDailyQuranGoal': false,
+      'dailyQuranGoalPages': 4,
+    });
+  });
+
+  test('restores personal progress without replacing a newer local reading position', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('last_surah', 33);
+    await prefs.setInt('last_ayah', 5);
+    await prefs.setInt('tasbih_count', 50);
+
+    Map<String, dynamic>? passedProgress;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      if (call.method == 'mergePersonalProgressSnapshot') {
+        passedProgress = Map<String, dynamic>.from(
+          (call.arguments as Map)['snapshot'] as Map,
+        );
+        return <String, dynamic>{
+          ...passedProgress!,
+          'lastReadSurah': 33,
+          'lastReadAyah': 5,
+          'tasbihTotalCount': 70,
+          'hasReadingPosition': true,
+          'hasTasbihTotal': true,
+        };
+      }
+      return null;
+    });
+
+    await SakeenahBackupRepository().restoreBackupJson(jsonEncode({
+      'app': 'Sakeenah',
+      'schemaVersion': 5,
+      'lastReadSurahId': 18,
+      'lastReadAyahNumber': 10,
+      'dhikrLifetimeCount': 70,
+      'sakeenahPersonalProgress': {
+        'schemaVersion': 1,
+        'hasReadingPosition': true,
+        'lastReadSurah': 18,
+        'lastReadAyah': 10,
+        'hasTasbihTotal': true,
+        'tasbihTotalCount': 70,
+        'hasDailyQuranGoal': true,
+        'dailyQuranGoalPages': 6,
+      },
+    }));
+
+    expect(passedProgress?['hasReadingPosition'], isFalse);
+    expect(passedProgress?['tasbihTotalCount'], 70);
+    expect(prefs.getInt('last_surah'), 33);
+    expect(prefs.getInt('last_ayah'), 5);
+    expect(prefs.getInt('tasbih_count'), 70);
+  });
+
+  test('rejects malformed personal progress before native restore is invoked', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    var mergeCalled = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      if (call.method == 'mergePersonalProgressSnapshot') mergeCalled = true;
+      return null;
+    });
+
+    await expectLater(
+      SakeenahBackupRepository().restoreBackupJson(jsonEncode({
+        'app': 'Sakeenah',
+        'schemaVersion': 5,
+        'sakeenahPersonalProgress': {
+          'schemaVersion': 1,
+          'hasReadingPosition': true,
+          'lastReadSurah': 2,
+          'lastReadAyah': 999,
+          'hasTasbihTotal': true,
+          'tasbihTotalCount': 100,
+          'hasDailyQuranGoal': true,
+          'dailyQuranGoalPages': 6,
+        },
+      })),
+      throwsFormatException,
+    );
+    expect(mergeCalled, isFalse);
   });
 
   test('rejects an unrelated app backup without changing local preferences', () async {
