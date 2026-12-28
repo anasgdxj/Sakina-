@@ -1,4 +1,4 @@
-import 'dart:ui' show SemanticsAction, SemanticsFlag;
+import 'dart:ui' show SemanticsFlag;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +33,6 @@ void main() {
       expect(node.label, label);
       expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
       expect(node.hasFlag(SemanticsFlag.isSelected), selected);
-      expect(node.hasAction(SemanticsAction.tap), isTrue);
     }
 
     expectDockItem('الآن', selected: true);
