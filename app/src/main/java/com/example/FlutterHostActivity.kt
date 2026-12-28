@@ -5,6 +5,7 @@ import com.example.core.firebase.configureAppCheck
 import com.example.flutter.SakeenahNativePlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.plugins.FlutterPlugin
 
 /**
  * Flutter UI host. Android-native services remain in the host app and are
@@ -33,11 +34,11 @@ class FlutterHostActivity : FlutterActivity() {
             android.util.Log.e("Sakeenah", "SharedPreferences plugin is missing from the embedded Flutter module", error)
             null
         }
-        if (preferencesPluginClass != null &&
-            flutterEngine.plugins.get(preferencesPluginClass) == null
-        ) {
-            val plugin = preferencesPluginClass.getDeclaredConstructor().newInstance()
-            flutterEngine.plugins.add(plugin as io.flutter.embedding.engine.plugins.FlutterPlugin)
+        @Suppress("UNCHECKED_CAST")
+        val typedPluginClass = preferencesPluginClass as? Class<out FlutterPlugin>
+        if (typedPluginClass != null && !flutterEngine.plugins.has(typedPluginClass)) {
+            val plugin = typedPluginClass.getDeclaredConstructor().newInstance()
+            flutterEngine.plugins.add(plugin)
         }
 
         SakeenahNativePlugin().also { plugin ->
