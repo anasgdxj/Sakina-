@@ -65,6 +65,11 @@ object LegacyNoorDataImporter {
             val dao = database.sakeenahDao()
             val existing = dao.getLegacyNoorImportMetadata(fingerprint)
             if (existing != null) {
+                // Earlier releases imported Noor journal data into a preservation table.
+                // Backfill the current journal table even when the archive itself is already imported.
+                dao.importLocalJournalEntries(
+                    dao.getImportedLegacyJournalEntries().mapNotNull(::toPersonalJournalEntry)
+                )
                 return@runCatching LegacyNoorDataImportReport(
                     alreadyImported = true,
                     journalEntries = existing.journalCount,
@@ -124,32 +129,7 @@ object LegacyNoorDataImporter {
                 )
             }
 
-            val personalJournalEntries = journals.mapNotNull { legacy ->
-                val title = legacy.title.trim()
-                val body = legacy.body.trim()
-                val hijriDate = legacy.hijriDate.trim()
-                if (title.isEmpty() || title.length > 120 ||
-                    body.isEmpty() || body.length > 12000 ||
-                    hijriDate.length > 48 || legacy.createdAtMillis <= 0L
-                ) {
-                    null
-                } else {
-                    val mood = when (legacy.moodKey.trim().lowercase()) {
-                        "gratitude", "thankfulness" -> "gratitude"
-                        "dua", "supplication" -> "dua"
-                        "goal", "intention" -> "goal"
-                        else -> "reflection"
-                    }
-                    LocalJournalEntryEntity(
-                        id = "noor-${legacy.legacyId}",
-                        title = title,
-                        body = body,
-                        moodKey = mood,
-                        hijriDate = hijriDate,
-                        createdAtMillis = legacy.createdAtMillis
-                    )
-                }
-            }
+            val personalJournalEntries = journals.mapNotNull(::toPersonalJournalEntry)
 
             val habitLogs = mergeWirdIntoHabitLogs(wird)
             val knownTables = setOf(
@@ -227,6 +207,35 @@ object LegacyNoorDataImporter {
                 error
             )
         }
+    }
+
+
+    private fun toPersonalJournalEntry(
+        legacy: LegacyNoorJournalEntryEntity
+    ): LocalJournalEntryEntity? {
+        val title = legacy.title.trim()
+        val body = legacy.body.trim()
+        val hijriDate = legacy.hijriDate.trim()
+        if (title.isEmpty() || title.length > 120 ||
+            body.isEmpty() || body.length > 12000 ||
+            hijriDate.length > 48 || legacy.createdAtMillis <= 0L
+        ) {
+            return null
+        }
+        val mood = when (legacy.moodKey.trim().lowercase()) {
+            "gratitude", "thankfulness" -> "gratitude"
+            "dua", "supplication" -> "dua"
+            "goal", "intention" -> "goal"
+            else -> "reflection"
+        }
+        return LocalJournalEntryEntity(
+            id = "noor-${legacy.legacyId}",
+            title = title,
+            body = body,
+            moodKey = mood,
+            hijriDate = hijriDate,
+            createdAtMillis = legacy.createdAtMillis
+        )
     }
 
     private fun readTables(root: JSONObject): Map<String, List<Map<String, Any?>>> {
