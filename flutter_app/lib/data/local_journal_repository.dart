@@ -76,20 +76,26 @@ class LocalJournalRepository {
 
     if (!_usesNativeStore) return legacyEntries;
 
+    List<JournalEntry> nativeEntries;
     try {
-      final nativeEntries = _decodeNativeEntries(
+      nativeEntries = _decodeNativeEntries(
         await AndroidNativeBridge.getLocalJournalEntries(),
       );
-      final nativeById = <String, JournalEntry>{
-        for (final entry in nativeEntries) entry.id: entry,
-      };
-      final pendingMigration = legacyEntries
-          .where((entry) => !nativeById.containsKey(entry.id))
-          .toList(growable: false);
+    } catch (_) {
+      return legacyEntries;
+    }
 
-      if (pendingMigration.isNotEmpty &&
-          legacyEntries.length <= maximumEntries) {
-        for (final entry in pendingMigration) {
+    final nativeById = <String, JournalEntry>{
+      for (final entry in nativeEntries) entry.id: entry,
+    };
+    final pendingMigration = legacyEntries
+        .where((entry) => !nativeById.containsKey(entry.id))
+        .toList(growable: false);
+
+    if (pendingMigration.isNotEmpty &&
+        legacyEntries.length <= maximumEntries) {
+      for (final entry in pendingMigration) {
+        try {
           await AndroidNativeBridge.saveLocalJournalEntry(
             id: entry.id,
             title: entry.title,
@@ -98,35 +104,43 @@ class LocalJournalRepository {
             hijriDate: entry.hijriDate,
             createdAtMillis: entry.createdAtMillis,
           );
+        } catch (_) {
+          // Continue with the remaining readable records; the fallback copy
+          // remains untouched until a later read-back confirms the migration.
+          break;
         }
       }
+    }
 
-      final verifiedNativeEntries = _decodeNativeEntries(
+    List<JournalEntry> verifiedNativeEntries;
+    try {
+      verifiedNativeEntries = _decodeNativeEntries(
         await AndroidNativeBridge.getLocalJournalEntries(),
       );
-      final verifiedById = <String, JournalEntry>{
-        for (final entry in verifiedNativeEntries) entry.id: entry,
-      };
-      final everyLegacyEntryVerified = legacyEntries.every((entry) {
-        final stored = verifiedById[entry.id];
-        return stored != null && _sameEntry(stored, entry);
-      });
-
-      if (everyLegacyEntryVerified && legacyEntries.isNotEmpty) {
-        await prefs.remove(storageKey);
-      }
-
-      // Prefer the native copy when an ID exists in both stores. Keep any
-      // unverified legacy record visible until its migration can be confirmed.
-      final merged = <String, JournalEntry>{
-        for (final entry in legacyEntries) entry.id: entry,
-        for (final entry in verifiedNativeEntries) entry.id: entry,
-      };
-      return _sortEntries(merged.values.toList(growable: false));
     } catch (_) {
-      // A temporary bridge failure must not hide older journal entries.
-      return legacyEntries;
+      verifiedNativeEntries = nativeEntries;
     }
+
+    final verifiedById = <String, JournalEntry>{
+      for (final entry in verifiedNativeEntries) entry.id: entry,
+    };
+    final everyLegacyEntryVerified = legacyEntries.every((entry) {
+      final stored = verifiedById[entry.id];
+      return stored != null && _sameEntry(stored, entry);
+    });
+
+    if (everyLegacyEntryVerified && legacyEntries.isNotEmpty) {
+      await prefs.remove(storageKey);
+    }
+
+    // Prefer native rows when an ID exists in both stores. Any unverified
+    // legacy row remains visible and is kept for a later migration attempt.
+    final merged = <String, JournalEntry>{
+      for (final entry in legacyEntries) entry.id: entry,
+      for (final entry in nativeEntries) entry.id: entry,
+      for (final entry in verifiedNativeEntries) entry.id: entry,
+    };
+    return _sortEntries(merged.values.toList(growable: false));
   }
 
   Future<JournalEntry> addEntry({
@@ -155,11 +169,12 @@ class LocalJournalRepository {
 
     final entries = await loadEntries();
     final baseTime = (createdAt ?? DateTime.now()).toUtc();
-    var createdAtMillis = baseTime.millisecondsSinceEpoch;
+    final createdAtMillis = baseTime.millisecondsSinceEpoch;
     var id = baseTime.microsecondsSinceEpoch.toString();
+    var collision = 0;
     while (entries.any((entry) => entry.id == id)) {
-      createdAtMillis++;
-      id = (baseTime.microsecondsSinceEpoch + createdAtMillis).toString();
+      collision++;
+      id = '${baseTime.microsecondsSinceEpoch}-$collision';
     }
 
     final entry = JournalEntry(
