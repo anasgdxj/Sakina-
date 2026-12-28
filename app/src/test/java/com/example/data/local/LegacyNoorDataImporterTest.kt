@@ -132,6 +132,9 @@ class LegacyNoorDataImporterTest {
             assertEquals("reflection", visibleJournal.single().moodKey)
             assertEquals("ملاحظة شخصية", visibleJournal.single().body)
 
+            dao.deleteLocalJournalEntry("noor-17")
+            assertTrue(dao.getLocalJournalEntries().isEmpty())
+
             val repeated = LegacyNoorDataImporter.importIfNeeded(
                 context = context,
                 archiveDirectory = archiveDirectory,
@@ -141,6 +144,7 @@ class LegacyNoorDataImporterTest {
             assertTrue(repeated.alreadyImported)
             assertEquals(1, dao.observeLocalHabitLogs().first().size)
             assertEquals(1, dao.observeImportedLegacyJournalEntries().first().size)
+            assertEquals("noor-17", dao.getLocalJournalEntries().single().id)
         } finally {
             database.close()
             archiveDirectory.deleteRecursively()
