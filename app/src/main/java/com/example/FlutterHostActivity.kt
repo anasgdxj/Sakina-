@@ -5,6 +5,7 @@ import com.example.core.firebase.configureAppCheck
 import com.example.flutter.SakeenahNativePlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugins.sharedpreferences.SharedPreferencesPlugin
 
 /**
  * Flutter UI host. Android-native services remain in the host app and are
@@ -22,6 +23,15 @@ class FlutterHostActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // The host embeds the generated Flutter module. Keep SharedPreferences
+        // registered even when the add-to-app engine's generated registrant
+        // omits it; all Flutter destinations rely on this Pigeon channel for
+        // saved settings and local progress. Avoid duplicate registration when
+        // FlutterActivity has already registered the plugin.
+        if (!flutterEngine.plugins.has(SharedPreferencesPlugin::class.java)) {
+            flutterEngine.plugins.add(SharedPreferencesPlugin())
+        }
 
         SakeenahNativePlugin().also { plugin ->
             sakeenahNativePlugin = plugin
