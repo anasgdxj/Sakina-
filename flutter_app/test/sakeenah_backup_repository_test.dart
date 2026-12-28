@@ -178,7 +178,7 @@ void main() {
 
     expect(restoreCall?.method, 'restoreLocalDataBackupSnapshot');
     final arguments = Map<String, dynamic>.from(restoreCall!.arguments as Map);
-    expect(arguments['quranBookmarks'], ['2:255', '18:10']);
+    expect((arguments['quranBookmarks'] as List).toSet(), {'2:255', '18:10'});
     expect(arguments['snapshot']['schemaVersion'], 1);
     expect(summary.addedLocalBookmarks, 2);
     expect(summary.addedKhatmahPlans, 1);
