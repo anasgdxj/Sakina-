@@ -18,6 +18,17 @@ enum SakeenahThemeMode {
   }
 }
 
+enum SakeenahMaterialStyle {
+  glass('glass'),
+  flat('flat');
+
+  final String id;
+  const SakeenahMaterialStyle(this.id);
+
+  static SakeenahMaterialStyle fromId(String? id) =>
+      id == 'flat' ? SakeenahMaterialStyle.flat : SakeenahMaterialStyle.glass;
+}
+
 enum SakeenahChronoPhase { dawn, daylight, dusk, night }
 
 class SakeenahChronoColors {
