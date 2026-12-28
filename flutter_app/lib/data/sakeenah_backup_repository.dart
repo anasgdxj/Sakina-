@@ -55,10 +55,19 @@ class BackupRestoreSummary {
 /// Local, user-controlled backup. The JSON keeps Noor Al-Abad's legacy field
 /// names so backups from the original app can also be restored.
 class SakeenahBackupRepository {
-  static const int schemaVersion = 8;
+  static const int schemaVersion = 9;
   static const int maxBackupBytes = 5 * 1024 * 1024;
   static const String activeKhatmahPlanStorageKey = 'sakeenah_khatmah_plan_v1';
   static const String _curatedDhikrCounterPrefix = 'sakeenah_v4_dhikr_count_';
+  static const String _umrahProgressKey = 'sakeenah_v4_ritual_umrah_v1';
+  static const String _hajjProgressKey = 'sakeenah_v4_ritual_hajj_v1';
+  static const Set<String> _validUmrahStepIds = {
+    'ihram', 'tawaf', 'tawaf_prayer', 'sai', 'tahallul',
+  };
+  static const Set<String> _validHajjStepIds = {
+    'hajj_ihram', 'mina', 'arafah', 'muzdalifah',
+    'mina_rites', 'ifada', 'tashreeq', 'farewell',
+  };
   static const int _maximumCuratedDhikrCount = 1000000;
   static const String legacyAppId = 'NoorAlAbad';
   // Verified from the bundled Tanzil metadata (114 surahs).
@@ -172,6 +181,16 @@ class SakeenahBackupRepository {
           value.clamp(0, _maximumCuratedDhikrCount).toInt();
     }
 
+    final pilgrimageProgress = <String, Object?>{
+      'umrah': _validStoredRitualSteps(
+        prefs.getStringList(_umrahProgressKey) ?? const <String>[],
+        _validUmrahStepIds,
+      ),
+      'hajj': _validStoredRitualSteps(
+        prefs.getStringList(_hajjProgressKey) ?? const <String>[],
+        _validHajjStepIds,
+      ),
+    };
     final bookmarks = _validBookmarkKeys(
       prefs.getStringList('quran_bookmarks_v1') ?? const <String>[],
     );
@@ -267,6 +286,7 @@ class SakeenahBackupRepository {
       'sakeenahQuietHours': quietHoursSettings,
       'sakeenahAppearance': appearanceSettings,
       'sakeenahCuratedDhikrCounts': curatedDhikrCounts,
+      'sakeenahPilgrimageProgress': pilgrimageProgress,
       'sakeenahPersonalProgress': personalProgressSnapshot,
       'sakeenahKhatmahPlan': activeKhatmahPlan,
       'sakeenahLocalData': localDataSnapshot,
@@ -362,6 +382,11 @@ class SakeenahBackupRepository {
     }
     final incomingCuratedDhikrCounts =
         _parseCuratedDhikrCounts(decoded['sakeenahCuratedDhikrCounts']);
+    if (version >= 9 && decoded['sakeenahPilgrimageProgress'] == null) {
+      throw const FormatException('تقدم الحج والعمرة غير موجود في النسخة الاحتياطية.');
+    }
+    final incomingPilgrimageProgress =
+        _parsePilgrimageProgress(decoded['sakeenahPilgrimageProgress']);
 
     final incomingLocalData =
         _parseLocalDataSnapshot(decoded['sakeenahLocalData']);
@@ -509,6 +534,28 @@ class SakeenahBackupRepository {
       }
     }
 
+    var mergedPilgrimageSteps = 0;
+    final localUmrahSteps = _validStoredRitualSteps(
+      prefs.getStringList(_umrahProgressKey) ?? const <String>[],
+      _validUmrahStepIds,
+    );
+    final incomingUmrahSteps = incomingPilgrimageProgress['umrah']! as List<String>;
+    mergedPilgrimageSteps += incomingUmrahSteps.where((id) => !localUmrahSteps.contains(id)).length;
+    await prefs.setStringList(
+      _umrahProgressKey,
+      (localUmrahSteps.toSet()..addAll(incomingUmrahSteps)).toList()..sort(),
+    );
+    final localHajjSteps = _validStoredRitualSteps(
+      prefs.getStringList(_hajjProgressKey) ?? const <String>[],
+      _validHajjStepIds,
+    );
+    final incomingHajjSteps = incomingPilgrimageProgress['hajj']! as List<String>;
+    mergedPilgrimageSteps += incomingHajjSteps.where((id) => !localHajjSteps.contains(id)).length;
+    await prefs.setStringList(
+      _hajjProgressKey,
+      (localHajjSteps.toSet()..addAll(incomingHajjSteps)).toList()..sort(),
+    );
+
     final mergedBookmarks = {...currentBookmarks, ...incomingBookmarks};
     final mergedFavorites = {...currentFavorites, ...incomingFavorites};
     final mergedJuz = {...currentJuz, ...incomingJuz};
@@ -629,6 +676,7 @@ class SakeenahBackupRepository {
       restoredLocale: restoredLocale,
       restoredThemeMode: restoredThemeMode,
       restoredCuratedDhikrCounters: restoredCuratedDhikrCounters,
+      mergedPilgrimageSteps: mergedPilgrimageSteps,
       addedLocalBookmarks: _readCount(localDataMerge['addedLocalBookmarks']),
       addedKhatmahPlans: _readCount(localDataMerge['addedKhatmahPlans']),
       updatedKhatmahPlans: _readCount(localDataMerge['updatedKhatmahPlans']),
@@ -842,6 +890,41 @@ class SakeenahBackupRepository {
   static bool _isSafeDhikrId(String value) =>
       value.isNotEmpty && value.length <= 80 &&
       RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(value);
+
+  static Map<String, dynamic> _parsePilgrimageProgress(Object? raw) {
+    if (raw == null) {
+      return <String, dynamic>{
+        'umrah': <String>[],
+        'hajj': <String>[],
+      };
+    }
+    if (raw is! Map) {
+      throw const FormatException('تقدم الحج والعمرة في النسخة الاحتياطية غير صالح.');
+    }
+    final progress = Map<String, dynamic>.from(raw);
+    if (progress.length != 2 ||
+        !progress.containsKey('umrah') ||
+        !progress.containsKey('hajj')) {
+      throw const FormatException('أقسام تقدم الحج والعمرة غير مكتملة.');
+    }
+    List<String> parseSteps(Object? value, Set<String> allowed, int maximum) {
+      if (value is! List || value.length > maximum || value.any((item) => item is! String)) {
+        throw const FormatException('قائمة خطوات المناسك في النسخة الاحتياطية غير صالحة.');
+      }
+      final steps = value.cast<String>();
+      if (steps.any((id) => !allowed.contains(id))) {
+        throw const FormatException('توجد خطوة حج أو عمرة غير معروفة في النسخة الاحتياطية.');
+      }
+      return steps.toSet().toList()..sort();
+    }
+    return <String, dynamic>{
+      'umrah': parseSteps(progress['umrah'], _validUmrahStepIds, _validUmrahStepIds.length),
+      'hajj': parseSteps(progress['hajj'], _validHajjStepIds, _validHajjStepIds.length),
+    };
+  }
+
+  static List<String> _validStoredRitualSteps(List<String> stored, Set<String> allowed) =>
+      stored.where(allowed.contains).toSet().toList()..sort();
 
   static Map<String, Object?>? _parseAppearanceSettings(Object? raw) {
     if (raw == null) return null;
