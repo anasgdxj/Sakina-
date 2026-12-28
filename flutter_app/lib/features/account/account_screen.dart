@@ -262,9 +262,9 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
       (const Locale('tr'), 'Türkçe'),
     ];
     final themes = <(SakeenahThemeMode, String, String)>[
-      (SakeenahThemeMode.system, 'تلقائي', 'Automatic'),
-      (SakeenahThemeMode.clayLight, 'فاتح', 'Daylight'),
-      (SakeenahThemeMode.obsidianNight, 'داكن', 'Sanctuary Night'),
+      (SakeenahThemeMode.clayLight, 'ورقي دافئ', 'Warm paper'),
+      (SakeenahThemeMode.obsidianNight, 'فحمي دافئ', 'Warm charcoal'),
+      (SakeenahThemeMode.system, 'أخضر نباتي', 'Botanical sage'),
     ];
 
     return Scaffold(
@@ -385,7 +385,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                   },
                 )),
             const SizedBox(height: 18),
-            Text(_isArabic ? 'المظهر' : 'Appearance', style: SakeenahV4Type.section(palette)),
+            Text(_isArabic ? 'لون سكينة' : 'Sakeenah palette', style: SakeenahV4Type.section(palette)),
             const SizedBox(height: 8),
             ...themes.map((entry) => RadioListTile<SakeenahThemeMode>(
                   value: entry.$1,
