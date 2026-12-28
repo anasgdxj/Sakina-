@@ -1,5 +1,26 @@
 part of 'islamic_library_screen.dart';
 
+String _libraryKnowledgeClassificationLabel(String classification, bool isArabic) {
+  if (isArabic) {
+    return switch (classification) {
+      'MUTTAFAQ_ALAYH' => 'متفق عليه',
+      'SAHIH' => 'صحيح',
+      'HASAN' => 'حسن',
+      'DAIF' => 'ضعيف',
+      'EDITORIAL_SUMMARY' => 'خلاصة تحريرية',
+      _ => classification,
+    };
+  }
+  return switch (classification) {
+    'MUTTAFAQ_ALAYH' => 'Agreed upon',
+    'SAHIH' => 'Authentic',
+    'HASAN' => 'Hasan',
+    'DAIF' => 'Weak',
+    'EDITORIAL_SUMMARY' => 'Editorial summary',
+    _ => classification,
+  };
+}
+
 class _CuratedAdhkarView extends StatefulWidget {
   final List<CuratedDhikrEntry> entries;
   final SakeenahSanctuaryPalette palette;
@@ -277,15 +298,17 @@ class _KnowledgeEntriesView extends StatelessWidget {
                           style: TextStyle(fontFamily: 'Amiri', color: palette.ink, fontSize: 21, height: 1.95),
                         ),
                         const SizedBox(height: 14),
+                        if (entry.narratorArabic.isNotEmpty) ...[
+                          _LibraryDetailBlock(
+                            title: isArabic ? 'الراوي' : 'Narrator',
+                            text: entry.narratorArabic,
+                            palette: palette,
+                          ),
+                          const SizedBox(height: 10),
+                        ],
                         _LibraryDetailBlock(
-                          title: isArabic ? 'الراوي' : 'Narrator',
-                          text: entry.narratorArabic,
-                          palette: palette,
-                        ),
-                        const SizedBox(height: 10),
-                        _LibraryDetailBlock(
-                          title: isArabic ? 'المصدر والدرجة' : 'Source and grade',
-                          text: '${entry.sourceArabic}\n${entry.grade}',
+                          title: isArabic ? 'المصدر والتصنيف' : 'Source and classification',
+                          text: '${entry.sourceArabic}\n${_libraryKnowledgeClassificationLabel(entry.classification, isArabic)}',
                           palette: palette,
                         ),
                         const SizedBox(height: 10),
