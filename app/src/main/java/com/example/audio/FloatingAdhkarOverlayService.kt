@@ -13,6 +13,7 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
@@ -20,6 +21,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -62,6 +64,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import java.util.Locale
 
 private data class OverlayServiceState(
     val visible: Boolean = false,
@@ -71,7 +74,14 @@ private data class OverlayServiceState(
     val fontSizeSp: Float = FloatingAdhkarOverlayDefaults.FONT_SIZE_SP,
     val autoDismissSeconds: Int = FloatingAdhkarOverlayDefaults.VISIBLE_SECONDS,
     val repeatIntervalSeconds: Int = FloatingAdhkarOverlayDefaults.HIDDEN_SECONDS,
+    val repeatIntervalMinutes: Int = 15,
     val hapticEnabled: Boolean = true,
+    val animationPreset: String = "slide",
+    val passThroughEnabled: Boolean = false,
+    val autoSpeak: Boolean = false,
+    val quietHoursEnabled: Boolean = false,
+    val quietHoursStartMinute: Int = 23 * 60,
+    val quietHoursEndMinute: Int = 6 * 60,
     val expanded: Boolean = false,
     val tasbihCount: Int = 0,
     val autoDismissProgress: Float = 1f
@@ -120,6 +130,8 @@ class FloatingAdhkarOverlayService : Service(),
     private val uiState = MutableStateFlow(OverlayServiceState())
     private val localPreferences by lazy { LocalPreferencesDataStore(applicationContext) }
     private var settingsObserverJob: Job? = null
+    private var textToSpeech: TextToSpeech? = null
+    private var textToSpeechReady: Boolean = false
 
     private val overlayPreferences
         get() = getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -135,6 +147,10 @@ class FloatingAdhkarOverlayService : Service(),
         dhikrCursor = overlayPreferences.getInt(KEY_DHIKR_INDEX, 0)
             .coerceIn(0, dhikrItems.lastIndex.coerceAtLeast(0))
         windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        textToSpeech = TextToSpeech(applicationContext) { status ->
+            textToSpeechReady = status == TextToSpeech.SUCCESS &&
+                (textToSpeech?.setLanguage(Locale("ar")) ?: TextToSpeech.LANG_NOT_SUPPORTED) >= TextToSpeech.LANG_AVAILABLE
+        }
         isRunning = true
         settingsObserverJob = serviceScope.launch {
             localPreferences.overlaySettingsFlow.collect { settings ->
@@ -146,9 +162,17 @@ class FloatingAdhkarOverlayService : Service(),
                         fontSizeSp = settings.fontSizeSp,
                         autoDismissSeconds = settings.autoDismissSeconds,
                         repeatIntervalSeconds = settings.repeatIntervalSeconds,
-                        hapticEnabled = settings.hapticEnabled
+                        repeatIntervalMinutes = settings.repeatIntervalMinutes,
+                        hapticEnabled = settings.hapticEnabled,
+                        animationPreset = settings.animationPreset,
+                        passThroughEnabled = settings.passThroughEnabled,
+                        autoSpeak = settings.autoSpeak,
+                        quietHoursEnabled = settings.quietHoursEnabled,
+                        quietHoursStartMinute = settings.quietHoursStartMinute,
+                        quietHoursEndMinute = settings.quietHoursEndMinute
                     )
                 }
+                updateWindowTouchPolicy(settings.passThroughEnabled)
                 if (previousStyleId != settings.selectedStyleId) {
                     updateWindowPosition(AthkarOverlayStylesCatalog.byId(settings.selectedStyleId))
                 }
@@ -277,12 +301,20 @@ class FloatingAdhkarOverlayService : Service(),
                     fontSizeSp = settings.fontSizeSp,
                     autoDismissSeconds = settings.autoDismissSeconds,
                     repeatIntervalSeconds = settings.repeatIntervalSeconds,
+                    repeatIntervalMinutes = settings.repeatIntervalMinutes,
                     hapticEnabled = settings.hapticEnabled,
+                    animationPreset = settings.animationPreset,
+                    passThroughEnabled = settings.passThroughEnabled,
+                    autoSpeak = settings.autoSpeak,
+                    quietHoursEnabled = settings.quietHoursEnabled,
+                    quietHoursStartMinute = settings.quietHoursStartMinute,
+                    quietHoursEndMinute = settings.quietHoursEndMinute,
                     expanded = false,
                     autoDismissProgress = 1f
                 )
             }
             updateWindowPosition(AthkarOverlayStylesCatalog.byId(settings.selectedStyleId))
+            if (settings.autoSpeak) speakDhikr(item.text)
             restartAutoDismissTimer()
         }
     }
@@ -290,7 +322,7 @@ class FloatingAdhkarOverlayService : Service(),
     private fun restartAutoDismissTimer() {
         autoDismissJob?.cancel()
         autoDismissJob = serviceScope.launch {
-            val totalSeconds = uiState.value.autoDismissSeconds.coerceIn(4, 12)
+            val totalSeconds = uiState.value.autoDismissSeconds.coerceIn(3, 15)
             val stepMs = 50L
             val totalSteps = (totalSeconds * 1000L / stepMs).toInt().coerceAtLeast(1)
             var currentStep = totalSteps
@@ -318,9 +350,19 @@ class FloatingAdhkarOverlayService : Service(),
 
     private fun scheduleNextOverlay() {
         repeatJob?.cancel()
-        val repeatDelayMs = uiState.value.repeatIntervalSeconds.coerceIn(15, 120) * 1000L
         repeatJob = serviceScope.launch {
-            delay(repeatDelayMs)
+            val settings = localPreferences.overlaySettingsFlow.first()
+            val quietDelay = quietHoursRemainingMs(
+                settings.quietHoursEnabled,
+                settings.quietHoursStartMinute,
+                settings.quietHoursEndMinute
+            )
+            val delayMs = if (quietDelay > 0L) {
+                quietDelay
+            } else {
+                settings.repeatIntervalMinutes.coerceIn(5, 60) * 60_000L
+            }
+            delay(delayMs)
             if (isRunning && !uiState.value.visible &&
                 (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this@FloatingAdhkarOverlayService))
             ) {
@@ -347,9 +389,16 @@ class FloatingAdhkarOverlayService : Service(),
                     val isMagnetic = style.animationType == OverlayAnimationType.MAGNETIC_EDGE_PILL ||
                         style.animationType == OverlayAnimationType.MAGNETIC_CHAT_HEAD
 
+                    val enterTransition = when (state.animationPreset) {
+                        "fade" -> fadeIn()
+                        "slide" -> fadeIn() + slideInVertically(initialOffsetY = { -it / 2 })
+                        "bounce" -> fadeIn() + scaleIn(initialScale = 0.58f)
+                        "glow" -> fadeIn() + scaleIn(initialScale = 0.88f)
+                        else -> fadeIn() + scaleIn(initialScale = 0.9f)
+                    }
                     AnimatedVisibility(
                         visible = state.visible,
-                        enter = fadeIn() + scaleIn(initialScale = 0.9f),
+                        enter = enterTransition,
                         exit = fadeOut() + scaleOut(targetScale = 0.9f)
                     ) {
                         val dragModifier = if (isMagnetic && !state.expanded) {
@@ -387,6 +436,7 @@ class FloatingAdhkarOverlayService : Service(),
                                 },
                                 onIncrementTasbih = {
                                     uiState.update { it.copy(tasbihCount = it.tasbihCount + 1) }
+                                    serviceScope.launch { runCatching { localPreferences.incrementFloatingAdhkarCount() } }
                                     restartAutoDismissTimer()
                                 },
                                 onDismiss = {
@@ -428,7 +478,8 @@ class FloatingAdhkarOverlayService : Service(),
             windowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                if (uiState.value.passThroughEnabled) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0,
             PixelFormat.TRANSLUCENT
         ).apply {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -438,6 +489,45 @@ class FloatingAdhkarOverlayService : Service(),
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             x = 0
             y = dpToPx(14)
+        }
+    }
+
+    private fun updateWindowTouchPolicy(enabled: Boolean) {
+        val params = layoutParams ?: return
+        val manager = windowManager ?: return
+        val view = overlayView ?: return
+        params.flags = if (enabled) {
+            params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        } else {
+            params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        }
+        if (view.isAttachedToWindow) {
+            runCatching { manager.updateViewLayout(view, params) }
+        }
+    }
+
+    private fun quietHoursRemainingMs(enabled: Boolean, startMinute: Int, endMinute: Int): Long {
+        if (!enabled) return 0L
+        val start = startMinute.coerceIn(0, 1439)
+        val end = endMinute.coerceIn(0, 1439)
+        if (start == end) return 0L
+        val calendar = java.util.Calendar.getInstance()
+        val now = calendar.get(java.util.Calendar.HOUR_OF_DAY) * 60 +
+            calendar.get(java.util.Calendar.MINUTE)
+        val inQuietHours = if (start < end) {
+            now >= start && now < end
+        } else {
+            now >= start || now < end
+        }
+        if (!inQuietHours) return 0L
+        val minutesUntilEnd = ((end - now + 1440) % 1440).coerceAtLeast(1)
+        return minutesUntilEnd * 60_000L
+    }
+
+    private fun speakDhikr(text: String) {
+        if (!textToSpeechReady || text.isBlank()) return
+        runCatching {
+            textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "sakeenah-floating-dhikr")
         }
     }
 
@@ -522,6 +612,10 @@ class FloatingAdhkarOverlayService : Service(),
         autoDismissJob?.cancel()
         repeatJob?.cancel()
         settingsObserverJob?.cancel()
+        textToSpeechReady = false
+        textToSpeech?.stop()
+        textToSpeech?.shutdown()
+        textToSpeech = null
         uiState.update { it.copy(visible = false) }
         removeOverlay()
         serviceScope.cancel()
