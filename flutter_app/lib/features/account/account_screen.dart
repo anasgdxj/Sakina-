@@ -704,8 +704,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             const SizedBox(height: 8),
             Text(
               _isArabic
-                  ? 'النسخة يدوية ومحلية وليست مزامنة سحابية. تشمل بيانات Room الشخصية المدعومة حالياً، والاستعادة لا تحذف السجلات الموجودة بل تدمجها وتحافظ على التقدم الأعلى. لا تستبدل المدينة المختارة ولا تعيد تفعيل تنبيهات الصلاة تلقائياً.'
-                  : 'Backups are manual and local, not cloud sync. Supported Room-backed personal records are included. Restore never clears existing rows; it merges records and preserves stronger progress. It keeps an already selected city and does not enable prayer reminders automatically.',
+                  ? 'النسخة يدوية ومحلية وليست مزامنة سحابية. تشمل بيانات Room الشخصية المدعومة حالياً، والاستعادة لا تحذف السجلات الموجودة بل تدمجها وتحافظ على التقدم الأعلى. لا تستبدل المدينة المختارة ولا تعيد تفعيل تنبيهات الصلاة تلقائياً. ملف JSON غير مشفّر؛ احفظه في مكان خاص ولا تشاركه عبر روابط عامة.'
+                  : 'Backups are manual and local, not cloud sync. Supported Room-backed personal records are included. Restore never clears existing rows; it merges records and preserves stronger progress. It keeps an already selected city and does not enable prayer reminders automatically. The JSON file is not encrypted; keep it private and do not share it through public links.',
               style: SakeenahV4Type.meta(palette).copyWith(
                 color: palette.inkMuted,
                 height: 1.6,
