@@ -360,7 +360,7 @@ jobs:
         with:
           tag_name: v2.1.21
           target_commitish: ${{ github.sha }}
-          name: Sakeenah ${{ github.ref_name }}
+          name: Sakeenah 2.1.21
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
