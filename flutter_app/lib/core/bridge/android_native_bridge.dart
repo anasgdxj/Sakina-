@@ -151,6 +151,44 @@ class AndroidNativeBridge {
   /// True when persistent personal records are backed by the Android Room database.
   static bool get usesAndroidNativeStorage => _isAndroid;
 
+  static Future<List<Map<String, dynamic>>> getLocalJournalEntries() async {
+    if (!_isAndroid) return const <Map<String, dynamic>>[];
+    final rows = await _method.invokeListMethod<dynamic>('getLocalJournalEntries') ?? const [];
+    return rows
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+
+  static Future<Map<String, dynamic>?> saveLocalJournalEntry({
+    required String id,
+    required String title,
+    required String body,
+    required String moodKey,
+    required String hijriDate,
+    required int createdAtMillis,
+  }) async {
+    if (!_isAndroid) return null;
+    return _method.invokeMapMethod<String, dynamic>('saveLocalJournalEntry', {
+      'id': id,
+      'title': title,
+      'body': body,
+      'moodKey': moodKey,
+      'hijriDate': hijriDate,
+      'createdAtMillis': createdAtMillis,
+    });
+  }
+
+  static Future<bool> deleteLocalJournalEntry(String id) async {
+    if (!_isAndroid) return false;
+    return await _method.invokeMethod<bool>(
+          'deleteLocalJournalEntry',
+          <String, Object?>{'id': id},
+        ) ??
+        false;
+  }
+
+
   /// Read the current Hijri date and lunar phase from the native Android calendar engine.
   static Future<Map<String, dynamic>> getHijriSnapshot() async {
     if (!_isAndroid) {
