@@ -482,6 +482,7 @@ class FloatingAdhkarOverlayService : Service(),
                 if (uiState.value.passThroughEnabled) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0,
             PixelFormat.TRANSLUCENT
         ).apply {
+            alpha = if (uiState.value.passThroughEnabled) uiState.value.opacity.coerceAtMost(0.8f) else 1f
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -501,6 +502,7 @@ class FloatingAdhkarOverlayService : Service(),
         } else {
             params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
         }
+        params.alpha = if (enabled) uiState.value.opacity.coerceAtMost(0.8f) else 1f
         if (view.isAttachedToWindow) {
             runCatching { manager.updateViewLayout(view, params) }
         }
