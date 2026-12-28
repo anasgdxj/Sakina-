@@ -831,6 +831,25 @@ class SakeenahNativePlugin :
                     )
                 )
             }
+            "getFloatingAdhkarStats" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).floatingAdhkarStatsSnapshot())
+                    } catch (error: Exception) {
+                        result.error("FLOATING_ADHKAR_STATS_FAILED", error.localizedMessage ?: "Unable to load floating dhikr statistics.", null)
+                    }
+                }
+            }
+            "incrementFloatingAdhkarCount" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).incrementFloatingAdhkarCount())
+                        TasbihAppWidgetProvider.updateAll(appContext)
+                    } catch (error: Exception) {
+                        result.error("FLOATING_ADHKAR_COUNT_FAILED", error.localizedMessage ?: "Unable to save the floating dhikr count.", null)
+                    }
+                }
+            }
             "getFloatingAdhkarStyles" -> {
                 result.success(
                     AthkarOverlayStylesCatalog.allStyles.map { style ->
@@ -857,7 +876,14 @@ class SakeenahNativePlugin :
                                 "fontSizeSp" to settings.fontSizeSp,
                                 "autoDismissSeconds" to settings.autoDismissSeconds,
                                 "repeatIntervalSeconds" to settings.repeatIntervalSeconds,
-                                "hapticEnabled" to settings.hapticEnabled
+                                "repeatIntervalMinutes" to settings.repeatIntervalMinutes,
+                                "hapticEnabled" to settings.hapticEnabled,
+                                "animationPreset" to settings.animationPreset,
+                                "passThroughEnabled" to settings.passThroughEnabled,
+                                "autoSpeak" to settings.autoSpeak,
+                                "quietHoursEnabled" to settings.quietHoursEnabled,
+                                "quietHoursStartMinute" to settings.quietHoursStartMinute,
+                                "quietHoursEndMinute" to settings.quietHoursEndMinute
                             )
                         )
                     } catch (error: Exception) {
@@ -889,7 +915,14 @@ class SakeenahNativePlugin :
                             fontSizeSp = call.argument<Double>("fontSizeSp")?.toFloat() ?: currentSettings.fontSizeSp,
                             autoDismissSeconds = call.argument<Int>("autoDismissSeconds") ?: currentSettings.autoDismissSeconds,
                             repeatIntervalSeconds = call.argument<Int>("repeatIntervalSeconds") ?: currentSettings.repeatIntervalSeconds,
-                            hapticEnabled = call.argument<Boolean>("hapticEnabled") ?: currentSettings.hapticEnabled
+                            repeatIntervalMinutes = call.argument<Int>("repeatIntervalMinutes") ?: currentSettings.repeatIntervalMinutes,
+                            hapticEnabled = call.argument<Boolean>("hapticEnabled") ?: currentSettings.hapticEnabled,
+                            animationPreset = call.argument<String>("animationPreset") ?: currentSettings.animationPreset,
+                            passThroughEnabled = call.argument<Boolean>("passThroughEnabled") ?: currentSettings.passThroughEnabled,
+                            autoSpeak = call.argument<Boolean>("autoSpeak") ?: currentSettings.autoSpeak,
+                            quietHoursEnabled = call.argument<Boolean>("quietHoursEnabled") ?: currentSettings.quietHoursEnabled,
+                            quietHoursStartMinute = call.argument<Int>("quietHoursStartMinute") ?: currentSettings.quietHoursStartMinute,
+                            quietHoursEndMinute = call.argument<Int>("quietHoursEndMinute") ?: currentSettings.quietHoursEndMinute
                         )
                         store.updateOverlaySettings(updated)
                         val saved = store.overlaySettingsFlow.first()
@@ -900,7 +933,14 @@ class SakeenahNativePlugin :
                                 "fontSizeSp" to saved.fontSizeSp,
                                 "autoDismissSeconds" to saved.autoDismissSeconds,
                                 "repeatIntervalSeconds" to saved.repeatIntervalSeconds,
-                                "hapticEnabled" to saved.hapticEnabled
+                                "repeatIntervalMinutes" to saved.repeatIntervalMinutes,
+                                "hapticEnabled" to saved.hapticEnabled,
+                                "animationPreset" to saved.animationPreset,
+                                "passThroughEnabled" to saved.passThroughEnabled,
+                                "autoSpeak" to saved.autoSpeak,
+                                "quietHoursEnabled" to saved.quietHoursEnabled,
+                                "quietHoursStartMinute" to saved.quietHoursStartMinute,
+                                "quietHoursEndMinute" to saved.quietHoursEndMinute
                             )
                         )
                     } catch (error: Exception) {
