@@ -102,7 +102,7 @@ class SakeenahV4Palette {
       line: chrono.hairline,
       copper: chrono.terracotta,
       copperSoft: chrono.terracottaSoft,
-      mineral: chrono.celestial,
+      mineral: chrono.carmine,
       mineralSoft: chrono.celestialSoft,
       positive: base.positive,
       negative: base.negative,
