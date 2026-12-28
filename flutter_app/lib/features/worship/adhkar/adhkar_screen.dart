@@ -252,6 +252,14 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _palette.canvas,
+      body: SafeArea(child: _buildScreenContent()),
+    );
+  }
+
+  Widget _buildScreenContent() {
+
     final palette = _palette;
     if (_loading) return _loadingView();
     if (_catalog == null) return _errorView();
