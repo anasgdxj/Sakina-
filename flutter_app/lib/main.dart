@@ -170,10 +170,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     return switch (_themeMode) {
       SakeenahThemeMode.clayLight => ThemeMode.light,
       SakeenahThemeMode.obsidianNight => ThemeMode.dark,
-      SakeenahThemeMode.system =>
-        SakeenahChronoColors.phaseAt(_themeClock) == SakeenahChronoPhase.night
-            ? ThemeMode.dark
-            : ThemeMode.light,
+      SakeenahThemeMode.system => ThemeMode.dark,
     };
   }
 
