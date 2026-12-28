@@ -37,20 +37,29 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   String? _quietHoursError;
   final SakeenahBackupRepository _backupRepository = SakeenahBackupRepository();
   String? _error;
+  late Locale _locale;
+  late SakeenahThemeMode _themeMode;
 
-  bool get _isArabic => widget.locale.languageCode == 'ar';
+  bool get _isArabic => _locale.languageCode == 'ar';
   SakeenahV4Palette get _palette => SakeenahV4Palette.fromChrono(
-        mode: Theme.of(context).brightness == Brightness.dark
-            ? SakeenahThemeMode.obsidianNight
-            : SakeenahThemeMode.clayLight,
+        mode: _themeMode,
         now: DateTime.now(),
       );
 
   @override
   void initState() {
     super.initState();
+    _locale = widget.locale;
+    _themeMode = widget.themeMode;
     _refreshAccount();
     _loadQuietHours();
+  }
+
+  @override
+  void didUpdateWidget(covariant SakeenahAccountScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.locale != widget.locale) _locale = widget.locale;
+    if (oldWidget.themeMode != widget.themeMode) _themeMode = widget.themeMode;
   }
 
   Future<void> _refreshAccount() async {
@@ -334,12 +343,14 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
       final summary = await _backupRepository.restoreBackupJson(rawJson);
       if (!mounted) return;
       if (summary.restoredLocale != null) {
-        widget.onLocaleChanged(Locale(summary.restoredLocale!));
+        final locale = Locale(summary.restoredLocale!);
+        setState(() => _locale = locale);
+        widget.onLocaleChanged(locale);
       }
       if (summary.restoredThemeMode != null) {
-        widget.onThemeModeChanged(
-          SakeenahThemeMode.fromId(summary.restoredThemeMode),
-        );
+        final mode = SakeenahThemeMode.fromId(summary.restoredThemeMode);
+        setState(() => _themeMode = mode);
+        widget.onThemeModeChanged(mode);
       }
       _showBackupMessage(
         _isArabic
@@ -487,23 +498,28 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             const SizedBox(height: 8),
             ...locales.map((entry) => RadioListTile<String>(
                   value: entry.$1.languageCode,
-                  groupValue: widget.locale.languageCode,
+                  groupValue: _locale.languageCode,
                   activeColor: palette.copper,
                   contentPadding: EdgeInsets.zero,
                   title: Text(entry.$2),
-                  onChanged: (_) => widget.onLocaleChanged(entry.$1),
+                  onChanged: (_) {
+                    setState(() => _locale = entry.$1);
+                    widget.onLocaleChanged(entry.$1);
+                  },
                 )),
             const SizedBox(height: 18),
             Text(_isArabic ? 'المظهر' : 'Appearance', style: SakeenahV4Type.section(palette)),
             const SizedBox(height: 8),
             ...themes.map((entry) => RadioListTile<SakeenahThemeMode>(
                   value: entry.$1,
-                  groupValue: widget.themeMode,
+                  groupValue: _themeMode,
                   activeColor: palette.copper,
                   contentPadding: EdgeInsets.zero,
                   title: Text(_isArabic ? entry.$2 : entry.$3),
                   onChanged: (value) {
-                    if (value != null) widget.onThemeModeChanged(value);
+                    if (value == null) return;
+                    setState(() => _themeMode = value);
+                    widget.onThemeModeChanged(value);
                   },
                 )),
 

@@ -50,6 +50,49 @@ void main() {
         .setMockMethodCallHandler(_native, null);
   });
 
+  testWidgets('reflects language and appearance choices immediately',
+      (tester) async {
+    final localeChanges = <Locale>[];
+    final themeChanges = <SakeenahThemeMode>[];
+
+    await tester.pumpWidget(MaterialApp(
+      home: SakeenahAccountScreen(
+        locale: const Locale('ar'),
+        themeMode: SakeenahThemeMode.system,
+        onLocaleChanged: localeChanges.add,
+        onThemeModeChanged: themeChanges.add,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('English'));
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+
+    expect(localeChanges, [const Locale('en')]);
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
+    final englishTile = find.ancestor(
+      of: find.text('English'),
+      matching: find.byType(RadioListTile<String>),
+    );
+    expect(tester.widget<RadioListTile<String>>(englishTile.first).groupValue, 'en');
+
+    await tester.ensureVisible(find.text('Sanctuary Night'));
+    await tester.tap(find.text('Sanctuary Night'));
+    await tester.pumpAndSettle();
+
+    expect(themeChanges, [SakeenahThemeMode.obsidianNight]);
+    final nightTile = find.ancestor(
+      of: find.text('Sanctuary Night'),
+      matching: find.byType(RadioListTile<SakeenahThemeMode>),
+    );
+    expect(
+      tester.widget<RadioListTile<SakeenahThemeMode>>(nightTile.first).groupValue,
+      SakeenahThemeMode.obsidianNight,
+    );
+  });
+
   testWidgets('loads and persists quiet-hours settings through Android DataStore',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
