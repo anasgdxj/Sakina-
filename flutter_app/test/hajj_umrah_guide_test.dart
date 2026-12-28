@@ -12,6 +12,15 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
+  Future<void> scrollToReferences(WidgetTester tester) async {
+    final scrollable = find.byType(CustomScrollView);
+    expect(scrollable, findsOneWidget);
+    for (var attempt = 0; attempt < 6; attempt++) {
+      await tester.drag(scrollable, const Offset(0, -700));
+      await tester.pumpAndSettle();
+    }
+  }
+
   testWidgets('Umrah official references use a real line break', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -22,6 +31,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await scrollToReferences(tester);
 
     final referencesFinder = find.byWidgetPredicate(
       (widget) => widget is SelectableText && (widget.data?.contains('Nusuk') ?? false),
@@ -48,6 +58,7 @@ void main() {
 
     await tester.tap(find.text('الحج'));
     await tester.pumpAndSettle();
+    await scrollToReferences(tester);
 
     final referencesFinder = find.byWidgetPredicate(
       (widget) =>
