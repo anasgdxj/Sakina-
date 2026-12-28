@@ -193,7 +193,7 @@ jobs:
             test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='74' versionName='2.1.26'" "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='75' versionName='2.1.27'" "$RUNNER_TEMP/apk-badging.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
@@ -285,8 +285,8 @@ jobs:
       - name: Generate ABI-aware update manifest
         id: update-manifest
         env:
-          ANDROID_VERSION_NAME: '2.1.26'
-          ANDROID_VERSION_CODE: '74'
+          ANDROID_VERSION_NAME: '2.1.27'
+          ANDROID_VERSION_CODE: '75'
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/release"
@@ -330,7 +330,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.1.26: adds the complete floating adhkar experience with 30 display styles, personal adhkar rotation, scheduling, statistics, voice playback and optional app-aware pause controls.",
+              "releaseNotes": "Sakeenah 2.1.27: adds the complete floating adhkar experience with 30 display styles, personal adhkar rotation, scheduling, statistics, voice playback and optional app-aware pause controls.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
@@ -343,7 +343,7 @@ jobs:
       - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.1.26-74
+          name: sakeenah-hybrid-release-v2.1.27-75
           path: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
@@ -358,12 +358,12 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/redesign/sakeenah-product-v4-20261228' || github.ref == 'refs/heads/redesign/sakeenah-product-v4-20261228'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v2.1.26
+          tag_name: v2.1.27
           target_commitish: ${{ github.sha }}
-          name: Sakeenah 2.1.26
+          name: Sakeenah 2.1.27
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
-            RELEASE_NOTES_2.1.26.md
+            RELEASE_NOTES_2.1.27.md

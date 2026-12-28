@@ -641,13 +641,26 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
 
   Widget _readerFooter(OfflineSurah surah) {
     final palette = _palette;
-    return Container(
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      switchInCurve: Curves.easeInOutCubic,
+      switchOutCurve: Curves.easeInOutCubic,
+      child: Container(
+        key: ValueKey(_materialStyle),
       margin: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 8),
       padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 8, 4),
       decoration: BoxDecoration(
-        color: _materialStyle == SakeenahMaterialStyle.glass
-            ? palette.surfaceRaised.withValues(alpha: 0.82)
-            : palette.surface,
+        color: _materialStyle == SakeenahMaterialStyle.flat ? palette.surface : null,
+        gradient: _materialStyle == SakeenahMaterialStyle.glass
+            ? LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  palette.surfaceRaised.withValues(alpha: 0.94),
+                  palette.surfaceRaised.withValues(alpha: 0.76),
+                ],
+              )
+            : null,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: palette.line, width: 0.7),
       ),
@@ -711,6 +724,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
           ],
         ),
         ),
+      ),
       ),
     );
   }

@@ -257,12 +257,25 @@ class _WorldDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      switchInCurve: Curves.easeInOutCubic,
+      switchOutCurve: Curves.easeInOutCubic,
+      child: Container(
+        key: ValueKey(materialStyle),
       margin: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 8),
       decoration: BoxDecoration(
-        color: materialStyle == SakeenahMaterialStyle.glass
-            ? palette.surfaceRaised.withValues(alpha: 0.78)
-            : palette.canvas,
+        color: materialStyle == SakeenahMaterialStyle.flat ? palette.canvas : null,
+        gradient: materialStyle == SakeenahMaterialStyle.glass
+            ? LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  palette.surfaceRaised.withValues(alpha: 0.92),
+                  palette.surfaceRaised.withValues(alpha: 0.72),
+                ],
+              )
+            : null,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: palette.line.withValues(alpha: 0.9), width: 0.7),
         boxShadow: materialStyle == SakeenahMaterialStyle.glass
@@ -309,6 +322,7 @@ class _WorldDock extends StatelessWidget {
           ),
         ),
         ),
+      ),
       ),
     );
   }
@@ -365,7 +379,7 @@ class _WorldDockItem extends StatelessWidget {
                   AnimatedContainer(
                     duration: MediaQuery.maybeOf(context)?.disableAnimations == true
                         ? Duration.zero
-                        : const Duration(milliseconds: 180),
+                        : const Duration(milliseconds: 250),
                     width: selected ? 19 : 4,
                     height: 2,
                     decoration: BoxDecoration(

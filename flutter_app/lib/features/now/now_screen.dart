@@ -350,7 +350,12 @@ class _NowScreenState extends State<NowScreen> {
 
   Widget _nextPrayerLine(_NextPrayer next) {
     final palette = _palette;
-    return ClipRRect(
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      switchInCurve: Curves.easeInOutCubic,
+      switchOutCurve: Curves.easeInOutCubic,
+      child: ClipRRect(
+      key: ValueKey(_materialStyle),
       borderRadius: BorderRadius.circular(25),
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(
@@ -360,9 +365,17 @@ class _NowScreenState extends State<NowScreen> {
         child: Container(
           padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 18),
           decoration: BoxDecoration(
-            color: _materialStyle == SakeenahMaterialStyle.glass
-                ? palette.surfaceRaised.withValues(alpha: 0.82)
-                : palette.surfaceRaised,
+            color: _materialStyle == SakeenahMaterialStyle.flat ? palette.surfaceRaised : null,
+            gradient: _materialStyle == SakeenahMaterialStyle.glass
+                ? LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      palette.surfaceRaised.withValues(alpha: 0.94),
+                      palette.surfaceRaised.withValues(alpha: 0.76),
+                    ],
+                  )
+                : null,
             borderRadius: BorderRadius.circular(25),
             border: Border.all(color: palette.line.withValues(alpha: 0.9)),
             boxShadow: _materialStyle == SakeenahMaterialStyle.glass
@@ -416,6 +429,7 @@ class _NowScreenState extends State<NowScreen> {
       ],
           ),
         ),
+      ),
       ),
     );
   }

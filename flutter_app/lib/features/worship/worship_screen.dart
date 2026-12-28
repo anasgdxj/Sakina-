@@ -288,7 +288,12 @@ class _WorshipTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      switchInCurve: Curves.easeInOutCubic,
+      switchOutCurve: Curves.easeInOutCubic,
+      child: ClipRRect(
+      key: ValueKey(materialStyle),
       borderRadius: BorderRadius.circular(19),
       child: BackdropFilter(
         filter: ImageFilter.blur(
@@ -297,9 +302,17 @@ class _WorshipTile extends StatelessWidget {
         ),
         child: Container(
           decoration: BoxDecoration(
-            color: materialStyle == SakeenahMaterialStyle.glass
-                ? palette.surfaceRaised.withValues(alpha: 0.82)
-                : palette.surfaceRaised,
+            color: materialStyle == SakeenahMaterialStyle.flat ? palette.surfaceRaised : null,
+            gradient: materialStyle == SakeenahMaterialStyle.glass
+                ? LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      palette.surfaceRaised.withValues(alpha: 0.94),
+                      palette.surfaceRaised.withValues(alpha: 0.76),
+                    ],
+                  )
+                : null,
             borderRadius: BorderRadius.circular(19),
             border: Border.all(color: palette.line.withValues(alpha: 0.85)),
           ),
@@ -349,6 +362,7 @@ class _WorshipTile extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -428,7 +442,12 @@ class _QuickTasbihCounterState extends State<_QuickTasbihCounter> {
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
-    return ClipRRect(
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      switchInCurve: Curves.easeInOutCubic,
+      switchOutCurve: Curves.easeInOutCubic,
+      child: ClipRRect(
+      key: ValueKey(widget.materialStyle),
       borderRadius: BorderRadius.circular(20),
       child: BackdropFilter(
         filter: ImageFilter.blur(
@@ -438,9 +457,17 @@ class _QuickTasbihCounterState extends State<_QuickTasbihCounter> {
         child: Container(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 13, 12, 13),
           decoration: BoxDecoration(
-            color: widget.materialStyle == SakeenahMaterialStyle.glass
-                ? palette.surfaceRaised.withValues(alpha: 0.84)
-                : palette.surfaceRaised,
+            color: widget.materialStyle == SakeenahMaterialStyle.flat ? palette.surfaceRaised : null,
+            gradient: widget.materialStyle == SakeenahMaterialStyle.glass
+                ? LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      palette.surfaceRaised.withValues(alpha: 0.95),
+                      palette.surfaceRaised.withValues(alpha: 0.78),
+                    ],
+                  )
+                : null,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: palette.line),
           ),
