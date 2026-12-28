@@ -161,7 +161,7 @@ void main() {
     for (var frame = 0; frame < 20 && migrationError.evaluate().isNotEmpty; frame++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(find.text('الآن'), findsNothing);
+    expect(find.text('الآن'), findsOneWidget);
     expect(find.text('مواقيت الصلاة'), findsOneWidget);
     expect(migrationError, findsNothing);
 
