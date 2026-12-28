@@ -108,8 +108,7 @@ class SakeenahSanctuaryPalette {
     };
 
     if (isDark) {
-      // Warm charcoal is used instead of absolute black for comfortable reading.
-      const nightCanvas = Color(0xFF211D1A);
+      // Warm charcoal and botanical sage avoid absolute black.
       final nightCanvas = mode == SakeenahThemeMode.system
           ? const Color(0xFF1D302C)
           : const Color(0xFF211D1A);
@@ -122,17 +121,17 @@ class SakeenahSanctuaryPalette {
         canvas: nightCanvas,
         surface: nightSurface,
         surfaceMuted: nightSurface.withValues(alpha: 0.72),
-        hairline: const Color(0xFF34404C).withValues(alpha: 0.62),
+        hairline: (mode == SakeenahThemeMode.system ? const Color(0xFF536A5E) : const Color(0xFF59483A)).withValues(alpha: 0.62),
         ink: const Color(0xFFF4F1E9),
-        inkMuted: const Color(0xFFB6C0C9),
-        inkSubtle: const Color(0xFF83909C),
-        terracotta: warmAccent,
-        carmine: accent,
-        celestial: const Color(0xFFD7E0EF),
-        celestialSoft: accent.withValues(alpha: 0.15),
-        terracottaSoft: warmAccent.withValues(alpha: 0.14),
+        inkMuted: mode == SakeenahThemeMode.system ? const Color(0xFFC0C8B9) : const Color(0xFFC8BDAF),
+        inkSubtle: mode == SakeenahThemeMode.system ? const Color(0xFF91A092) : const Color(0xFF9E8D7B),
+        terracotta: const Color(0xFFC6A46A),
+        carmine: const Color(0xFFC6A46A),
+        celestial: const Color(0xFFE2D7C4),
+        celestialSoft: const Color(0xFFC6A46A).withValues(alpha: 0.15),
+        terracottaSoft: const Color(0xFFC6A46A).withValues(alpha: 0.14),
         dockBackground: nightSurface.withValues(alpha: 0.94),
-        glowCenter: warmAccent.withValues(alpha: 0.13),
+        glowCenter: const Color(0xFFC6A46A).withValues(alpha: 0.13),
         gradientTop: nightCanvas,
         gradientBottom: mode == SakeenahThemeMode.system ? const Color(0xFF192A26) : const Color(0xFF171411),
         arcTrack: const Color(0xFF485563).withValues(alpha: 0.48),
