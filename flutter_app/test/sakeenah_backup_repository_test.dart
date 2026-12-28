@@ -52,7 +52,9 @@ void main() {
 
     expect(decoded['app'], 'NoorAlAbad');
     expect(decoded['productId'], 'Sakeenah');
-    expect(decoded['schemaVersion'], 3);
+    expect(decoded['sakeenahLocalData']['schemaVersion'], 1);
+    expect(decoded['sakeenahLocalData']['hifzProgress'], isEmpty);
+    expect(decoded['schemaVersion'], 4);
     expect(decoded['sakeenahPrayerSettings'], isNull);
     expect(decoded['sakeenahQuietHours'], {
       'enabled': false,
@@ -72,6 +74,152 @@ void main() {
     expect(decoded['journalEntries'][0]['hijriDate'], '15 جمادى الآخرة 1448 هـ');
   });
 
+
+  test('exports Room-backed personal records through the native backup bridge', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      calls.add(call);
+      if (call.method == 'getPrayerPreferences') {
+        return <String, dynamic>{'hasExplicitLocation': false};
+      }
+      if (call.method == 'getQuietHoursSettings') {
+        return <String, dynamic>{
+          'enabled': false,
+          'startMinute': 1320,
+          'endMinute': 420,
+          'allowPrayerReminders': true,
+        };
+      }
+      if (call.method == 'exportLocalDataBackupSnapshot') {
+        return <String, dynamic>{
+          'schemaVersion': 1,
+          'bookmarks': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'id': 'bookmark-1',
+              'itemType': 'DHIKR',
+              'title': 'ذكر',
+              'subtitle': '',
+              'surahNumber': 0,
+              'ayahNumber': 0,
+              'referenceId': 'morning:1',
+              'note': null,
+              'createdAtMs': 10,
+            },
+          ],
+          'khatmahPlans': <dynamic>[],
+          'habitLogs': <dynamic>[],
+          'customDhikrs': <dynamic>[],
+          'hifzProgress': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'ayahId': '2:255',
+              'surahNumber': 2,
+              'ayahNumber': 255,
+              'masteryLevel': 'MASTERED',
+              'nextReviewAtMs': 100,
+              'reviewCount': 3,
+            },
+          ],
+          'researchNotes': <dynamic>[],
+        };
+      }
+      return null;
+    });
+
+    final decoded = jsonDecode(
+      await SakeenahBackupRepository().exportBackupJson(),
+    ) as Map<String, dynamic>;
+
+    expect(decoded['sakeenahLocalData']['bookmarks'], hasLength(1));
+    expect(decoded['sakeenahLocalData']['hifzProgress'], hasLength(1));
+    expect(calls.map((call) => call.method),
+        contains('exportLocalDataBackupSnapshot'));
+  });
+
+  test('restores Room-backed records through one native merge request', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    MethodCall? restoreCall;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      if (call.method == 'restoreLocalDataBackupSnapshot') {
+        restoreCall = call;
+        return <String, dynamic>{
+          'addedLocalBookmarks': 2,
+          'addedKhatmahPlans': 1,
+          'updatedKhatmahPlans': 1,
+          'mergedHabitDays': 3,
+          'addedCustomDhikrs': 1,
+          'updatedCustomDhikrs': 2,
+          'addedHifzEntries': 4,
+          'updatedHifzEntries': 5,
+          'addedResearchNotes': 1,
+        };
+      }
+      return null;
+    });
+
+    final summary = await SakeenahBackupRepository().restoreBackupJson(
+      jsonEncode({
+        'app': 'Sakeenah',
+        'schemaVersion': 4,
+        'bookmarkedAyahKeys': ['2:255', '18:10'],
+        'sakeenahLocalData': {
+          'schemaVersion': 1,
+          'bookmarks': [],
+          'khatmahPlans': [],
+          'habitLogs': [],
+          'customDhikrs': [],
+          'hifzProgress': [],
+          'researchNotes': [],
+        },
+      }),
+    );
+
+    expect(restoreCall?.method, 'restoreLocalDataBackupSnapshot');
+    final arguments = Map<String, dynamic>.from(restoreCall!.arguments as Map);
+    expect(arguments['quranBookmarks'], ['2:255', '18:10']);
+    expect(arguments['snapshot']['schemaVersion'], 1);
+    expect(summary.addedLocalBookmarks, 2);
+    expect(summary.addedKhatmahPlans, 1);
+    expect(summary.updatedKhatmahPlans, 1);
+    expect(summary.mergedHabitDays, 3);
+    expect(summary.addedCustomDhikrs, 1);
+    expect(summary.updatedCustomDhikrs, 2);
+    expect(summary.addedHifzEntries, 4);
+    expect(summary.updatedHifzEntries, 5);
+    expect(summary.addedResearchNotes, 1);
+  });
+
+  test('rejects an unsupported local snapshot before invoking native restore', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    var restoreCalled = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      if (call.method == 'restoreLocalDataBackupSnapshot') restoreCalled = true;
+      return null;
+    });
+
+    await expectLater(
+      SakeenahBackupRepository().restoreBackupJson(
+        jsonEncode({
+          'app': 'Sakeenah',
+          'schemaVersion': 4,
+          'sakeenahLocalData': {
+            'schemaVersion': 99,
+            'bookmarks': [],
+            'khatmahPlans': [],
+            'habitLogs': [],
+            'customDhikrs': [],
+            'hifzProgress': [],
+            'researchNotes': [],
+          },
+        }),
+      ),
+      throwsFormatException,
+    );
+    expect(restoreCalled, isFalse);
+  });
 
   test('exports explicitly selected prayer location and quiet-hours settings',
       () async {
