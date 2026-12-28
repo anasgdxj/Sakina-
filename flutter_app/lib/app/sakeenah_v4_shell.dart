@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/sakeenah_theme.dart';
@@ -16,6 +18,8 @@ enum SakeenahWorld { now, worship, provisions }
 class SakeenahV4Shell extends StatefulWidget {
   final Locale locale;
   final SakeenahThemeMode themeMode;
+  final SakeenahMaterialStyle materialStyle;
+  final ValueChanged<SakeenahMaterialStyle> onMaterialStyleChanged;
   final ValueChanged<Locale> onLocaleChanged;
   final ValueChanged<SakeenahThemeMode> onThemeModeChanged;
   final bool migrationPending;
@@ -26,6 +30,8 @@ class SakeenahV4Shell extends StatefulWidget {
     super.key,
     required this.locale,
     required this.themeMode,
+    required this.materialStyle,
+    required this.onMaterialStyleChanged,
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
     this.migrationPending = false,
@@ -53,6 +59,8 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
         builder: (_) => SakeenahAccountScreen(
           locale: widget.locale,
           themeMode: widget.themeMode,
+          materialStyle: widget.materialStyle,
+          onMaterialStyleChanged: widget.onMaterialStyleChanged,
           onLocaleChanged: widget.onLocaleChanged,
           onThemeModeChanged: widget.onThemeModeChanged,
         ),
@@ -146,6 +154,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
         selected: _world,
         palette: palette,
         isArabic: _isArabic,
+        materialStyle: widget.materialStyle,
         onSelect: (world) => setState(() => _world = world),
       ),
     );
@@ -232,23 +241,38 @@ class _WorldDock extends StatelessWidget {
   final SakeenahWorld selected;
   final SakeenahV4Palette palette;
   final bool isArabic;
+  final SakeenahMaterialStyle materialStyle;
   final ValueChanged<SakeenahWorld> onSelect;
 
   const _WorldDock({
     required this.selected,
     required this.palette,
     required this.isArabic,
+    required this.materialStyle,
     required this.onSelect,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      margin: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 8),
       decoration: BoxDecoration(
-        color: palette.canvas,
-        border: Border(top: BorderSide(color: palette.line)),
+        color: materialStyle == SakeenahMaterialStyle.glass
+            ? palette.surfaceRaised.withValues(alpha: 0.78)
+            : palette.canvas,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: palette.line.withValues(alpha: 0.9), width: 0.7),
+        boxShadow: materialStyle == SakeenahMaterialStyle.glass
+            ? [BoxShadow(color: palette.ink.withValues(alpha: 0.07), blurRadius: 24, offset: const Offset(0, 7))]
+            : const [],
       ),
-      child: SafeArea(
+      clipBehavior: Clip.antiAlias,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(
+          sigmaX: materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
+          sigmaY: materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
+        ),
+        child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
@@ -280,6 +304,7 @@ class _WorldDock extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
