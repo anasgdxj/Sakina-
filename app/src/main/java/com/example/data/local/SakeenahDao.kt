@@ -153,6 +153,17 @@ interface SakeenahDao {
     @Query("DELETE FROM local_research_notes WHERE id = :id")
     suspend fun deleteResearchNote(id: String)
 
+
+    // Private journal entries.
+    @Query("SELECT * FROM local_journal_entries ORDER BY createdAtMillis DESC, id DESC")
+    suspend fun getLocalJournalEntries(): List<LocalJournalEntryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLocalJournalEntry(entry: LocalJournalEntryEntity)
+
+    @Query("DELETE FROM local_journal_entries WHERE id = :id")
+    suspend fun deleteLocalJournalEntry(id: String)
+
     // Verified Noor archive import and recovery queries.
     @Query("SELECT * FROM surahs WHERE number = :number LIMIT 1")
     suspend fun getSurahByNumber(number: Int): SurahEntity?
