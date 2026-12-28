@@ -970,4 +970,18 @@ void main() {
     );
   });
 
+  test('normalizes the legacy charcoal night theme in exported backups', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_theme_mode', 'charcoal_night');
+
+    final decoded = jsonDecode(
+      await SakeenahBackupRepository().exportBackupJson(),
+    ) as Map<String, dynamic>;
+
+    expect(decoded['sakeenahAppearance'], {
+      'locale': 'ar',
+      'themeMode': 'obsidian_night',
+    });
+  });
+
 }

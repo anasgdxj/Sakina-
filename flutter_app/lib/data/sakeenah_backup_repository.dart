@@ -76,6 +76,7 @@ class SakeenahBackupRepository {
     'system',
     'clay_light',
     'obsidian_night',
+    'charcoal_night',
   };
   static const Set<String> _validPrayerMethods = {
     'UMM_AL_QURA',
@@ -851,7 +852,7 @@ class SakeenahBackupRepository {
     }
     return <String, Object?>{
       'locale': locale,
-      'themeMode': themeMode,
+      'themeMode': themeMode == 'charcoal_night' ? 'obsidian_night' : themeMode,
     };
   }
 
