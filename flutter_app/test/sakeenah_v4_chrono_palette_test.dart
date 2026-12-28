@@ -58,6 +58,20 @@ void main() {
       }
     });
 
+    test('manual dark mode uses a true OLED-black canvas in every daily phase', () {
+      const hours = [7, 13, 17, 22];
+      for (final hour in hours) {
+        final palette = SakeenahV4Palette.fromChrono(
+          mode: SakeenahThemeMode.obsidianNight,
+          now: DateTime(2026, 12, 28, hour),
+        );
+        expect(palette.isDark, isTrue);
+        expect(palette.canvas, const Color(0xFF000000));
+        expect(_contrastRatio(palette.ink, palette.canvas),
+            greaterThanOrEqualTo(7.0));
+      }
+    });
+
     test('system mode follows the night phase while manual modes remain fixed', () {
       final systemDawn = SakeenahV4Palette.fromChrono(
         mode: SakeenahThemeMode.system,
