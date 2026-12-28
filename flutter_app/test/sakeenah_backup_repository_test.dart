@@ -1086,5 +1086,4 @@ void main() {
 
     expect(nativeCalls, 0);
     expect(prefs.getStringList('sakeenah_v4_ritual_umrah_v1'), ['ihram']);
-  });
-\}
+  });}
