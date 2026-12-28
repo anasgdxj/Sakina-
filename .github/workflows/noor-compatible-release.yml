@@ -61,11 +61,11 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
           for attempt in 1 2 3; do
-            rm -rf "$ANDROID_HOME/ndk/28.2.13676358" "$ANDROID_HOME/.temp"
+            rm -rf "$ANDROID_HOME/ndk/28.2.13676458" "$ANDROID_HOME/.temp"
             yes | "$SDKMANAGER" --licenses >/dev/null || true
-            if "$SDKMANAGER" --install "ndk;28.2.13676358"; then
-              if test -s "$ANDROID_HOME/ndk/28.2.13676358/source.properties"; then
-                echo "Installed Android NDK 28.2.13676358."
+            if "$SDKMANAGER" --install "ndk;28.2.13676458"; then
+              if test -s "$ANDROID_HOME/ndk/28.2.13676458/source.properties"; then
+                echo "Installed Android NDK 28.2.13676458."
                 exit 0
               fi
             fi
@@ -75,7 +75,7 @@ jobs:
               sleep "$delay"
             fi
           done
-          echo "::error::Could not install Android NDK 28.2.13676358 after three attempts."
+          echo "::error::Could not install Android NDK 28.2.13676458 after three attempts."
           exit 1
 
       - name: Verify Java 21 runtime
@@ -193,7 +193,7 @@ jobs:
             test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='63' versionName='2.1.15'" "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='64' versionName='2.1.16'" "$RUNNER_TEMP/apk-badging.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
@@ -206,8 +206,8 @@ jobs:
       - name: Generate ABI-aware update manifest
         id: update-manifest
         env:
-          ANDROID_VERSION_NAME: '2.1.15'
-          ANDROID_VERSION_CODE: '63'
+          ANDROID_VERSION_NAME: '2.1.16'
+          ANDROID_VERSION_CODE: '64'
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/release"
@@ -251,7 +251,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.1.15: gives every independent worship destination its own Material Scaffold and SafeArea, fixing route rendering failures; preserves background Noor migration and adds navigation smoke coverage for all worship destinations.",
+              "releaseNotes": "Sakeenah 2.1.16: gives every independent worship destination its own Material Scaffold and SafeArea, fixing route rendering failures; preserves background Noor migration and adds navigation smoke coverage for all worship destinations.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
@@ -264,7 +264,7 @@ jobs:
       - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.1.15-63
+          name: sakeenah-hybrid-release-v2.1.16-64
           path: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
@@ -279,7 +279,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v2.1.15
+          tag_name: v2.1.16
           target_commitish: ${{ github.sha }}
           name: Sakeenah ${{ github.ref_name }}
           generate_release_notes: true
@@ -287,4 +287,4 @@ jobs:
           files: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
-            RELEASE_NOTES_2.1.15.md
+            RELEASE_NOTES_2.1.16.md
