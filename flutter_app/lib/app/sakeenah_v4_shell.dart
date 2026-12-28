@@ -307,36 +307,47 @@ class _WorldDockItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final foreground = selected ? palette.copper : palette.inkMuted;
     return Expanded(
-      child: InkWell(
+      child: Semantics(
+        label: label,
+        button: true,
+        selected: selected,
         onTap: () => onTap(world),
-        borderRadius: BorderRadius.circular(9),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 20, color: foreground),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: SakeenahV4Type.arabic,
-                  color: foreground,
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                ),
+        child: ExcludeSemantics(
+          child: InkWell(
+            excludeFromSemantics: true,
+            onTap: () => onTap(world),
+            borderRadius: BorderRadius.circular(9),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 20, color: foreground),
+                  const SizedBox(height: 4),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: SakeenahV4Type.arabic,
+                      color: foreground,
+                      fontSize: 11,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  AnimatedContainer(
+                    duration: MediaQuery.maybeOf(context)?.disableAnimations == true
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    width: selected ? 19 : 4,
+                    height: 2,
+                    decoration: BoxDecoration(
+                      color: selected ? palette.copper : palette.line,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 5),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: selected ? 19 : 4,
-                height: 2,
-                decoration: BoxDecoration(
-                  color: selected ? palette.copper : palette.line,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
