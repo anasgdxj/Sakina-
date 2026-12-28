@@ -63,11 +63,12 @@ void main() {
     expect(decoded['productId'], 'Sakeenah');
     expect(decoded['sakeenahLocalData']['schemaVersion'], 1);
     expect(decoded['sakeenahLocalData']['hifzProgress'], isEmpty);
-    expect(decoded['schemaVersion'], 7);
+    expect(decoded['schemaVersion'], 8);
     expect(decoded['sakeenahAppearance'], {
       'locale': 'ar',
       'themeMode': 'system',
     });
+    expect(decoded['sakeenahCuratedDhikrCounts'], isEmpty);
     expect(decoded['sakeenahPrayerSettings'], isNull);
     expect(decoded['sakeenahQuietHours'], {
       'enabled': false,
@@ -798,7 +799,7 @@ void main() {
       await SakeenahBackupRepository().exportBackupJson(),
     ) as Map<String, dynamic>;
 
-    expect(decoded['schemaVersion'], 7);
+    expect(decoded['schemaVersion'], 8);
     expect(decoded['sakeenahAppearance'], {
       'locale': 'en',
       'themeMode': 'obsidian_night',
@@ -875,6 +876,76 @@ void main() {
     expect(nativeCalls, 0);
     expect(prefs.getString('app_locale'), 'tr');
     expect(prefs.getString('app_theme_mode'), isNull);
+  });
+
+
+  test('exports per-adhkar counters without exporting unrelated preferences', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('sakeenah_v4_dhikr_count_subhanallah', 33);
+    await prefs.setInt('sakeenah_v4_dhikr_count_morning', 12);
+    await prefs.setInt('unrelated_counter', 99);
+
+    final decoded = jsonDecode(
+      await SakeenahBackupRepository().exportBackupJson(),
+    ) as Map<String, dynamic>;
+
+    expect(decoded['schemaVersion'], 8);
+    expect(decoded['sakeenahCuratedDhikrCounts'], {
+      'subhanallah': 33,
+      'morning': 12,
+    });
+  });
+
+  test('restores per-adhkar counts by taking the larger local or backup value', () async {
+    await useEmptyNativeBackupStores();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('sakeenah_v4_dhikr_count_subhanallah', 50);
+    await prefs.setInt('sakeenah_v4_dhikr_count_evening', 3);
+
+    final summary = await SakeenahBackupRepository().restoreBackupJson(
+      jsonEncode({
+        'app': 'Sakeenah',
+        'schemaVersion': 8,
+        'sakeenahCuratedDhikrCounts': {
+          'subhanallah': 21,
+          'morning': 12,
+          'evening': 2,
+        },
+      }),
+    );
+
+    expect(prefs.getInt('sakeenah_v4_dhikr_count_subhanallah'), 50);
+    expect(prefs.getInt('sakeenah_v4_dhikr_count_morning'), 12);
+    expect(prefs.getInt('sakeenah_v4_dhikr_count_evening'), 3);
+    expect(summary.restoredCuratedDhikrCounters, 1);
+  });
+
+  test('rejects invalid per-adhkar counters before changing local data', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    var nativeCalls = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeChannel, (call) async {
+      nativeCalls++;
+      return null;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('sakeenah_v4_dhikr_count_subhanallah', 9);
+
+    await expectLater(
+      SakeenahBackupRepository().restoreBackupJson(
+        jsonEncode({
+          'app': 'Sakeenah',
+          'schemaVersion': 8,
+          'sakeenahCuratedDhikrCounts': {
+            'subhanallah': 1000001,
+          },
+        }),
+      ),
+      throwsFormatException,
+    );
+
+    expect(nativeCalls, 0);
+    expect(prefs.getInt('sakeenah_v4_dhikr_count_subhanallah'), 9);
   });
 
 }

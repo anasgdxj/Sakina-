@@ -17,6 +17,7 @@ class BackupRestoreSummary {
   final bool restoredActiveKhatmahPlan;
   final String? restoredLocale;
   final String? restoredThemeMode;
+  final int restoredCuratedDhikrCounters;
   final int addedLocalBookmarks;
   final int addedKhatmahPlans;
   final int updatedKhatmahPlans;
@@ -38,6 +39,7 @@ class BackupRestoreSummary {
     required this.restoredActiveKhatmahPlan,
     this.restoredLocale,
     this.restoredThemeMode,
+    required this.restoredCuratedDhikrCounters,
     required this.addedLocalBookmarks,
     required this.addedKhatmahPlans,
     required this.updatedKhatmahPlans,
@@ -53,9 +55,11 @@ class BackupRestoreSummary {
 /// Local, user-controlled backup. The JSON keeps Noor Al-Abad's legacy field
 /// names so backups from the original app can also be restored.
 class SakeenahBackupRepository {
-  static const int schemaVersion = 7;
+  static const int schemaVersion = 8;
   static const int maxBackupBytes = 5 * 1024 * 1024;
   static const String activeKhatmahPlanStorageKey = 'sakeenah_khatmah_plan_v1';
+  static const String _curatedDhikrCounterPrefix = 'sakeenah_v4_dhikr_count_';
+  static const int _maximumCuratedDhikrCount = 1000000;
   static const String legacyAppId = 'NoorAlAbad';
   // Verified from the bundled Tanzil metadata (114 surahs).
   static const List<int> _surahAyahCounts = [7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
@@ -152,6 +156,21 @@ class SakeenahBackupRepository {
       'dailyQuranGoalPages': dailyQuranGoalPages,
     };
 
+    final curatedDhikrCounts = <String, int>{};
+    final curatedDhikrKeys = allKeys
+        .where((key) => key.startsWith(_curatedDhikrCounterPrefix))
+        .toList()
+      ..sort();
+    for (final key in curatedDhikrKeys) {
+      final id = key.substring(_curatedDhikrCounterPrefix.length);
+      final value = prefs.get(key);
+      if (!_isSafeDhikrId(id) || value is! int ||
+          value < 0 || value > _maximumCuratedDhikrCount) {
+        continue;
+      }
+      curatedDhikrCounts[id] = value;
+    }
+
     final bookmarks = _validBookmarkKeys(
       prefs.getStringList('quran_bookmarks_v1') ?? const <String>[],
     );
@@ -246,6 +265,7 @@ class SakeenahBackupRepository {
       'sakeenahPrayerSettings': prayerSettings,
       'sakeenahQuietHours': quietHoursSettings,
       'sakeenahAppearance': appearanceSettings,
+      'sakeenahCuratedDhikrCounts': curatedDhikrCounts,
       'sakeenahPersonalProgress': personalProgressSnapshot,
       'sakeenahKhatmahPlan': activeKhatmahPlan,
       'sakeenahLocalData': localDataSnapshot,
@@ -336,6 +356,11 @@ class SakeenahBackupRepository {
     }
     final incomingAppearance =
         _parseAppearanceSettings(decoded['sakeenahAppearance']);
+    if (version >= 8 && decoded['sakeenahCuratedDhikrCounts'] == null) {
+      throw const FormatException('عدادات الأذكار غير موجودة في النسخة الاحتياطية.');
+    }
+    final incomingCuratedDhikrCounts =
+        _parseCuratedDhikrCounts(decoded['sakeenahCuratedDhikrCounts']);
 
     final incomingLocalData =
         _parseLocalDataSnapshot(decoded['sakeenahLocalData']);
@@ -456,6 +481,7 @@ class SakeenahBackupRepository {
 
     String? restoredLocale;
     String? restoredThemeMode;
+    var restoredCuratedDhikrCounters = 0;
     if (incomingAppearance != null) {
       if (!prefs.containsKey('app_locale')) {
         restoredLocale = incomingAppearance['locale']! as String;
@@ -464,6 +490,17 @@ class SakeenahBackupRepository {
       if (!prefs.containsKey('app_theme_mode')) {
         restoredThemeMode = incomingAppearance['themeMode']! as String;
         await prefs.setString('app_theme_mode', restoredThemeMode);
+      }
+    }
+
+    for (final entry in incomingCuratedDhikrCounts.entries) {
+      final key = '$_curatedDhikrCounterPrefix${entry.key}';
+      final current = _readInt(prefs.get(key), fallback: 0)
+          .clamp(0, _maximumCuratedDhikrCount)
+          .toInt();
+      if (entry.value > current) {
+        await prefs.setInt(key, entry.value);
+        restoredCuratedDhikrCounters++;
       }
     }
 
@@ -586,6 +623,7 @@ class SakeenahBackupRepository {
       restoredActiveKhatmahPlan: restoredActiveKhatmahPlan,
       restoredLocale: restoredLocale,
       restoredThemeMode: restoredThemeMode,
+      restoredCuratedDhikrCounters: restoredCuratedDhikrCounters,
       addedLocalBookmarks: _readCount(localDataMerge['addedLocalBookmarks']),
       addedKhatmahPlans: _readCount(localDataMerge['addedKhatmahPlans']),
       updatedKhatmahPlans: _readCount(localDataMerge['updatedKhatmahPlans']),
@@ -776,6 +814,203 @@ class SakeenahBackupRepository {
       'usesDeviceTimeZone': usesDeviceTimeZone,
     };
   }
+
+  static Map<String, int> _parseCuratedDhikrCounts(Object? raw) {
+    if (raw == null) return const <String, int>{};
+    if (raw is! Map || raw.length > 300) {
+      throw const FormatException('قائمة عدادات الأذكار داخل النسخة الاحتياطية غير صالحة.');
+    }
+    final result = <String, int>{};
+    for (final entry in raw.entries) {
+      final id = entry.key;
+      final value = entry.value;
+      if (id is! String || !_isSafeDhikrId(id) || value is! num ||
+          !value.isFinite || value.toInt().toDouble() != value.toDouble() ||
+          value < 0 || value > _maximumCuratedDhikrCount) {
+        throw const FormatException('يوجد عدّاد ذكر خارج الحدود المسموح بها.');
+      }
+      result[id] = value.toInt();
+    }
+    return result;
+  }
+
+  static bool _isSafeDhikrId(String value) =>
+      value.isNotEmpty && value.length <= 80 &&
+      RegExp(r'^[a-zA-Z0-9_-]+    if (raw == null) return null;
+    if (raw is! Map) {
+      throw const FormatException('إعدادات اللغة والمظهر داخل النسخة الاحتياطية غير صالحة.');
+    }
+    final locale = raw['locale'];
+    final themeMode = raw['themeMode'];
+    if (locale is! String || !_validLocales.contains(locale) ||
+        themeMode is! String || !_validThemeModes.contains(themeMode)) {
+      throw const FormatException('قيمة اللغة أو المظهر في النسخة الاحتياطية غير مدعومة.');
+    }
+    return <String, Object?>{
+      'locale': locale,
+      'themeMode': themeMode,
+    };
+  }
+
+  static Map<String, Object?>? _parseQuietHoursSettings(Object? raw) {
+    if (raw == null) return null;
+    if (raw is! Map) {
+      throw const FormatException('إعدادات ساعات الهدوء داخل النسخة الاحتياطية غير صالحة.');
+    }
+    final enabled = raw['enabled'];
+    final startMinute = _readInt(raw['startMinute'], fallback: -1);
+    final endMinute = _readInt(raw['endMinute'], fallback: -1);
+    final allowPrayerReminders = raw['allowPrayerReminders'];
+    if (enabled is! bool || startMinute < 0 || startMinute > 1439 ||
+        endMinute < 0 || endMinute > 1439 ||
+        allowPrayerReminders is! bool) {
+      throw const FormatException('قيم ساعات الهدوء في النسخة الاحتياطية غير صالحة.');
+    }
+    return <String, Object?>{
+      'enabled': enabled,
+      'startMinute': startMinute,
+      'endMinute': endMinute,
+      'allowPrayerReminders': allowPrayerReminders,
+    };
+  }
+
+  static bool _isSafeTimeZoneId(String value) =>
+      value.isNotEmpty &&
+      value.length <= 80 &&
+      RegExp(r'^[A-Za-z0-9_+./-]+').stringMatch(value) == value;
+
+  static List<JournalEntry> _parseJournalEntries(Object? raw) {
+    if (raw == null) return const <JournalEntry>[];
+    if (raw is! List<dynamic> || raw.length > 500) {
+      throw const FormatException('قائمة اليوميات داخل النسخة الاحتياطية غير صالحة.');
+    }
+
+    return List<JournalEntry>.generate(raw.length, (index) {
+      final value = raw[index];
+      if (value is! Map<String, dynamic>) {
+        throw const FormatException('توجد تدوينة غير صالحة في النسخة الاحتياطية.');
+      }
+      final title = (value['title'] as String? ?? '').trim();
+      final body = (value['body'] as String? ?? '').trim();
+      final createdAt = _readInt(
+        value['createdAtMillis'],
+        fallback: DateTime.now().millisecondsSinceEpoch,
+      );
+      final moodKey = _normalizeMood(
+        value['sakeenahMoodKey'] ?? value['moodKey'],
+      );
+      final rawHijriDate = value['hijriDate'];
+      final normalizedHijriDate = rawHijriDate is String ? rawHijriDate.trim() : '';
+      final hijriDate = normalizedHijriDate.length > 48
+          ? normalizedHijriDate.substring(0, 48)
+          : normalizedHijriDate;
+      if (title.isEmpty || title.length > 120 || body.isEmpty || body.length > 12000) {
+        throw const FormatException('توجد تدوينة تتجاوز حدود النص المسموح.');
+      }
+      final rawId = value['id'];
+      final id = rawId is String && rawId.trim().isNotEmpty
+          ? rawId.trim()
+          : 'restored_${createdAt}_$index';
+      return JournalEntry(
+        id: id,
+        title: title,
+        body: body,
+        moodKey: moodKey,
+        hijriDate: hijriDate,
+        createdAtMillis: createdAt,
+      );
+    }, growable: false);
+  }
+
+  static Map<String, Set<String>> _parseDailyWird(Object? raw) {
+    if (raw == null) return const <String, Set<String>>{};
+    if (raw is! Map<String, dynamic> || raw.length > 730) {
+      throw const FormatException('بيانات الورد اليومي في النسخة الاحتياطية غير صالحة.');
+    }
+    final result = <String, Set<String>>{};
+    raw.forEach((date, values) {
+      if (!_isValidDateKey(date)) return;
+      if (values is! List<dynamic>) {
+        throw const FormatException('بيانات أحد أيام الورد اليومي غير صالحة.');
+      }
+      final ids = values.whereType<String>().where(_isSafeWirdId).toSet();
+      if (ids.isNotEmpty) result[date] = ids;
+    });
+    return result;
+  }
+
+  static String _normalizeMood(Object? raw) {
+    if (raw is! String) return 'reflection';
+    final value = raw.toLowerCase();
+    if (_validJournalMoods.contains(value)) return value;
+    return switch (value) {
+      'contemplation' => 'reflection',
+      'intention' => 'goal',
+      _ => 'reflection',
+    };
+  }
+
+  static String _legacyMood(String mood) => switch (mood) {
+        'gratitude' => 'GRATITUDE',
+        'dua' => 'DUA',
+        'goal' => 'INTENTION',
+        _ => 'CONTEMPLATION',
+      };
+
+  static Set<String> _validBookmarkKeys(List<String> values) {
+    return values.where((value) {
+      final parts = value.split(':');
+      if (parts.length != 2) return false;
+      final surah = int.tryParse(parts[0]);
+      final ayah = int.tryParse(parts[1]);
+      if (surah == null || ayah == null || surah < 1 || surah > 114) return false;
+      final ayahCount = _surahAyahCounts[surah - 1];
+      return ayah >= 1 && ayah <= ayahCount;
+    }).toSet();
+  }
+
+  static Set<int> _validIntSet(Object? raw, int min, int max) {
+    if (raw is! List<dynamic>) return <int>{};
+    return raw
+        .map((value) => _readInt(value, fallback: -1))
+        .where((value) => value >= min && value <= max)
+        .toSet();
+  }
+
+  static List<String> _stringList(Object? raw) {
+    if (raw is! List<dynamic>) return const <String>[];
+    return raw.whereType<String>().toList(growable: false);
+  }
+
+  static int _readInt(Object? value, {required int fallback}) {
+    if (value is int) return value;
+    if (value is num && value.isFinite) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? fallback;
+    return fallback;
+  }
+
+  static int _validatedLastAyah({
+    required int surahNumber,
+    required int ayahNumber,
+  }) {
+    final ayahCount = _surahAyahCounts[surahNumber - 1];
+    return ayahNumber.clamp(1, ayahCount).toInt();
+  }
+
+  static bool _isValidDateKey(String value) {
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return false;
+    final parts = value.split('-').map(int.parse).toList(growable: false);
+    final date = DateTime(parts[0], parts[1], parts[2]);
+    return date.year == parts[0] && date.month == parts[1] && date.day == parts[2];
+  }
+
+  static bool _isSafeWirdId(String value) =>
+      value.isNotEmpty && value.length <= 80 && RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(value);
+
+  static String _journalIdentity(JournalEntry entry) =>
+      '${entry.title}\\u0000${entry.body}\\u0000${entry.createdAtMillis}';
+}
+).hasMatch(value);
 
   static Map<String, Object?>? _parseAppearanceSettings(Object? raw) {
     if (raw == null) return null;
