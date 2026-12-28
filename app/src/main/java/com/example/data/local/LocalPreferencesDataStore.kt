@@ -123,6 +123,9 @@ class LocalPreferencesDataStore(private val context: Context) {
         val OVERLAY_QUIET_ENABLED = booleanPreferencesKey("overlay_quiet_enabled")
         val OVERLAY_QUIET_START = intPreferencesKey("overlay_quiet_start_minute")
         val OVERLAY_QUIET_END = intPreferencesKey("overlay_quiet_end_minute")
+        val OVERLAY_PAUSE_GAMES = booleanPreferencesKey("overlay_pause_games")
+        val OVERLAY_PAUSE_VIDEO = booleanPreferencesKey("overlay_pause_video")
+        val OVERLAY_PAUSE_CAMERA = booleanPreferencesKey("overlay_pause_camera")
         val FLOATING_DHIKR_DAILY_DATE = stringPreferencesKey("floating_dhikr_daily_date")
         val FLOATING_DHIKR_DAILY_COUNT = intPreferencesKey("floating_dhikr_daily_count")
         val FLOATING_DHIKR_STREAK = intPreferencesKey("floating_dhikr_streak")
@@ -182,6 +185,9 @@ class LocalPreferencesDataStore(private val context: Context) {
                 quietHoursEnabled = prefs[Keys.OVERLAY_QUIET_ENABLED] ?: false,
                 quietHoursStartMinute = (prefs[Keys.OVERLAY_QUIET_START] ?: 23 * 60).coerceIn(0, 1439),
                 quietHoursEndMinute = (prefs[Keys.OVERLAY_QUIET_END] ?: 6 * 60).coerceIn(0, 1439),
+                pauseGames = prefs[Keys.OVERLAY_PAUSE_GAMES] ?: false,
+                pauseVideo = prefs[Keys.OVERLAY_PAUSE_VIDEO] ?: false,
+                pauseCamera = prefs[Keys.OVERLAY_PAUSE_CAMERA] ?: false,
                 isOverlayActive = false
             )
         }
@@ -229,6 +235,9 @@ class LocalPreferencesDataStore(private val context: Context) {
             prefs[Keys.OVERLAY_QUIET_ENABLED] = settings.quietHoursEnabled
             prefs[Keys.OVERLAY_QUIET_START] = settings.quietHoursStartMinute.coerceIn(0, 1439)
             prefs[Keys.OVERLAY_QUIET_END] = settings.quietHoursEndMinute.coerceIn(0, 1439)
+            prefs[Keys.OVERLAY_PAUSE_GAMES] = settings.pauseGames
+            prefs[Keys.OVERLAY_PAUSE_VIDEO] = settings.pauseVideo
+            prefs[Keys.OVERLAY_PAUSE_CAMERA] = settings.pauseCamera
         }
     }
 
