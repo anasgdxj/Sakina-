@@ -143,28 +143,27 @@ void main() {
     _failLegacyMigration = true;
 
     await tester.pumpWidget(const SakeenahFlutterApp());
-    await tester.pumpAndSettle();
+    final migrationError = find.text(
+      'تعذّر استيراد بعض بيانات نور. لم تُحذف بيانات المصدر، ويمكن إعادة المحاولة.',
+    );
+    await _pumpUntilFound(tester, migrationError);
 
     expect(find.text('الآن'), findsOneWidget);
     expect(find.text('العبادة'), findsOneWidget);
     expect(find.text('الزاد'), findsOneWidget);
-    expect(
-      find.text('تعذّر استيراد بعض بيانات نور. لم تُحذف بيانات المصدر، ويمكن إعادة المحاولة.'),
-      findsOneWidget,
-    );
 
     await tester.tap(find.text('العبادة'));
-    await tester.pumpAndSettle();
+    await _pumpTransition(tester);
     expect(find.text('مواقيت الصلاة'), findsOneWidget);
 
     _failLegacyMigration = false;
     await tester.tap(find.byKey(const ValueKey('migration_retry')));
-    await tester.pumpAndSettle();
+    for (var frame = 0; frame < 20 && migrationError.evaluate().isNotEmpty; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('الآن'), findsNothing);
     expect(find.text('مواقيت الصلاة'), findsOneWidget);
-    expect(
-      find.text('تعذّر استيراد بعض بيانات نور. لم تُحذف بيانات المصدر، ويمكن إعادة المحاولة.'),
-      findsNothing,
-    );
+    expect(migrationError, findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
