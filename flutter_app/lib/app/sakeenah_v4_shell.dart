@@ -7,13 +7,14 @@ import '../core/bridge/android_native_bridge.dart';
 
 import '../core/theme/sakeenah_theme.dart';
 
+import '../data/quran_reader_store.dart';
 import '../design/sakeenah_v4_tokens.dart';
 import '../features/account/account_screen.dart';
 import '../features/now/now_screen.dart';
 import '../features/provisions/provisions_screen.dart';
 import '../features/worship/adhkar/adhkar_screen.dart';
 import '../features/worship/prayer/prayer_times_screen.dart';
-import '../features/worship/quran/quran_reader_screen.dart';
+import '../ui/screens/quran_reader_screen.dart';
 import '../features/worship/worship_screen.dart';
 
 enum SakeenahWorld { now, worship, provisions }
@@ -50,6 +51,8 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   SakeenahWorld _world = SakeenahWorld.now;
   StreamSubscription<Map<String, dynamic>>? _audioSubscription;
   Map<String, dynamic> _audioState = const <String, dynamic>{};
+  int _selectedSurahNumber = 1;
+  String? _dismissedAudioError;
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
   bool get _hasActiveAudio {
@@ -147,13 +150,62 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
     );
   }
 
-  void _openQuran() {
-    Navigator.of(context).push(
+  void _openQuran() => unawaited(_openQuranReader());
+
+  Future<void> _openQuranReader() async {
+    var selectedSurah = _selectedSurahNumber;
+    try {
+      final lastRead = await QuranReaderStore.loadLastRead();
+      final savedSurah = lastRead?['surah'];
+      if (savedSurah is int && savedSurah >= 1 && savedSurah <= 114) {
+        selectedSurah = savedSurah;
+      }
+    } catch (_) {
+      // Keep the last valid in-memory surah when local progress is unavailable.
+    }
+    if (!mounted) return;
+    setState(() => _selectedSurahNumber = selectedSurah);
+
+    final audioStream = AndroidNativeBridge.observeAudioState();
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SakeenahQuranReaderScreen(
-          palette: _currentPalette(),
-          isArabic: _isArabic,
-          materialStyle: widget.materialStyle,
+        builder: (_) => StreamBuilder<Map<String, dynamic>>(
+          stream: audioStream,
+          initialData: _audioState,
+          builder: (context, snapshot) {
+            final state = snapshot.data ?? _audioState;
+            final nativeError = state['errorMessage']?.toString();
+            final visibleError = nativeError == _dismissedAudioError
+                ? null
+                : nativeError;
+            final legacyPalette = SakeenahSanctuaryPalette.resolve(
+              mode: widget.themeMode,
+              platformBrightness:
+                  widget.themeMode == SakeenahThemeMode.obsidianNight
+                      ? Brightness.dark
+                      : Brightness.light,
+              now: DateTime.now(),
+            );
+            return QuranReaderScreen(
+              palette: legacyPalette,
+              isArabic: _isArabic,
+              selectedSurahNumber: _selectedSurahNumber,
+              isAudioPlaying: state['isPlaying'] == true,
+              playingSurah:
+                  (state['activeSurahNumber'] as num?)?.toInt() ?? 0,
+              playingAyah:
+                  (state['activeAyahNumber'] as num?)?.toInt() ?? 0,
+              audioErrorMessage: visibleError,
+              onDismissAudioError: () {
+                if (!mounted) return;
+                setState(() => _dismissedAudioError = nativeError);
+              },
+              onSelectSurah: (number) {
+                if (!mounted || number < 1 || number > 114) return;
+                setState(() => _selectedSurahNumber = number);
+              },
+            );
+          },
         ),
       ),
     );
