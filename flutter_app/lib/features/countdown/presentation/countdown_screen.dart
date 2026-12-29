@@ -37,13 +37,6 @@ class _CountdownScreenState extends State<CountdownScreen> {
     });
   }
 
-  @override
-  void didUpdateWidget(covariant CountdownScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.startDate != widget.startDate) {
-      setState(() => _now = DateTime.now());
-    }
-  }
 
   @override
   void dispose() {
@@ -251,7 +244,6 @@ class _CountdownUnit extends StatelessWidget {
               color: AppColors.ivory,
               fontSize: 25,
               fontWeight: FontWeight.w800,
-              fontFeatures: const [],
             ),
           ),
           const SizedBox(height: 3),
