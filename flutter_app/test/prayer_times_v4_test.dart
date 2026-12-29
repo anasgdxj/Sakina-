@@ -77,7 +77,11 @@ void main() {
     );
     await tester.tap(find.text('اختيار المدينة يدويًا'));
     await tester.pump(const Duration(milliseconds: 350));
-
+    await tester.scrollUntilVisible(
+      find.text('القاهرة'),
+      180,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('القاهرة'), findsOneWidget);
     await tester.tap(find.text('القاهرة').last);
     await tester.pump();
@@ -108,7 +112,7 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool('prayer_uses_device_location'), isFalse);
     expect(preferences.getBool('prayer_reminders_enabled'), isFalse);
-    expect(find.text('استخدم موقعي الحالي'), findsOneWidget);
+    expect(find.text('استخدام موقعي الحالي'), findsOneWidget);
     expect(find.text('تفعيل تنبيهات الأذان'), findsOneWidget);
   });
 }
