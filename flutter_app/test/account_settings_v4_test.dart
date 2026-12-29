@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/core/bridge/android_native_bridge.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
@@ -54,6 +55,11 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: SakeenahAccountScreen(
         locale: const Locale('ar'),
         themeMode: SakeenahThemeMode.system,
@@ -118,14 +124,15 @@ void main() {
 
     final scrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      find.text('ساعات الهدوء'),
-      360,
+      find.byKey(const Key('quiet-hours-toggle')),
+      160,
       scrollable: scrollable,
     );
-    await tester.ensureVisible(find.byKey(const Key('quiet-hours-toggle')));
-    expect(find.byKey(const Key('quiet-hours-toggle')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('quiet-hours-toggle')));
+    await tester.pumpAndSettle();
+    final quietHoursToggle =
+        find.byKey(const Key('quiet-hours-toggle')).hitTestable();
+    expect(quietHoursToggle, findsOneWidget);
+    await tester.tap(quietHoursToggle);
     await tester.pumpAndSettle();
 
     final firstSave = calls.lastWhere(
@@ -139,12 +146,16 @@ void main() {
     });
     expect(quietHours['enabled'], isTrue);
 
-    await tester.ensureVisible(
+    await tester.scrollUntilVisible(
       find.byKey(const Key('quiet-hours-prayer-exemption-toggle')),
+      160,
+      scrollable: scrollable,
     );
-    await tester.tap(
-      find.byKey(const Key('quiet-hours-prayer-exemption-toggle')),
-    );
+    await tester.pumpAndSettle();
+    final prayerExemptionToggle =
+        find.byKey(const Key('quiet-hours-prayer-exemption-toggle')).hitTestable();
+    expect(prayerExemptionToggle, findsOneWidget);
+    await tester.tap(prayerExemptionToggle);
     await tester.pumpAndSettle();
 
     final lastSave = calls.lastWhere(
