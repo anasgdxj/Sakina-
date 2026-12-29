@@ -240,7 +240,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       darkTheme: _buildMaterialTheme(Brightness.dark),
       builder: (context, child) {
         return Directionality(
-          textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+          textDirection: TextDirection.rtl,
           child: child ?? const SizedBox.shrink(),
         );
       },
