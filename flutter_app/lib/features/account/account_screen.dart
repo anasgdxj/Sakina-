@@ -41,7 +41,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   int _quietHoursEndMinute = 7 * 60;
   String? _quietHoursError;
   String? _error;
-  late Locale _locale;
   late SakeenahThemeMode _themeMode;
 
   bool get _isArabic => true;
@@ -53,7 +52,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   @override
   void initState() {
     super.initState();
-    _locale = widget.locale;
     _themeMode = widget.themeMode;
     _refreshAccount();
     _loadQuietHours();
@@ -63,7 +61,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   @override
   void didUpdateWidget(covariant SakeenahAccountScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.locale != widget.locale) _locale = widget.locale;
     if (oldWidget.themeMode != widget.themeMode) _themeMode = widget.themeMode;
   }
 
