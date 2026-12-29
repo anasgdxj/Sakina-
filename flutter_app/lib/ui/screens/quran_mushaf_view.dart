@@ -501,24 +501,6 @@ extension _QuranMushafView on _QuranReaderScreenState {
       if (ayah.ayahNumber == 1) {
         flush();
         blocks.add(_surahBanner(palette, _surahs[ayah.surahNumber - 1], background: readingSurface, foreground: readingInk));
-        if (ayah.surahNumber != 1 && ayah.surahNumber != 9) {
-          blocks.add(
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Amiri',
-                  color: readingInk,
-                  fontSize: _fontSize,
-                  height: 2.35,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ),
-          );
-        }
       }
       final isPlaying = widget.isAudioPlaying &&
           widget.playingSurah == ayah.surahNumber &&
