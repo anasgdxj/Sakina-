@@ -104,6 +104,8 @@ void main() {
   testWidgets('the active Worship route opens the 604-page Mushaf reader',
       (tester) async {
     await _loadMushafFonts();
+    await tester.pump();
+    await tester.pumpAndSettle();
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -130,33 +132,24 @@ void main() {
     expect(find.text('المصحف الشريف'), findsOneWidget);
     expect(find.textContaining('صفحة ١ من ٦٠٤'), findsOneWidget);
 
-    final mushafPager = tester.widget<PageView>(find.byType(PageView));
-    final pageController = mushafPager.controller as PageController;
-    debugPrint('MUSHAF_PAGE_BEFORE=${pageController.page}');
     await tester.fling(
       find.byType(PageView),
-      const Offset(-320, 0),
+      const Offset(320, 0),
       1400,
     );
     await tester.pumpAndSettle();
-    debugPrint('MUSHAF_PAGE_AFTER_LEFT=${pageController.page}');
-    if ((pageController.page ?? 0).round() == 0) {
-      await tester.fling(
-        find.byType(PageView),
-        const Offset(320, 0),
-        1400,
-      );
-      await tester.pumpAndSettle();
-      debugPrint('MUSHAF_PAGE_AFTER_RIGHT=${pageController.page}');
-    }
+
+    final mushafPager = tester.widget<PageView>(find.byType(PageView));
+    final pageController = mushafPager.controller as PageController;
     expect(
       pageController.page?.round(),
       1,
-      reason: 'The full Mushaf must turn from page one to page two by a horizontal swipe.',
+      reason: 'In RTL, swiping right must turn the Mushaf from page one to page two.',
     );
     expect(find.textContaining('صفحة ٢ من ٦٠٤'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 250));
   });
 }
