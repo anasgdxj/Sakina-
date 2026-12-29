@@ -50,42 +50,26 @@ void main() {
         .setMockMethodCallHandler(_native, null);
   });
 
-  testWidgets(
-      'keeps language selection in account settings without appearance controls',
-      (tester) async {
-    final localeChanges = <Locale>[];
-    final themeChanges = <SakeenahThemeMode>[];
-
+  testWidgets('keeps the account settings Arabic-only', (tester) async {
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
       home: SakeenahAccountScreen(
         locale: const Locale('ar'),
         themeMode: SakeenahThemeMode.system,
-        onLocaleChanged: localeChanges.add,
-        onThemeModeChanged: themeChanges.add,
+        onLocaleChanged: (_) {},
+        onThemeModeChanged: (_) {},
       ),
     ));
     await tester.pumpAndSettle();
 
-    final scrollable = find.byType(Scrollable).first;
-    final localeTile = find.ancestor(
-      of: find.text('English'),
-      matching: find.byType(RadioListTile<String>),
-    );
-    await tester.scrollUntilVisible(
-      localeTile,
-      240,
-      scrollable: scrollable,
-    );
-    await tester.ensureVisible(localeTile.first);
-    await tester.tap(localeTile.first);
-    await tester.pumpAndSettle();
-
-    expect(localeChanges, [const Locale('en')]);
-    expect(tester.widget<RadioListTile<String>>(localeTile.first).groupValue, 'en');
-    expect(find.text('المظهر'), findsNothing);
-    expect(find.text('Day'), findsNothing);
-    expect(find.text('Night'), findsNothing);
-    expect(themeChanges, isEmpty);
+    expect(find.text('اللغة'), findsNothing);
+    expect(find.text('العربية'), findsNothing);
+    expect(find.text('English'), findsNothing);
+    expect(find.text('Türkçe'), findsNothing);
+    expect(find.byType(RadioListTile<String>), findsNothing);
+    expect(find.text('الإعدادات'), findsOneWidget);
+    expect(find.text('المظهر'), findsOneWidget);
   });
 
   testWidgets('shows appearance controls in settings and persists selections',
