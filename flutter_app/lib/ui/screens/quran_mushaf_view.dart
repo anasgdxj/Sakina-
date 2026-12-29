@@ -10,6 +10,19 @@ String _toArabicIndic(int value) {
   return buffer.toString();
 }
 
+int? _parseLocalizedReaderInteger(String value) {
+  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+  final normalized = value.trim().split('').map((character) {
+    final arabicIndex = arabicDigits.indexOf(character);
+    if (arabicIndex >= 0) return '$arabicIndex';
+    final persianIndex = persianDigits.indexOf(character);
+    if (persianIndex >= 0) return '$persianIndex';
+    return character;
+  }).join();
+  return int.tryParse(normalized);
+}
+
 /// Page-by-page Madani mushaf reader: continuous verse text per page with
 /// verse-end markers, swiping between the 604 pages like a printed mushaf.
 extension _QuranMushafView on _QuranReaderScreenState {
@@ -270,8 +283,8 @@ extension _QuranMushafView on _QuranReaderScreenState {
                 const SizedBox(width: 8),
                 FilledButton(
                   onPressed: () async {
-                    final surah = int.tryParse(surahController.text.trim());
-                    final ayah = int.tryParse(ayahController.text.trim());
+                    final surah = _parseLocalizedReaderInteger(surahController.text);
+                    final ayah = _parseLocalizedReaderInteger(ayahController.text);
                     if (surah == null || ayah == null ||
                         surah < 1 || surah > _surahs.length ||
                         ayah < 1 || ayah > _surahs[surah - 1].ayahs.length) {
@@ -353,7 +366,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
                   prefixIcon: Icon(Icons.numbers_rounded, color: palette.terracotta),
                 ),
                 onSubmitted: (value) {
-                  final page = int.tryParse(value);
+                  final page = _parseLocalizedReaderInteger(value);
                   if (page != null && page >= 1 && page <= 604) {
                     Navigator.of(ctx).pop();
                     _jumpToMushafPage(page - 1);

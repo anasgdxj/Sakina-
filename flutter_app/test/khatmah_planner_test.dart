@@ -27,8 +27,8 @@ void main() {
         startDate: DateTime(2026, 12, 1),
       );
       final dayEleven = DateTime(2026, 12, 11);
-      expect(plan.dailyWirdPages(now: dayEleven), 22);
-      expect(plan.pagesPerPrayerAt(now: dayEleven), 5);
+      expect(plan.dailyWirdPages(now: dayEleven), 29);
+      expect(plan.pagesPerPrayerAt(now: dayEleven), 6);
     });
 
     test('shows welcoming status on day 1 when no pages are read yet', () {

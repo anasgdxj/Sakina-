@@ -221,7 +221,7 @@ extension _QuranReaderActions on _QuranReaderScreenState {
                   children: [
                     Expanded(
                       child: Text(
-                        widget.isArabic ? 'راحة السطوع' : 'Reading brightness',
+                        widget.isArabic ? 'راحة إضاءة الصفحة' : 'Page brightness comfort',
                         style: TextStyle(color: palette.inkMuted, fontWeight: FontWeight.w700),
                       ),
                     ),
