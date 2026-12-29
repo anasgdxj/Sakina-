@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -215,7 +214,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       dateService: RamadanDateService(),
       ramadanHome: home,
       isArabic: _locale.languageCode == 'ar',
-      developerModeEnabled: kDebugMode,
+      developerModeEnabled: true,
     );
   }
 
