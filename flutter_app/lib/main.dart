@@ -144,14 +144,11 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   Future<void> _restoreUserPreferences() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final savedLang = prefs.getString('app_locale');
       final savedTheme = prefs.getString('app_theme_mode');
       final savedMaterial = prefs.getString('app_material_style');
       if (!mounted) return;
       setState(() {
-        if (savedLang != null && ['ar', 'en', 'tr'].contains(savedLang)) {
-          _locale = Locale(savedLang);
-        }
+        _locale = const Locale('ar');
         if (savedTheme != null) {
           _themeMode = SakeenahThemeMode.fromId(savedTheme);
         }
@@ -224,13 +221,13 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
 
   @override
   Widget build(BuildContext context) {
-    final isRtl = _locale.languageCode == 'ar';
+    const isRtl = true;
 
     return MaterialApp(
       title: 'سَكِينَة',
       debugShowCheckedModeBanner: false,
       locale: _locale,
-      supportedLocales: const [Locale('ar'), Locale('en'), Locale('tr')],
+      supportedLocales: const [Locale('ar')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
