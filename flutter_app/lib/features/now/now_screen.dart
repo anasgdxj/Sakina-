@@ -329,8 +329,8 @@ class _NowScreenState extends State<NowScreen> {
             PopupMenuItem<String>(
               value: 'theme:sage',
               child: _appearanceChoice(
-                Icons.eco_outlined,
-                _isArabic ? 'أخضر نباتي' : 'Botanical sage',
+                Icons.auto_awesome_rounded,
+                _isArabic ? 'تلقائي حسب الوقت' : 'Automatic by time',
                 widget.themeMode == SakeenahThemeMode.system,
               ),
             ),

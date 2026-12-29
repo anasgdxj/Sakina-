@@ -53,6 +53,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   Map<String, dynamic> _audioState = const <String, dynamic>{};
   int _selectedSurahNumber = 1;
   int _quranReadRefreshToken = 0;
+  Timer? _chronoTimer;
   String? _dismissedAudioError;
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
@@ -64,6 +65,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   @override
   void initState() {
     super.initState();
+    _scheduleChronoRefresh();
     _audioSubscription = AndroidNativeBridge.observeAudioState().listen(
       (event) {
         if (!mounted) return;
@@ -85,7 +87,37 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   }
 
   @override
+  void didUpdateWidget(covariant SakeenahV4Shell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.themeMode != widget.themeMode) {
+      _scheduleChronoRefresh();
+    }
+  }
+
+  void _scheduleChronoRefresh() {
+    _chronoTimer?.cancel();
+    if (widget.themeMode != SakeenahThemeMode.system) return;
+    final now = DateTime.now();
+    final boundaries = <DateTime>[
+      DateTime(now.year, now.month, now.day, 5),
+      DateTime(now.year, now.month, now.day, 10),
+      DateTime(now.year, now.month, now.day, 16),
+      DateTime(now.year, now.month, now.day, 19),
+    ];
+    final upcoming = boundaries.where((time) => time.isAfter(now)).toList();
+    final next = upcoming.isNotEmpty
+        ? upcoming.first
+        : DateTime(now.year, now.month, now.day + 1, 5);
+    _chronoTimer = Timer(next.difference(now), () {
+      if (!mounted || widget.themeMode != SakeenahThemeMode.system) return;
+      setState(() {});
+      _scheduleChronoRefresh();
+    });
+  }
+
+  @override
   void dispose() {
+    _chronoTimer?.cancel();
     _audioSubscription?.cancel();
     super.dispose();
   }

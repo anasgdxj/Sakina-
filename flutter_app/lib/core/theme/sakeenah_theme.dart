@@ -103,7 +103,11 @@ class SakeenahSanctuaryPalette {
   }) {
     final moment = now ?? DateTime.now();
     final period = SakeenahChronoColors.phaseAt(moment);
-    final isDark = mode != SakeenahThemeMode.clayLight;
+    final isDark = switch (mode) {
+      SakeenahThemeMode.clayLight => false,
+      SakeenahThemeMode.obsidianNight => true,
+      SakeenahThemeMode.system => period == SakeenahChronoPhase.night,
+    };
 
     final accent = switch (period) {
       SakeenahChronoPhase.dawn => const Color(0xFF927B62),
