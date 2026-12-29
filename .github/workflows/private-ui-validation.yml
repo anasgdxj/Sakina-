@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - work/sakeenah-private-ui-functional-audit-20261229
+      - work/sakeenah-private-candidate-20261229
 
 permissions:
   contents: read
