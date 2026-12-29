@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../app/sakeenah_v4_shell.dart';
 import '../../design/sakeenah_v4_tokens.dart';
-import '../now/now_day_repository.dart';
 import '../account/account_screen.dart';
 import '../now/now_day_repository.dart';
 import '../worship/adhkar/adhkar_screen.dart';
@@ -151,7 +150,7 @@ class _RamadanNavigationShellState extends State<_RamadanNavigationShell> {
   }
 
   void _selectTab(int index) {
-    if (index < 0 || index >= _destinations.length) return;
+    if (index < 0 || index >= 5) return;
     if (_selectedIndex == index) return;
     setState(() => _selectedIndex = index);
   }
