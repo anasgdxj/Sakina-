@@ -160,9 +160,10 @@ class _QiblaCompassScreenState extends State<QiblaCompassScreen> {
     final palette = _palette;
     final qiblaBearing = _staticBearing;
     final compassDirection = _direction?.direction ?? 0;
-    final arrowAngle = _sensorAvailable
-        ? _direction!.qiblah * math.pi / 180
-        : qiblaBearing * math.pi / 180;
+    final relativeQibla = _sensorAvailable
+        ? (qiblaBearing - _direction!.direction + 360) % 360
+        : qiblaBearing;
+    final arrowAngle = relativeQibla * math.pi / 180;
     final displayedOffset = _sensorAvailable ? _direction!.offset : qiblaBearing;
 
     return Scaffold(
