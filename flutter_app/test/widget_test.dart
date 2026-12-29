@@ -168,8 +168,10 @@ void main() {
 
   testWidgets('the three new worlds expose their core destinations',
       (tester) async {
-    await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
+    await tester.pumpWidget(const SakeenahFlutterApp());
     await _pumpUntilFound(tester, find.text('الآن'));
+    expect(find.byKey(const ValueKey<String>('ramadan-countdown')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('ramadan-bottom-navigation')), findsNothing);
 
     expect(find.text('الآن'), findsOneWidget);
     expect(find.text('العبادة'), findsOneWidget);
