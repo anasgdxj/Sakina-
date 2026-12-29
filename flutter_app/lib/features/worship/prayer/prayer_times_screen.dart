@@ -647,7 +647,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                 color: palette.ink,
               )),
           subtitle: isNext
-              ? Text(_isArabic ? 'الصلاة القادمة' : 'Next prayer',
+              ? Text(_isArabic ? 'التالية' : 'UP NEXT',
                   style: SakeenahV4Type.meta(palette).copyWith(color: palette.copper))
               : null,
           trailing: Text(_timeText(prayer.time),
