@@ -6,6 +6,40 @@ const int kTotalMushafPages = 604;
 /// Common Khatmah target durations (days).
 const List<int> kKhatmahPresetDays = <int>[7, 15, 30, 60];
 
+/// Counts Quran pages recorded within one Khatmah plan's calendar-date range.
+///
+/// Habit history is retained for up to 365 days, so a new plan must not inherit
+/// reading logged before its start date. Invalid dates, future dates and invalid
+/// page values are ignored; the result never exceeds one Mushaf.
+int quranPagesReadDuringPlan(
+  Iterable<Map<String, dynamic>> logs, {
+  required DateTime startDate,
+  DateTime? throughDate,
+}) {
+  final firstDay = DateTime(startDate.year, startDate.month, startDate.day);
+  final lastReference = throughDate ?? DateTime.now();
+  final lastDay = DateTime(lastReference.year, lastReference.month, lastReference.day);
+  if (lastDay.isBefore(firstDay)) return 0;
+
+  var totalPages = 0;
+  for (final log in logs) {
+    final rawDate = log['dateKey'];
+    if (rawDate is! String) continue;
+    final parsedDate = DateTime.tryParse(rawDate);
+    if (parsedDate == null) continue;
+
+    final logDay = DateTime(parsedDate.year, parsedDate.month, parsedDate.day);
+    if (logDay.isBefore(firstDay) || logDay.isAfter(lastDay)) continue;
+
+    final rawPages = log['quranPagesRead'];
+    if (rawPages is! num) continue;
+    final pages = rawPages.toInt().clamp(0, kTotalMushafPages).toInt();
+    totalPages = (totalPages + pages).clamp(0, kTotalMushafPages).toInt();
+    if (totalPages == kTotalMushafPages) return totalPages;
+  }
+  return totalPages;
+}
+
 /// Schedule pacing status for an active Khatmah plan.
 enum KhatmahPaceStatus {
   completed,
@@ -71,6 +105,9 @@ class KhatmahPlan {
   /// High-level pacing status relative to [now].
   KhatmahPaceStatus paceStatus({DateTime? now}) {
     if (isCompleted) return KhatmahPaceStatus.completed;
+    if (safeCurrentPage == 0 && elapsedDays(now: now) == 0) {
+      return KhatmahPaceStatus.onTrack;
+    }
     final delta = pageDelta(now: now);
     if (delta >= pagesPerDay) return KhatmahPaceStatus.ahead;
     if (delta >= 0) return KhatmahPaceStatus.onTrack;
@@ -111,6 +148,9 @@ class KhatmahPlan {
 
   /// Human-readable status summary in Arabic or English.
   String statusLabel({required bool isArabic, DateTime? now}) {
+    if (!isCompleted && safeCurrentPage == 0 && elapsedDays(now: now) == 0) {
+      return isArabic ? 'ابدأ ورد اليوم' : "Start today's wird";
+    }
     final status = paceStatus(now: now);
     final deltaAbs = pageDelta(now: now).abs();
     if (isArabic) {

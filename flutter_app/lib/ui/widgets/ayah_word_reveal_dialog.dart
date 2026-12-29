@@ -118,7 +118,7 @@ class _AyahWordRevealDialogState extends State<AyahWordRevealDialog> {
                 alignment: Alignment.center,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: palette.surfaceSubtle,
+                  color: palette.surfaceMuted,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: palette.hairline),
                 ),

@@ -15,6 +15,66 @@ class AndroidNativeBridge {
   static const EventChannel _assistantEvents = EventChannel('com.aistudio.sakeenah/assistant_stream');
 
   /// Read spaced-repetition memorization records from the shared Android Room database.
+  static Future<Set<String>> getQuranBookmarks() async {
+    if (!_isAndroid) return <String>{};
+    final rows = await _method.invokeListMethod<dynamic>('getQuranBookmarks') ?? const [];
+    return rows.whereType<String>().where((value) {
+      final parts = value.split(':');
+      if (parts.length != 2) return false;
+      final surah = int.tryParse(parts[0]);
+      final ayah = int.tryParse(parts[1]);
+      return surah != null && ayah != null && surah >= 1 && surah <= 114 && ayah >= 1;
+    }).toSet();
+  }
+
+  static Future<Map<String, dynamic>> getQuranReciterPreference() async {
+    if (!_isAndroid) {
+      return const <String, dynamic>{
+        'hasExplicitValue': false,
+        'reciterId': 'ar.alafasy',
+      };
+    }
+    final result = await _method.invokeMapMethod<String, dynamic>(
+      'getQuranReciterPreference',
+    );
+    if (result == null) {
+      throw PlatformException(
+        code: 'EMPTY_QURAN_RECITER_PREFERENCE',
+        message: 'Android did not return the saved Quran reciter.',
+      );
+    }
+    return result;
+  }
+
+  static Future<String> setQuranReciterPreference(String reciterId) async {
+    if (!_isAndroid) return reciterId;
+    final saved = await _method.invokeMethod<String>(
+      'setQuranReciterPreference',
+      <String, Object?>{'reciterId': reciterId},
+    );
+    if (saved != reciterId) {
+      throw PlatformException(
+        code: 'QURAN_RECITER_SAVE_NOT_CONFIRMED',
+        message: 'Android did not confirm the selected Quran reciter.',
+      );
+    }
+    return saved!;
+  }
+
+  static Future<bool> setQuranBookmark({
+    required int surahNumber,
+    required int ayahNumber,
+    required bool saved,
+  }) async {
+    if (!_isAndroid) return saved;
+    return await _method.invokeMethod<bool>('setQuranBookmark', {
+          'surahNumber': surahNumber,
+          'ayahNumber': ayahNumber,
+          'saved': saved,
+        }) ??
+        false;
+  }
+
   static Future<List<Map<String, dynamic>>> getHifzProgress() async {
     if (!_isAndroid) return const [];
     final rows = await _method.invokeListMethod<dynamic>('getHifzProgress') ?? const [];
@@ -93,6 +153,27 @@ class AndroidNativeBridge {
     final rows = await _method.invokeListMethod<dynamic>('deleteDhikrBookmark', {'id': id}) ?? const [];
     return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
   }
+  /// Archive and import Noor user data exactly once before the redesigned experience opens.
+  /// The native importer verifies SHA-256 manifests and keeps the source archive for recovery.
+  static Future<Map<String, dynamic>> ensureLegacyNoorDataMigrated() async {
+    if (!_isAndroid) return const <String, dynamic>{'status': 'not_required'};
+    try {
+      final result = await _method.invokeMapMethod<String, dynamic>(
+        'ensureLegacyNoorDataMigrated',
+      );
+      if (result == null || result['status'] != 'complete') {
+        throw PlatformException(
+          code: 'NOOR_DATA_MIGRATION_FAILED',
+          message: 'Android did not confirm the Noor data archive and import.',
+        );
+      }
+      return result;
+    } on MissingPluginException {
+      if (kReleaseMode) rethrow;
+      return const <String, dynamic>{'status': 'not_available_in_preview'};
+    }
+  }
+
   static const EventChannel _shortcutEvents = EventChannel('com.aistudio.sakeenah/shortcut_events');
 
   @visibleForTesting
@@ -100,6 +181,47 @@ class AndroidNativeBridge {
 
   static bool get _isAndroid =>
       !kIsWeb && (androidOverrideForTesting ?? (defaultTargetPlatform == TargetPlatform.android));
+
+  /// True when persistent personal records are backed by the Android Room database.
+  static bool get usesAndroidNativeStorage => _isAndroid;
+
+  static Future<List<Map<String, dynamic>>> getLocalJournalEntries() async {
+    if (!_isAndroid) return const <Map<String, dynamic>>[];
+    final rows = await _method.invokeListMethod<dynamic>('getLocalJournalEntries') ?? const [];
+    return rows
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+
+  static Future<Map<String, dynamic>?> saveLocalJournalEntry({
+    required String id,
+    required String title,
+    required String body,
+    required String moodKey,
+    required String hijriDate,
+    required int createdAtMillis,
+  }) async {
+    if (!_isAndroid) return null;
+    return _method.invokeMapMethod<String, dynamic>('saveLocalJournalEntry', {
+      'id': id,
+      'title': title,
+      'body': body,
+      'moodKey': moodKey,
+      'hijriDate': hijriDate,
+      'createdAtMillis': createdAtMillis,
+    });
+  }
+
+  static Future<bool> deleteLocalJournalEntry(String id) async {
+    if (!_isAndroid) return false;
+    return await _method.invokeMethod<bool>(
+          'deleteLocalJournalEntry',
+          <String, Object?>{'id': id},
+        ) ??
+        false;
+  }
+
 
   /// Read the current Hijri date and lunar phase from the native Android calendar engine.
   static Future<Map<String, dynamic>> getHijriSnapshot() async {
@@ -140,6 +262,7 @@ class AndroidNativeBridge {
     required String methodId,
     required String timeZoneId,
     required bool usesDeviceTimeZone,
+    bool? notificationsEnabled,
   }) async {
     if (!_isAndroid) return true;
     return await _method.invokeMethod<bool>('savePrayerPreferences', {
@@ -149,8 +272,77 @@ class AndroidNativeBridge {
           'methodId': methodId,
           'timeZoneId': timeZoneId,
           'usesDeviceTimeZone': usesDeviceTimeZone,
+          if (notificationsEnabled != null)
+            'notificationsEnabled': notificationsEnabled,
         }) ??
         false;
+  }
+
+  static Future<Map<String, dynamic>> getPersonalProgressSnapshot() async {
+    if (!_isAndroid) {
+      return const <String, dynamic>{
+        'schemaVersion': 1,
+        'hasReadingPosition': false,
+        'lastReadSurah': 1,
+        'lastReadAyah': 1,
+        'hasTasbihTotal': false,
+        'tasbihTotalCount': 0,
+        'hasDailyQuranGoal': false,
+        'dailyQuranGoalPages': 4,
+      };
+    }
+    final result = await _method.invokeMapMethod<String, dynamic>('getPersonalProgressSnapshot');
+    if (result == null) {
+      throw PlatformException(
+        code: 'EMPTY_PERSONAL_PROGRESS',
+        message: 'Android did not return the saved worship progress.',
+      );
+    }
+    return result;
+  }
+
+  static Future<Map<String, dynamic>> mergePersonalProgressSnapshot({
+    required Map<String, dynamic> snapshot,
+  }) async {
+    if (!_isAndroid) return Map<String, dynamic>.from(snapshot);
+    final result = await _method.invokeMapMethod<String, dynamic>(
+      'mergePersonalProgressSnapshot',
+      <String, dynamic>{'snapshot': snapshot},
+    );
+    if (result == null) {
+      throw PlatformException(
+        code: 'EMPTY_PERSONAL_PROGRESS_RESTORE',
+        message: 'Android did not confirm the restored worship progress.',
+      );
+    }
+    return result;
+  }
+
+  static Future<bool> saveQuranReadingPosition({
+    required int surahNumber,
+    required int ayahNumber,
+  }) async {
+    if (!_isAndroid) return false;
+    return await _method.invokeMethod<bool>('saveQuranReadingPosition', {
+          'surahNumber': surahNumber,
+          'ayahNumber': ayahNumber,
+        }) ??
+        false;
+  }
+
+  static Future<int> saveTasbihTotalCount(int totalCount) async {
+    if (totalCount < 0) throw ArgumentError.value(totalCount, 'totalCount');
+    if (!_isAndroid) return totalCount;
+    final value = await _method.invokeMethod<int>('saveTasbihTotalCount', {
+      'totalCount': totalCount,
+    });
+    if (value == null) {
+      throw PlatformException(
+        code: 'EMPTY_TASBIH_SAVE',
+        message: 'Android did not confirm the saved tasbih count.',
+      );
+    }
+    return value;
   }
 
   static Future<Map<String, dynamic>> getQuietHoursSettings() async {
@@ -565,6 +757,69 @@ class AndroidNativeBridge {
     return await _method.invokeMethod<String>('installAppUpdate') ?? 'failed';
   }
 
+  /// Read every Room-backed personal record for the explicit local backup flow.
+  static Future<Map<String, dynamic>> exportLocalDataBackupSnapshot() async {
+    if (!_isAndroid) {
+      return <String, dynamic>{
+        'schemaVersion': 1,
+        'bookmarks': <Map<String, dynamic>>[],
+        'khatmahPlans': <Map<String, dynamic>>[],
+        'habitLogs': <Map<String, dynamic>>[],
+        'customDhikrs': <Map<String, dynamic>>[],
+        'hifzProgress': <Map<String, dynamic>>[],
+        'researchNotes': <Map<String, dynamic>>[],
+      };
+    }
+    final result = await _method.invokeMapMethod<String, dynamic>(
+      'exportLocalDataBackupSnapshot',
+    );
+    if (result == null || result['schemaVersion'] != 1) {
+      throw PlatformException(
+        code: 'LOCAL_BACKUP_EXPORT_FAILED',
+        message: 'Android did not return a valid local-data snapshot.',
+      );
+    }
+    return result;
+  }
+
+  /// Merge Room-backed records transactionally. Existing user rows are never cleared.
+  static Future<Map<String, dynamic>> restoreLocalDataBackupSnapshot({
+    required Map<String, dynamic> snapshot,
+    required List<String> quranBookmarks,
+  }) async {
+    if (!_isAndroid) {
+      return <String, dynamic>{
+        'addedLocalBookmarks': 0,
+        'addedKhatmahPlans': 0,
+        'updatedKhatmahPlans': 0,
+        'mergedHabitDays': 0,
+        'addedCustomDhikrs': 0,
+        'updatedCustomDhikrs': 0,
+        'addedHifzEntries': 0,
+        'updatedHifzEntries': 0,
+        'addedResearchNotes': 0,
+      };
+    }
+    final result = await _method.invokeMapMethod<String, dynamic>(
+      'restoreLocalDataBackupSnapshot',
+      <String, dynamic>{
+        'snapshot': snapshot,
+        'quranBookmarks': quranBookmarks,
+      },
+    );
+    return result ?? <String, dynamic>{
+      'addedLocalBookmarks': 0,
+      'addedKhatmahPlans': 0,
+      'updatedKhatmahPlans': 0,
+      'mergedHabitDays': 0,
+      'addedCustomDhikrs': 0,
+      'updatedCustomDhikrs': 0,
+      'addedHifzEntries': 0,
+      'updatedHifzEntries': 0,
+      'addedResearchNotes': 0,
+    };
+  }
+
   static Future<bool> exportBackupJson(String json) async {
     if (!_isAndroid) {
       throw UnsupportedError('Backup export currently requires Android document storage.');
@@ -616,10 +871,18 @@ class AndroidNativeBridge {
   }
 
   /// بث اتجاه البوصلة الفوري بالدرجات من مستشعرات أندرويد الأصلية
-  static Stream<double> observeQiblaAzimuth() {
+  static Stream<double> observeQiblaAzimuth({
+    double? latitude,
+    double? longitude,
+    double altitude = 0,
+  }) {
     if (!_isAndroid) return const Stream.empty();
     return _qiblaEvents
-        .receiveBroadcastStream()
+        .receiveBroadcastStream({
+          if (latitude != null) 'latitude': latitude,
+          if (longitude != null) 'longitude': longitude,
+          'altitude': altitude,
+        })
         .map((event) => (event as num).toDouble());
   }
 
@@ -699,9 +962,9 @@ class AndroidNativeBridge {
   }
 
   static Future<Map<String, dynamic>> getFloatingAdhkarStatus() async {
-    if (!_isAndroid) return const {'permissionGranted': false, 'running': false};
+    if (!_isAndroid) return const {'permissionGranted': false, 'usageAccessGranted': false, 'running': false};
     final value = await _method.invokeMapMethod<String, dynamic>('getFloatingAdhkarStatus');
-    return value ?? const {'permissionGranted': false, 'running': false};
+    return value ?? const {'permissionGranted': false, 'usageAccessGranted': false, 'running': false};
   }
 
   static Future<List<Map<String, dynamic>>> getFloatingAdhkarStyles() async {
@@ -721,11 +984,21 @@ class AndroidNativeBridge {
         'fontSizeSp': 15.0,
         'autoDismissSeconds': 6,
         'repeatIntervalSeconds': 30,
+        'repeatIntervalMinutes': 15,
         'hapticEnabled': true,
+        'animationPreset': 'slide',
+        'passThroughEnabled': false,
+        'autoSpeak': false,
+        'quietHoursEnabled': false,
+        'quietHoursStartMinute': 1380,
+        'quietHoursEndMinute': 360,
+        'pauseGames': false,
+        'pauseVideo': false,
+        'pauseCamera': false,
       };
     }
     return await _method.invokeMapMethod<String, dynamic>('getFloatingAdhkarSettings') ??
-        <String, dynamic>{'selectedStyleId': 1, 'opacity': 0.92, 'fontSizeSp': 15.0, 'autoDismissSeconds': 6, 'repeatIntervalSeconds': 30, 'hapticEnabled': true};
+        <String, dynamic>{'selectedStyleId': 1, 'opacity': 0.92, 'fontSizeSp': 15.0, 'autoDismissSeconds': 6, 'repeatIntervalSeconds': 30, 'repeatIntervalMinutes': 15, 'hapticEnabled': true, 'animationPreset': 'slide', 'passThroughEnabled': false, 'autoSpeak': false, 'quietHoursEnabled': false, 'quietHoursStartMinute': 1380, 'quietHoursEndMinute': 360, 'pauseGames': false, 'pauseVideo': false, 'pauseCamera': false};
   }
 
   static Future<Map<String, dynamic>> updateFloatingAdhkarSettings({
@@ -734,7 +1007,17 @@ class AndroidNativeBridge {
     double? fontSizeSp,
     int? autoDismissSeconds,
     int? repeatIntervalSeconds,
+    int? repeatIntervalMinutes,
     bool? hapticEnabled,
+    String? animationPreset,
+    bool? passThroughEnabled,
+    bool? autoSpeak,
+    bool? quietHoursEnabled,
+    int? quietHoursStartMinute,
+    int? quietHoursEndMinute,
+    bool? pauseGames,
+    bool? pauseVideo,
+    bool? pauseCamera,
   }) async {
     if (!_isAndroid) throw UnsupportedError('Floating adhkar settings require Android.');
     final result = await _method.invokeMapMethod<String, dynamic>('updateFloatingAdhkarSettings', {
@@ -743,12 +1026,52 @@ class AndroidNativeBridge {
       if (fontSizeSp != null) 'fontSizeSp': fontSizeSp,
       if (autoDismissSeconds != null) 'autoDismissSeconds': autoDismissSeconds,
       if (repeatIntervalSeconds != null) 'repeatIntervalSeconds': repeatIntervalSeconds,
+      if (repeatIntervalMinutes != null) 'repeatIntervalMinutes': repeatIntervalMinutes,
       if (hapticEnabled != null) 'hapticEnabled': hapticEnabled,
+      if (animationPreset != null) 'animationPreset': animationPreset,
+      if (passThroughEnabled != null) 'passThroughEnabled': passThroughEnabled,
+      if (autoSpeak != null) 'autoSpeak': autoSpeak,
+      if (quietHoursEnabled != null) 'quietHoursEnabled': quietHoursEnabled,
+      if (quietHoursStartMinute != null) 'quietHoursStartMinute': quietHoursStartMinute,
+      if (quietHoursEndMinute != null) 'quietHoursEndMinute': quietHoursEndMinute,
+      if (pauseGames != null) 'pauseGames': pauseGames,
+      if (pauseVideo != null) 'pauseVideo': pauseVideo,
+      if (pauseCamera != null) 'pauseCamera': pauseCamera,
     });
     if (result == null) {
       throw PlatformException(code: 'EMPTY_OVERLAY_SETTINGS', message: 'Native overlay settings returned no data.');
     }
     return result;
+  }
+
+  static Future<Map<String, dynamic>> getFloatingAdhkarStats() async {
+    if (!_isAndroid) {
+      return const {'dailyCount': 0, 'lifetimeTotal': 0, 'streakDays': 0, 'dailyGoal': 100};
+    }
+    return await _method.invokeMapMethod<String, dynamic>('getFloatingAdhkarStats') ??
+        const {'dailyCount': 0, 'lifetimeTotal': 0, 'streakDays': 0, 'dailyGoal': 100};
+  }
+
+  static Future<Map<String, dynamic>> incrementFloatingAdhkarCount() async {
+    if (!_isAndroid) throw UnsupportedError('Floating adhkar counting requires Android.');
+    final value = await _method.invokeMapMethod<String, dynamic>('incrementFloatingAdhkarCount');
+    if (value == null) {
+      throw PlatformException(code: 'EMPTY_FLOATING_ADHKAR_COUNT', message: 'The counter returned no data.');
+    }
+    await refreshTasbihWidget();
+    return value;
+  }
+
+  static Future<bool> openFloatingAdhkarUsageSettings() async {
+    if (!_isAndroid) throw UnsupportedError('Usage access settings require Android.');
+    final opened = await _method.invokeMethod<bool>('openUsageAccessSettings');
+    return opened ?? false;
+  }
+
+  static Future<Map<String, dynamic>> showFloatingAdhkarNow() async {
+    if (!_isAndroid) return const {'status': 'unsupported', 'running': false};
+    final value = await _method.invokeMapMethod<String, dynamic>('showFloatingAdhkarNow');
+    return value ?? const {'status': 'failed', 'running': false};
   }
 
   static Future<Map<String, dynamic>> startFloatingAdhkarOverlay() async {

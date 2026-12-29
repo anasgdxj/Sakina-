@@ -22,7 +22,7 @@ data class UserProfile(
     val lastReadSurah: Long = 1L,
     val lastReadAyah: Long = 1L,
     val tasbihTotalCount: Long = 0L,
-    val notificationsEnabled: Boolean = true,
+    val notificationsEnabled: Boolean = false,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )

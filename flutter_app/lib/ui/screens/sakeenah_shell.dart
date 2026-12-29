@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
@@ -54,7 +55,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   bool _installedFromPlay = false;
   bool _smartHapticsEnabled = true;
   double _qiblaAzimuth = 0;
-  bool _notificationsEnabled = true;
+  String? _qiblaError = 'QIBLA_LOCATION_REQUIRED';
+  bool _notificationsEnabled = false;
   bool _notifPermGranted = false;
   bool _locPermGranted = false;
   bool _isAudioPlaying = false;
@@ -99,7 +101,7 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         _tasbihCount = prefs.getInt('tasbih_count') ?? 0;
         _smartHapticsEnabled = prefs.getBool('smart_haptics_enabled') ?? true;
         _selectedSurahNumber = prefs.getInt('last_surah') ?? 1;
-        _notificationsEnabled = prefs.getBool('notifications_enabled') ?? true;
+        _notificationsEnabled = prefs.getBool('notifications_enabled') ?? false;
         _floatingAdhkarEnabled = prefs.getBool('floating_adhkar_enabled') ?? false;
       });
     } catch (_) {}
@@ -342,9 +344,6 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
   }
 
   void _initNativeStreams() {
-    _qiblaSub = AndroidNativeBridge.observeQiblaAzimuth().listen((deg) {
-      if (mounted) setState(() => _qiblaAzimuth = deg);
-    });
     _audioSub = AndroidNativeBridge.observeAudioState().listen((state) {
       if (!mounted) return;
       setState(() {
@@ -362,6 +361,48 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
         _audioErrorMessage = 'Audio state channel failed: $error';
       });
     });
+  }
+
+  Future<void> _subscribeQiblaStream(double latitude, double longitude) async {
+    final validCoordinates = latitude.isFinite &&
+        longitude.isFinite &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180;
+    if (!validCoordinates) {
+      if (mounted) {
+        setState(() => _qiblaError = 'QIBLA_LOCATION_REQUIRED');
+      }
+      return;
+    }
+
+    await _qiblaSub?.cancel();
+    if (!mounted) return;
+    setState(() => _qiblaError = null);
+
+    _qiblaSub = AndroidNativeBridge.observeQiblaAzimuth(
+      latitude: latitude,
+      longitude: longitude,
+    ).listen(
+      (degrees) {
+        if (!mounted) return;
+        setState(() {
+          _qiblaAzimuth = degrees;
+          _qiblaError = null;
+        });
+      },
+      onError: (Object error, [StackTrace? stackTrace]) {
+        if (!mounted) return;
+        final code = error is PlatformException ? error.code : '';
+        debugPrint('Sakeenah Qibla sensor stream failed: $error');
+        setState(() {
+          _qiblaError = code == 'QIBLA_LOCATION_REQUIRED'
+              ? 'QIBLA_LOCATION_REQUIRED'
+              : 'QIBLA_SENSOR_UNAVAILABLE';
+        });
+      },
+    );
   }
 
   void _initShortcutNavigation() {
@@ -1135,6 +1176,8 @@ class _SakeenahShellState extends State<SakeenahShell> with WidgetsBindingObserv
           isArabic: _isArabic,
           deviceAzimuth: _qiblaAzimuth,
           notificationsEnabled: _notificationsEnabled,
+          qiblaError: _qiblaError,
+          onLocationChanged: _subscribeQiblaStream,
         ),
       3 => AdhkarTasbihScreen(
           palette: palette,

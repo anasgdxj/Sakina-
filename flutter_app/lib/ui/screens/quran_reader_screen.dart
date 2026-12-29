@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../../data/quran_asset_repository.dart';
+import '../../data/quran_audio_preferences_store.dart';
 import '../../data/quran_reader_store.dart';
 import '../../data/quran_tafsir_repository.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
@@ -52,7 +52,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   String? _localAudioErrorMessage;
   String _recitationTimerMode = 'OFF';
   int? _recitationTimerMinutes;
-  int? _recitationTimerSurahNumber;
 
   String? get _visibleAudioErrorMessage {
     final nativeMessage = widget.audioErrorMessage?.trim();
@@ -89,8 +88,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         _recitationTimerMode = status['mode']?.toString() ?? 'OFF';
         _recitationTimerMinutes =
             (status['durationMinutes'] as num?)?.toInt();
-        _recitationTimerSurahNumber =
-            (status['surahNumber'] as num?)?.toInt();
       });
     } catch (_) {
       // Timer status is optional; it must not block reading or playback.
@@ -131,8 +128,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       setState(() {
         _recitationTimerMode = result['mode']?.toString() ?? mode;
         _recitationTimerMinutes = minutes;
-        _recitationTimerSurahNumber =
-            (result['surahNumber'] as num?)?.toInt();
       });
     });
   }
@@ -144,7 +139,6 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       setState(() {
         _recitationTimerMode = 'OFF';
         _recitationTimerMinutes = null;
-        _recitationTimerSurahNumber = null;
       });
     });
   }
@@ -289,9 +283,10 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
   Future<void> _loadPreferredReciter() async {
     try {
-      final preferences = await SharedPreferences.getInstance();
-      final saved = preferences.getString('quran_reciter_id');
-      if (saved != null && _reciterNamesArabic.containsKey(saved) && mounted) {
+      final saved = await QuranAudioPreferencesStore.loadPreferredReciter(
+        supportedReciterIds: _reciterNamesArabic.keys.toSet(),
+      );
+      if (mounted && _reciterNamesArabic.containsKey(saved)) {
         setState(() => _selectedReciterId = saved);
       }
     } catch (_) {
@@ -308,9 +303,13 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       _totalDownloadAyahs = 0;
     });
     try {
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setString('quran_reciter_id', reciterId);
-    } catch (_) {}
+      await QuranAudioPreferencesStore.savePreferredReciter(
+        reciterId: reciterId,
+        supportedReciterIds: _reciterNamesArabic.keys.toSet(),
+      );
+    } catch (_) {
+      // Playback remains usable even if the preference store is temporarily unavailable.
+    }
     _refreshAudioDownloadStatus();
   }
 

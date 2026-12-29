@@ -59,6 +59,37 @@ interface SakeenahDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertKnowledgeArticles(articles: List<KnowledgeArticleEntity>)
 
+    // Complete snapshots used only by the explicit user-controlled backup flow.
+    @Query("SELECT * FROM local_bookmarks ORDER BY createdAtMs ASC")
+    suspend fun getLocalBookmarksForBackup(): List<LocalBookmarkEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBackupLocalBookmarks(items: List<LocalBookmarkEntity>)
+
+    @Query("SELECT * FROM local_khatmah_plans ORDER BY createdAtMs ASC")
+    suspend fun getLocalKhatmahPlansForBackup(): List<LocalKhatmahPlanEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBackupLocalKhatmahPlans(items: List<LocalKhatmahPlanEntity>)
+
+    @Query("SELECT * FROM local_habit_logs ORDER BY dateKey ASC")
+    suspend fun getLocalHabitLogsForBackup(): List<LocalHabitLogEntity>
+
+    @Query("SELECT * FROM local_custom_dhikrs ORDER BY id ASC")
+    suspend fun getLocalCustomDhikrsForBackup(): List<LocalCustomDhikrEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBackupLocalCustomDhikrs(items: List<LocalCustomDhikrEntity>)
+
+    @Query("SELECT * FROM local_hifz_progress ORDER BY ayahId ASC")
+    suspend fun getLocalHifzProgressForBackup(): List<LocalHifzProgressEntity>
+
+    @Query("SELECT * FROM local_research_notes ORDER BY createdAtMs ASC")
+    suspend fun getLocalResearchNotesForBackup(): List<LocalResearchNoteEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBackupLocalResearchNotes(items: List<LocalResearchNoteEntity>)
+
     // Local Guest Bookmarks
     @Query("SELECT * FROM local_bookmarks ORDER BY createdAtMs DESC")
     fun observeLocalBookmarks(): Flow<List<LocalBookmarkEntity>>
@@ -85,6 +116,9 @@ interface SakeenahDao {
     // Local Guest Habit Logs
     @Query("SELECT * FROM local_habit_logs ORDER BY dateKey DESC LIMIT 365")
     fun observeLocalHabitLogs(): Flow<List<LocalHabitLogEntity>>
+
+    @Query("SELECT * FROM local_habit_logs WHERE dateKey = :dateKey LIMIT 1")
+    suspend fun getLocalHabitLog(dateKey: String): LocalHabitLogEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertLocalHabitLog(log: LocalHabitLogEntity)
@@ -118,4 +152,62 @@ interface SakeenahDao {
 
     @Query("DELETE FROM local_research_notes WHERE id = :id")
     suspend fun deleteResearchNote(id: String)
+
+
+    // Private journal entries.
+    @Query("SELECT * FROM local_journal_entries ORDER BY createdAtMillis DESC, id DESC")
+    suspend fun getLocalJournalEntries(): List<LocalJournalEntryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLocalJournalEntry(entry: LocalJournalEntryEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun importLocalJournalEntries(entries: List<LocalJournalEntryEntity>)
+
+    @Query("DELETE FROM local_journal_entries WHERE id = :id")
+    suspend fun deleteLocalJournalEntry(id: String)
+
+    // Verified Noor archive import and recovery queries.
+    @Query("SELECT * FROM surahs WHERE number = :number LIMIT 1")
+    suspend fun getSurahByNumber(number: Int): SurahEntity?
+
+    @Query("SELECT * FROM knowledge_articles WHERE id = :id LIMIT 1")
+    suspend fun getKnowledgeArticleById(id: String): KnowledgeArticleEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLocalBookmarks(items: List<LocalBookmarkEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun importLegacyNoorJournalEntries(items: List<LegacyNoorJournalEntryEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun importLegacyNoorWirdCompletions(items: List<LegacyNoorWirdCompletionEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun importLegacyNoorKnowledgeBookmarks(items: List<LegacyNoorKnowledgeBookmarkEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun importLegacyNoorTafsirCache(items: List<LegacyNoorTafsirCacheEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLegacyNoorImportMetadata(item: LegacyNoorImportMetadataEntity)
+
+    @Query("SELECT * FROM legacy_noor_import_metadata WHERE archiveFingerprint = :fingerprint LIMIT 1")
+    suspend fun getLegacyNoorImportMetadata(fingerprint: String): LegacyNoorImportMetadataEntity?
+
+    @Query("SELECT * FROM legacy_noor_journal_entries ORDER BY createdAtMillis DESC")
+    fun observeImportedLegacyJournalEntries(): Flow<List<LegacyNoorJournalEntryEntity>>
+
+    @Query("SELECT * FROM legacy_noor_journal_entries ORDER BY createdAtMillis DESC")
+    suspend fun getImportedLegacyJournalEntries(): List<LegacyNoorJournalEntryEntity>
+
+    @Query("SELECT * FROM legacy_noor_wird_completions ORDER BY dateKey DESC, habitId ASC")
+    fun observeImportedLegacyWirdCompletions(): Flow<List<LegacyNoorWirdCompletionEntity>>
+
+    @Query("SELECT * FROM legacy_noor_knowledge_bookmarks ORDER BY savedAtMillis DESC")
+    fun observeImportedLegacyKnowledgeBookmarks(): Flow<List<LegacyNoorKnowledgeBookmarkEntity>>
+
+    @Query("SELECT * FROM legacy_noor_tafsir_cache ORDER BY surahId ASC, ayahNumber ASC")
+    suspend fun getImportedLegacyTafsirCache(): List<LegacyNoorTafsirCacheEntity>
+
 }

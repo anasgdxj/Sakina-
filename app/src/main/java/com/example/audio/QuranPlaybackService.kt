@@ -72,7 +72,7 @@ class QuranPlaybackService : Service() {
         val toggleIcon = if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.sakeenah_v4_notification)
             .setContentTitle(title)
             .setContentText(subtitle)
             .setContentIntent(contentPending)

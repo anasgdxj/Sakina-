@@ -81,6 +81,16 @@ data class OverlayCustomizationSettings(
     val fontSizeSp: Float = 15f,
     val autoDismissSeconds: Int = 6,
     val repeatIntervalSeconds: Int = 30,
+    val repeatIntervalMinutes: Int = 15,
     val hapticEnabled: Boolean = true,
+    val animationPreset: String = "slide",
+    val passThroughEnabled: Boolean = false,
+    val autoSpeak: Boolean = false,
+    val quietHoursEnabled: Boolean = false,
+    val quietHoursStartMinute: Int = 23 * 60,
+    val quietHoursEndMinute: Int = 6 * 60,
+    val pauseGames: Boolean = false,
+    val pauseVideo: Boolean = false,
+    val pauseCamera: Boolean = false,
     val isOverlayActive: Boolean = false
 )
