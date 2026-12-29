@@ -33,7 +33,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   bool _busy = false;
   bool _quietHoursLoading = true;
   bool _transitionSoundEnabled = TransitionPreferences.defaultSoundEnabled;
-  bool _transitionSoundLoading = true;
   String? _transitionSoundError;
   bool _quietHoursBusy = false;
   bool _quietHoursEnabled = false;
@@ -172,7 +171,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     if (!mounted) return;
     setState(() {
       _transitionSoundEnabled = enabled;
-      _transitionSoundLoading = false;
       _transitionSoundError = null;
     });
   }
@@ -509,22 +507,12 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                       ],
                     ),
                   ),
-                  if (_transitionSoundLoading)
-                    SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: palette.copper,
-                      ),
-                    )
-                  else
-                    Switch.adaptive(
-                      key: const Key('transition-sound-toggle'),
-                      value: _transitionSoundEnabled,
-                      activeThumbColor: palette.copper,
-                      onChanged: _saveTransitionSound,
-                    ),
+                  Switch.adaptive(
+                    key: const Key('transition-sound-toggle'),
+                    value: _transitionSoundEnabled,
+                    activeThumbColor: palette.copper,
+                    onChanged: _saveTransitionSound,
+                  ),
                 ],
               ),
             ),
