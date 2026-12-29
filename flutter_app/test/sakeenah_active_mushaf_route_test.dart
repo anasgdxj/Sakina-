@@ -1,36 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-Future<void> _loadMushafFonts() async {
-  Future<void> load(String family, List<String> paths) async {
-    final loader = FontLoader(family);
-    for (final path in paths) {
-      final bytes = File(path).readAsBytesSync();
-      loader.addFont(Future.value(ByteData.view(bytes.buffer)));
-    }
-    await loader.load();
-  }
-
-  await load('IBMPlexSansArabic', [
-    'assets/fonts/IBMPlexSansArabic-Regular.ttf',
-    'assets/fonts/IBMPlexSansArabic-Bold.ttf',
-  ]);
-  await load('Amiri', [
-    'assets/fonts/Amiri-Regular.ttf',
-    'assets/fonts/Amiri-Bold.ttf',
-  ]);
-  final root = Platform.environment['FLUTTER_ROOT'];
-  if (root != null) {
-    await load('MaterialIcons', [
-      '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-    ]);
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -103,9 +75,6 @@ void main() {
 
   testWidgets('the active Worship route opens the 604-page Mushaf reader',
       (tester) async {
-    await _loadMushafFonts();
-    await tester.pump();
-    await tester.pumpAndSettle();
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
