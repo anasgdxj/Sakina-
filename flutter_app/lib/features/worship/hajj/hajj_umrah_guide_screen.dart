@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/gradient_header.dart';
+import '../../../core/widgets/progress_ring.dart';
+import '../../../core/widgets/section_title.dart';
 import '../../../design/sakeenah_v4_tokens.dart';
 
 enum PilgrimageType { umrah, hajj }
@@ -210,13 +215,14 @@ class _HajjUmrahGuideScreenState extends State<HajjUmrahGuideScreen> {
           padding: const EdgeInsetsDirectional.fromSTEB(22, 23, 22, 35),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
-              Text(_isArabic ? 'المناسك' : 'Pilgrimage', style: SakeenahV4Type.display(p)),
-              const SizedBox(height: 7),
-              Text(
-                _isArabic ? 'دليل مراحل العمرة والحج، مع قائمة تحفظ تقدمك.' : 'A step guide to Umrah and Hajj, with a checklist saved on your device.',
-                style: SakeenahV4Type.body(p).copyWith(color: p.inkMuted),
+              GradientHeader(
+                title: _isArabic ? 'المناسك' : 'Pilgrimage',
+                subtitle: _isArabic
+                    ? 'دليل مراحل العمرة والحج، مع قائمة تحفظ تقدمك.'
+                    : 'A step guide to Umrah and Hajj, with a checklist saved on your device.',
+                leadingIcon: Icons.auto_awesome_rounded,
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: AppSpacing.lg),
               SegmentedButton<PilgrimageType>(
                 segments: [
                   ButtonSegment(value: PilgrimageType.umrah, label: Text(_isArabic ? 'العمرة' : 'Umrah')),
@@ -226,19 +232,29 @@ class _HajjUmrahGuideScreenState extends State<HajjUmrahGuideScreen> {
                 onSelectionChanged: (value) => _switchType(value.first),
               ),
               const SizedBox(height: 19),
-              Row(
-                children: [
-                  Expanded(child: Text(_isArabic ? 'تقدمك في الدليل' : 'Guide progress', style: SakeenahV4Type.meta(p))),
-                  Text('${_completed.length} / ${_steps.length}',
-                      style: SakeenahV4Type.meta(p).copyWith(color: p.copper, fontWeight: FontWeight.w800)),
-                ],
+              AppCard(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SectionTitle(
+                        title: _isArabic ? 'تقدمك في الدليل' : 'Guide progress',
+                        subtitle: _isArabic
+                            ? '${_completed.length} من ${_steps.length} مراحل مكتملة'
+                            : '${_completed.length} of ${_steps.length} steps completed',
+                      ),
+                    ),
+                    ProgressRing(value: progress, size: 58, strokeWidth: 5),
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(value: progress, minHeight: 4, backgroundColor: p.line, color: p.copper),
+              const SizedBox(height: AppSpacing.md),
+              SectionTitle(
+                title: _isArabic ? 'خطوات النسك' : 'Ritual steps',
+                subtitle: _isArabic
+                    ? 'علّم كل مرحلة بعد إتمامها لحفظ تقدمك.'
+                    : 'Mark each step as you complete it to save your progress.',
               ),
-              const SizedBox(height: 17),
+              const SizedBox(height: AppSpacing.sm),
               if (_loading)
                 const Center(child: CircularProgressIndicator())
               else
@@ -272,44 +288,53 @@ class _HajjUmrahGuideScreenState extends State<HajjUmrahGuideScreen> {
   Widget _stepRow(int number, _RitualStep step) {
     final p = _palette;
     final done = _completed.contains(step.id);
-    return InkWell(
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
       onTap: () => _toggle(step),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 27,
-              height: 27,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: done ? p.copper : Colors.transparent,
-                border: Border.all(color: done ? p.copper : p.line),
-              ),
-              child: done ? Icon(Icons.check_rounded, color: p.canvas, size: 15) : Text('$number', style: SakeenahV4Type.meta(p)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 27,
+            height: 27,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: done ? p.copper : Colors.transparent,
+              border: Border.all(color: done ? p.copper : p.line),
             ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _isArabic ? step.titleArabic : step.titleEnglish,
-                    style: SakeenahV4Type.section(p).copyWith(fontSize: 16, color: done ? p.inkMuted : p.ink),
+            child: done
+                ? Icon(Icons.check_rounded, color: p.canvas, size: 15)
+                : Text('$number', style: SakeenahV4Type.meta(p)),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _isArabic ? step.titleArabic : step.titleEnglish,
+                  style: SakeenahV4Type.section(p).copyWith(
+                    fontSize: 16,
+                    color: done ? p.inkMuted : p.ink,
                   ),
-                  const SizedBox(height: 5),
-                  Text(
-                    _isArabic ? step.detailArabic : step.detailEnglish,
-                    style: SakeenahV4Type.body(p).copyWith(fontSize: 12, color: p.inkMuted, height: 1.65),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  _isArabic ? step.detailArabic : step.detailEnglish,
+                  style: SakeenahV4Type.body(p).copyWith(
+                    fontSize: 12,
+                    color: p.inkMuted,
+                    height: 1.65,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+
 }
