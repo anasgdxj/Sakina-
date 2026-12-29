@@ -693,12 +693,10 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen>
                   color: selected ? palette.copper.withValues(alpha: 0.13) : palette.surfaceRaised,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
-                  id.toString(),
-                  style: SakeenahV4Type.meta(palette).copyWith(
-                    color: selected ? palette.copper : palette.mineral,
-                    fontWeight: FontWeight.w800,
-                  ),
+                child: Icon(
+                  Icons.auto_awesome_rounded,
+                  color: selected ? palette.copper : palette.mineral,
+                  size: 17,
                 ),
               ),
               const SizedBox(width: 11),
