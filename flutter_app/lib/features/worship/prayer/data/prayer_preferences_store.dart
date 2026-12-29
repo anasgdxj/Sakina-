@@ -68,10 +68,8 @@ class PrayerPreferencesStore {
       ),
       madhab: PrayerMadhab.fromId(preferences.getString(madhabKey)),
       isConfigured: preferences.getBool(cityConfiguredKey) ??
-          (hasStoredCoordinates &&
-              (preferences.getString(cityNameKey) != null ||
-                  native['cityName'] != null ||
-                  native['hasExplicitLocation'] == true)),
+          ((storedCoordinates && preferences.getString(cityNameKey) != null) ||
+              native['hasExplicitLocation'] == true),
       usesDeviceLocation: preferences.getBool(usesDeviceLocationKey) ??
           native['usesDeviceTimeZone'] == true,
       remindersEnabled: preferences.getBool(remindersEnabledKey) ?? false,
