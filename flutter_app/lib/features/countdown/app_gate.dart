@@ -132,6 +132,7 @@ class _AppGateState extends State<AppGate> {
         return CountdownScreen(
           key: const ValueKey<String>('ramadan-countdown'),
           startDate: _effectiveStartDate ?? RamadanDateService.defaultStartDate,
+          clock: widget.clock,
           isArabic: widget.isArabic,
           onDeveloperPreview: widget.developerModeEnabled
               ? _activateDeveloperPreview
