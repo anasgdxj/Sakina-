@@ -42,6 +42,59 @@ void main() {
     );
   });
 
+  test('Android page progress is mirrored to the daily Room habit log', () async {
+    AndroidNativeBridge.androidOverrideForTesting = true;
+    final updateArguments = <Map<String, dynamic>>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_native, (call) async {
+      if (call.method == 'updateHabitLog') {
+        final arguments = Map<String, dynamic>.from(call.arguments as Map);
+        updateArguments.add(arguments);
+        return <Map<String, dynamic>>[
+          <String, dynamic>{
+            'dateKey': '2026-12-29',
+            'quranPagesRead': updateArguments.length,
+          },
+        ];
+      }
+      return null;
+    });
+
+    final date = DateTime(2026, 12, 29, 12);
+    expect(
+      await QuranReaderStore.recordMushafPageRead(pageNumber: 10, now: date),
+      isTrue,
+    );
+    expect(
+      await QuranReaderStore.recordMushafPageRead(
+        pageNumber: 10,
+        now: date.add(const Duration(hours: 1)),
+      ),
+      isFalse,
+    );
+    expect(
+      await QuranReaderStore.recordMushafPageRead(
+        pageNumber: 11,
+        now: date.add(const Duration(hours: 1)),
+      ),
+      isTrue,
+    );
+
+    expect(updateArguments, hasLength(2));
+    expect(
+      updateArguments,
+      everyElement(
+        containsPair('field', 'quranPagesReadDelta'),
+      ),
+    );
+    expect(updateArguments.map((row) => row['pagesDelta']), [1, 1]);
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getStringList('quran_read_pages_v1_2026-12-29'),
+      ['10', '11'],
+    );
+  });
+
   test('reader preferences are persisted within supported ranges', () async {
     await QuranReaderStore.saveReaderPreferences(
       fontSize: 44,
