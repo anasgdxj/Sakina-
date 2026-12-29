@@ -162,7 +162,10 @@ class _AppGateState extends State<AppGate> {
           onFinished: _finishTransition,
         );
       case AppGateStage.home:
-        return RamadanHome(child: widget.ramadanHome);
+        return RamadanHome(
+          child: widget.ramadanHome,
+          ramadanStartDate: _startDate ?? RamadanDateService.defaultStartDate,
+        );
     }
   }
 }
