@@ -480,7 +480,13 @@ extension _QuranMushafView on _QuranReaderScreenState {
           TextSpan(children: spans),
           textAlign: TextAlign.justify,
           textDirection: TextDirection.rtl,
-          style: TextStyle(fontFamily: 'Amiri', color: readingInk, fontSize: _fontSize, height: 2.5),
+          style: TextStyle(
+            fontFamily: 'Amiri',
+            color: readingInk,
+            fontSize: _fontSize,
+            height: 2.5,
+            decoration: TextDecoration.none,
+          ),
           strutStyle: StrutStyle(fontFamily: 'Amiri', fontSize: _fontSize, height: 2.5),
           textHeightBehavior: const TextHeightBehavior(
             applyHeightToFirstAscent: false,
@@ -502,7 +508,13 @@ extension _QuranMushafView on _QuranReaderScreenState {
               child: Text(
                 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Amiri', color: readingInk, fontSize: _fontSize, height: 2.35),
+                style: TextStyle(
+                  fontFamily: 'Amiri',
+                  color: readingInk,
+                  fontSize: _fontSize,
+                  height: 2.35,
+                  decoration: TextDecoration.none,
+                ),
               ),
             ),
           );
@@ -598,7 +610,13 @@ extension _QuranMushafView on _QuranReaderScreenState {
       child: Text(
         'سورة ${surah.nameAr}',
         textAlign: TextAlign.center,
-        style: TextStyle(fontFamily: 'Amiri', color: foreground ?? palette.ink, fontSize: 22, fontWeight: FontWeight.w700),
+        style: TextStyle(
+          fontFamily: 'Amiri',
+          color: foreground ?? palette.ink,
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          decoration: TextDecoration.none,
+        ),
       ),
     );
   }
