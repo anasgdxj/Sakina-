@@ -285,8 +285,8 @@ jobs:
       - name: Generate ABI-aware update manifest
         id: update-manifest
         env:
-          ANDROID_VERSION_NAME: '2.1.27'
-          ANDROID_VERSION_CODE: '75'
+          ANDROID_VERSION_NAME: '2.1.28'
+          ANDROID_VERSION_CODE: '76'
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/release"
@@ -330,7 +330,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.1.27: adds the complete floating adhkar experience with 30 display styles, personal adhkar rotation, scheduling, statistics, voice playback and optional app-aware pause controls.",
+              "releaseNotes": "Sakeenah 2.1.28: makes all 30 floating adhkar styles free, displays a selected style immediately, resumes the overlay after permission is granted, and keeps long adhkar in the full library instead of truncating them in the island.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
@@ -343,7 +343,7 @@ jobs:
       - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.1.27-75
+          name: sakeenah-hybrid-release-v2.1.28-76
           path: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
@@ -355,15 +355,15 @@ jobs:
         run: rm -f "$RUNNER_TEMP/noor-upload.jks"
 
       - name: Publish official GitHub release assets
-        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/redesign/sakeenah-product-v4-20261228' || github.ref == 'refs/heads/redesign/sakeenah-product-v4-20261228'
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/redesign/sakeenah-product-v4-20261228'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v2.1.27
+          tag_name: v2.1.28
           target_commitish: ${{ github.sha }}
-          name: Sakeenah 2.1.27
+          name: Sakeenah 2.1.28
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
-            RELEASE_NOTES_2.1.27.md
+            RELEASE_NOTES_2.1.28.md
