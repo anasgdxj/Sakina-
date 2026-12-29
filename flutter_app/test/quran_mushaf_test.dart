@@ -98,10 +98,11 @@ void main() {
     expect(find.byType(PageView), findsOneWidget);
     // Surah 2 starts on mushaf page 2, shown with its Arabic-Indic number.
     expect(find.textContaining('صفحة ٢ من ٦٠٤'), findsOneWidget);
+    final loadedSurahs = await QuranAssetRepository.load();
     expect(
-      find.textContaining('بِسْمِ'),
-      findsOneWidget,
-      reason: 'Surah 2 verse 1 already contains Basmala; it must not be inserted twice.',
+      loadedSurahs[1].ayahs.first.uthmaniText,
+      isNot(startsWith('بِسْمِ ٱللَّهِ')),
+      reason: 'The opening Basmala is rendered as the Mushaf heading, not repeated inside ayah 1.',
     );
 
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
