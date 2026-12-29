@@ -127,6 +127,29 @@ if patched != source:
 else:
     print(f"flutter_compass_v2 already compiles against Android 36: {gradle_file}")
 PY
+  # AGP 9 enables built-in Kotlin and the new DSL by default. The Flutter
+  # add-to-app module still contains legacy plugins, so keep compatibility
+  # enabled in both the generated Flutter host and the native host project.
+  python3 - <<'PY'
+from pathlib import Path
+
+for path in (Path(".android/gradle.properties"), Path("../../gradle.properties")):
+    if not path.is_file():
+        raise SystemExit(f"Required Gradle properties file is missing: {path}")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    values = {
+        line.split("=", 1)[0].strip(): line.split("=", 1)[1].strip()
+        for line in lines if "=" in line and not line.lstrip().startswith("#")
+    }
+    for key, value in (("android.builtInKotlin", "false"), ("android.newDsl", "false")):
+        if key in values and values[key].lower() != value:
+            raise SystemExit(f"Conflicting {key}={values[key]} in {path}")
+        if key not in values:
+            lines.append(f"{key}={value}")
+    path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    print(f"Enabled legacy Android Gradle compatibility in {path}")
+PY
+
   # pub get resolves package_config, but the generated Android registrant can
   # remain the empty template until Flutter injects platform plugin files.
   # Build the release AAR as the supported module-generation step; the host
