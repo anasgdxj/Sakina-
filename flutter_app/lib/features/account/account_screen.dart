@@ -310,18 +310,59 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
         child: ListView(
           padding: const EdgeInsetsDirectional.fromSTEB(22, 12, 22, 32),
           children: [
-            Text(
-              _isArabic ? 'حسابك' : 'Your account',
-              style: SakeenahV4Type.display(palette),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _isArabic
-                  ? 'استخدم سكينة كضيف، أو اربط حساب Google لتسجيل الدخول.'
-                  : 'Use Sakeenah as a guest, or connect Google to sign in.',
-              style: SakeenahV4Type.body(palette).copyWith(color: palette.inkMuted),
+            Container(
+              padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 18, 18),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                  colors: [
+                    palette.surfaceRaised,
+                    Color.lerp(palette.surfaceRaised, palette.copperSoft, 0.22)!,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: palette.line.withValues(alpha: 0.9)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: palette.copper.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(Icons.tune_rounded, color: palette.copper, size: 23),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isArabic ? 'مساحتك في سكينة' : 'Your Sakeenah space',
+                          style: SakeenahV4Type.section(palette).copyWith(fontSize: 19),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _isArabic
+                              ? 'إدارة الحساب واللغة والتنبيهات بهدوء ووضوح.'
+                              : 'Manage your account, language and notifications in one place.',
+                          style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 22),
+            Text(
+              _isArabic ? 'الحساب' : 'Account',
+              style: SakeenahV4Type.section(palette).copyWith(fontSize: 18),
+            ),
+            const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
