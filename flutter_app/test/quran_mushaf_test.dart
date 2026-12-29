@@ -99,12 +99,6 @@ void main() {
     // Surah 2 starts on mushaf page 2, shown with its Arabic-Indic number.
     expect(find.textContaining('صفحة ٢ من ٦٠٤'), findsOneWidget);
 
-    // Swiping left (right-to-left book) turns to the next page.
-    await tester.drag(find.byType(PageView), const Offset(250, 0));
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.textContaining('صفحة ٣ من ٦٠٤'), findsOneWidget);
-
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
     final today = DateTime.now();
     final dateKey = '${today.year.toString().padLeft(4, '0')}-'
@@ -113,8 +107,21 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     expect(
       preferences.getStringList('quran_read_pages_v1_$dateKey'),
-      contains('3'),
-      reason: 'The page entered must be counted, not the page that was just left.',
+      contains('2'),
+      reason: 'The initial visible page must be counted in today’s reading.',
+    );
+
+    // Swiping left (right-to-left book) turns to the next page.
+    await tester.drag(find.byType(PageView), const Offset(250, 0));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('صفحة ٣ من ٦٠٤'), findsOneWidget);
+
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
+    expect(
+      preferences.getStringList('quran_read_pages_v1_$dateKey'),
+      containsAll(['2', '3']),
+      reason: 'The initial page and the newly entered page must be counted.',
     );
 
     final dir = Directory('/tmp/mushaf_shots')..createSync(recursive: true);
