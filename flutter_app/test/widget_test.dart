@@ -20,10 +20,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _native = MethodChannel('com.aistudio.sakeenah/native');
 bool _failLegacyMigration = false;
+final List<MethodCall> _nativeCalls = <MethodCall>[];
 
 void _installNativeMocks() {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_native, (call) async {
+    _nativeCalls.add(call);
     switch (call.method) {
       case 'ensureLegacyNoorDataMigrated':
         if (_failLegacyMigration) {
@@ -91,6 +93,13 @@ void _installNativeMocks() {
           'quietHoursStartMinute': 1380,
           'quietHoursEndMinute': 360,
         };
+      case 'updateFloatingAdhkarSettings':
+        final arguments = Map<Object?, Object?>.from(call.arguments as Map);
+        return <String, Object?>{
+          'selectedStyleId': arguments['selectedStyleId'] ?? 1,
+        };
+      case 'showFloatingAdhkarNow':
+        return <String, Object?>{'status': 'shown', 'running': true};
       case 'getFloatingAdhkarStatus':
         return <String, Object?>{'permissionGranted': false, 'running': false};
       case 'getFloatingAdhkarStats':
@@ -153,6 +162,7 @@ Future<void> _pumpTransition(WidgetTester tester) async {
 void main() {
   setUp(() {
     _failLegacyMigration = false;
+    _nativeCalls.clear();
     SharedPreferences.setMockInitialValues({});
     _installNativeMocks();
   });
@@ -359,6 +369,30 @@ void main() {
           scrollable: floatingScrollable,
         );
         expect(find.text('نمط 30'), findsOneWidget);
+
+        await tester.tap(find.text('نمط 30'));
+        await tester.pumpAndSettle();
+        final styleUpdate = _nativeCalls.lastWhere(
+          (call) => call.method == 'updateFloatingAdhkarSettings',
+        );
+        expect(
+          (styleUpdate.arguments as Map<Object?, Object?>)['selectedStyleId'],
+          30,
+        );
+        expect(
+          _nativeCalls.where((call) => call.method == 'showFloatingAdhkarNow').length,
+          1,
+        );
+
+        final showNow = find.text('إظهار الذكر الآن');
+        await tester.ensureVisible(showNow);
+        await tester.tap(showNow);
+        await tester.pumpAndSettle();
+        expect(
+          _nativeCalls.where((call) => call.method == 'showFloatingAdhkarNow').length,
+          2,
+          reason: 'Manual display must reach Android even when the service was stopped.',
+        );
       }
       await tester.pump(const Duration(milliseconds: 150));
       expect(

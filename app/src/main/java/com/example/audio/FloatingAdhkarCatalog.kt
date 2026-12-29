@@ -40,7 +40,7 @@ internal object FloatingAdhkarCatalog {
         if (compact.isEmpty()) return false
         val visibleText = compact.replace(arabicMarks, "")
         val wordCount = visibleText.split(' ').count { it.isNotBlank() }
-        return visibleText.length <= 32 && wordCount <= 5
+        return visibleText.length <= 26 && wordCount <= 4
     }
 
     internal fun parse(json: String): List<FloatingDhikrItem> {
