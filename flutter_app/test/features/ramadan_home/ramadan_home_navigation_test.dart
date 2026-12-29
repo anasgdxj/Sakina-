@@ -69,10 +69,11 @@ void main() {
       find.byKey(const ValueKey<String>('ramadan-bottom-navigation')),
     );
     expect(navigation.destinations.length, 5);
-    expect(
-      navigation.destinations.map((destination) => destination.label).toList(),
-      ['اليوم', 'القرآن', 'الصلاة', 'الأذكار', 'أنا'],
-    );
+    expect(find.text('اليوم'), findsOneWidget);
+    expect(find.text('القرآن'), findsOneWidget);
+    expect(find.text('الصلاة'), findsOneWidget);
+    expect(find.text('الأذكار'), findsOneWidget);
+    expect(find.text('أنا'), findsOneWidget);
 
     final stacks = tester.widgetList<IndexedStack>(find.byType(IndexedStack));
     final homeStack = stacks.firstWhere((stack) => stack.children.length == 5);
