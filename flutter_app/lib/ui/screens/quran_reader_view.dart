@@ -353,8 +353,8 @@ extension _QuranReaderView on _QuranReaderScreenState {
           return InkWell(
             onTap: () {
               _saveLastRead(ayah);
-              if (itemSurah.number != widget.selectedSurahNumber) {
-                widget.onSelectSurah(itemSurah.number);
+              if (itemSurah.number != _activeSurahNumber) {
+                _selectSurah(itemSurah.number);
               }
               _openAyahActionSheet(context, palette, itemSurah, ayah, isPlayingThis);
             },

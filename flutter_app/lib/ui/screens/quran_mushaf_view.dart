@@ -213,7 +213,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
       _searchQuery = '';
       _searchController.clear();
     });
-    widget.onSelectSurah(surahNumber);
+    _selectSurah(surahNumber);
     final page = _pageOfGlobalIndex(ayah.globalNumber - 1);
     _jumpToMushafPage(page);
     try {
@@ -405,7 +405,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
                     ),
                     onTap: () {
                       Navigator.of(ctx).pop();
-                      widget.onSelectSurah(item.number);
+                      _selectSurah(item.number);
                       _jumpToMushafPage(page);
                     },
                   );
@@ -424,7 +424,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
         ..onTap = () {
           if (!mounted) return;
           final surah = _surahs[ayah.surahNumber - 1];
-          if (surah.number != widget.selectedSurahNumber) widget.onSelectSurah(surah.number);
+          if (surah.number != _activeSurahNumber) _selectSurah(surah.number);
           final playing = widget.isAudioPlaying &&
               widget.playingSurah == ayah.surahNumber &&
               widget.playingAyah == ayah.ayahNumber;
