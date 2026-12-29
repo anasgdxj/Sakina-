@@ -91,6 +91,50 @@ void main() {
     );
   });
 
+  testWidgets('keeps palette and surface material as separate controls',
+      (tester) async {
+    final themeChanges = <SakeenahThemeMode>[];
+    final materialChanges = <SakeenahMaterialStyle>[];
+
+    await tester.pumpWidget(MaterialApp(
+      home: SakeenahAccountScreen(
+        locale: const Locale('ar'),
+        themeMode: SakeenahThemeMode.clayLight,
+        materialStyle: SakeenahMaterialStyle.glass,
+        onLocaleChanged: (_) {},
+        onThemeModeChanged: themeChanges.add,
+        onMaterialStyleChanged: materialChanges.add,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final paletteHeading = find.text('لون سكينة');
+    final surfaceHeading = find.text('أسلوب السطح');
+    expect(paletteHeading, findsOneWidget);
+    expect(surfaceHeading, findsOneWidget);
+
+    final warmPaper = find.text('ورقي دافئ');
+    await tester.ensureVisible(warmPaper);
+    await tester.tap(warmPaper);
+    await tester.pumpAndSettle();
+    expect(themeChanges, [SakeenahThemeMode.clayLight]);
+
+    final flatOption = find.text('مسطح — مصمت وحدود دقيقة');
+    await tester.ensureVisible(flatOption);
+    await tester.tap(flatOption);
+    await tester.pumpAndSettle();
+    expect(materialChanges, [SakeenahMaterialStyle.flat]);
+
+    final flatTile = find.ancestor(
+      of: flatOption,
+      matching: find.byType(RadioListTile<SakeenahMaterialStyle>),
+    );
+    expect(
+      tester.widget<RadioListTile<SakeenahMaterialStyle>>(flatTile.first).groupValue,
+      SakeenahMaterialStyle.flat,
+    );
+  });
+
   testWidgets('loads and persists quiet-hours settings through Android DataStore',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
