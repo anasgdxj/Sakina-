@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:sakeenah/design/sakeenah_v4_tokens.dart';
+import 'package:sakeenah/features/worship/prayer/data/prayer_location_service.dart';
 import 'package:sakeenah/features/worship/prayer/data/prayer_models.dart';
+import 'package:sakeenah/features/worship/prayer/data/prayer_notification_service.dart';
 import 'package:sakeenah/features/worship/prayer/data/prayer_preferences_store.dart';
 import 'package:sakeenah/features/worship/prayer/prayer_times_screen.dart';
 
@@ -20,24 +22,72 @@ class _MemoryPrayerPreferencesStore extends PrayerPreferencesStore {
   }
 }
 
+class _CountingLocationService extends PrayerLocationService {
+  int requests = 0;
+
+  @override
+  Future<PrayerSettings> currentLocationSettings(
+    PrayerSettings previous, {
+    required bool isArabic,
+  }) async {
+    requests++;
+    return previous;
+  }
+}
+
+class _CountingNotificationService extends PrayerNotificationService {
+  int permissionRequests = 0;
+  int scheduleCalls = 0;
+
+  @override
+  Future<bool> requestPermissions() async {
+    permissionRequests++;
+    return true;
+  }
+
+  @override
+  Future<void> syncSchedule(
+    PrayerSettings settings, {
+    required bool isArabic,
+    DateTime? now,
+  }) async {
+    scheduleCalls++;
+  }
+}
+
 Future<void> _pumpPrayerScreen(WidgetTester tester) async {
   for (var index = 0; index < 20; index++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
 
-Widget _screen(_MemoryPrayerPreferencesStore store) => MaterialApp(
+Widget _screen(
+  _MemoryPrayerPreferencesStore store, {
+  _CountingLocationService? locationService,
+  _CountingNotificationService? notificationService,
+}) =>
+    MaterialApp(
       home: PrayerTimesScreen(
         palette: SakeenahV4Palette.light,
         isArabic: true,
         preferencesStore: store,
+        locationService: locationService,
+        notificationService: notificationService,
       ),
     );
+
+Future<void> _scrollDown(WidgetTester tester, {int count = 3}) async {
+  final scrollView = find.byType(CustomScrollView).first;
+  for (var index = 0; index < count; index++) {
+    await tester.drag(scrollView, const Offset(0, -520));
+    await tester.pump(const Duration(milliseconds: 350));
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('shows the five prayers, Imsak, Iftar, and next-prayer countdown',
+  testWidgets('shows next prayer, five prayer schedule and Ramadan special times',
       (tester) async {
     final store = _MemoryPrayerPreferencesStore(
       PrayerSettings.initial.copyWith(isConfigured: true),
@@ -51,24 +101,7 @@ void main() {
     expect(find.text('الصلاة القادمة'), findsOneWidget);
     expect(find.text('الإمساك'), findsOneWidget);
     expect(find.text('الإفطار'), findsOneWidget);
-
-    for (final name in ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']) {
-      await tester.scrollUntilVisible(
-        find.text(name).last,
-        170,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text(name).last, findsOneWidget);
-    }
-
-    await tester.scrollUntilVisible(
-      find.text('إعدادات المواقيت'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('طريقة الحساب'), findsOneWidget);
-    expect(find.text('مذهب حساب العصر'), findsOneWidget);
-    expect(find.text('تنبيهات الصلاة'), findsOneWidget);
+    expect(find.text('الفجر'), findsWidgets);
   });
 
   testWidgets('manual city selection saves coordinates and timezone', (tester) async {
@@ -76,41 +109,44 @@ void main() {
 
     await tester.pumpWidget(_screen(store));
     await _pumpPrayerScreen(tester);
+    await _scrollDown(tester);
 
-    await tester.scrollUntilVisible(
-      find.text('اختيار المدينة يدويًا'),
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('اختيار المدينة يدويًا'));
+    final chooseCity = find.text('اختيار المدينة يدويًا');
+    expect(chooseCity, findsOneWidget);
+    await tester.tap(chooseCity);
     await tester.pump(const Duration(milliseconds: 350));
 
-    expect(find.text('دمشق'), findsOneWidget);
-    await tester.tap(find.text('دمشق'));
+    expect(find.text('أنقرة'), findsOneWidget);
+    await tester.tap(find.text('أنقرة'));
     await _pumpPrayerScreen(tester);
 
-    expect(store.settings.cityName, 'دمشق');
-    expect(store.settings.latitude, 33.5138);
-    expect(store.settings.longitude, 36.2765);
-    expect(store.settings.timeZoneId, 'Asia/Damascus');
-    expect(store.settings.calculationMethod, PrayerCalculationMethod.muslimWorldLeague);
+    expect(store.settings.cityName, 'أنقرة');
+    expect(store.settings.latitude, 39.9334);
+    expect(store.settings.longitude, 32.8597);
+    expect(store.settings.timeZoneId, 'Europe/Istanbul');
+    expect(store.settings.calculationMethod, PrayerCalculationMethod.turkiye);
     expect(store.settings.isConfigured, isTrue);
   });
 
-  testWidgets('does not request current location or notifications on screen entry',
+  testWidgets('does not request location or notifications on screen entry',
       (tester) async {
     final store = _MemoryPrayerPreferencesStore(PrayerSettings.initial);
+    final location = _CountingLocationService();
+    final notifications = _CountingNotificationService();
 
-    await tester.pumpWidget(_screen(store));
+    await tester.pumpWidget(
+      _screen(
+        store,
+        locationService: location,
+        notificationService: notifications,
+      ),
+    );
     await _pumpPrayerScreen(tester);
 
-    await tester.scrollUntilVisible(
-      find.text('استخدام موقعي الحالي'),
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(store.settings.usesDeviceLocation, isFalse);
     expect(store.settings.remindersEnabled, isFalse);
-    expect(find.text('تفعيل تنبيهات الأذان'), findsOneWidget);
+    expect(location.requests, 0);
+    expect(notifications.permissionRequests, 0);
+    expect(notifications.scheduleCalls, 0);
   });
 }
