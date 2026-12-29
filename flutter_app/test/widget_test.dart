@@ -388,7 +388,11 @@ void main() {
         );
 
         final showNow = find.text('إظهار الذكر الآن');
-        await tester.ensureVisible(showNow);
+        await tester.scrollUntilVisible(
+          showNow,
+          -260,
+          scrollable: floatingScrollable,
+        );
         await tester.tap(showNow);
         await tester.pumpAndSettle();
         expect(
