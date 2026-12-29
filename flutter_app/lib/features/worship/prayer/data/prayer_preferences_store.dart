@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/bridge/android_native_bridge.dart';
 import 'prayer_models.dart';
 
 class PrayerPreferencesStore {
@@ -25,20 +26,43 @@ class PrayerPreferencesStore {
   Future<PrayerSettings> load() async {
     final preferences = await _preferencesProvider();
     final defaults = PrayerSettings.initial;
-    final latitude = _readDouble(preferences.get(latitudeKey), defaults.latitude, -90, 90);
-    final longitude = _readDouble(preferences.get(longitudeKey), defaults.longitude, -180, 180);
-    final hasStoredCoordinates =
-        preferences.containsKey(latitudeKey) &&
-        preferences.containsKey(longitudeKey);
+    final storedCoordinates =
+        preferences.containsKey(latitudeKey) && preferences.containsKey(longitudeKey);
+    Map<String, dynamic> native = const <String, dynamic>{};
+    if (!storedCoordinates) {
+      try {
+        native = await AndroidNativeBridge.getPrayerPreferences();
+      } catch (_) {
+        native = const <String, dynamic>{};
+      }
+    }
+    final latitude = _readDouble(
+      preferences.get(latitudeKey) ?? native['latitude'],
+      defaults.latitude,
+      -90,
+      90,
+    );
+    final longitude = _readDouble(
+      preferences.get(longitudeKey) ?? native['longitude'],
+      defaults.longitude,
+      -180,
+      180,
+    );
+    final hasStoredCoordinates = storedCoordinates ||
+        (native['latitude'] is num && native['longitude'] is num);
 
-    final rawMethod = preferences.getString(methodKey);
+    final rawMethod = preferences.getString(methodKey) ??
+        native['methodId']?.toString();
     final reminderMinutes = preferences.getInt(reminderMinutesKey) ?? 10;
     return PrayerSettings(
-      cityName: preferences.getString(cityNameKey) ?? defaults.cityName,
+      cityName: preferences.getString(cityNameKey) ??
+          native['cityName']?.toString() ??
+          defaults.cityName,
       latitude: latitude,
       longitude: longitude,
       timeZoneId: _validTimeZone(
-        preferences.getString(timeZoneKey),
+        preferences.getString(timeZoneKey) ??
+            native['timeZoneId']?.toString(),
         defaults.timeZoneId,
       ),
       calculationMethod: PrayerCalculationMethod.fromId(
@@ -46,11 +70,15 @@ class PrayerPreferencesStore {
       ),
       madhab: PrayerMadhab.fromId(preferences.getString(madhabKey)),
       isConfigured: preferences.getBool(cityConfiguredKey) ??
-          (hasStoredCoordinates && preferences.getString(cityNameKey) != null),
-      usesDeviceLocation:
-          preferences.getBool(usesDeviceLocationKey) ?? false,
+          (hasStoredCoordinates &&
+              (preferences.getString(cityNameKey) != null ||
+                  native['cityName'] != null ||
+                  native['hasExplicitLocation'] == true)),
+      usesDeviceLocation: preferences.getBool(usesDeviceLocationKey) ??
+          native['usesDeviceTimeZone'] == true,
       remindersEnabled:
-          preferences.getBool(remindersEnabledKey) ?? false,
+          preferences.getBool(remindersEnabledKey) ??
+              native['notificationsEnabled'] == true,
       reminderMinutesBefore: [5, 10, 15, 20, 30].contains(reminderMinutes)
           ? reminderMinutes
           : 10,
@@ -95,6 +123,15 @@ class PrayerPreferencesStore {
     await preferences.setInt(
       reminderMinutesKey,
       settings.reminderMinutesBefore,
+    );
+    await AndroidNativeBridge.savePrayerPreferences(
+      cityName: settings.cityName.trim(),
+      latitude: settings.latitude,
+      longitude: settings.longitude,
+      methodId: settings.calculationMethod.id,
+      timeZoneId: settings.timeZoneId,
+      usesDeviceTimeZone: settings.usesDeviceLocation,
+      notificationsEnabled: null,
     );
   }
 
