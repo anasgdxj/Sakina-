@@ -13,8 +13,9 @@ class NowScreen extends StatefulWidget {
   final bool isArabic;
   final SakeenahMaterialStyle materialStyle;
   final SakeenahThemeMode themeMode;
-  final ValueChanged<SakeenahThemeMode> onThemeModeChanged;
+  final ValueChanged<SakeenahThemeMode>? onThemeModeChanged;
   final ValueChanged<SakeenahMaterialStyle>? onMaterialStyleChanged;
+  final int refreshToken;
   final VoidCallback onOpenQuran;
   final VoidCallback onOpenAdhkar;
   final VoidCallback onOpenSettings;
@@ -26,8 +27,9 @@ class NowScreen extends StatefulWidget {
     required this.isArabic,
     this.materialStyle = SakeenahMaterialStyle.glass,
     this.themeMode = SakeenahThemeMode.clayLight,
-    required this.onThemeModeChanged,
+    this.onThemeModeChanged,
     this.onMaterialStyleChanged,
+    this.refreshToken = 0,
     required this.onOpenQuran,
     required this.onOpenAdhkar,
     required this.onOpenSettings,
@@ -64,6 +66,14 @@ class _NowScreenState extends State<NowScreen> {
       });
       if (nextMinute == 0) _load();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant NowScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshToken != widget.refreshToken) {
+      _load();
+    }
   }
 
   @override
@@ -276,13 +286,13 @@ class _NowScreenState extends State<NowScreen> {
           onSelected: (value) {
             switch (value) {
               case 'theme:paper':
-                widget.onThemeModeChanged(SakeenahThemeMode.clayLight);
+                widget.onThemeModeChanged?.call(SakeenahThemeMode.clayLight);
                 break;
               case 'theme:charcoal':
-                widget.onThemeModeChanged(SakeenahThemeMode.obsidianNight);
+                widget.onThemeModeChanged?.call(SakeenahThemeMode.obsidianNight);
                 break;
               case 'theme:sage':
-                widget.onThemeModeChanged(SakeenahThemeMode.system);
+                widget.onThemeModeChanged?.call(SakeenahThemeMode.system);
                 break;
               case 'material:glass':
                 widget.onMaterialStyleChanged?.call(SakeenahMaterialStyle.glass);

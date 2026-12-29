@@ -52,6 +52,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   StreamSubscription<Map<String, dynamic>>? _audioSubscription;
   Map<String, dynamic> _audioState = const <String, dynamic>{};
   int _selectedSurahNumber = 1;
+  int _quranReadRefreshToken = 0;
   String? _dismissedAudioError;
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
@@ -215,6 +216,9 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
         ),
       ),
     );
+    if (mounted) {
+      setState(() => _quranReadRefreshToken++);
+    }
   }
 
   void _openAdhkar({String initialCategory = 'ALL'}) {
@@ -259,6 +263,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                     themeMode: widget.themeMode,
                     onThemeModeChanged: widget.onThemeModeChanged,
                     onMaterialStyleChanged: widget.onMaterialStyleChanged,
+                    refreshToken: _quranReadRefreshToken,
                     onOpenQuran: _openQuran,
                     onOpenAdhkar: _openAdhkar,
                     onOpenSettings: _openSettings,

@@ -20,6 +20,17 @@ void main() {
       expect(plan.isCompleted, isFalse);
     });
 
+    test('redistributes the remaining wird after missed days', () {
+      final plan = KhatmahPlan(
+        targetDays: 30,
+        currentPage: 42,
+        startDate: DateTime(2026, 12, 1),
+      );
+      final dayEleven = DateTime(2026, 12, 11);
+      expect(plan.dailyWirdPages(now: dayEleven), 22);
+      expect(plan.pagesPerPrayerAt(now: dayEleven), 5);
+    });
+
     test('shows welcoming status on day 1 when no pages are read yet', () {
       final day1 = DateTime(2026, 12, 23);
       final plan = KhatmahPlan(
