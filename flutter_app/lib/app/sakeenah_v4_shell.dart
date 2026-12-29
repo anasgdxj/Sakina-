@@ -52,9 +52,10 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   Map<String, dynamic> _audioState = const <String, dynamic>{};
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
-  bool get _hasActiveAudio =>
-      (_audioState['activeSurahNumber'] as num?)?.toInt().clamp(0, 114) != null &&
-      (_audioState['activeSurahNumber'] as num).toInt() > 0;
+  bool get _hasActiveAudio {
+    final activeSurah = _audioState['activeSurahNumber'];
+    return activeSurah is num && activeSurah.toInt() > 0;
+  }
 
   @override
   void initState() {
