@@ -120,8 +120,8 @@ extension _QuranMushafView on _QuranReaderScreenState {
   }
 
   void _onMushafPageChanged(int page) {
-    if (_currentPage >= 0 && _currentPage < _pageStartIndex.length) {
-      unawaited(_recordMushafPageRead(_currentPage + 1));
+    if (page >= 0 && page < _pageStartIndex.length) {
+      unawaited(_recordMushafPageRead(page + 1));
     }
     _updateReaderState(() => _currentPage = page);
     final range = _ayahRangeOfPage(page);
