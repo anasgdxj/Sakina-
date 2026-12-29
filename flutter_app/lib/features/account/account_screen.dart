@@ -44,7 +44,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   late Locale _locale;
   late SakeenahThemeMode _themeMode;
 
-  bool get _isArabic => _locale.languageCode == 'ar';
+  bool get _isArabic => true;
   SakeenahV4Palette get _palette => SakeenahV4Palette.fromChrono(
         mode: _themeMode,
         now: DateTime.now(),
@@ -292,11 +292,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     final signedIn = _account['signedIn'] == true;
     final displayName = (_account['displayName'] ?? '').toString().trim();
     final photoUrl = (_account['photoUrl'] ?? '').toString();
-    final locales = <(Locale, String)>[
-      (const Locale('ar'), 'العربية'),
-      (const Locale('en'), 'English'),
-      (const Locale('tr'), 'Türkçe'),
-    ];
 
     return Scaffold(
       backgroundColor: palette.canvas,
@@ -347,7 +342,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                         const SizedBox(height: 4),
                         Text(
                           _isArabic
-                              ? 'إدارة الحساب واللغة والتنبيهات بهدوء ووضوح.'
+                              ? 'إدارة حسابك والتنبيهات بهدوء ووضوح.'
                               : 'Manage your account, language and notifications in one place.',
                           style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted),
                         ),
@@ -533,45 +528,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                   ? 'تسجيل الدخول لا يفعّل المزامنة السحابية. تبقى بيانات العبادة على هذا الجهاز ولا تُرفع تلقائياً.'
                   : 'Signing in does not enable cloud sync. Worship data stays on this device and is not uploaded automatically.',
               style: SakeenahV4Type.meta(palette).copyWith(height: 1.65, color: palette.inkMuted),
-            ),
-            const SizedBox(height: 28),
-            Text(
-              _isArabic ? 'اللغة' : 'Language',
-              style: SakeenahV4Type.section(palette),
-            ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 12, 6),
-              decoration: BoxDecoration(
-                color: palette.surfaceRaised,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: palette.line),
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: Column(
-                  children: [
-                  for (var index = 0; index < locales.length; index++) ...[
-                    RadioListTile<String>(
-                      value: locales[index].$1.languageCode,
-                      groupValue: _locale.languageCode,
-                      activeColor: palette.copper,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        locales[index].$2,
-                        style: SakeenahV4Type.body(palette),
-                      ),
-                      onChanged: (_) {
-                        setState(() => _locale = locales[index].$1);
-                        widget.onLocaleChanged(locales[index].$1);
-                      },
-                    ),
-                    if (index != locales.length - 1)
-                      Divider(height: 1, color: palette.line),
-                  ],
-                  ],
-                ),
-              ),
             ),
             const SizedBox(height: 28),
             Text(
