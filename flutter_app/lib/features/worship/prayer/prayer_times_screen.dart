@@ -13,11 +13,19 @@ import 'qibla_compass_screen.dart';
 class PrayerTimesScreen extends StatefulWidget {
   final SakeenahV4Palette palette;
   final bool isArabic;
+  final PrayerPreferencesStore? preferencesStore;
+  final PrayerCalculationService? calculationService;
+  final PrayerLocationService? locationService;
+  final PrayerNotificationService? notificationService;
 
   const PrayerTimesScreen({
     super.key,
     required this.palette,
     required this.isArabic,
+    this.preferencesStore,
+    this.calculationService,
+    this.locationService,
+    this.notificationService,
   });
 
   @override
@@ -25,10 +33,10 @@ class PrayerTimesScreen extends StatefulWidget {
 }
 
 class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
-  final PrayerPreferencesStore _preferencesStore = PrayerPreferencesStore();
-  final PrayerCalculationService _calculationService = PrayerCalculationService();
-  final PrayerLocationService _locationService = PrayerLocationService();
-  final PrayerNotificationService _notificationService = PrayerNotificationService();
+  late final PrayerPreferencesStore _preferencesStore;
+  late final PrayerCalculationService _calculationService;
+  late final PrayerLocationService _locationService;
+  late final PrayerNotificationService _notificationService;
 
   PrayerSettings _settings = PrayerSettings.initial;
   PrayerDaySchedule? _today;
@@ -47,6 +55,10 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   @override
   void initState() {
     super.initState();
+    _preferencesStore = widget.preferencesStore ?? PrayerPreferencesStore();
+    _calculationService = widget.calculationService ?? PrayerCalculationService();
+    _locationService = widget.locationService ?? PrayerLocationService();
+    _notificationService = widget.notificationService ?? PrayerNotificationService();
     _load();
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
