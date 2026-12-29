@@ -112,6 +112,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
 
   Future<void> _saveSettings(PrayerSettings next) async {
     if (_saving) return;
+    final previous = _settings;
     setState(() {
       _saving = true;
       _error = null;
@@ -131,8 +132,22 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
         _nextPrayer = nextPrayer;
       });
     } catch (error) {
+      try {
+        await _preferencesStore.save(previous);
+        if (previous.remindersEnabled) {
+          await _notificationService.syncSchedule(previous, isArabic: _isArabic);
+        } else {
+          await _notificationService.cancelPrayerNotifications();
+        }
+      } catch (_) {
+        // Preserve the original UI error; the selected settings remain visible
+        // only when the storage layer can confirm the rollback.
+      }
       if (!mounted) return;
-      setState(() => _error = _friendlyError(error));
+      setState(() {
+        _settings = previous;
+        _error = _friendlyError(error);
+      });
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -275,6 +290,16 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
             : 'Notifications enabled for all five daily prayers.';
       });
     } catch (error) {
+      if (enabled) {
+        try {
+          await _notificationService.cancelPrayerNotifications();
+          final rollback = _settings.copyWith(remindersEnabled: false);
+          await _preferencesStore.save(rollback);
+          if (mounted) setState(() => _settings = rollback);
+        } catch (_) {
+          // Keep the actionable scheduling error below.
+        }
+      }
       if (!mounted) return;
       setState(() => _error = _friendlyError(error));
     } finally {
