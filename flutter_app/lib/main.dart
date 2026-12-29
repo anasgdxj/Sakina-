@@ -224,7 +224,6 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       destinationSurfaceColor: transitionPalette.surface,
       destinationTextColor: transitionPalette.ink,
       destinationAccentColor: transitionPalette.copper,
-      developerModeEnabled: true,
     );
   }
 
