@@ -168,7 +168,7 @@ void main() {
 
   testWidgets('the three new worlds expose their core destinations',
       (tester) async {
-    await tester.pumpWidget(const SakeenahFlutterApp());
+    await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
     await _pumpUntilFound(tester, find.text('الآن'));
 
     expect(find.text('الآن'), findsOneWidget);
@@ -232,7 +232,7 @@ void main() {
   testWidgets('migration failure never blocks the three Sakeenah worlds', (tester) async {
     _failLegacyMigration = true;
 
-    await tester.pumpWidget(const SakeenahFlutterApp());
+    await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
     final migrationError = find.text(
       'تعذّر استيراد بعض بيانات نور. لم تُحذف بيانات المصدر، ويمكن إعادة المحاولة.',
     );
@@ -262,7 +262,7 @@ void main() {
   testWidgets('an explicit dark theme is restored from local preferences',
       (tester) async {
     SharedPreferences.setMockInitialValues({'app_theme_mode': 'obsidian_night'});
-    await tester.pumpWidget(const SakeenahFlutterApp());
+    await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
 
     Future<void> waitForDarkTheme() async {
       final appFinder = find.byType(MaterialApp);
@@ -283,7 +283,7 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-    await tester.pumpWidget(const SakeenahFlutterApp());
+    await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
     await waitForDarkTheme();
 
     expect(
@@ -328,7 +328,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const SakeenahFlutterApp());
+    await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
     await _pumpUntilFound(tester, find.text('الآن'));
 
     await tester.tap(find.text('العبادة'));
