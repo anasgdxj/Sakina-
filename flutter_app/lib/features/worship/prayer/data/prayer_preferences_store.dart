@@ -29,12 +29,10 @@ class PrayerPreferencesStore {
     final storedCoordinates =
         preferences.containsKey(latitudeKey) && preferences.containsKey(longitudeKey);
     Map<String, dynamic> native = const <String, dynamic>{};
-    if (!storedCoordinates) {
-      try {
-        native = await AndroidNativeBridge.getPrayerPreferences();
-      } catch (_) {
-        native = const <String, dynamic>{};
-      }
+    try {
+      native = await AndroidNativeBridge.getPrayerPreferences();
+    } catch (_) {
+      native = const <String, dynamic>{};
     }
     final latitude = _readDouble(
       preferences.get(latitudeKey) ?? native['latitude'],
@@ -81,8 +79,7 @@ class PrayerPreferencesStore {
           ? reminderMinutes
           : 10,
     );
-    if (!preferences.containsKey(remindersEnabledKey) &&
-        native['notificationsEnabled'] == true) {
+    if (native['notificationsEnabled'] == true) {
       // New local notifications replace the older Android-native alarm path.
       // Disable legacy alarms once while importing the old city configuration.
       await AndroidNativeBridge.savePrayerPreferences(
