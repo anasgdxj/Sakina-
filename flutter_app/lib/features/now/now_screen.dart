@@ -284,7 +284,41 @@ class _NowScreenState extends State<NowScreen> {
         ),
         PopupMenuButton<String>(
           tooltip: _isArabic ? 'تخصيص المظهر' : 'Appearance',
-          icon: Icon(Icons.palette_outlined, color: palette.inkMuted, size: 20),
+          child: Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 9, 7),
+            decoration: BoxDecoration(
+              color: palette.surfaceRaised,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: palette.line.withValues(alpha: 0.9)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.palette_outlined, color: palette.copper, size: 17),
+                const SizedBox(width: 6),
+                Text(
+                  _isArabic
+                      ? (widget.themeMode == SakeenahThemeMode.system
+                          ? 'تلقائي'
+                          : widget.themeMode == SakeenahThemeMode.obsidianNight
+                              ? 'ليلي'
+                              : 'نهاري')
+                      : (widget.themeMode == SakeenahThemeMode.system
+                          ? 'Auto'
+                          : widget.themeMode == SakeenahThemeMode.obsidianNight
+                              ? 'Night'
+                              : 'Day'),
+                  style: TextStyle(
+                    color: palette.ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Icon(Icons.expand_more_rounded, color: palette.inkMuted, size: 16),
+              ],
+            ),
+          ),
           onSelected: (value) {
             switch (value) {
               case 'theme:paper':
