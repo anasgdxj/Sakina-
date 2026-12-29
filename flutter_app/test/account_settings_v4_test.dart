@@ -50,7 +50,7 @@ void main() {
         .setMockMethodCallHandler(_native, null);
   });
 
-  testWidgets('keeps language selection in account settings and moves appearance out',
+  testWidgets('keeps language selection in account settings without appearance controls',
       (tester) async {
     final localeChanges = <Locale>[];
     final themeChanges = <SakeenahThemeMode>[];
@@ -75,12 +75,10 @@ void main() {
       matching: find.byType(RadioListTile<String>),
     );
     expect(tester.widget<RadioListTile<String>>(localeTile.first).groupValue, 'en');
-    expect(find.text('المظهر'), findsOneWidget);
-    expect(find.text('Day'), findsOneWidget);
-    await tester.ensureVisible(find.text('Night'));
-    await tester.tap(find.text('Night'));
-    await tester.pumpAndSettle();
-    expect(themeChanges, [SakeenahThemeMode.obsidianNight]);
+    expect(find.text('المظهر'), findsNothing);
+    expect(find.text('Day'), findsNothing);
+    expect(find.text('Night'), findsNothing);
+    expect(themeChanges, isEmpty);
   });
 
   testWidgets('shows appearance controls in settings and persists selections',
