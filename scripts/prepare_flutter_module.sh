@@ -42,7 +42,52 @@ YAML
   cd "$MODULE_DIR"
   flutter pub get
 
+  # flutter_qiblah 3.2.0 still declares the removed Gradle 9 jcenter() API.
+  # Patch the resolved package in PUB_CACHE after every pub get so both CI
+  # and local add-to-app builds use Maven Central without changing app code.
+  python3 - <<'PY'
+import json
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+config = Path(".dart_tool/package_config.json")
+if not config.is_file():
+    raise SystemExit(f"Missing Flutter package configuration: {config}")
+
+data = json.loads(config.read_text(encoding="utf-8"))
+entry = next(
+    (item for item in data.get("packages", []) if item.get("name") == "flutter_qiblah"),
+    None,
+)
+if entry is None:
+    raise SystemExit("flutter_qiblah is not present in the resolved package configuration.")
+
+root_uri = entry["rootUri"]
+parsed = urlparse(root_uri)
+if parsed.scheme == "file":
+    package_root = Path(unquote(parsed.path))
+else:
+    package_root = (config.parent / unquote(root_uri)).resolve()
+
+gradle_file = package_root / "android" / "build.gradle"
+if not gradle_file.is_file():
+    raise SystemExit(f"flutter_qiblah Android Gradle file was not found: {gradle_file}")
+
+source = gradle_file.read_text(encoding="utf-8")
+patched = source.replace("jcenter()", "mavenCentral()")
+if "jcenter()" in patched:
+    raise SystemExit(f"Unsupported jcenter() repository declaration remains in {gradle_file}")
+if patched != source:
+    gradle_file.write_text(patched, encoding="utf-8")
+    print(f"Patched flutter_qiblah Gradle repositories: {gradle_file}")
+else:
+    print(f"flutter_qiblah Gradle repositories already use supported APIs: {gradle_file}")
+PY
+
   # pub get resolves package_config, but the generated Android registrant can
+  # remain the empty template until Flutter injects platform plugin files.
+  # Build the release AAR as the supported module-generation step; the host
+  # still consumes the source Gradle subproject below, not this AAR artifact., but the generated Android registrant can
   # remain the empty template until Flutter injects platform plugin files.
   # Build the release AAR as the supported module-generation step; the host
   # still consumes the source Gradle subproject below, not this AAR artifact.
