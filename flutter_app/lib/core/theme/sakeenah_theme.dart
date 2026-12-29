@@ -31,6 +31,21 @@ enum SakeenahMaterialStyle {
 
 enum SakeenahChronoPhase { dawn, daylight, dusk, night }
 
+ThemeMode resolveMaterialThemeMode(
+  SakeenahThemeMode mode, {
+  DateTime? now,
+}) {
+  return switch (mode) {
+    SakeenahThemeMode.clayLight => ThemeMode.light,
+    SakeenahThemeMode.obsidianNight => ThemeMode.dark,
+    SakeenahThemeMode.system =>
+      SakeenahChronoColors.phaseAt(now ?? DateTime.now()) ==
+              SakeenahChronoPhase.night
+          ? ThemeMode.dark
+          : ThemeMode.light,
+  };
+}
+
 class SakeenahChronoColors {
   const SakeenahChronoColors._();
 

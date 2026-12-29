@@ -184,13 +184,8 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     } catch (_) {}
   }
 
-  ThemeMode get _resolvedThemeMode {
-    return switch (_themeMode) {
-      SakeenahThemeMode.clayLight => ThemeMode.light,
-      SakeenahThemeMode.obsidianNight => ThemeMode.dark,
-      SakeenahThemeMode.system => ThemeMode.system,
-    };
-  }
+  ThemeMode get _resolvedThemeMode =>
+      resolveMaterialThemeMode(_themeMode, now: DateTime.now());
 
   ThemeData _buildMaterialTheme(Brightness brightness) {
     return brightness == Brightness.dark ? AppTheme.dark : AppTheme.light;

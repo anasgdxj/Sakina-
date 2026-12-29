@@ -28,6 +28,38 @@ void main() {
       expect(resolve(SakeenahThemeMode.obsidianNight, noon).isDark, isTrue);
     });
 
+
+    test('MaterialApp theme follows the same automatic local-time phases', () {
+      expect(
+        resolveMaterialThemeMode(
+          SakeenahThemeMode.system,
+          now: DateTime(2026, 12, 29, 12),
+        ),
+        ThemeMode.light,
+      );
+      expect(
+        resolveMaterialThemeMode(
+          SakeenahThemeMode.system,
+          now: DateTime(2026, 12, 29, 22),
+        ),
+        ThemeMode.dark,
+      );
+      expect(
+        resolveMaterialThemeMode(
+          SakeenahThemeMode.clayLight,
+          now: DateTime(2026, 12, 29, 22),
+        ),
+        ThemeMode.light,
+      );
+      expect(
+        resolveMaterialThemeMode(
+          SakeenahThemeMode.obsidianNight,
+          now: DateTime(2026, 12, 29, 12),
+        ),
+        ThemeMode.dark,
+      );
+    });
+
     test('changes the selected chrono phase through the day', () {
       expect(
         SakeenahChronoColors.phaseAt(DateTime(2026, 12, 29, 7)),
