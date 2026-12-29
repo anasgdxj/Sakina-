@@ -130,9 +130,12 @@ void main() {
     expect(find.text('المصحف الشريف'), findsOneWidget);
     expect(find.textContaining('صفحة ١ من ٦٠٤'), findsOneWidget);
 
-    await tester.drag(find.byType(PageView), const Offset(180, 0));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.fling(
+      find.byType(PageView),
+      const Offset(-320, 0),
+      1400,
+    );
+    await tester.pumpAndSettle();
     expect(find.textContaining('صفحة ٢ من ٦٠٤'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
