@@ -76,7 +76,7 @@ void main() {
     );
     expect(tester.widget<RadioListTile<String>>(localeTile.first).groupValue, 'en');
     expect(find.text('المظهر'), findsOneWidget);
-    expect(find.text('نهاري'), findsOneWidget);
+    expect(find.text('Day'), findsOneWidget);
     await tester.ensureVisible(find.text('Night'));
     await tester.tap(find.text('Night'));
     await tester.pumpAndSettle();
