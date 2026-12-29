@@ -164,7 +164,7 @@ class _AppGateState extends State<AppGate> {
       case AppGateStage.home:
         return RamadanHome(
           child: widget.ramadanHome,
-          ramadanStartDate: _startDate ?? RamadanDateService.defaultStartDate,
+          ramadanStartDate: _effectiveStartDate ?? RamadanDateService.defaultStartDate,
         );
     }
   }
