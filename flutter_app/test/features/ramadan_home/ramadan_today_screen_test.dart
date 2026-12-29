@@ -88,6 +88,11 @@ void main() {
     expect(find.text('حتى الإفطار'), findsOneWidget);
     expect(find.text('المغرب'), findsOneWidget);
     expect(find.text('٠١ : ٣٠ : ٠٠'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('ورد القرآن'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('ورد القرآن'), findsOneWidget);
     expect(find.text('التراويح'), findsOneWidget);
     expect(find.text('الصدقة'), findsOneWidget);
