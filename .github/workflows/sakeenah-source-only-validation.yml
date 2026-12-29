@@ -5,6 +5,7 @@ on:
     branches:
       - ci/source-only-validation-20261228
       - redesign/sakeenah-product-v4-20261228
+      - feature/ramadan-world
   pull_request:
     branches:
       - integration/ai-work-consolidated-source-only
