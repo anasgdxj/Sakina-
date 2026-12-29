@@ -4,13 +4,14 @@ publish_to: "none"
 version: 2.1.28+76
 
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ">=3.13.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  google_fonts: ^9.0.0
   shared_preferences: ^2.3.3
   # Keep the Android federated plugin as a direct dependency so the embedded
   # add-to-app module registers its Pigeon API in the host APK.
