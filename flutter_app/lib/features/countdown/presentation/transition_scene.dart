@@ -69,15 +69,15 @@ class _TransitionSceneState extends State<TransitionScene>
     );
     _backgroundAnimation = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.48, 0.78, curve: Curves.easeInOutCubic),
+      curve: const Interval(0.55, 0.80, curve: Curves.easeInOutCubic),
     );
     _blessingTextAnimation = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.76, 0.89, curve: Curves.easeOutCubic),
+      curve: const Interval(0.80, 0.91, curve: Curves.easeOutCubic),
     );
     _welcomeTextAnimation = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.88, 1.0, curve: Curves.easeOutCubic),
+      curve: const Interval(0.90, 1.0, curve: Curves.easeOutCubic),
     );
 
     _controller.addListener(_handleAnimationFeedback);
