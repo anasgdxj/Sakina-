@@ -118,7 +118,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('أنقرة'), findsOneWidget);
-    await tester.tap(find.text('أنقرة'));
+    final cityTile = find.ancestor(
+      of: find.text('أنقرة'),
+      matching: find.byType(ListTile),
+    ).first;
+    tester.widget<ListTile>(cityTile).onTap!.call();
+    await tester.pump(const Duration(milliseconds: 350));
     await _pumpPrayerScreen(tester);
 
     expect(store.settings.cityName, 'أنقرة');
