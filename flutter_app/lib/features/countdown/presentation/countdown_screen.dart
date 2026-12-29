@@ -8,12 +8,14 @@ import '../../../core/theme/app_spacing.dart';
 
 class CountdownScreen extends StatefulWidget {
   final DateTime startDate;
+  final DateTime Function() clock;
   final bool isArabic;
   final VoidCallback? onDeveloperPreview;
 
   const CountdownScreen({
     super.key,
     required this.startDate,
+    this.clock = DateTime.now,
     this.isArabic = true,
     this.onDeveloperPreview,
   });
@@ -24,16 +26,17 @@ class CountdownScreen extends StatefulWidget {
 
 class _CountdownScreenState extends State<CountdownScreen> {
   Timer? _timer;
-  DateTime _now = DateTime.now();
+  late DateTime _now;
 
   bool get _isArabic => widget.isArabic;
 
   @override
   void initState() {
     super.initState();
+    _now = widget.clock();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      setState(() => _now = DateTime.now());
+      setState(() => _now = widget.clock());
     });
   }
 
