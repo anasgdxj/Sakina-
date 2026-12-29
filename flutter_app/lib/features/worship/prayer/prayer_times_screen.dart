@@ -188,7 +188,9 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                       final selected = _settings.timeZoneId == city.timeZoneId &&
                           _settings.latitude == city.latitude &&
                           _settings.longitude == city.longitude;
-                      return ListTile(
+                      return Material(
+                        color: Colors.transparent,
+                        child: ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(city.label(_isArabic),
                             style: SakeenahV4Type.body(_palette).copyWith(
@@ -200,6 +202,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                             ? Icon(Icons.check_circle_rounded, color: _palette.positive)
                             : null,
                         onTap: () => Navigator.of(context).pop(city),
+                        ),
                       );
                     }).toList(),
                   ),
@@ -762,7 +765,9 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
             style: SakeenahV4Type.meta(palette),
           ),
           const SizedBox(height: 8),
-          SwitchListTile.adaptive(
+          Material(
+            color: Colors.transparent,
+            child: SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             value: _settings.remindersEnabled,
             activeThumbColor: palette.copper,
@@ -773,6 +778,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                 ? Text(_isArabic ? 'جارٍ تحديث التنبيهات…' : 'Updating notifications…',
                     style: SakeenahV4Type.meta(palette))
                 : null,
+            ),
           ),
           if (_settings.remindersEnabled) ...[
             const SizedBox(height: 6),
