@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:ui' show Size;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
