@@ -65,15 +65,16 @@ void _installNativeMocks() {
           'formattedHijriArabic': '١٥ رجب ١٤٤٨ هـ',
         };
       case 'getFloatingAdhkarStyles':
-        return <Object?>[
-          <String, Object?>{
-            'id': 1,
-            'nameAr': 'الجزيرة الديناميكية',
-            'descriptionAr': 'ذكر عائم في شريط علوي',
-            'category': 'الجزيرة الديناميكية والكبسولات',
+        return List<Object?>.generate(30, (index) {
+          final id = index + 1;
+          return <String, Object?>{
+            'id': id,
+            'nameAr': 'نمط $id',
+            'descriptionAr': 'ذكر قصير يظهر في موضع مناسب',
+            'category': 'أنماط العرض',
             'position': 'أعلى المنتصف',
-          },
-        ];
+          };
+        });
       case 'getFloatingAdhkarSettings':
         return <String, Object?>{
           'selectedStyleId': 1,
@@ -344,6 +345,20 @@ void main() {
       await _pumpUntilFound(tester, find.byType(screenType));
       if (screenType == FloatingAdhkarScreen) {
         await _pumpUntilFound(tester, find.text('أنماط العرض'));
+        expect(find.text('PLUS'), findsNothing);
+        expect(find.text('نسخ النمط'), findsNothing);
+        expect(find.text('نسخ الإعدادات بصيغة JSON'), findsNothing);
+        expect(find.text('إظهار الذكر الآن'), findsOneWidget);
+        final floatingScrollable = find.descendant(
+          of: find.byType(FloatingAdhkarScreen),
+          matching: find.byType(Scrollable),
+        ).first;
+        await tester.scrollUntilVisible(
+          find.text('نمط 30'),
+          260,
+          scrollable: floatingScrollable,
+        );
+        expect(find.text('نمط 30'), findsOneWidget);
       }
       await tester.pump(const Duration(milliseconds: 150));
       expect(

@@ -1,6 +1,7 @@
 package com.example.audio
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -12,14 +13,14 @@ import org.robolectric.annotation.Config
 class FloatingAdhkarCatalogTest {
 
     @Test
-    fun `catalogue parser retains every non-empty Arabic entry in order`() {
+    fun `catalogue keeps only short single-line adhkar in order`() {
         val json = """
             {
               "entries": [
                 {"id":"first","textArabic":"  سُبْحَانَ اللَّهِ  ","sourceArabic":"صحيح مسلم (٢٦٩٨)"},
-                {"id":"long","textArabic":"اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ\\nالْحَيُّ الْقَيُّومُ"},
+                {"id":"long","textArabic":"اللَّهُ لَا إِلَٰهُ إِلَّا هُوَ\\nالْحَيُّ الْقَيُّومُ"},
+                {"id":"tooLong","textArabic":"اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ"},
                 {"id":"blank","textArabic":"   "},
-                {"textArabic":"الْحَمْدُ لِلَّهِ"},
                 {"id":"last","textArabic":"اللَّهُ أَكْبَرُ"}
               ]
             }
@@ -27,11 +28,18 @@ class FloatingAdhkarCatalogTest {
 
         val result = FloatingAdhkarCatalog.parse(json)
 
-        assertEquals("Unexpected parsed catalogue entries: ${result.map { it.id to it.text }}", listOf("first", "long", "last"), result.map { it.id })
+        assertEquals(listOf("first", "last"), result.map { it.id })
         assertEquals("سُبْحَانَ اللَّهِ", result[0].text)
         assertEquals("صحيح مسلم (٢٦٩٨)", result[0].source)
-        assertTrue(result[1].text.contains("\n"))
-        assertEquals("اللَّهُ أَكْبَرُ", result[2].text)
+        assertEquals("اللَّهُ أَكْبَرُ", result[1].text)
+    }
+
+    @Test
+    fun `compact policy accepts short phrases and rejects long or blank text`() {
+        assertTrue(FloatingAdhkarCatalog.isCompactForOverlay("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"))
+        assertTrue(FloatingAdhkarCatalog.isCompactForOverlay("أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ"))
+        assertFalse(FloatingAdhkarCatalog.isCompactForOverlay("اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ"))
+        assertFalse(FloatingAdhkarCatalog.isCompactForOverlay("   "))
     }
 
     @Test

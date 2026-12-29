@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -21,7 +19,8 @@ class FloatingAdhkarScreen extends StatefulWidget {
   State<FloatingAdhkarScreen> createState() => _FloatingAdhkarScreenState();
 }
 
-class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
+class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _styles = const [];
   Map<String, dynamic> _settings = <String, dynamic>{};
@@ -31,6 +30,8 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
   String _query = '';
   bool _loading = true;
   bool _saving = false;
+  bool _permissionActionPending = false;
+  bool _pendingShowNow = false;
   String? _error;
 
   SakeenahV4Palette get _palette => widget.palette;
@@ -54,12 +55,32 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _searchController.addListener(_onSearchChanged);
     _load();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshAfterResume();
+  }
+
+  Future<void> _refreshAfterResume() async {
+    await _refreshStatus();
+    if (!mounted || !_permissionActionPending || !_permissionGranted) return;
+    final showNow = _pendingShowNow;
+    _permissionActionPending = false;
+    _pendingShowNow = false;
+    if (showNow) {
+      await _showNow();
+    } else {
+      await _start();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
@@ -166,11 +187,15 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
       final result = await AndroidNativeBridge.startFloatingAdhkarOverlay();
       if (!mounted) return;
       if (result['status'] == 'permission_required') {
+        _permissionActionPending = true;
+        _pendingShowNow = false;
         _message(_t(
-          'امنح سكينة إذن الظهور فوق التطبيقات، ثم ارجع واضغط تشغيل.',
-          'Allow Sakeenah to display over other apps, then return and tap Start.',
+          'امنح سكينة إذن الظهور فوق التطبيقات؛ ستبدأ الجزيرة تلقائياً عند العودة.',
+          'Allow display-over-apps access; the island will start automatically when you return.',
         ));
       } else if (result['running'] == true || result['status'] == 'started') {
+        _permissionActionPending = false;
+        _pendingShowNow = false;
         _message(_t('بدأت الأذكار العائمة.', 'Floating adhkar started.'));
       } else {
         _message(_t('تعذّر تشغيل الأذكار العائمة.', 'Could not start floating adhkar.'));
@@ -188,8 +213,15 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
       final result = await AndroidNativeBridge.showFloatingAdhkarNow();
       if (!mounted) return;
       if (result['status'] == 'permission_required') {
-        _message(_t('امنح إذن الظهور فوق التطبيقات، ثم ارجع واضغط إظهار الآن.', 'Grant overlay permission, then return and tap Show now.'));
+        _permissionActionPending = true;
+        _pendingShowNow = true;
+        _message(_t(
+          'امنح إذن الظهور فوق التطبيقات؛ سيظهر الذكر تلقائياً عند العودة.',
+          'Grant display-over-apps access; the dhikr will appear automatically when you return.',
+        ));
       } else if (result['status'] == 'shown') {
+        _permissionActionPending = false;
+        _pendingShowNow = false;
         _message(_t('ظهر ذكر جديد.', 'A new dhikr is on screen.'));
       }
       await _refreshStatus();
@@ -211,8 +243,18 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
   }
 
   Future<void> _refreshStatus() async {
-    final status = await AndroidNativeBridge.getFloatingAdhkarStatus();
-    if (mounted) setState(() => _status = status);
+    try {
+      final status = await AndroidNativeBridge.getFloatingAdhkarStatus();
+      if (mounted) setState(() => _status = status);
+    } catch (_) {
+      // Keep the last known state if Android is temporarily unavailable.
+    }
+  }
+
+  Future<void> _selectStyle(int id) async {
+    await _save(selectedStyleId: id);
+    if (!mounted || _int('selectedStyleId', 1) != id) return;
+    await _showNow();
   }
 
   Future<void> _openUsageAccessSettings() async {
@@ -271,19 +313,6 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
     );
   }
 
-  Future<void> _exportSettings() async {
-    final payload = <String, dynamic>{
-      'schemaVersion': 1,
-      'app': 'Sakeenah',
-      'feature': 'floating_adhkar',
-      'settings': _settings,
-    };
-    await Clipboard.setData(ClipboardData(
-      text: const JsonEncoder.withIndent('  ').convert(payload),
-    ));
-    if (mounted) _message(_t('نُسخت إعدادات الأذكار بصيغة JSON.', 'Settings copied as JSON.'));
-  }
-
   void _openLibrary({String category = 'ALL'}) {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => SakeenahAdhkarScreen(
@@ -292,17 +321,6 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
         initialCategory: category,
       ),
     ));
-  }
-
-  Future<void> _copySelectedStyle() async {
-    final style = _styles.firstWhere(
-      (item) => (item['id'] as num?)?.toInt() == _selectedStyleId,
-      orElse: () => <String, dynamic>{},
-    );
-    await Clipboard.setData(ClipboardData(
-      text: const JsonEncoder.withIndent('  ').convert(style),
-    ));
-    if (mounted) _message(_t('نُسخ النمط المحدد.', 'Selected style copied.'));
   }
 
   void _message(String message) {
@@ -402,7 +420,6 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
                     const SizedBox(height: 20),
                     _privacyNote(),
                     const SizedBox(height: 18),
-                    _exportButton(),
                   ]),
                 ),
               ),
@@ -512,19 +529,17 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
               ),
             ],
           ),
-          if (running) ...[
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: _showNow,
-              icon: const Icon(Icons.bolt_rounded),
-              label: Text(_t('إظهار الذكر الآن', 'Show dhikr now')),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: palette.copper,
-                side: BorderSide(color: palette.copper.withValues(alpha: 0.6)),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _saving || !_androidSupported ? null : _showNow,
+            icon: const Icon(Icons.bolt_rounded),
+            label: Text(_t('إظهار الذكر الآن', 'Show dhikr now')),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: palette.copper,
+              side: BorderSide(color: palette.copper.withValues(alpha: 0.6)),
+              padding: const EdgeInsets.symmetric(vertical: 12),
             ),
-          ],
+          ),
           if (!_permissionGranted) ...[
             const SizedBox(height: 9),
             Text(
@@ -597,13 +612,6 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
             textAlign: TextAlign.center,
             style: SakeenahV4Type.meta(palette).copyWith(color: const Color(0xFFD9A05B)),
           ),
-          const SizedBox(height: 6),
-          TextButton.icon(
-            onPressed: _copySelectedStyle,
-            icon: const Icon(Icons.copy_rounded, size: 15),
-            label: Text(_t('نسخ النمط', 'Copy style')),
-            style: TextButton.styleFrom(foregroundColor: palette.copper),
-          ),
         ],
       ),
     );
@@ -663,11 +671,10 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
     final palette = _palette;
     final id = (style['id'] as num?)?.toInt() ?? 1;
     final selected = id == _selectedStyleId;
-    final locked = id > 8;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
-        onTap: _saving ? null : () => _save(selectedStyleId: id),
+        onTap: _saving ? null : () => _selectStyle(id),
         borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.all(13),
@@ -683,13 +690,13 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
                 height: 31,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: locked ? const Color(0xFFD9A05B).withValues(alpha: 0.13) : palette.surfaceRaised,
+                  color: selected ? palette.copper.withValues(alpha: 0.13) : palette.surfaceRaised,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   id.toString(),
                   style: SakeenahV4Type.meta(palette).copyWith(
-                    color: locked ? palette.copper : palette.mineral,
+                    color: selected ? palette.copper : palette.mineral,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -714,9 +721,7 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              if (locked)
-                Text('PLUS', style: SakeenahV4Type.meta(palette).copyWith(color: palette.copper, fontWeight: FontWeight.w800))
-              else if (selected)
+              if (selected)
                 Icon(Icons.check_circle_rounded, color: palette.copper, size: 19)
               else
                 Icon(Icons.circle_outlined, color: palette.inkFaint, size: 19),
@@ -1048,20 +1053,6 @@ class _FloatingAdhkarScreenState extends State<FloatingAdhkarScreen> {
           'This feature does not request Accessibility access or read other apps’ content. Overlay permission is used only to display the floating remembrance.',
         ),
         style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted, height: 1.6),
-      ),
-    );
-  }
-
-  Widget _exportButton() {
-    final palette = _palette;
-    return OutlinedButton.icon(
-      onPressed: _exportSettings,
-      icon: const Icon(Icons.content_copy_rounded, size: 17),
-      label: Text(_t('نسخ الإعدادات بصيغة JSON', 'Copy settings as JSON')),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: palette.ink,
-        side: BorderSide(color: palette.line),
-        padding: const EdgeInsets.symmetric(vertical: 13),
       ),
     );
   }

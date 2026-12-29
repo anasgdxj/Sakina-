@@ -913,17 +913,15 @@ class SakeenahNativePlugin :
                         val store = LocalPreferencesDataStore(appContext)
                         val currentSettings = store.overlaySettingsFlow.first()
                         val requestedStyleId = call.argument<Int>("selectedStyleId")
-                        if (requestedStyleId != null) {
-                            val isPlusActive = requestedStyleId > FloatingAdhkarAccessPolicy.MAX_FREE_STYLES &&
-                                plusService.isPlusActive()
-                            if (!FloatingAdhkarAccessPolicy.isStyleAllowed(requestedStyleId, isPlusActive)) {
-                                result.error(
-                                    "PLUS_REQUIRED",
-                                    "Floating overlay styles 9–30 require an active Sakeenah Plus membership.",
-                                    null
-                                )
-                                return@launch
-                            }
+                        if (requestedStyleId != null &&
+                            !FloatingAdhkarAccessPolicy.isStyleAllowed(requestedStyleId)
+                        ) {
+                            result.error(
+                                "INVALID_OVERLAY_STYLE",
+                                "Choose one of the available floating styles.",
+                                null
+                            )
+                            return@launch
                         }
                         val updated = currentSettings.copy(
                             selectedStyleId = requestedStyleId ?: currentSettings.selectedStyleId,

@@ -171,12 +171,12 @@ class FloatingAdhkarOverlayService : Service(),
                         val curated = FloatingAdhkarCatalog.load(applicationContext)
                         val personal = entries.mapNotNull { entry ->
                             val text = entry.arabicText.trim()
-                            if (text.isEmpty()) {
+                            if (text.isEmpty() || !FloatingAdhkarCatalog.isCompactForOverlay(text)) {
                                 null
                             } else {
                                 FloatingDhikrItem(
                                     id = "personal-" + entry.id,
-                                    text = text,
+                                    text = text.replace(Regex("\\s+"), " ").trim(),
                                     source = entry.sourceNote.trim()
                                 )
                             }
