@@ -150,6 +150,17 @@ void main() {
     await tester.pump();
 
     expect(find.byType(TransitionScene), findsOneWidget);
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getBool(RamadanDateService.seenTransitionPreferenceKey),
+      isNull,
+      reason: 'A developer preview must not consume the real Ramadan transition.',
+    );
+
+    await tester.pump(const Duration(milliseconds: 201));
+    await tester.pump();
+    expect(find.byType(RamadanHome), findsOneWidget);
   });
 
   testWidgets('developer preview is inert when developer mode is disabled', (tester) async {
