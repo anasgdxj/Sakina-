@@ -67,6 +67,8 @@ class RamadanStreakSummary {
     required this.graceDayKeys,
   });
 
+  int get streakDays => completedDays + graceDayKeys.length;
+
   bool graceUsedThisWeek(DateTime today) {
     final weekKey = RamadanProgressStore.dateKey(_weekStart(today));
     return graceDayKeys.any((key) {
