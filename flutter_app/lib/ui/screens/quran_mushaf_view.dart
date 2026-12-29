@@ -26,8 +26,8 @@ int? _parseLocalizedReaderInteger(String value) {
 String _normalizeSurahSearchName(String value) {
   return value
       .toLowerCase()
-      .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670\\u0640]'), '')
-      .replaceAll(RegExp(r'\\s+'), '')
+      .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '')
+      .replaceAll(RegExp(r'\s+'), '')
       .replaceAll('سورة', '');
 }
 
