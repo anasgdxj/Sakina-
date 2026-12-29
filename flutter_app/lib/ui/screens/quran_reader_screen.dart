@@ -263,7 +263,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   @override
   void initState() {
     super.initState();
-    _activeSurahNumber = widget.selectedSurahNumber.clamp(1, 114);
+    _activeSurahNumber = widget.selectedSurahNumber.clamp(1, 114).toInt();
     _loadQuran();
     _loadPreferredReciter();
     _loadRecitationTimer();
@@ -380,9 +380,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         _flatAyahs = flat;
         _pageStartIndex = pageStarts;
         if (pageStarts.isNotEmpty) {
-          final safeSurah = widget.selectedSurahNumber.clamp(1, surahs.length);
+          final safeSurah = _activeSurahNumber.clamp(1, surahs.length).toInt();
           final selected = surahs[safeSurah - 1];
-          final safeAyah = widget.selectedAyahNumber.clamp(1, selected.ayahs.length);
+          final safeAyah = widget.selectedAyahNumber.clamp(1, selected.ayahs.length).toInt();
           final targetAyah = selected.ayahs[safeAyah - 1];
           final target = _pageOfGlobalIndex(
             targetAyah.globalNumber - 1,
@@ -392,10 +392,10 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           _pageController?.dispose();
           _pageController = PageController(initialPage: target);
         }
-        _fontSize = (readerPreferences['fontSize'] as num? ?? 26).toDouble().clamp(20.0, 36.0);
+        _fontSize = (readerPreferences['fontSize'] as num? ?? 26).toDouble().clamp(20.0, 36.0).toDouble();
         _quietMode = readerPreferences['quietMode'] == true;
         _warmBackground = readerPreferences['warmBackground'] != false;
-        _readingComfort = (readerPreferences['readingComfort'] as num? ?? 0.86).toDouble().clamp(0.55, 1.0);
+        _readingComfort = (readerPreferences['readingComfort'] as num? ?? 0.86).toDouble().clamp(0.55, 1.0).toDouble();
         _bookmarkedAyahKeys = bookmarks;
         _hifzProgress = {
           for (final row in hifzRows)
