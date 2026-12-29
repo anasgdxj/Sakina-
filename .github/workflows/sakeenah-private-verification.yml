@@ -120,7 +120,7 @@ jobs:
             test "$sha256" = "$EXPECTED_SHA256"
             test "$sha1" = "$EXPECTED_SHA1"
             "$AAPT" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='78' versionName='2.1.30-dev'" "$RUNNER_TEMP/badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='79' versionName='2.1.30-dev'" "$RUNNER_TEMP/badging.txt"
             unzip -Z1 "$apk" | grep -Fxq "assets/flutter_assets/assets/catalog/dhikr_presets.json"
             count=$((count + 1))
           done
@@ -131,7 +131,7 @@ jobs:
       - name: Upload private verification APKs only
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-private-verification-2.1.30-dev-78
+          name: sakeenah-private-verification-2.1.30-dev-79
           path: app/build/outputs/apk/release/app-*-release.apk
           if-no-files-found: error
           retention-days: 14
