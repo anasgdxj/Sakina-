@@ -73,13 +73,7 @@ jobs:
       - name: Create ephemeral Android debug keystore for CI
         run: |
           set -euo pipefail
-          keytool -genkeypair -v \\
-            -keystore app/debug.keystore \\
-            -storepass android \\
-            -alias androiddebugkey \\
-            -keypass android \\
-            -dname "CN=Android Debug,O=Android,C=US" \\
-            -keyalg RSA -keysize 2048 -validity 10000
+          keytool -genkeypair -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
           test -s app/debug.keystore
 
       - name: Build Android host and run Kotlin unit tests

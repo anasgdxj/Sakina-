@@ -78,7 +78,19 @@ class KhatmahPlan {
   /// Recommended daily page goal (`ceil(totalPages / targetDays)`).
   int get pagesPerDay => (totalPages / safeTargetDays).ceil();
 
-  /// Recommended pages per daily prayer (split across 5 prayers).
+  /// Catch-up target for today. Missed days redistribute remaining pages
+  /// over the remaining plan days instead of leaving a permanently stale quota.
+  int dailyWirdPages({DateTime? now}) {
+    if (isCompleted) return 0;
+    final daysLeft = math.max(1, safeTargetDays - elapsedDays(now: now)).toInt();
+    return (remainingPages / daysLeft).ceil();
+  }
+
+  /// Recommended pages per daily prayer using the current catch-up target.
+  int pagesPerPrayerAt({DateTime? now}) =>
+      math.max(1, (dailyWirdPages(now: now) / 5).ceil()).toInt();
+
+  /// Recommended pages per daily prayer for the original plan pace.
   int get pagesPerPrayer => math.max(1, (pagesPerDay / 5).ceil()).toInt();
 
   /// Whether the Khatmah is finished.

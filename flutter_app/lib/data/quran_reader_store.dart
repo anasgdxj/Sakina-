@@ -11,6 +11,11 @@ class QuranReaderStore {
   static const String _bookmarksKey = 'quran_bookmarks_v1';
   static const String _lastSurahKey = 'last_surah';
   static const String _lastAyahKey = 'last_ayah';
+  static const String _dailyPagesPrefix = 'quran_read_pages_v1_';
+  static const String _fontSizeKey = 'quran_reader_font_size_v1';
+  static const String _quietModeKey = 'quran_reader_quiet_mode_v1';
+  static const String _warmBackgroundKey = 'quran_reader_warm_background_v1';
+  static const String _readingComfortKey = 'quran_reader_comfort_v1';
 
   static Future<Set<String>> loadBookmarks() async {
     final preferences = await SharedPreferences.getInstance();
@@ -174,6 +179,92 @@ class QuranReaderStore {
     }
 
     return <String, int>{'surah': surah, 'ayah': ayah};
+  }
+
+
+  /// Stores a page once per local calendar day and mirrors it into today's
+  /// habit log. Re-opening the same page on the same day never double-counts.
+  static Future<bool> recordMushafPageRead({
+    required int pageNumber,
+    DateTime? now,
+  }) async {
+    if (pageNumber < 1 || pageNumber > 604) {
+      throw ArgumentError('Mushaf page must be between 1 and 604.');
+    }
+    final moment = now ?? DateTime.now();
+    final dateKey = '${moment.year.toString().padLeft(4, '0')}-'
+        '${moment.month.toString().padLeft(2, '0')}-'
+        '${moment.day.toString().padLeft(2, '0')}';
+    final storageKey = '$_dailyPagesPrefix$dateKey';
+    final preferences = await SharedPreferences.getInstance();
+    final pages = (preferences.getStringList(storageKey) ?? const <String>[])
+        .map(int.tryParse)
+        .whereType<int>()
+        .where((value) => value >= 1 && value <= 604)
+        .toSet();
+    if (pages.contains(pageNumber)) return false;
+
+    pages.add(pageNumber);
+    final ordered = pages.toList()..sort();
+    await preferences.setStringList(
+      storageKey,
+      ordered.map((value) => value.toString()).toList(),
+    );
+
+    if (AndroidNativeBridge.usesAndroidNativeStorage) {
+      try {
+        final updated = await AndroidNativeBridge.updateHabitLog(
+          field: 'quranPagesReadDelta',
+          pagesDelta: 1,
+        );
+        if (updated.isEmpty) {
+          throw StateError('The daily Quran progress update was not confirmed.');
+        }
+      } catch (_) {
+        pages.remove(pageNumber);
+        final rollback = pages.toList()..sort();
+        await preferences.setStringList(
+          storageKey,
+          rollback.map((value) => value.toString()).toList(),
+        );
+        rethrow;
+      }
+    }
+    return true;
+  }
+
+  static Future<Map<String, Object?>> loadReaderPreferences() async {
+    final preferences = await SharedPreferences.getInstance();
+    return <String, Object?>{
+      'fontSize': preferences.getDouble(_fontSizeKey) ?? 26.0,
+      'quietMode': preferences.getBool(_quietModeKey) ?? false,
+      'warmBackground': preferences.getBool(_warmBackgroundKey) ?? true,
+      'readingComfort': preferences.getDouble(_readingComfortKey) ?? 0.86,
+    };
+  }
+
+  static Future<void> saveReaderPreferences({
+    double? fontSize,
+    bool? quietMode,
+    bool? warmBackground,
+    double? readingComfort,
+  }) async {
+    final preferences = await SharedPreferences.getInstance();
+    if (fontSize != null) {
+      await preferences.setDouble(_fontSizeKey, fontSize.clamp(20.0, 36.0).toDouble());
+    }
+    if (quietMode != null) {
+      await preferences.setBool(_quietModeKey, quietMode);
+    }
+    if (warmBackground != null) {
+      await preferences.setBool(_warmBackgroundKey, warmBackground);
+    }
+    if (readingComfort != null) {
+      await preferences.setDouble(
+        _readingComfortKey,
+        readingComfort.clamp(0.55, 1.0).toDouble(),
+      );
+    }
   }
 
   static bool _isValidBookmarkKey(String value) {

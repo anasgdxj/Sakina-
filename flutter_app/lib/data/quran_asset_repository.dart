@@ -11,6 +11,13 @@ import 'offline_corpus.dart';
 class QuranAssetRepository {
   static const int expectedSurahCount = 114;
   static const int expectedAyahCount = 6236;
+  static const String _openingBasmala =
+      'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+
+  static String _removeOpeningBasmala(String value) {
+    if (!value.startsWith(_openingBasmala)) return value;
+    return value.substring(_openingBasmala.length).trimLeft();
+  }
 
   static const Map<int, int> _surahPageStarts = {
     1: 1,
@@ -212,7 +219,13 @@ class QuranAssetRepository {
       }
 
       // Do not trim, normalize, or otherwise rewrite this source substring.
-      final uthmaniText = line.substring(secondSeparator + 1);
+      final sourceUthmaniText = line.substring(secondSeparator + 1);
+      // The bundled Tanzil line stores the opening basmala together with the
+      // first ayah for most surahs. The Mushaf renderer already draws it as a
+      // separate heading, so keep it out of ayah 1 to avoid duplicate text.
+      final uthmaniText = ayahNumber == 1 && surahNumber != 1 && surahNumber != 9
+          ? _removeOpeningBasmala(sourceUthmaniText)
+          : sourceUthmaniText;
       if (uthmaniText.trim().isEmpty) {
         throw FormatException('Empty Quran text at $surahNumber:$ayahNumber.');
       }

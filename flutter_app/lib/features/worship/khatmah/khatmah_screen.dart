@@ -106,12 +106,12 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
     await preferences.setString(_storageKey, jsonEncode(plan.toJson()));
   }
 
-  Future<void> _createOrChangePlan() async {
-    final selected = await showModalBottomSheet<int>(
+  Future<int?> _choosePlanDuration() async {
+    return showModalBottomSheet<int>(
       context: context,
       backgroundColor: _palette.surfaceRaised,
       showDragHandle: true,
-      builder: (context) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(22, 8, 22, 24),
           child: Column(
@@ -124,10 +124,10 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                _isArabic ? 'اختر إيقاعاً يناسب يومك.' : 'Choose a pace that fits your day.',
+                _isArabic ? 'اختر خطة جاهزة أو حدّد مدتك بنفسك.' : 'Choose a preset or set your own duration.',
                 style: SakeenahV4Type.meta(_palette),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               for (final days in kKhatmahPresetDays)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -141,13 +141,64 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
                   trailing: _plan?.safeTargetDays == days
                       ? Icon(Icons.check_circle, color: _palette.copper)
                       : null,
-                  onTap: () => Navigator.pop(context, days),
+                  onTap: () => Navigator.pop(sheetContext, days),
                 ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.tune_rounded, color: _palette.copper),
+                title: Text(_isArabic ? 'مدة مخصصة' : 'Custom duration'),
+                subtitle: Text(
+                  _isArabic ? 'من يوم واحد إلى 604 أيام' : 'From 1 to 604 days',
+                  style: SakeenahV4Type.meta(_palette),
+                ),
+                onTap: () async {
+                  final controller = TextEditingController();
+                  final selected = await showDialog<int>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: Text(_isArabic ? 'حدد عدد الأيام' : 'Set the number of days'),
+                      content: TextField(
+                        controller: controller,
+                        autofocus: true,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          hintText: _isArabic ? 'مثال: 45' : 'Example: 45',
+                          suffixText: _isArabic ? 'يوم' : 'days',
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext),
+                          child: Text(_isArabic ? 'إلغاء' : 'Cancel'),
+                        ),
+                        FilledButton(
+                          onPressed: () {
+                            final value = int.tryParse(controller.text.trim());
+                            Navigator.pop(
+                              dialogContext,
+                              value != null && value >= 1 && value <= 604 ? value : null,
+                            );
+                          },
+                          child: Text(_isArabic ? 'اعتماد' : 'Apply'),
+                        ),
+                      ],
+                    ),
+                  );
+                  controller.dispose();
+                  if (selected != null && mounted) {
+                    Navigator.pop(sheetContext, selected);
+                  }
+                },
+              ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _createOrChangePlan() async {
+    final selected = await _choosePlanDuration();
     if (selected == null || !mounted) return;
 
     final existing = _currentPlan;
@@ -175,36 +226,7 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
   }
 
   Future<void> _startFreshPlan() async {
-    final selected = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: _palette.surfaceRaised,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(22, 8, 22, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_isArabic ? 'بدء ختمة جديدة' : 'Start a new Khatmah',
-                  style: SakeenahV4Type.section(_palette)),
-              const SizedBox(height: 8),
-              Text(
-                _isArabic ? 'سيبدأ الحساب من اليوم، دون احتساب القراءة السابقة.' : 'Progress begins today; previous reading will not be counted.',
-                style: SakeenahV4Type.meta(_palette),
-              ),
-              const SizedBox(height: 12),
-              for (final days in kKhatmahPresetDays)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_isArabic ? '$days يوماً' : '$days days'),
-                  subtitle: Text(_isArabic ? '${(604 / days).ceil()} صفحة يومياً' : '${(604 / days).ceil()} pages daily'),
-                  onTap: () => Navigator.pop(context, days),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final selected = await _choosePlanDuration();
     if (selected == null || !mounted) return;
     final fresh = KhatmahPlan(
       targetDays: selected,
@@ -230,7 +252,7 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
     final plan = _currentPlan;
     if (plan == null || _saving || plan.isCompleted) return;
     final remaining = plan.remainingPages;
-    final dailyRemaining = (plan.pagesPerDay - _todayPages).clamp(0, remaining).toInt();
+    final dailyRemaining = (plan.dailyWirdPages() - _todayPages).clamp(0, remaining).toInt();
     if (dailyRemaining <= 0) {
       _showMessage(_isArabic ? 'أُنجز ورد اليوم بالفعل.' : 'Today’s wird is already logged.');
       return;
@@ -294,7 +316,7 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
       );
     }
 
-    final dailyRemaining = (plan.pagesPerDay - _todayPages).clamp(0, plan.remainingPages).toInt();
+    final dailyRemaining = (plan.dailyWirdPages() - _todayPages).clamp(0, plan.remainingPages).toInt();
     final delta = plan.pageDelta();
     final status = plan.statusLabel(isArabic: _isArabic);
 
@@ -366,11 +388,11 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
               ),
               _detailRow(
                 _isArabic ? 'الورد اليومي' : 'Daily wird',
-                _isArabic ? '${plan.pagesPerDay} صفحة' : '${plan.pagesPerDay} pages',
+                _isArabic ? '${plan.dailyWirdPages()} صفحة' : '${plan.dailyWirdPages()} pages',
               ),
               _detailRow(
                 _isArabic ? 'بعد كل صلاة' : 'After each prayer',
-                _isArabic ? '${plan.pagesPerPrayer} صفحات تقريباً' : 'About ${plan.pagesPerPrayer} pages',
+                _isArabic ? '${plan.pagesPerPrayerAt()} صفحات تقريباً' : 'About ${plan.pagesPerPrayerAt()} pages',
               ),
               _detailRow(
                 _isArabic ? 'الصفحات المتبقية' : 'Pages remaining',

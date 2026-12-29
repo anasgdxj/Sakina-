@@ -20,6 +20,42 @@ void main() {
         .setMockMethodCallHandler(_native, null);
   });
 
+  test('a Mushaf page is counted only once per day', () async {
+    final date = DateTime(2026, 12, 29, 12);
+    expect(
+      await QuranReaderStore.recordMushafPageRead(pageNumber: 2, now: date),
+      isTrue,
+    );
+    expect(
+      await QuranReaderStore.recordMushafPageRead(
+        pageNumber: 2,
+        now: date.add(const Duration(hours: 2)),
+      ),
+      isFalse,
+    );
+    expect(
+      await QuranReaderStore.recordMushafPageRead(
+        pageNumber: 3,
+        now: date.add(const Duration(hours: 2)),
+      ),
+      isTrue,
+    );
+  });
+
+  test('reader preferences are persisted within supported ranges', () async {
+    await QuranReaderStore.saveReaderPreferences(
+      fontSize: 44,
+      quietMode: true,
+      warmBackground: false,
+      readingComfort: 0.2,
+    );
+    final saved = await QuranReaderStore.loadReaderPreferences();
+    expect(saved['fontSize'], 36.0);
+    expect(saved['quietMode'], isTrue);
+    expect(saved['warmBackground'], isFalse);
+    expect(saved['readingComfort'], 0.55);
+  });
+
   test('bookmarks are added, loaded and removed without duplicates', () async {
     final added = await QuranReaderStore.toggleBookmark(
       surahNumber: 2,

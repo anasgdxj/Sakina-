@@ -18,6 +18,11 @@ void main() {
     );
 
     expect(surahs[1].ayahs, hasLength(286));
+    expect(surahs[1].ayahs.first.uthmaniText, 'الٓمٓ');
+    expect(
+      surahs[1].ayahs.first.uthmaniText,
+      isNot(startsWith('بِسْمِ')),
+    );
     expect(surahs[17].number, 18);
     expect(surahs[17].ayahs, hasLength(110));
     expect(surahs[113].nameAr, 'الناس');
