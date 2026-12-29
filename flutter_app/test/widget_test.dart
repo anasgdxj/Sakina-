@@ -7,6 +7,7 @@ import 'package:sakeenah/main.dart';
 import 'package:sakeenah/features/worship/worship_screen.dart';
 import 'package:sakeenah/features/worship/zakat/zakat_calculator_screen.dart';
 import 'package:sakeenah/features/worship/quran/quran_reader_screen.dart';
+import 'package:sakeenah/ui/screens/quran_reader_screen.dart' show QuranReaderScreen;
 import 'package:sakeenah/features/worship/prayer/qibla_compass_screen.dart';
 import 'package:sakeenah/features/worship/prayer/prayer_times_screen.dart';
 import 'package:sakeenah/features/worship/khatmah/khatmah_screen.dart';
@@ -424,7 +425,7 @@ void main() {
 
     await openDestination('مواقيت الصلاة', PrayerTimesScreen);
     await openDestination('اتجاه القبلة', QiblaCompassScreen);
-    await openDestination('المصحف', SakeenahQuranReaderScreen);
+    await openDestination('المصحف', QuranReaderScreen);
     await openDestination('الختمة والورد', KhatmahScreen);
     await openDestination('الحفظ والمراجعة', HifzScreen);
     await openDestination('الأذكار', SakeenahAdhkarScreen);
