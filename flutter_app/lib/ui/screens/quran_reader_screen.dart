@@ -351,7 +351,17 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     });
     try {
       final surahs = await QuranAssetRepository.load();
-      final readerPreferences = await QuranReaderStore.loadReaderPreferences();
+      final readerPreferences = <String, Object?>{
+        'fontSize': 26.0,
+        'quietMode': false,
+        'warmBackground': true,
+        'readingComfort': 0.86,
+      };
+      try {
+        readerPreferences.addAll(await QuranReaderStore.loadReaderPreferences());
+      } catch (_) {
+        // Keep Quran access available when the local preferences plugin is unavailable.
+      }
       final flat = <OfflineAyah>[for (final surah in surahs) ...surah.ayahs];
       var pageStarts = <int>[];
       try {

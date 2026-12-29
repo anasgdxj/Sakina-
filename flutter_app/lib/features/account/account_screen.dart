@@ -414,8 +414,10 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: palette.line),
               ),
-              child: Column(
-                children: [
+              child: Material(
+                color: Colors.transparent,
+                child: Column(
+                  children: [
                   for (var index = 0; index < locales.length; index++) ...[
                     RadioListTile<String>(
                       value: locales[index].$1.languageCode,
@@ -434,7 +436,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                     if (index != locales.length - 1)
                       Divider(height: 1, color: palette.line),
                   ],
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 28),

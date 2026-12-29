@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sakeenah/core/bridge/android_native_bridge.dart';
 import 'package:sakeenah/design/sakeenah_v4_tokens.dart';
+import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/features/now/now_screen.dart';
 
 const _nativeChannel = MethodChannel('com.aistudio.sakeenah/native');
@@ -40,6 +41,9 @@ void main() {
     WidgetTester tester, {
     required bool Function() hasExplicitLocation,
     required Future<void> Function() onOpenPrayerTimes,
+    SakeenahThemeMode themeMode = SakeenahThemeMode.clayLight,
+    ValueChanged<SakeenahThemeMode>? onThemeModeChanged,
+    ValueChanged<SakeenahMaterialStyle>? onMaterialStyleChanged,
   }) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_nativeChannel, (call) async {
@@ -80,6 +84,9 @@ void main() {
           body: NowScreen(
             palette: SakeenahV4Palette.light,
             isArabic: true,
+            themeMode: themeMode,
+            onThemeModeChanged: onThemeModeChanged,
+            onMaterialStyleChanged: onMaterialStyleChanged,
             onOpenQuran: () {},
             onOpenAdhkar: () {},
             onOpenSettings: () {},
@@ -118,6 +125,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(openedPrayerTimes, isTrue);
     expect(find.byKey(const ValueKey('now_location_setup')), findsNothing);
+  });
+
+  testWidgets('appearance picker is available on the home screen', (tester) async {
+    final themeChanges = <SakeenahThemeMode>[];
+    final materialChanges = <SakeenahMaterialStyle>[];
+    await pumpNowScreen(
+      tester,
+      hasExplicitLocation: () => true,
+      onOpenPrayerTimes: () async {},
+      onThemeModeChanged: themeChanges.add,
+      onMaterialStyleChanged: materialChanges.add,
+    );
+
+    await tester.tap(find.byTooltip('تخصيص المظهر'));
+    await tester.pumpAndSettle();
+    expect(find.text('ورقي دافئ'), findsOneWidget);
+    expect(find.text('فحمي دافئ'), findsOneWidget);
+    expect(find.text('تلقائي حسب الوقت'), findsOneWidget);
+
+    await tester.tap(find.text('تلقائي حسب الوقت'));
+    await tester.pumpAndSettle();
+    expect(themeChanges, [SakeenahThemeMode.system]);
+
+    await tester.tap(find.byTooltip('تخصيص المظهر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('مسطح'));
+    await tester.pumpAndSettle();
+    expect(materialChanges, [SakeenahMaterialStyle.flat]);
   });
 
   testWidgets('hides the reference-location action after a city is saved',

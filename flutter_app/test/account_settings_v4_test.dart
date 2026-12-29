@@ -50,7 +50,7 @@ void main() {
         .setMockMethodCallHandler(_native, null);
   });
 
-  testWidgets('reflects language and appearance choices immediately',
+  testWidgets('keeps language selection in account settings and moves appearance out',
       (tester) async {
     final localeChanges = <Locale>[];
     final themeChanges = <SakeenahThemeMode>[];
@@ -75,84 +75,28 @@ void main() {
       matching: find.byType(RadioListTile<String>),
     );
     expect(tester.widget<RadioListTile<String>>(localeTile.first).groupValue, 'en');
-
-    await tester.ensureVisible(find.text('Warm charcoal'));
-    await tester.tap(find.text('Warm charcoal'));
-    await tester.pumpAndSettle();
-
-    expect(themeChanges, [SakeenahThemeMode.obsidianNight]);
-    final nightTile = find.ancestor(
-      of: find.text('Warm charcoal'),
-      matching: find.byType(RadioListTile<SakeenahThemeMode>),
-    );
-    expect(
-      tester.widget<RadioListTile<SakeenahThemeMode>>(nightTile.first).groupValue,
-      SakeenahThemeMode.obsidianNight,
-    );
+    expect(find.text('لون سكينة'), findsNothing);
+    expect(find.text('أسلوب السطح'), findsNothing);
+    expect(themeChanges, isEmpty);
   });
 
-  testWidgets('keeps palette and surface material as separate controls',
+  testWidgets('does not duplicate appearance controls inside account settings',
       (tester) async {
-    final themeChanges = <SakeenahThemeMode>[];
-    final materialChanges = <SakeenahMaterialStyle>[];
-
     await tester.pumpWidget(MaterialApp(
       home: SakeenahAccountScreen(
         locale: const Locale('ar'),
         themeMode: SakeenahThemeMode.obsidianNight,
         materialStyle: SakeenahMaterialStyle.glass,
         onLocaleChanged: (_) {},
-        onThemeModeChanged: themeChanges.add,
-        onMaterialStyleChanged: materialChanges.add,
+        onThemeModeChanged: (_) {},
       ),
     ));
     await tester.pumpAndSettle();
 
-    final accountScrollable = find.byType(Scrollable).first;
-    final paletteHeading = find.text('لون سكينة');
-    final surfaceHeading = find.text('أسلوب السطح');
-
-    await tester.scrollUntilVisible(
-      paletteHeading,
-      240,
-      scrollable: accountScrollable,
-    );
-    expect(paletteHeading, findsOneWidget);
-
-    final warmPaper = find.text('ورقي دافئ');
-    await tester.scrollUntilVisible(
-      warmPaper,
-      180,
-      scrollable: accountScrollable,
-    );
-    await tester.tap(warmPaper);
-    await tester.pumpAndSettle();
-    expect(themeChanges, [SakeenahThemeMode.clayLight]);
-
-    await tester.scrollUntilVisible(
-      surfaceHeading,
-      220,
-      scrollable: accountScrollable,
-    );
-    expect(surfaceHeading, findsOneWidget);
-    final flatOption = find.text('مسطح — مصمت وحدود دقيقة');
-    await tester.scrollUntilVisible(
-      flatOption,
-      180,
-      scrollable: accountScrollable,
-    );
-    await tester.tap(flatOption);
-    await tester.pumpAndSettle();
-    expect(materialChanges, [SakeenahMaterialStyle.flat]);
-
-    final flatTile = find.ancestor(
-      of: flatOption,
-      matching: find.byType(RadioListTile<SakeenahMaterialStyle>),
-    );
-    expect(
-      tester.widget<RadioListTile<SakeenahMaterialStyle>>(flatTile.first).groupValue,
-      SakeenahMaterialStyle.flat,
-    );
+    expect(find.text('لون سكينة'), findsNothing);
+    expect(find.text('أسلوب السطح'), findsNothing);
+    expect(find.text('ورقي دافئ'), findsNothing);
+    expect(find.text('مسطح — مصمت وحدود دقيقة'), findsNothing);
   });
 
   testWidgets('loads and persists quiet-hours settings through Android DataStore',
