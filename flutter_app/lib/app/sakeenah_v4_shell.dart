@@ -154,11 +154,16 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
 
   Future<void> _openQuranReader() async {
     var selectedSurah = _selectedSurahNumber;
+    var selectedAyah = 1;
     try {
       final lastRead = await QuranReaderStore.loadLastRead();
       final savedSurah = lastRead?['surah'];
+      final savedAyah = lastRead?['ayah'];
       if (savedSurah is int && savedSurah >= 1 && savedSurah <= 114) {
         selectedSurah = savedSurah;
+      }
+      if (savedAyah is int && savedAyah >= 1) {
+        selectedAyah = savedAyah;
       }
     } catch (_) {
       // Keep the last valid in-memory surah when local progress is unavailable.
@@ -190,6 +195,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
               palette: legacyPalette,
               isArabic: _isArabic,
               selectedSurahNumber: _selectedSurahNumber,
+              selectedAyahNumber: selectedAyah,
               isAudioPlaying: state['isPlaying'] == true,
               playingSurah:
                   (state['activeSurahNumber'] as num?)?.toInt() ?? 0,
@@ -250,6 +256,9 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                     palette: palette,
                     isArabic: _isArabic,
                     materialStyle: widget.materialStyle,
+                    themeMode: widget.themeMode,
+                    onThemeModeChanged: widget.onThemeModeChanged,
+                    onMaterialStyleChanged: widget.onMaterialStyleChanged,
                     onOpenQuran: _openQuran,
                     onOpenAdhkar: _openAdhkar,
                     onOpenSettings: _openSettings,

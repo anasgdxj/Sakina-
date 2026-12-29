@@ -21,6 +21,7 @@ class QuranReaderScreen extends StatefulWidget {
   final SakeenahSanctuaryPalette palette;
   final bool isArabic;
   final int selectedSurahNumber;
+  final int selectedAyahNumber;
   final bool isAudioPlaying;
   final int playingSurah;
   final int playingAyah;
@@ -33,6 +34,7 @@ class QuranReaderScreen extends StatefulWidget {
     required this.palette,
     required this.isArabic,
     required this.selectedSurahNumber,
+    this.selectedAyahNumber = 1,
     required this.isAudioPlaying,
     required this.playingSurah,
     required this.playingAyah,
@@ -47,6 +49,9 @@ class QuranReaderScreen extends StatefulWidget {
 
 class _QuranReaderScreenState extends State<QuranReaderScreen> {
   double _fontSize = 26;
+  bool _quietMode = false;
+  bool _warmBackground = true;
+  double _readingComfort = 0.86;
   bool _showTranslation = false;
   int _repeatTarget = 1;
   String? _localAudioErrorMessage;
@@ -337,6 +342,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     });
     try {
       final surahs = await QuranAssetRepository.load();
+      final readerPreferences = await QuranReaderStore.loadReaderPreferences();
       final flat = <OfflineAyah>[for (final surah in surahs) ...surah.ayahs];
       var pageStarts = <int>[];
       try {
@@ -365,11 +371,22 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         _flatAyahs = flat;
         _pageStartIndex = pageStarts;
         if (pageStarts.isNotEmpty) {
-          final target = _pageOfSurah(widget.selectedSurahNumber, surahs, pageStarts, flat);
+          final safeSurah = widget.selectedSurahNumber.clamp(1, surahs.length);
+          final selected = surahs[safeSurah - 1];
+          final safeAyah = widget.selectedAyahNumber.clamp(1, selected.ayahs.length);
+          final targetAyah = selected.ayahs[safeAyah - 1];
+          final target = _pageOfGlobalIndex(
+            targetAyah.globalNumber - 1,
+            pageStarts,
+          );
           _currentPage = target;
           _pageController?.dispose();
           _pageController = PageController(initialPage: target);
         }
+        _fontSize = (readerPreferences['fontSize'] as num? ?? 26).toDouble().clamp(20.0, 36.0);
+        _quietMode = readerPreferences['quietMode'] == true;
+        _warmBackground = readerPreferences['warmBackground'] != false;
+        _readingComfort = (readerPreferences['readingComfort'] as num? ?? 0.86).toDouble().clamp(0.55, 1.0);
         _bookmarkedAyahKeys = bookmarks;
         _hifzProgress = {
           for (final row in hifzRows)
@@ -384,6 +401,36 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         _quranLoadFailed = true;
         _isLoadingQuran = false;
       });
+    }
+  }
+
+  Future<void> _persistReaderPreferences() async {
+    try {
+      await QuranReaderStore.saveReaderPreferences(
+        fontSize: _fontSize,
+        quietMode: _quietMode,
+        warmBackground: _warmBackground,
+        readingComfort: _readingComfort,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.isArabic
+                ? 'تعذّر حفظ تفضيلات القراءة على هذا الجهاز.'
+                : 'Could not save reading preferences on this device.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _recordMushafPageRead(int pageNumber) async {
+    try {
+      await QuranReaderStore.recordMushafPageRead(pageNumber: pageNumber);
+    } catch (_) {
+      // Do not interrupt reading; the progress state is retried on another page.
     }
   }
 

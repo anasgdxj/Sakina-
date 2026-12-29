@@ -171,6 +171,7 @@ extension _QuranReaderActions on _QuranReaderScreenState {
                         onChanged: (v) {
                           setSheetState(() {});
                           _updateReaderState(() => _fontSize = v);
+                          unawaited(_persistReaderPreferences());
                         },
                       ),
                     ),
@@ -183,6 +184,64 @@ extension _QuranReaderActions on _QuranReaderScreenState {
                       ),
                     ),
                   ],
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.self_improvement_rounded),
+                  title: Text(
+                    widget.isArabic ? 'وضع القراءة الهادئ' : 'Quiet reading mode',
+                    style: TextStyle(color: palette.ink),
+                  ),
+                  subtitle: Text(
+                    widget.isArabic ? 'تقليل المشتتات وإبراز النص' : 'Reduce distractions and focus on the text',
+                    style: TextStyle(color: palette.inkMuted, fontSize: 12),
+                  ),
+                  value: _quietMode,
+                  onChanged: (value) {
+                    _updateReaderState(() => _quietMode = value);
+                    setSheetState(() {});
+                    unawaited(_persistReaderPreferences());
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.wb_sunny_outlined),
+                  title: Text(
+                    widget.isArabic ? 'خلفية دافئة للقراءة' : 'Warm reading background',
+                    style: TextStyle(color: palette.ink),
+                  ),
+                  value: _warmBackground,
+                  onChanged: (value) {
+                    _updateReaderState(() => _warmBackground = value);
+                    setSheetState(() {});
+                    unawaited(_persistReaderPreferences());
+                  },
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.isArabic ? 'راحة السطوع' : 'Reading brightness',
+                        style: TextStyle(color: palette.inkMuted, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    Text(
+                      '${(_readingComfort * 100).round()}%',
+                      style: TextStyle(color: palette.carmine, fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+                Slider(
+                  value: _readingComfort,
+                  min: 0.55,
+                  max: 1.0,
+                  divisions: 9,
+                  activeColor: palette.terracotta,
+                  onChanged: (value) {
+                    _updateReaderState(() => _readingComfort = value);
+                    setSheetState(() {});
+                    unawaited(_persistReaderPreferences());
+                  },
                 ),
                 const SizedBox(height: 8),
                 SwitchListTile(

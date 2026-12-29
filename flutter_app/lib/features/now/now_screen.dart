@@ -12,6 +12,9 @@ class NowScreen extends StatefulWidget {
   final SakeenahV4Palette palette;
   final bool isArabic;
   final SakeenahMaterialStyle materialStyle;
+  final SakeenahThemeMode themeMode;
+  final ValueChanged<SakeenahThemeMode> onThemeModeChanged;
+  final ValueChanged<SakeenahMaterialStyle>? onMaterialStyleChanged;
   final VoidCallback onOpenQuran;
   final VoidCallback onOpenAdhkar;
   final VoidCallback onOpenSettings;
@@ -22,6 +25,9 @@ class NowScreen extends StatefulWidget {
     required this.palette,
     required this.isArabic,
     this.materialStyle = SakeenahMaterialStyle.glass,
+    this.themeMode = SakeenahThemeMode.clayLight,
+    required this.onThemeModeChanged,
+    this.onMaterialStyleChanged,
     required this.onOpenQuran,
     required this.onOpenAdhkar,
     required this.onOpenSettings,
@@ -264,12 +270,105 @@ class _NowScreenState extends State<NowScreen> {
           onPressed: _loading ? null : _load,
           icon: Icon(Icons.refresh_rounded, color: palette.inkMuted, size: 19),
         ),
-        IconButton(
-          tooltip: _isArabic ? 'الإعدادات' : 'Settings',
-          visualDensity: VisualDensity.compact,
-          onPressed: widget.onOpenSettings,
-          icon: Icon(Icons.tune_rounded, color: palette.inkMuted, size: 19),
+        PopupMenuButton<String>(
+          tooltip: _isArabic ? 'تخصيص المظهر' : 'Appearance',
+          icon: Icon(Icons.palette_outlined, color: palette.inkMuted, size: 20),
+          onSelected: (value) {
+            switch (value) {
+              case 'theme:paper':
+                widget.onThemeModeChanged(SakeenahThemeMode.clayLight);
+                break;
+              case 'theme:charcoal':
+                widget.onThemeModeChanged(SakeenahThemeMode.obsidianNight);
+                break;
+              case 'theme:sage':
+                widget.onThemeModeChanged(SakeenahThemeMode.system);
+                break;
+              case 'material:glass':
+                widget.onMaterialStyleChanged?.call(SakeenahMaterialStyle.glass);
+                break;
+              case 'material:flat':
+                widget.onMaterialStyleChanged?.call(SakeenahMaterialStyle.flat);
+                break;
+              case 'settings':
+                widget.onOpenSettings();
+                break;
+            }
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem<String>(
+              enabled: false,
+              child: Text(_isArabic ? 'المظهر' : 'Theme'),
+            ),
+            PopupMenuItem<String>(
+              value: 'theme:paper',
+              child: _appearanceChoice(
+                Icons.light_mode_outlined,
+                _isArabic ? 'ورقي دافئ' : 'Warm paper',
+                widget.themeMode == SakeenahThemeMode.clayLight,
+              ),
+            ),
+            PopupMenuItem<String>(
+              value: 'theme:charcoal',
+              child: _appearanceChoice(
+                Icons.dark_mode_outlined,
+                _isArabic ? 'فحمي دافئ' : 'Warm charcoal',
+                widget.themeMode == SakeenahThemeMode.obsidianNight,
+              ),
+            ),
+            PopupMenuItem<String>(
+              value: 'theme:sage',
+              child: _appearanceChoice(
+                Icons.eco_outlined,
+                _isArabic ? 'أخضر نباتي' : 'Botanical sage',
+                widget.themeMode == SakeenahThemeMode.system,
+              ),
+            ),
+            const PopupMenuDivider(),
+            PopupMenuItem<String>(
+              enabled: false,
+              child: Text(_isArabic ? 'أسلوب الواجهة' : 'Surface style'),
+            ),
+            PopupMenuItem<String>(
+              value: 'material:glass',
+              child: _appearanceChoice(
+                Icons.blur_on_rounded,
+                _isArabic ? 'زجاجي' : 'Glass',
+                widget.materialStyle == SakeenahMaterialStyle.glass,
+              ),
+            ),
+            PopupMenuItem<String>(
+              value: 'material:flat',
+              child: _appearanceChoice(
+                Icons.layers_outlined,
+                _isArabic ? 'مسطح' : 'Flat',
+                widget.materialStyle == SakeenahMaterialStyle.flat,
+              ),
+            ),
+            const PopupMenuDivider(),
+            PopupMenuItem<String>(
+              value: 'settings',
+              child: Row(
+                children: [
+                  const Icon(Icons.tune_rounded, size: 18),
+                  const SizedBox(width: 10),
+                  Text(_isArabic ? 'كل الإعدادات' : 'All settings'),
+                ],
+              ),
+            ),
+          ],
         ),
+      ],
+    );
+  }
+
+  Widget _appearanceChoice(IconData icon, String label, bool selected) {
+    return Row(
+      children: [
+        Icon(icon, size: 18),
+        const SizedBox(width: 10),
+        Expanded(child: Text(label)),
+        if (selected) const Icon(Icons.check_rounded, size: 17),
       ],
     );
   }

@@ -83,6 +83,9 @@ extension _QuranMushafView on _QuranReaderScreenState {
   }
 
   void _onMushafPageChanged(int page) {
+    if (_currentPage >= 0 && _currentPage < _pageStartIndex.length) {
+      unawaited(_recordMushafPageRead(_currentPage + 1));
+    }
     _updateReaderState(() => _currentPage = page);
     final range = _ayahRangeOfPage(page);
     if (range.$1 >= _flatAyahs.length) return;
@@ -183,7 +186,36 @@ extension _QuranMushafView on _QuranReaderScreenState {
     );
   }
 
+  Future<void> _jumpToAyahLocation({
+    required int surahNumber,
+    required int ayahNumber,
+  }) async {
+    if (surahNumber < 1 || surahNumber > _surahs.length) return;
+    final surah = _surahs[surahNumber - 1];
+    if (ayahNumber < 1 || ayahNumber > surah.ayahs.length) return;
+    final ayah = surah.ayahs[ayahNumber - 1];
+    _updateReaderState(() {
+      _showBookmarksOnly = false;
+      _showHifzDueOnly = false;
+      _searchQuery = '';
+      _searchController.clear();
+    });
+    widget.onSelectSurah(surahNumber);
+    final page = _pageOfGlobalIndex(ayah.globalNumber - 1);
+    _jumpToMushafPage(page);
+    try {
+      await QuranReaderStore.saveLastRead(
+        surahNumber: surahNumber,
+        ayahNumber: ayahNumber,
+      );
+    } catch (_) {
+      // Navigation remains available if saving the location temporarily fails.
+    }
+  }
+
   void _openSearchSheet(BuildContext context, SakeenahSanctuaryPalette palette) {
+    final surahController = TextEditingController();
+    final ayahController = TextEditingController();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -204,6 +236,62 @@ extension _QuranMushafView on _QuranReaderScreenState {
               ),
               onChanged: (value) => _updateReaderState(() => _searchQuery = value),
               onSubmitted: (_) => Navigator.of(ctx).pop(),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              widget.isArabic ? 'الانتقال إلى سورة وآية' : 'Go to a Surah and Ayah',
+              style: TextStyle(color: palette.ink, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    controller: surahController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: widget.isArabic ? 'رقم السورة' : 'Surah number',
+                      hintText: '1–114',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: ayahController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: widget.isArabic ? 'رقم الآية' : 'Ayah',
+                      hintText: widget.isArabic ? '1' : '1',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: () async {
+                    final surah = int.tryParse(surahController.text.trim());
+                    final ayah = int.tryParse(ayahController.text.trim());
+                    if (surah == null || ayah == null ||
+                        surah < 1 || surah > _surahs.length ||
+                        ayah < 1 || ayah > _surahs[surah - 1].ayahs.length) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            widget.isArabic
+                                ? 'أدخل رقم سورة وآية صحيحين.'
+                                : 'Enter a valid Surah and Ayah number.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    Navigator.of(ctx).pop();
+                    await _jumpToAyahLocation(surahNumber: surah, ayahNumber: ayah);
+                  },
+                  child: Text(widget.isArabic ? 'اذهب' : 'Go'),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -230,7 +318,10 @@ extension _QuranMushafView on _QuranReaderScreenState {
           ],
         ),
       ),
-    );
+    ).whenComplete(() {
+      surahController.dispose();
+      ayahController.dispose();
+    });
   }
 
   void _jumpToMushafPage(int page) {
@@ -332,6 +423,16 @@ extension _QuranMushafView on _QuranReaderScreenState {
   Widget _buildMushafPage(BuildContext context, SakeenahSanctuaryPalette palette, int page) {
     final range = _ayahRangeOfPage(page);
     final ayahs = _flatAyahs.sublist(range.$1, range.$2);
+    final readingSurface = _quietMode
+        ? Color.lerp(
+            palette.surface,
+            _warmBackground ? const Color(0xFFF3E8D3) : palette.canvas,
+            _readingComfort,
+          )!
+        : palette.surface;
+    final readingInk = _quietMode && _warmBackground
+        ? const Color(0xFF3D3328)
+        : palette.ink;
     final blocks = <Widget>[];
     var spans = <InlineSpan>[];
 
@@ -342,7 +443,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
           TextSpan(children: spans),
           textAlign: TextAlign.justify,
           textDirection: TextDirection.rtl,
-          style: TextStyle(fontFamily: 'Amiri', color: palette.ink, fontSize: _fontSize, height: 2.5),
+          style: TextStyle(fontFamily: 'Amiri', color: readingInk, fontSize: _fontSize, height: 2.5),
           strutStyle: StrutStyle(fontFamily: 'Amiri', fontSize: _fontSize, height: 2.5),
           textHeightBehavior: const TextHeightBehavior(
             applyHeightToFirstAscent: false,
@@ -356,7 +457,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
     for (final ayah in ayahs) {
       if (ayah.ayahNumber == 1) {
         flush();
-        blocks.add(_surahBanner(palette, _surahs[ayah.surahNumber - 1]));
+        blocks.add(_surahBanner(palette, _surahs[ayah.surahNumber - 1], background: readingSurface, foreground: readingInk));
         if (ayah.surahNumber != 1 && ayah.surahNumber != 9) {
           blocks.add(
             Padding(
@@ -364,7 +465,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
               child: Text(
                 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Amiri', color: palette.ink, fontSize: _fontSize, height: 2.35),
+                style: TextStyle(fontFamily: 'Amiri', color: readingInk, fontSize: _fontSize, height: 2.35),
               ),
             ),
           );
@@ -406,7 +507,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: palette.surface,
+          color: readingSurface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: palette.hairline, width: 0.9),
         ),
@@ -448,19 +549,19 @@ extension _QuranMushafView on _QuranReaderScreenState {
     );
   }
 
-  Widget _surahBanner(SakeenahSanctuaryPalette palette, OfflineSurah surah) {
+  Widget _surahBanner(SakeenahSanctuaryPalette palette, OfflineSurah surah, {Color? background, Color? foreground}) {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: palette.terracottaSoft,
+        color: background ?? palette.terracottaSoft,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: palette.terracotta.withValues(alpha: 0.5), width: 0.9),
       ),
       child: Text(
         'سورة ${surah.nameAr}',
         textAlign: TextAlign.center,
-        style: TextStyle(fontFamily: 'Amiri', color: palette.ink, fontSize: 22, fontWeight: FontWeight.w700),
+        style: TextStyle(fontFamily: 'Amiri', color: foreground ?? palette.ink, fontSize: 22, fontWeight: FontWeight.w700),
       ),
     );
   }
