@@ -5,6 +5,8 @@ import 'package:sakeenah/features/worship/prayer/data/prayer_models.dart';
 import 'package:sakeenah/features/worship/prayer/data/prayer_preferences_store.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
