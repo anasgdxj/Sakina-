@@ -108,19 +108,39 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    final accountScrollable = find.byType(Scrollable).first;
     final paletteHeading = find.text('لون سكينة');
     final surfaceHeading = find.text('أسلوب السطح');
+
+    await tester.scrollUntilVisible(
+      paletteHeading,
+      240,
+      scrollable: accountScrollable,
+    );
     expect(paletteHeading, findsOneWidget);
-    expect(surfaceHeading, findsOneWidget);
 
     final warmPaper = find.text('ورقي دافئ');
-    await tester.ensureVisible(warmPaper);
+    await tester.scrollUntilVisible(
+      warmPaper,
+      180,
+      scrollable: accountScrollable,
+    );
     await tester.tap(warmPaper);
     await tester.pumpAndSettle();
     expect(themeChanges, [SakeenahThemeMode.clayLight]);
 
+    await tester.scrollUntilVisible(
+      surfaceHeading,
+      220,
+      scrollable: accountScrollable,
+    );
+    expect(surfaceHeading, findsOneWidget);
     final flatOption = find.text('مسطح — مصمت وحدود دقيقة');
-    await tester.ensureVisible(flatOption);
+    await tester.scrollUntilVisible(
+      flatOption,
+      180,
+      scrollable: accountScrollable,
+    );
     await tester.tap(flatOption);
     await tester.pumpAndSettle();
     expect(materialChanges, [SakeenahMaterialStyle.flat]);
