@@ -5,9 +5,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme/sakeenah_theme.dart';
+import 'core/theme/app_theme.dart';
 import 'core/bridge/android_native_bridge.dart';
 import 'app/sakeenah_v4_shell.dart';
-import 'design/sakeenah_v4_tokens.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -78,7 +78,6 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   Locale _locale = const Locale('ar');
   SakeenahThemeMode _themeMode = SakeenahThemeMode.clayLight;
   SakeenahMaterialStyle _materialStyle = SakeenahMaterialStyle.glass;
-  DateTime _themeClock = DateTime.now();
   Timer? _chronoTimer;
   bool _migrationPending = true;
   bool _migrationAttempting = false;
@@ -93,7 +92,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     unawaited(_runLegacyMigration());
     _restoreUserPreferences();
     _chronoTimer = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() => _themeClock = DateTime.now());
+      if (mounted) setState(() {});
     });
   }
 
@@ -181,130 +180,12 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     return switch (_themeMode) {
       SakeenahThemeMode.clayLight => ThemeMode.light,
       SakeenahThemeMode.obsidianNight => ThemeMode.dark,
-      SakeenahThemeMode.system => ThemeMode.dark,
+      SakeenahThemeMode.system => ThemeMode.system,
     };
   }
 
   ThemeData _buildMaterialTheme(Brightness brightness) {
-    final palette = SakeenahV4Palette.fromChrono(
-      mode: _themeMode,
-      now: _themeClock,
-    );
-    final scheme = ColorScheme.fromSeed(
-      seedColor: palette.copper,
-      brightness: brightness,
-    ).copyWith(
-      primary: palette.copper,
-      onPrimary: palette.canvas,
-      secondary: palette.mineral,
-      onSecondary: palette.canvas,
-      tertiary: palette.copperSoft,
-      surface: palette.surfaceRaised,
-      onSurface: palette.ink,
-      outline: palette.line,
-      error: palette.negative,
-    );
-
-    return ThemeData(
-      useMaterial3: true,
-      fontFamily: SakeenahV4Type.arabic,
-      brightness: brightness,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: palette.canvas,
-      dividerColor: palette.line,
-      pageTransitionsTheme: const PageTransitionsTheme(builders: {
-        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-      }),
-      visualDensity: VisualDensity.standard,
-      materialTapTargetSize: MaterialTapTargetSize.padded,
-      textSelectionTheme: TextSelectionThemeData(
-        cursorColor: palette.copper,
-        selectionColor: palette.copper.withValues(alpha: 0.24),
-        selectionHandleColor: palette.copper,
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: palette.copper,
-          foregroundColor: palette.canvas,
-          minimumSize: const Size(64, 48),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(
-            fontFamily: SakeenahV4Type.arabic,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: palette.ink,
-          minimumSize: const Size(64, 48),
-          side: BorderSide(color: palette.line),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(
-            fontFamily: SakeenahV4Type.arabic,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: palette.copper,
-          textStyle: const TextStyle(fontFamily: SakeenahV4Type.arabic),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: palette.surface,
-        labelStyle: TextStyle(color: palette.inkMuted, fontFamily: SakeenahV4Type.arabic),
-        hintStyle: TextStyle(color: palette.inkFaint, fontFamily: SakeenahV4Type.arabic),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(color: palette.line),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(color: palette.line),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(color: palette.copper, width: 1.5),
-        ),
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: palette.surfaceRaised,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      ),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: palette.surfaceRaised,
-        showDragHandle: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-      ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: palette.surfaceRaised,
-        contentTextStyle: TextStyle(color: palette.ink, fontFamily: SakeenahV4Type.arabic),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: palette.line),
-        ),
-      ),
-      sliderTheme: SliderThemeData(
-        activeTrackColor: palette.copper,
-        thumbColor: palette.copper,
-        inactiveTrackColor: palette.line,
-      ),
-      popupMenuTheme: PopupMenuThemeData(
-        color: palette.surfaceRaised,
-        textStyle: TextStyle(color: palette.ink, fontFamily: SakeenahV4Type.arabic),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(13),
-          side: BorderSide(color: palette.line),
-        ),
-      ),
-      splashFactory: InkSparkle.splashFactory,
-    );
+    return brightness == Brightness.dark ? AppTheme.dark : AppTheme.light;
   }
 
   @override
