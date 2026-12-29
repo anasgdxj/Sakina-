@@ -76,11 +76,12 @@ Widget _screen(
       ),
     );
 
-Future<void> _scrollDown(WidgetTester tester, {int count = 3}) async {
-  final scrollView = find.byType(CustomScrollView).first;
-  for (var index = 0; index < count; index++) {
-    await tester.drag(scrollView, const Offset(0, -520));
-    await tester.pump(const Duration(milliseconds: 350));
+Future<void> _scrollToCitySettings(WidgetTester tester) async {
+  final scrollable = find.byType(Scrollable).first;
+  final target = find.text('اختيار المدينة يدويًا');
+  for (var index = 0; index < 8 && target.evaluate().isEmpty; index++) {
+    await tester.drag(scrollable, const Offset(0, -320));
+    await tester.pump(const Duration(milliseconds: 250));
   }
 }
 
@@ -109,7 +110,7 @@ void main() {
 
     await tester.pumpWidget(_screen(store));
     await _pumpPrayerScreen(tester);
-    await _scrollDown(tester);
+    await _scrollToCitySettings(tester);
 
     final chooseCity = find.text('اختيار المدينة يدويًا');
     expect(chooseCity, findsOneWidget);
