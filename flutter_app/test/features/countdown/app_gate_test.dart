@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakeenah/features/countdown/app_gate.dart';
 import 'package:sakeenah/features/countdown/data/ramadan_date_service.dart';
@@ -49,6 +50,10 @@ AppGate _createGate({
 }
 
 void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
