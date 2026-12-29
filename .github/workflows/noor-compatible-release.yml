@@ -330,7 +330,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.1.29: adds Ramadan daily progress, unified prayer calculations, city and location setup, Qibla compass, and opt-in prayer reminders.",
+              "releaseNotes": "Sakeenah 2.1.29: launches the three-world V4 experience year-round, adds 30 free floating adhkar styles, unified prayer times, Qibla, and opt-in reminders.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
