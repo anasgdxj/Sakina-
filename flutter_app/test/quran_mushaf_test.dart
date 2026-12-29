@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sakeenah/core/bridge/android_native_bridge.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/data/quran_asset_repository.dart';
 import 'package:sakeenah/ui/screens/quran_reader_screen.dart';
@@ -74,6 +75,8 @@ void main() {
   });
 
   testWidgets('quran renders as swipeable mushaf pages and records the page entered', (tester) async {
+    AndroidNativeBridge.androidOverrideForTesting = false;
+    addTearDown(() => AndroidNativeBridge.androidOverrideForTesting = null);
     SharedPreferences.setMockInitialValues({});
     await _loadFonts();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
