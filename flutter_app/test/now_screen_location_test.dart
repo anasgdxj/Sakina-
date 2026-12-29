@@ -138,21 +138,20 @@ void main() {
       onMaterialStyleChanged: materialChanges.add,
     );
 
+    expect(find.text('زجاجي'), findsOneWidget);
+    expect(find.text('مسطح'), findsOneWidget);
+    await tester.tap(find.text('مسطح'));
+    await tester.pumpAndSettle();
+    expect(materialChanges, [SakeenahMaterialStyle.flat]);
+
     await tester.tap(find.byTooltip('تخصيص المظهر'));
     await tester.pumpAndSettle();
     expect(find.text('ورقي دافئ'), findsOneWidget);
     expect(find.text('فحمي دافئ'), findsOneWidget);
     expect(find.text('تلقائي حسب الوقت'), findsOneWidget);
-
     await tester.tap(find.text('تلقائي حسب الوقت'));
     await tester.pumpAndSettle();
     expect(themeChanges, [SakeenahThemeMode.system]);
-
-    await tester.tap(find.byTooltip('تخصيص المظهر'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('مسطح'));
-    await tester.pumpAndSettle();
-    expect(materialChanges, [SakeenahMaterialStyle.flat]);
   });
 
   testWidgets('hides the reference-location action after a city is saved',
