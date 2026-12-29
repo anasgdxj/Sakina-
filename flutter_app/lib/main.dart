@@ -221,8 +221,6 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
 
   @override
   Widget build(BuildContext context) {
-    const isRtl = true;
-
     return MaterialApp(
       title: 'سَكِينَة',
       debugShowCheckedModeBanner: false,
