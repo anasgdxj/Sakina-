@@ -46,9 +46,6 @@ class PrayerPreferencesStore {
       -180,
       180,
     );
-    final hasStoredCoordinates = storedCoordinates ||
-        (native['latitude'] is num && native['longitude'] is num);
-
     final rawMethod = preferences.getString(methodKey) ??
         native['methodId']?.toString();
     final reminderMinutes = preferences.getInt(reminderMinutesKey) ?? 10;
