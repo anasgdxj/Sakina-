@@ -58,6 +58,31 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  testWidgets('countdown shows four units and updates every second', (tester) async {
+    var now = DateTime(2027, 2, 8, 0, 0, 2);
+    final startDate = now.add(const Duration(seconds: 2));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CountdownScreen(
+          startDate: startDate,
+          clock: () => now,
+        ),
+      ),
+    );
+
+    expect(find.text('02'), findsOneWidget);
+    expect(find.text('أيام'), findsOneWidget);
+    expect(find.text('ساعات'), findsOneWidget);
+    expect(find.text('دقائق'), findsOneWidget);
+    expect(find.text('ثوانٍ'), findsOneWidget);
+
+    now = now.add(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('01'), findsOneWidget);
+  });
+
   testWidgets('moves from countdown to transition and then Ramadan home', (tester) async {
     final startDate = DateTime(2027, 2, 8);
     var now = startDate.subtract(const Duration(seconds: 2));
