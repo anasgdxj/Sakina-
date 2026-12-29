@@ -10,7 +10,6 @@ import 'core/theme/app_theme.dart';
 import 'core/bridge/android_native_bridge.dart';
 import 'features/countdown/app_gate.dart';
 import 'features/countdown/data/ramadan_date_service.dart';
-import 'features/ramadan_home/ramadan_home.dart';
 import 'app/sakeenah_v4_shell.dart';
 
 void main() {
@@ -214,7 +213,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
 
     return AppGate(
       dateService: RamadanDateService(),
-      ramadanHome: RamadanHome(child: home),
+      ramadanHome: home,
       isArabic: _locale.languageCode == 'ar',
       developerModeEnabled: kDebugMode,
     );
