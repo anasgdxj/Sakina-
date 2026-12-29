@@ -1,6 +1,7 @@
 name: Validate private Sakeenah UI work
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - work/sakeenah-private-ui-functional-audit-20261229
