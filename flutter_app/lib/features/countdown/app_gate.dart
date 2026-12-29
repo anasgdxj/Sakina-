@@ -20,6 +20,10 @@ class AppGate extends StatefulWidget {
   final DateTime Function() clock;
   final Duration transitionDuration;
   final bool isArabic;
+  final Color? destinationBackgroundColor;
+  final Color? destinationSurfaceColor;
+  final Color? destinationTextColor;
+  final Color? destinationAccentColor;
   final bool developerModeEnabled;
 
   const AppGate({
@@ -29,6 +33,10 @@ class AppGate extends StatefulWidget {
     this.clock = DateTime.now,
     this.transitionDuration = const Duration(seconds: 4),
     this.isArabic = true,
+    this.destinationBackgroundColor,
+    this.destinationSurfaceColor,
+    this.destinationTextColor,
+    this.destinationAccentColor,
     this.developerModeEnabled = false,
   });
 
@@ -147,6 +155,10 @@ class _AppGateState extends State<AppGate> {
           key: const ValueKey<String>('ramadan-transition'),
           duration: widget.transitionDuration,
           isArabic: widget.isArabic,
+          destinationBackgroundColor: widget.destinationBackgroundColor,
+          destinationSurfaceColor: widget.destinationSurfaceColor,
+          destinationTextColor: widget.destinationTextColor,
+          destinationAccentColor: widget.destinationAccentColor,
           onFinished: _finishTransition,
         );
       case AppGateStage.home:
