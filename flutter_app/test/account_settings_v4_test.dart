@@ -67,19 +67,20 @@ void main() {
     await tester.pumpAndSettle();
 
     final scrollable = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-      find.text('English'),
-      240,
-      scrollable: scrollable,
-    );
-    await tester.tap(find.text('English'));
-    await tester.pumpAndSettle();
-
-    expect(localeChanges, [const Locale('en')]);
     final localeTile = find.ancestor(
       of: find.text('English'),
       matching: find.byType(RadioListTile<String>),
     );
+    await tester.scrollUntilVisible(
+      localeTile,
+      240,
+      scrollable: scrollable,
+    );
+    await tester.ensureVisible(localeTile.first);
+    await tester.tap(localeTile.first);
+    await tester.pumpAndSettle();
+
+    expect(localeChanges, [const Locale('en')]);
     expect(tester.widget<RadioListTile<String>>(localeTile.first).groupValue, 'en');
     expect(find.text('المظهر'), findsNothing);
     expect(find.text('Day'), findsNothing);
