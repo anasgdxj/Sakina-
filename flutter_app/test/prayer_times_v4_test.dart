@@ -76,15 +76,6 @@ Widget _screen(
       ),
     );
 
-Future<void> _scrollToCitySettings(WidgetTester tester) async {
-  final scrollable = find.byType(Scrollable).first;
-  final target = find.text('اختيار المدينة يدويًا');
-  for (var index = 0; index < 8 && target.evaluate().isEmpty; index++) {
-    await tester.drag(scrollable, const Offset(0, -320));
-    await tester.pump(const Duration(milliseconds: 250));
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
