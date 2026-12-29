@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/data/quran_asset_repository.dart';
 import 'package:sakeenah/ui/screens/quran_reader_screen.dart';
@@ -72,7 +73,8 @@ void main() {
     expect(starts.last, (surah: 112, ayah: 1));
   });
 
-  testWidgets('quran renders as swipeable mushaf pages', (tester) async {
+  testWidgets('quran renders as swipeable mushaf pages and records the page entered', (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await _loadFonts();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('com.aistudio.sakeenah/audio_download'),
@@ -99,6 +101,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.textContaining('صفحة ٣ من ٦٠٤'), findsOneWidget);
+
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
+    final today = DateTime.now();
+    final dateKey = '${today.year.toString().padLeft(4, '0')}-'
+        '${today.month.toString().padLeft(2, '0')}-'
+        '${today.day.toString().padLeft(2, '0')}';
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getStringList('quran_read_pages_v1_$dateKey'),
+      contains('3'),
+      reason: 'The page entered must be counted, not the page that was just left.',
+    );
 
     final dir = Directory('/tmp/mushaf_shots')..createSync(recursive: true);
     await tester.runAsync(() async {
