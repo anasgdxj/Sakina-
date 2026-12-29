@@ -426,6 +426,18 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             const SizedBox(height: 18),
             Text(_isArabic ? 'لون سكينة' : 'Sakeenah palette', style: SakeenahV4Type.section(palette)),
             const SizedBox(height: 8),
+            ...themes.map((entry) => RadioListTile<SakeenahThemeMode>(
+                  value: entry.$1,
+                  groupValue: _themeMode,
+                  activeColor: palette.copper,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_isArabic ? entry.$2 : entry.$3),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() => _themeMode = value);
+                    widget.onThemeModeChanged(value);
+                  },
+                )),
             const SizedBox(height: 22),
             Text(_isArabic ? 'أسلوب السطح' : 'Surface material', style: SakeenahV4Type.section(palette)),
             const SizedBox(height: 8),
@@ -453,19 +465,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                 widget.onMaterialStyleChanged?.call(value);
               },
             ),
-            const SizedBox(height: 12),
-            ...themes.map((entry) => RadioListTile<SakeenahThemeMode>(
-                  value: entry.$1,
-                  groupValue: _themeMode,
-                  activeColor: palette.copper,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_isArabic ? entry.$2 : entry.$3),
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() => _themeMode = value);
-                    widget.onThemeModeChanged(value);
-                  },
-                )),
 
 
             const SizedBox(height: 28),
