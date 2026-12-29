@@ -35,6 +35,26 @@ void main() {
     expect(schedule.maghrib.time.isBefore(schedule.isha.time), isTrue);
   });
 
+  test('uses the selected city date when the phone and city are on different days', () async {
+    final service = PrayerCalculationService(
+      clock: () => DateTime.utc(2027, 2, 8, 22, 30),
+    );
+    final tokyo = PrayerSettings.initial.copyWith(
+      cityName: 'Tokyo',
+      latitude: 35.6762,
+      longitude: 139.6503,
+      timeZoneId: 'Asia/Tokyo',
+      isConfigured: true,
+    );
+
+    final schedule = await service.calculateForDate(tokyo);
+
+    expect(schedule.timeZone.name, 'Asia/Tokyo');
+    expect(schedule.date.year, 2027);
+    expect(schedule.date.month, 2);
+    expect(schedule.date.day, 9);
+  });
+
   test('Imsak is ten minutes before Fajr and Iftar is Maghrib', () async {
     final service = PrayerCalculationService();
     final schedule = await service.calculateForDate(
