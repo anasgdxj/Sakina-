@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/sakeenah_v4_shell.dart';
 import '../../design/sakeenah_v4_tokens.dart';
+import '../now/now_day_repository.dart';
 import '../account/account_screen.dart';
 import '../now/now_day_repository.dart';
 import '../worship/adhkar/adhkar_screen.dart';
@@ -12,11 +13,13 @@ import 'ramadan_today_screen.dart';
 class RamadanHome extends StatelessWidget {
   final Widget child;
   final DateTime? ramadanStartDate;
+  final Future<NowDaySnapshot> Function()? loadPrayerSnapshot;
 
   const RamadanHome({
     super.key,
     required this.child,
     this.ramadanStartDate,
+    this.loadPrayerSnapshot,
   });
 
   @override
@@ -41,6 +44,7 @@ class RamadanHome extends StatelessWidget {
         child: _RamadanNavigationShell(
           shell: existingShell,
           ramadanStartDate: ramadanStartDate ?? DateTime(2027, 2, 8),
+          loadPrayerSnapshot: loadPrayerSnapshot,
         ),
       ),
     );
@@ -50,10 +54,12 @@ class RamadanHome extends StatelessWidget {
 class _RamadanNavigationShell extends StatefulWidget {
   final SakeenahV4Shell shell;
   final DateTime ramadanStartDate;
+  final Future<NowDaySnapshot> Function()? loadPrayerSnapshot;
 
   const _RamadanNavigationShell({
     required this.shell,
     required this.ramadanStartDate,
+    this.loadPrayerSnapshot,
   });
 
   @override
@@ -62,38 +68,38 @@ class _RamadanNavigationShell extends StatefulWidget {
 }
 
 class _RamadanNavigationShellState extends State<_RamadanNavigationShell> {
-  static const List<NavigationDestination> _destinations = [
-    NavigationDestination(
-      key: ValueKey<String>('ramadan-tab-today'),
-      icon: Icon(Icons.wb_twilight_outlined),
-      selectedIcon: Icon(Icons.wb_twilight_rounded),
-      label: 'اليوم',
-    ),
-    NavigationDestination(
-      key: ValueKey<String>('ramadan-tab-quran'),
-      icon: Icon(Icons.menu_book_outlined),
-      selectedIcon: Icon(Icons.menu_book_rounded),
-      label: 'القرآن',
-    ),
-    NavigationDestination(
-      key: ValueKey<String>('ramadan-tab-prayer'),
-      icon: Icon(Icons.mosque_outlined),
-      selectedIcon: Icon(Icons.mosque_rounded),
-      label: 'الصلاة',
-    ),
-    NavigationDestination(
-      key: ValueKey<String>('ramadan-tab-adhkar'),
-      icon: Icon(Icons.spa_outlined),
-      selectedIcon: Icon(Icons.spa_rounded),
-      label: 'الأذكار',
-    ),
-    NavigationDestination(
-      key: ValueKey<String>('ramadan-tab-me'),
-      icon: Icon(Icons.person_outline_rounded),
-      selectedIcon: Icon(Icons.person_rounded),
-      label: 'أنا',
-    ),
-  ];
+  List<NavigationDestination> _destinations(bool isArabic) => [
+        NavigationDestination(
+          key: const ValueKey<String>('ramadan-tab-today'),
+          icon: const Icon(Icons.wb_twilight_outlined),
+          selectedIcon: const Icon(Icons.wb_twilight_rounded),
+          label: isArabic ? 'اليوم' : 'Today',
+        ),
+        NavigationDestination(
+          key: const ValueKey<String>('ramadan-tab-quran'),
+          icon: const Icon(Icons.menu_book_outlined),
+          selectedIcon: const Icon(Icons.menu_book_rounded),
+          label: isArabic ? 'القرآن' : 'Quran',
+        ),
+        NavigationDestination(
+          key: const ValueKey<String>('ramadan-tab-prayer'),
+          icon: const Icon(Icons.mosque_outlined),
+          selectedIcon: const Icon(Icons.mosque_rounded),
+          label: isArabic ? 'الصلاة' : 'Prayer',
+        ),
+        NavigationDestination(
+          key: const ValueKey<String>('ramadan-tab-adhkar'),
+          icon: const Icon(Icons.spa_outlined),
+          selectedIcon: const Icon(Icons.spa_rounded),
+          label: isArabic ? 'الأذكار' : 'Adhkar',
+        ),
+        NavigationDestination(
+          key: const ValueKey<String>('ramadan-tab-me'),
+          icon: const Icon(Icons.person_outline_rounded),
+          selectedIcon: const Icon(Icons.person_rounded),
+          label: isArabic ? 'أنا' : 'Me',
+        ),
+      ];
 
   final NowDayRepository _nowDayRepository = NowDayRepository();
   int _selectedIndex = 0;
@@ -113,7 +119,7 @@ class _RamadanNavigationShellState extends State<_RamadanNavigationShell> {
         ramadanStartDate: widget.ramadanStartDate,
         palette: palette,
         isArabic: _isArabic,
-        loadPrayerSnapshot: _nowDayRepository.load,
+        loadPrayerSnapshot: widget.loadPrayerSnapshot ?? _nowDayRepository.load,
         onOpenPrayer: () => _selectTab(2),
       ),
       SakeenahQuranReaderScreen(
@@ -186,7 +192,7 @@ class _RamadanNavigationShellState extends State<_RamadanNavigationShell> {
         indicatorColor: palette.mineralSoft,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        destinations: _destinations,
+        destinations: _destinations(_isArabic),
       ),
     );
   }
