@@ -335,6 +335,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 
   @override
   void dispose() {
+    if (_pageStartIndex.isNotEmpty && _currentPage >= 0 && _currentPage < _pageStartIndex.length) {
+      unawaited(_recordMushafPageRead(_currentPage + 1));
+    }
     _searchController.dispose();
     _pageController?.dispose();
     for (final recognizer in _tapRecognizers.values) {
