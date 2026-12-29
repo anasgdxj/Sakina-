@@ -75,7 +75,7 @@ class SakeenahFlutterApp extends StatefulWidget {
   const SakeenahFlutterApp({
     super.key,
     this.initialThemeMode,
-    this.ramadanGateEnabled = true,
+    this.ramadanGateEnabled = false,
   });
 
   @override
