@@ -42,6 +42,15 @@ class _CountdownScreenState extends State<CountdownScreen> {
 
 
   @override
+  void didUpdateWidget(covariant CountdownScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.startDate != widget.startDate ||
+        oldWidget.clock != widget.clock) {
+      _now = widget.clock();
+    }
+  }
+
+  @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
