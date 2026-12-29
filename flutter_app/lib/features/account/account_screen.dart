@@ -359,6 +359,98 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             ),
             const SizedBox(height: 22),
             Text(
+              _isArabic ? 'المظهر' : 'Appearance',
+              style: SakeenahV4Type.section(palette).copyWith(fontSize: 18),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: palette.surfaceRaised,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: palette.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _isArabic ? 'نمط الألوان' : 'Color mode',
+                    style: SakeenahV4Type.body(palette).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 9),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        avatar: const Icon(Icons.auto_awesome_rounded, size: 16),
+                        label: Text(_isArabic ? 'تلقائي' : 'Automatic'),
+                        selected: _themeMode == SakeenahThemeMode.system,
+                        onSelected: (_) {
+                          setState(() => _themeMode = SakeenahThemeMode.system);
+                          widget.onThemeModeChanged(SakeenahThemeMode.system);
+                        },
+                      ),
+                      ChoiceChip(
+                        avatar: const Icon(Icons.light_mode_outlined, size: 16),
+                        label: Text(_isArabic ? 'نهاري' : 'Day'),
+                        selected: _themeMode == SakeenahThemeMode.clayLight,
+                        onSelected: (_) {
+                          setState(() => _themeMode = SakeenahThemeMode.clayLight);
+                          widget.onThemeModeChanged(SakeenahThemeMode.clayLight);
+                        },
+                      ),
+                      ChoiceChip(
+                        avatar: const Icon(Icons.dark_mode_outlined, size: 16),
+                        label: Text(_isArabic ? 'ليلي' : 'Night'),
+                        selected: _themeMode == SakeenahThemeMode.obsidianNight,
+                        onSelected: (_) {
+                          setState(() => _themeMode = SakeenahThemeMode.obsidianNight);
+                          widget.onThemeModeChanged(SakeenahThemeMode.obsidianNight);
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    _isArabic ? 'خامة الواجهة' : 'Surface style',
+                    style: SakeenahV4Type.body(palette).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 9),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        avatar: const Icon(Icons.blur_on_rounded, size: 16),
+                        label: Text(_isArabic ? 'زجاجي' : 'Glass'),
+                        selected: widget.materialStyle == SakeenahMaterialStyle.glass,
+                        onSelected: widget.onMaterialStyleChanged == null
+                            ? null
+                            : (_) => widget.onMaterialStyleChanged!(SakeenahMaterialStyle.glass),
+                      ),
+                      ChoiceChip(
+                        avatar: const Icon(Icons.crop_square_rounded, size: 16),
+                        label: Text(_isArabic ? 'مسطح' : 'Flat'),
+                        selected: widget.materialStyle == SakeenahMaterialStyle.flat,
+                        onSelected: widget.onMaterialStyleChanged == null
+                            ? null
+                            : (_) => widget.onMaterialStyleChanged!(SakeenahMaterialStyle.flat),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _isArabic
+                        ? 'يتبدل النمط التلقائي مع وقت اليوم، ويمكنك اختيار النهاري أو الليلي يدويًا.'
+                        : 'Automatic mode adapts to the time of day. You can also choose day or night manually.',
+                    style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted, height: 1.5),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 26),
+            Text(
               _isArabic ? 'الحساب' : 'Account',
               style: SakeenahV4Type.section(palette).copyWith(fontSize: 18),
             ),
