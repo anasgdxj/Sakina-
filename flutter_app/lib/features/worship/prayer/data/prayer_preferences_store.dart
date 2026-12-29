@@ -129,16 +129,21 @@ class PrayerPreferencesStore {
       reminderMinutesKey,
       settings.reminderMinutesBefore,
     );
-    await AndroidNativeBridge.savePrayerPreferences(
-      cityName: settings.cityName.trim(),
-      latitude: settings.latitude,
-      longitude: settings.longitude,
-      methodId: settings.calculationMethod.id,
-      timeZoneId: settings.timeZoneId,
-      usesDeviceTimeZone: settings.usesDeviceLocation,
-      // The Flutter notification scheduler is now authoritative; prevent duplicate legacy alarms.
-      notificationsEnabled: false,
-    );
+    try {
+      await AndroidNativeBridge.savePrayerPreferences(
+        cityName: settings.cityName.trim(),
+        latitude: settings.latitude,
+        longitude: settings.longitude,
+        methodId: settings.calculationMethod.id,
+        timeZoneId: settings.timeZoneId,
+        usesDeviceTimeZone: settings.usesDeviceLocation,
+        // The Flutter notification scheduler is now authoritative; prevent duplicate legacy alarms.
+        notificationsEnabled: false,
+      );
+    } catch (_) {
+      // SharedPreferences is authoritative for this Flutter feature. The native
+      // DataStore mirror is best-effort and must not invalidate a successful save.
+    }
   }
 
   double _readDouble(
