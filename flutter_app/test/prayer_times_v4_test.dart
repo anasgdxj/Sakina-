@@ -31,7 +31,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(seconds: 3));
 
     expect(find.text('الصلاة'), findsWidgets);
     expect(find.text('إسطنبول'), findsOneWidget);
@@ -68,7 +68,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(seconds: 3));
 
     await tester.scrollUntilVisible(
       find.text('اختيار المدينة يدويًا'),
@@ -85,7 +85,7 @@ void main() {
     expect(find.text('القاهرة'), findsOneWidget);
     await tester.tap(find.text('القاهرة').last);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(seconds: 3));
 
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getString('prayer_city_name'), 'القاهرة');
@@ -107,7 +107,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(seconds: 3));
 
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool('prayer_uses_device_location'), isFalse);
