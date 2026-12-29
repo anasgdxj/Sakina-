@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme/sakeenah_theme.dart';
 import 'core/theme/app_theme.dart';
+import 'design/sakeenah_v4_tokens.dart';
 import 'core/bridge/android_native_bridge.dart';
 import 'features/countdown/app_gate.dart';
 import 'features/countdown/data/ramadan_date_service.dart';
@@ -210,10 +211,19 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
 
     if (!widget.ramadanGateEnabled) return home;
 
+    final transitionPalette = SakeenahV4Palette.fromChrono(
+      mode: _themeMode,
+      now: DateTime.now(),
+    );
+
     return AppGate(
       dateService: RamadanDateService(),
       ramadanHome: home,
       isArabic: _locale.languageCode == 'ar',
+      destinationBackgroundColor: transitionPalette.canvas,
+      destinationSurfaceColor: transitionPalette.surface,
+      destinationTextColor: transitionPalette.ink,
+      destinationAccentColor: transitionPalette.copper,
       developerModeEnabled: true,
     );
   }
