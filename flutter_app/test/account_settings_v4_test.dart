@@ -99,7 +99,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: SakeenahAccountScreen(
         locale: const Locale('ar'),
-        themeMode: SakeenahThemeMode.clayLight,
+        themeMode: SakeenahThemeMode.obsidianNight,
         materialStyle: SakeenahMaterialStyle.glass,
         onLocaleChanged: (_) {},
         onThemeModeChanged: themeChanges.add,
