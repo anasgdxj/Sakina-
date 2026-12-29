@@ -62,7 +62,7 @@ void main() {
       completedDateKeys: completed,
     );
 
-    expect(summary.completedDays, 1);
+    expect(summary.completedDays, 2);
     expect(
       summary.graceDayKeys,
       {RamadanProgressStore.dateKey(DateTime(2027, 2, 11))},
