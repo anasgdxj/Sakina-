@@ -50,7 +50,8 @@ void main() {
         .setMockMethodCallHandler(_native, null);
   });
 
-  testWidgets('keeps language selection in account settings without appearance controls',
+  testWidgets(
+      'keeps language selection in account settings without appearance controls',
       (tester) async {
     final localeChanges = <Locale>[];
     final themeChanges = <SakeenahThemeMode>[];
@@ -65,7 +66,12 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('English'));
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('English'),
+      240,
+      scrollable: scrollable,
+    );
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 
@@ -194,5 +200,4 @@ void main() {
       isEmpty,
     );
   });
-
 }
