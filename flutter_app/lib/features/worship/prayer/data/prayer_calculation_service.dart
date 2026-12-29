@@ -117,7 +117,7 @@ class PrayerCalculationService {
 
     final tomorrow = await calculateForDate(
       settings,
-      date: localNow.add(const Duration(days: 1)),
+      date: DateTime.utc(localNow.year, localNow.month, localNow.day + 1),
     );
     return NextPrayerEvent(
       prayer: tomorrow.fajr,
