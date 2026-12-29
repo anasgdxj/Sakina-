@@ -86,7 +86,8 @@ const applyChronoPhase = (choice) => {
     choice === 'auto' ? getChronoPhaseForHour(new Date().getHours()) : choice;
   document.documentElement.dataset.chrono = resolved;
   if (headerChronoLabel) {
-    headerChronoLabel.textContent = CHRONO_LABELS[resolved] || CHRONO_LABELS.daylight;
+    headerChronoLabel.textContent =
+      CHRONO_LABELS[resolved] || CHRONO_LABELS.daylight;
   }
   try {
     if (choice === 'auto') localStorage.removeItem('sakeenah-chrono');
@@ -123,7 +124,37 @@ const initThemeAndChrono = () => {
 };
 
 /* ==========================================================================
-   4. Quranic Mihrab (Interactive Reader + Tafsir)
+   4. Editorial Chapter Index Observer (فهرس المحراب)
+   ========================================================================== */
+const initChapterIndex = () => {
+  const links = Array.from(document.querySelectorAll('.chapter-index-list a'));
+  if (!links.length || !('IntersectionObserver' in window)) return;
+
+  const setCurrent = (id) => {
+    links.forEach((link) => {
+      link.classList.toggle('is-current', link.dataset.chapter === id);
+    });
+  };
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          setCurrent(entry.target.id);
+        }
+      }
+    },
+    { rootMargin: '-30% 0px -55% 0px', threshold: 0.01 }
+  );
+
+  for (const link of links) {
+    const section = document.getElementById(link.dataset.chapter);
+    if (section) observer.observe(section);
+  }
+};
+
+/* ==========================================================================
+   5. Quranic Mihrab (XSS-Safe DOM Rendering + Tafsir)
    ========================================================================== */
 const SURAHS = {
   fatiha: {
@@ -228,34 +259,50 @@ const initQuranMihrab = () => {
     } catch {}
   };
 
-  const renderSurah = (key) => {
+  const renderSurah = (key, animate = false) => {
     const surah = SURAHS[key] || SURAHS.fatiha;
     titleEl.textContent = surah.title;
     revEl.textContent = surah.revelation;
     countEl.textContent = surah.ayahCount;
     bismillahEl.hidden = !surah.showBismillah;
 
-    versesEl.innerHTML = surah.verses
-      .map(
-        (v, i) =>
-          `${v} <span class="ayah-marker" aria-label="آية ${toArabicDigits(i + 1)}">﴿${toArabicDigits(i + 1)}﴾</span>`
-      )
-      .join(' ');
+    const fragment = document.createDocumentFragment();
+    surah.verses.forEach((verse, idx) => {
+      if (idx > 0) fragment.appendChild(document.createTextNode(' '));
+      fragment.appendChild(document.createTextNode(`${verse} `));
+      const marker = document.createElement('span');
+      marker.className = 'ayah-marker';
+      marker.setAttribute('aria-label', `آية ${toArabicDigits(idx + 1)}`);
+      marker.textContent = `﴿${toArabicDigits(idx + 1)}﴾`;
+      fragment.appendChild(marker);
+    });
+
+    if (animate) {
+      versesEl.classList.remove('is-switching');
+      void versesEl.offsetWidth;
+      versesEl.classList.add('is-switching');
+    }
+    versesEl.replaceChildren(fragment);
 
     tafsirTitle.textContent = `وقفة تدبّر · ${surah.title}`;
-    tafsirBody.innerHTML = surah.tafsir.map((p) => `<p>${p}</p>`).join('');
+    const tafsirNodes = surah.tafsir.map((text) => {
+      const p = document.createElement('p');
+      p.textContent = text;
+      return p;
+    });
+    tafsirBody.replaceChildren(...tafsirNodes);
   };
 
   updateFontSize(fontSize);
-  renderSurah(select.value);
+  renderSurah(select.value, false);
 
-  select.addEventListener('change', () => renderSurah(select.value));
+  select.addEventListener('change', () => renderSurah(select.value, true));
   decBtn.addEventListener('click', () => updateFontSize(fontSize - 2));
   incBtn.addEventListener('click', () => updateFontSize(fontSize + 2));
 };
 
 /* ==========================================================================
-   5. Astronomical Prayer Times & Qibla Calculator (Offline-First)
+   6. Astronomical Prayer Times & Qibla Calculator (Offline-First)
    ========================================================================== */
 const CITIES = {
   makkah: { name: 'مكة المكرمة', lat: 21.4225, lng: 39.8262, tz: 3 },
@@ -280,7 +327,7 @@ const calculateQiblaBearing = (lat, lng) => {
   const x =
     Math.cos(userLat) * Math.tan(kaabaLat) -
     Math.sin(userLat) * Math.cos(dLng);
-  let bearing = rad2deg(Math.atan2(y, x));
+  const bearing = rad2deg(Math.atan2(y, x));
   return (bearing + 360) % 360;
 };
 
@@ -289,7 +336,6 @@ const calculatePrayerTimes = (date, lat, lng, tzOffset) => {
   const month = date.getMonth() + 1;
   const day = date.getDate();
 
-  // Julian Date at 0h UTC
   const a = Math.floor((14 - month) / 12);
   const y = year + 4800 - a;
   const m = month + 12 * a - 3;
@@ -322,12 +368,10 @@ const calculatePrayerTimes = (date, lat, lng, tzOffset) => {
     return rad2deg(Math.acos(clamped)) / 15;
   };
 
-  // Shafi'i / Standard Asr shadow ratio = 1
   const asrAngle = rad2deg(
     Math.atan(1 / (1 + Math.tan(Math.abs(deg2rad(lat) - decl))))
   );
 
-  // Umm al-Qura / MWL angles (18.5 Fajr, 17.5 Isha)
   const fajr = transit - hourAngle(-18.5);
   const sunrise = transit - hourAngle(-0.833);
   const dhuhr = transit + 2 / 60;
@@ -370,7 +414,6 @@ const initPrayerObservatory = () => {
   const solarOrb = document.getElementById('solar-orb');
 
   let activeCity = CITIES.makkah;
-  let currentPrayers = [];
 
   try {
     ledgerDateEl.textContent = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', {
@@ -384,7 +427,7 @@ const initPrayerObservatory = () => {
 
   const updateObservatory = () => {
     const now = new Date();
-    currentPrayers = calculatePrayerTimes(
+    const currentPrayers = calculatePrayerTimes(
       now,
       activeCity.lat,
       activeCity.lng,
@@ -413,22 +456,31 @@ const initPrayerObservatory = () => {
     const ss = totalSec % 60;
     heroCountdownEl.textContent = `${pad2(hh)}:${pad2(mm)}:${pad2(ss)}`;
 
-    prayerListEl.innerHTML = currentPrayers
-      .map((p) => {
-        const isNext = p.id === nextPrayer.id;
-        return `
-          <li class="prayer-row ${isNext ? 'is-next' : ''}">
-            <span class="prayer-row-name">
-              ${p.name}
-              ${isNext ? '<span class="prayer-next-tag">القادمة</span>' : ''}
-            </span>
-            <span class="prayer-row-time">${formatHoursToTime(p.hours)}</span>
-          </li>
-        `;
-      })
-      .join('');
+    const rows = currentPrayers.map((p) => {
+      const isNext = p.id === nextPrayer.id;
+      const li = document.createElement('li');
+      li.className = isNext ? 'prayer-row is-next' : 'prayer-row';
 
-    // Qibla
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'prayer-row-name';
+      nameSpan.textContent = p.name;
+
+      if (isNext) {
+        const tag = document.createElement('span');
+        tag.className = 'prayer-next-tag';
+        tag.textContent = 'القادمة';
+        nameSpan.appendChild(tag);
+      }
+
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'prayer-row-time';
+      timeSpan.textContent = formatHoursToTime(p.hours);
+
+      li.append(nameSpan, timeSpan);
+      return li;
+    });
+    prayerListEl.replaceChildren(...rows);
+
     const bearing = Math.round(
       calculateQiblaBearing(activeCity.lat, activeCity.lng)
     );
@@ -439,7 +491,6 @@ const initPrayerObservatory = () => {
         : `${toArabicDigits(bearing)}° من الشمال`;
     coordsTextEl.textContent = `${activeCity.lat.toFixed(2)}° N, ${activeCity.lng.toFixed(2)}° E`;
 
-    // Solar Arc SVG Position
     const sunrise = currentPrayers[1].hours;
     const dhuhr = currentPrayers[2].hours;
     const maghrib = currentPrayers[4].hours;
@@ -450,7 +501,7 @@ const initPrayerObservatory = () => {
 
     const daySpan = Math.max(1, maghrib - sunrise);
     const progress = Math.min(1, Math.max(0, (nowHours - sunrise) / daySpan));
-    const angle = Math.PI * (1 - progress); // PI (left/sunrise) to 0 (right/sunset)
+    const angle = Math.PI * (1 - progress);
     const cx = 190 + 150 * Math.cos(angle);
     const cy = 176 - 140 * Math.sin(angle);
     solarOrb.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)})`);
@@ -490,7 +541,7 @@ const initPrayerObservatory = () => {
 };
 
 /* ==========================================================================
-   6. Interactive Tasbih & Adhkar
+   7. Interactive Tasbih & Adhkar (XSS-Safe DOM Rendering)
    ========================================================================== */
 const ADHKAR_ITEMS = [
   {
@@ -524,10 +575,11 @@ const initTasbihAndAdhkar = () => {
   const circle = document.getElementById('tasbih-progress-circle');
   const adhkarListEl = document.getElementById('adhkar-list');
 
-  const CIRCUMFERENCE = 2 * Math.PI * 80; // 502.65
+  const CIRCUMFERENCE = 2 * Math.PI * 80;
   let count = 0;
   let target = 33;
   let total = 0;
+  let pulseTimer = null;
 
   try {
     total = Number(localStorage.getItem('sakeenah-tasbih-total')) || 0;
@@ -562,6 +614,9 @@ const initTasbihAndAdhkar = () => {
     try {
       localStorage.setItem('sakeenah-tasbih-total', String(total));
     } catch {}
+    tapBtn.classList.add('is-tapped');
+    clearTimeout(pulseTimer);
+    pulseTimer = setTimeout(() => tapBtn.classList.remove('is-tapped'), 180);
     renderTasbih();
   });
 
@@ -572,25 +627,38 @@ const initTasbihAndAdhkar = () => {
 
   renderTasbih();
 
-  // Adhkar interactive cards
   const remaining = Object.fromEntries(ADHKAR_ITEMS.map((d) => [d.id, d.repeat]));
 
   const renderAdhkar = () => {
-    adhkarListEl.innerHTML = ADHKAR_ITEMS.map((item) => {
+    const cards = ADHKAR_ITEMS.map((item) => {
       const left = remaining[item.id];
       const done = left <= 0;
-      return `
-        <article class="dhikr-card ${done ? 'is-complete' : ''}">
-          <p class="dhikr-card-text">${item.text}</p>
-          <div class="dhikr-card-meta">
-            <span>${item.source}</span>
-            <button type="button" class="btn-outline-sm" data-dhikr-id="${item.id}" ${done ? 'disabled' : ''}>
-              ${done ? 'تمّ بحمد الله ✓' : `تبقّى ${toArabicDigits(left)}`}
-            </button>
-          </div>
-        </article>
-      `;
-    }).join('');
+
+      const article = document.createElement('article');
+      article.className = done ? 'dhikr-card is-complete' : 'dhikr-card';
+
+      const p = document.createElement('p');
+      p.className = 'dhikr-card-text';
+      p.textContent = item.text;
+
+      const meta = document.createElement('div');
+      meta.className = 'dhikr-card-meta';
+
+      const sourceSpan = document.createElement('span');
+      sourceSpan.textContent = item.source;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-outline-sm';
+      btn.dataset.dhikrId = item.id;
+      btn.disabled = done;
+      btn.textContent = done ? 'تمّ بحمد الله ✓' : `تبقّى ${toArabicDigits(left)}`;
+
+      meta.append(sourceSpan, btn);
+      article.append(p, meta);
+      return article;
+    });
+    adhkarListEl.replaceChildren(...cards);
   };
 
   adhkarListEl.addEventListener('click', (e) => {
@@ -611,6 +679,7 @@ const initTasbihAndAdhkar = () => {
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   initThemeAndChrono();
+  initChapterIndex();
   initQuranMihrab();
   initPrayerObservatory();
   initTasbihAndAdhkar();

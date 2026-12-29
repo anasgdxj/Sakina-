@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://anasgdxj.github.io/Sakina-/sitemap.xml

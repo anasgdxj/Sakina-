@@ -14,10 +14,33 @@
   </script>
   <title>سكينة — محراب رقمي للقرآن والمواقيت والأذكار</title>
   <meta name="description" content="سكينة منصة إسلامية هادئة تجمع المصحف الشريف، ومواقيت الصلاة الفلكية، واتجاه القبلة، والأذكار اليومية في تجربة معمارية متكيفة مع أوقات النهار والليل.">
+  <meta name="robots" content="index, follow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <link rel="canonical" href="https://anasgdxj.github.io/Sakina-/">
   <meta property="og:title" content="سكينة — محراب رقمي للقرآن والمواقيت والأذكار">
   <meta property="og:description" content="ملاذ رقمي هادئ للتلاوة والذكر ومواقيت الصلاة بتصميم معماري متكيف مع ضياء الصباح وسكون الليل.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://anasgdxj.github.io/Sakina-/">
+  <meta property="og:locale" content="ar_SA">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231b2427' stroke='%23d6b27f' stroke-width='1.5'/%3E%3Cpath d='M16 5C19.5 8.5 19.5 23.5 16 27C12.5 23.5 12.5 8.5 16 5Z' fill='none' stroke='%23d6b27f' stroke-width='1.2'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23d6b27f'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "سكينة — Sakeenah",
+      "operatingSystem": "Android",
+      "applicationCategory": "LifestyleApplication",
+      "softwareVersion": "2.1.27",
+      "inLanguage": "ar",
+      "description": "منصة إسلامية متكاملة تجمع القرآن الكريم ومواقيت الصلاة الفلكية واتجاه القبلة والأذكار اليومية دون إعلانات أو تتبع.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -66,6 +89,21 @@
   </header>
 
   <main id="main-content">
+    <!-- Editorial Chapter Index -->
+    <nav class="chapter-index-bar" aria-label="فهرس المحراب">
+      <div class="container chapter-index-inner">
+        <span class="chapter-index-title">فهرس المحراب</span>
+        <ol class="chapter-index-list">
+          <li><a href="#top" data-chapter="top" class="is-current"><span>٠٠</span> المقدمة</a></li>
+          <li><a href="#sanctuary-worlds" data-chapter="sanctuary-worlds"><span>٠١</span> العوالم</a></li>
+          <li><a href="#quran-mihrab" data-chapter="quran-mihrab"><span>٠٢</span> المصحف</a></li>
+          <li><a href="#prayer-observatory" data-chapter="prayer-observatory"><span>٠٣</span> المواقيت</a></li>
+          <li><a href="#tasbih-adhkar" data-chapter="tasbih-adhkar"><span>٠٤</span> الأذكار</a></li>
+          <li><a href="#craftsmanship" data-chapter="craftsmanship"><span>٠٥</span> التطبيق</a></li>
+        </ol>
+      </div>
+    </nav>
+
     <!-- Hero Section -->
     <section class="hero" id="top">
       <div class="container hero-grid">
@@ -440,12 +478,12 @@
           </ul>
 
           <div class="craft-actions">
-            <button type="button" class="btn-primary" command="show-modal" commandfor="download-dialog">
-              تحميل نسخة Android
-            </button>
-            <a href="https://github.com/anasgdxj/Sakina-" target="_blank" rel="noopener noreferrer" class="btn-ghost">
-              استعراض الشيفرة على GitHub ↗
+            <a href="https://github.com/anasgdxj/Sakina-/releases/latest/download/app-arm64-v8a-release.apk" download="Sakeenah-v2.1.27-arm64.apk" class="btn-primary">
+              تنزيل مباشر للأندرويد (v2.1.27) ↓
             </a>
+            <button type="button" class="btn-ghost" command="show-modal" commandfor="download-dialog">
+              خيارات المعالجات الأخرى
+            </button>
           </div>
         </div>
       </div>
@@ -542,22 +580,29 @@
         </form>
       </div>
       <p class="dialog-desc">
-        التطبيق متاحٌ بنسخةٍ موقّعة لأجهزة Android عبر مستودع المشروع الرسمي، ويعمل بالكامل دون اتصالٍ بالإنترنت.
+        تنزيلٌ مباشرٌ وفوريّ لحزمة التثبيت الموقّعة (الإصدار ٢.١.٢٧)، يعمل التطبيق بالكامل دون اتصالٍ بالإنترنت ودون أي إعلانات.
       </p>
       <div class="download-options">
-        <a href="https://github.com/anasgdxj/Sakina-/releases" target="_blank" rel="noopener noreferrer" class="download-card">
+        <a href="https://github.com/anasgdxj/Sakina-/releases/latest/download/app-arm64-v8a-release.apk" download="Sakeenah-v2.1.27-arm64.apk" class="download-card download-card-primary">
           <div>
-            <strong>نسخة Android (APK)</strong>
-            <span>الإصدار الموقّع من صفحة الإصدارات</span>
+            <strong>نسخة Android الحديثة (ARM64) — موصى بها</strong>
+            <span>تنزيل مباشر · متوافقة مع معظم الهواتف الحديثة</span>
           </div>
-          <span>↗</span>
+          <span>↓</span>
         </a>
-        <a href="https://github.com/anasgdxj/Sakina-" target="_blank" rel="noopener noreferrer" class="download-card">
+        <a href="https://github.com/anasgdxj/Sakina-/releases/latest/download/app-armeabi-v7a-release.apk" download="Sakeenah-v2.1.27-armv7.apk" class="download-card">
           <div>
-            <strong>المستودع المصدري (Flutter)</strong>
-            <span>البناء المباشر لأنظمة Android و iOS</span>
+            <strong>نسخة الأجهزة الأقدم (ARMv7 32-bit)</strong>
+            <span>تنزيل مباشر · للهواتف ذات المعالجات التقليدية</span>
           </div>
-          <span>↗</span>
+          <span>↓</span>
+        </a>
+        <a href="https://github.com/anasgdxj/Sakina-/releases/latest/download/app-x86_64-release.apk" download="Sakeenah-v2.1.27-x86_64.apk" class="download-card">
+          <div>
+            <strong>نسخة الأجهزة اللوحية والمحاكيات (x86_64)</strong>
+            <span>تنزيل مباشر · معمارية 64-bit المكتبية</span>
+          </div>
+          <span>↓</span>
         </a>
       </div>
     </div>
