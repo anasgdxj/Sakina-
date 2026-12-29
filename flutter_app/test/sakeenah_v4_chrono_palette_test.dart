@@ -14,7 +14,7 @@ double _contrastRatio(Color foreground, Color background) {
 
 void main() {
   group('Sakeenah appearance palettes', () {
-    test('paper, charcoal and sage are distinct and stable across the day', () {
+    test('paper and charcoal stay fixed while automatic sage follows local time', () {
       final paperMorning = SakeenahV4Palette.fromChrono(
         mode: SakeenahThemeMode.clayLight,
         now: DateTime(2026, 12, 28, 7),
@@ -27,21 +27,27 @@ void main() {
         mode: SakeenahThemeMode.obsidianNight,
         now: DateTime(2026, 12, 28, 13),
       );
-      final sage = SakeenahV4Palette.fromChrono(
+      final sageDay = SakeenahV4Palette.fromChrono(
         mode: SakeenahThemeMode.system,
         now: DateTime(2026, 12, 28, 13),
+      );
+      final sageNight = SakeenahV4Palette.fromChrono(
+        mode: SakeenahThemeMode.system,
+        now: DateTime(2026, 12, 28, 22),
       );
 
       expect(paperMorning.canvas, paperNight.canvas);
       expect(paperMorning.isDark, isFalse);
       expect(charcoal.isDark, isTrue);
-      expect(sage.isDark, isTrue);
+      expect(sageDay.isDark, isFalse);
+      expect(sageNight.isDark, isTrue);
+      expect(sageDay.canvas, paperMorning.canvas);
       expect(paperMorning.canvas, isNot(charcoal.canvas));
-      expect(charcoal.canvas, isNot(sage.canvas));
+      expect(charcoal.canvas, isNot(sageNight.canvas));
       expect(charcoal.canvas, isNot(const Color(0xFF000000)));
-      expect(sage.canvas, isNot(const Color(0xFF000000)));
+      expect(sageNight.canvas, isNot(const Color(0xFF000000)));
       expect(charcoal.canvas, const Color(0xFF211D1A));
-      expect(sage.canvas, const Color(0xFF1D302C));
+      expect(sageNight.canvas, const Color(0xFF1D302C));
     });
 
     test('all three palettes keep primary text comfortably readable', () {

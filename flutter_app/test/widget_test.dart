@@ -310,7 +310,7 @@ void main() {
     final sage = SakeenahSanctuaryPalette.resolve(
       mode: SakeenahThemeMode.system,
       platformBrightness: Brightness.dark,
-      now: DateTime(2026, 12, 16, 13),
+      now: DateTime(2026, 12, 16, 22),
     );
 
     expect(paper.isDark, isFalse);
