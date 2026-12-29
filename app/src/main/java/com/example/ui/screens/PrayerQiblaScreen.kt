@@ -157,28 +157,82 @@ fun PrayerQiblaScreen(
         LocationServices.getFusedLocationProviderClient(context)
     }
 
+    fun locationPermissionDeniedMessage(): String = when (language) {
+        AppLanguage.ARABIC -> "لم يتم السماح بالموقع. يمكنك اختيار المدينة يدوياً أو تفعيل الإذن من إعدادات التطبيق."
+        AppLanguage.ENGLISH -> "Location permission was not granted. Choose a city manually or enable it in app settings."
+        AppLanguage.TURKISH -> "Konum izni verilmedi. Şehri elle seçin veya uygulama ayarlarından izni açın."
+    }
+
+    fun locationUnavailableMessage(): String = when (language) {
+        AppLanguage.ARABIC -> "تعذر تحديد موقعك الحالي. اختر مدينتك يدوياً أو حاول تحديث الموقع."
+        AppLanguage.ENGLISH -> "Your current location is unavailable. Choose a city manually or retry."
+        AppLanguage.TURKISH -> "Mevcut konum alınamadı. Şehri elle seçin veya yeniden deneyin."
+    }
+
+    fun applyDetectedLocation(loc: android.location.Location) {
+        if (!loc.latitude.isFinite() || !loc.longitude.isFinite() ||
+            loc.latitude !in -90.0..90.0 || loc.longitude !in -180.0..180.0
+        ) {
+            locationStatus = locationUnavailableMessage()
+            return
+        }
+
+        val cityName = try {
+            @Suppress("DEPRECATION")
+            Geocoder(context, Locale.getDefault())
+                .getFromLocation(loc.latitude, loc.longitude, 1)
+                ?.firstOrNull()
+                ?.let { address -> address.locality ?: address.subAdminArea ?: address.adminArea }
+                ?.takeIf { it.isNotBlank() }
+                ?: "Current Location"
+        } catch (_: Exception) {
+            "Current Location"
+        }
+
+        viewModel.updateCoordinates(cityName, loc.latitude, loc.longitude)
+        locationStatus = when (language) {
+            AppLanguage.ARABIC -> "تم تحديد الموقع: $cityName"
+            AppLanguage.ENGLISH -> "Location detected: $cityName"
+            AppLanguage.TURKISH -> "Konum belirlendi: $cityName"
+        }
+    }
+
     @SuppressLint("MissingPermission")
     fun fetchCoarseLocation() {
-        fusedLocationClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
-            .addOnSuccessListener { loc ->
-                if (loc != null) {
-                    val cityName = try {
-                        @Suppress("DEPRECATION")
-                        Geocoder(context, Locale.getDefault())
-                            .getFromLocation(loc.latitude, loc.longitude, 1)
-                            ?.firstOrNull()?.locality ?: "Current Location"
-                    } catch (_: Exception) {
-                        "Current Location"
+        locationStatus = when (language) {
+            AppLanguage.ARABIC -> "جارٍ تحديد موقعك لحساب مواقيت الصلاة…"
+            AppLanguage.ENGLISH -> "Detecting your location for prayer times…"
+            AppLanguage.TURKISH -> "Namaz vakitleri için konumunuz belirleniyor…"
+        }
+
+        fun useLastKnownLocation() {
+            try {
+                fusedLocationClient.lastLocation
+                    .addOnSuccessListener { lastLocation ->
+                        if (lastLocation != null) applyDetectedLocation(lastLocation)
+                        else locationStatus = locationUnavailableMessage()
                     }
-                    viewModel.updateCoordinates(cityName, loc.latitude, loc.longitude)
-                    locationStatus = "$cityName (${String.format(Locale.US, "%.2f, %.2f", loc.latitude, loc.longitude)})"
-                } else {
-                    locationStatus = "Location unavailable; choose a city preset below."
+                    .addOnFailureListener {
+                        locationStatus = locationUnavailableMessage()
+                    }
+            } catch (_: SecurityException) {
+                locationStatus = locationPermissionDeniedMessage()
+            }
+        }
+
+        try {
+            fusedLocationClient
+                .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+                .addOnSuccessListener { location ->
+                    if (location != null) applyDetectedLocation(location)
+                    else useLastKnownLocation()
                 }
-            }
-            .addOnFailureListener {
-                locationStatus = "Unable to detect GPS; choose a city preset."
-            }
+                .addOnFailureListener {
+                    useLastKnownLocation()
+                }
+        } catch (_: SecurityException) {
+            locationStatus = locationPermissionDeniedMessage()
+        }
     }
 
     val locationLauncher = rememberLauncherForActivityResult(
@@ -187,7 +241,32 @@ fun PrayerQiblaScreen(
         if (granted) {
             fetchCoarseLocation()
         } else {
-            locationStatus = "Location permission declined — select city manually."
+            locationStatus = locationPermissionDeniedMessage()
+        }
+    }
+
+    // Ask once when the user first opens the prayer-times feature. A visible
+    // action remains available for retries after a denial or a settings change.
+    LaunchedEffect(Unit) {
+        val permissionGranted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (permissionGranted) {
+            fetchCoarseLocation()
+        } else {
+            val permissionPrefs = context.getSharedPreferences(
+                "sakina_location_permission",
+                Context.MODE_PRIVATE
+            )
+            val wasRequestedBefore = permissionPrefs.getBoolean("requested_once", false)
+            if (!wasRequestedBefore) {
+                permissionPrefs.edit().putBoolean("requested_once", true).apply()
+                locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            } else {
+                locationStatus = locationPermissionDeniedMessage()
+            }
         }
     }
 

@@ -1,0 +1,13 @@
+{
+  "name": "نُور الأَبَد — نسخة الشاشة",
+  "short_name": "نور الأبد",
+  "description": "المصحف الشريف والأذكار على الشاشة الكبيرة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1711",
+  "theme_color": "#10251b",
+  "icons": [{"src":"../assets/mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}
