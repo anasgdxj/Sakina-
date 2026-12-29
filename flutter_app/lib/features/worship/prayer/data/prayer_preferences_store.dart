@@ -54,7 +54,7 @@ class PrayerPreferencesStore {
     final rawMethod = preferences.getString(methodKey) ??
         native['methodId']?.toString();
     final reminderMinutes = preferences.getInt(reminderMinutesKey) ?? 10;
-    return PrayerSettings(
+    final importedSettings = PrayerSettings(
       cityName: preferences.getString(cityNameKey) ??
           native['cityName']?.toString() ??
           defaults.cityName,
@@ -76,13 +76,26 @@ class PrayerPreferencesStore {
                   native['hasExplicitLocation'] == true)),
       usesDeviceLocation: preferences.getBool(usesDeviceLocationKey) ??
           native['usesDeviceTimeZone'] == true,
-      remindersEnabled:
-          preferences.getBool(remindersEnabledKey) ??
-              native['notificationsEnabled'] == true,
+      remindersEnabled: preferences.getBool(remindersEnabledKey) ?? false,
       reminderMinutesBefore: [5, 10, 15, 20, 30].contains(reminderMinutes)
           ? reminderMinutes
           : 10,
     );
+    if (!preferences.containsKey(remindersEnabledKey) &&
+        native['notificationsEnabled'] == true) {
+      // New local notifications replace the older Android-native alarm path.
+      // Disable legacy alarms once while importing the old city configuration.
+      await AndroidNativeBridge.savePrayerPreferences(
+        cityName: importedSettings.cityName,
+        latitude: importedSettings.latitude,
+        longitude: importedSettings.longitude,
+        methodId: importedSettings.calculationMethod.id,
+        timeZoneId: importedSettings.timeZoneId,
+        usesDeviceTimeZone: importedSettings.usesDeviceLocation,
+        notificationsEnabled: false,
+      );
+    }
+    return importedSettings;
   }
 
   Future<void> save(PrayerSettings settings) async {
@@ -131,7 +144,8 @@ class PrayerPreferencesStore {
       methodId: settings.calculationMethod.id,
       timeZoneId: settings.timeZoneId,
       usesDeviceTimeZone: settings.usesDeviceLocation,
-      notificationsEnabled: null,
+      // The Flutter notification scheduler is now authoritative; prevent duplicate legacy alarms.
+      notificationsEnabled: false,
     );
   }
 
