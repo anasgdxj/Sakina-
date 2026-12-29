@@ -75,28 +75,44 @@ void main() {
       matching: find.byType(RadioListTile<String>),
     );
     expect(tester.widget<RadioListTile<String>>(localeTile.first).groupValue, 'en');
-    expect(find.text('لون سكينة'), findsNothing);
-    expect(find.text('أسلوب السطح'), findsNothing);
-    expect(themeChanges, isEmpty);
+    expect(find.text('المظهر'), findsOneWidget);
+    expect(find.text('نهاري'), findsOneWidget);
+    await tester.ensureVisible(find.text('Night'));
+    await tester.tap(find.text('Night'));
+    await tester.pumpAndSettle();
+    expect(themeChanges, [SakeenahThemeMode.obsidianNight]);
   });
 
-  testWidgets('does not duplicate appearance controls inside account settings',
+  testWidgets('shows appearance controls in settings and persists selections',
       (tester) async {
+    final themeChanges = <SakeenahThemeMode>[];
+    final materialChanges = <SakeenahMaterialStyle>[];
     await tester.pumpWidget(MaterialApp(
       home: SakeenahAccountScreen(
         locale: const Locale('ar'),
         themeMode: SakeenahThemeMode.obsidianNight,
         materialStyle: SakeenahMaterialStyle.glass,
         onLocaleChanged: (_) {},
-        onThemeModeChanged: (_) {},
+        onThemeModeChanged: themeChanges.add,
+        onMaterialStyleChanged: materialChanges.add,
       ),
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('لون سكينة'), findsNothing);
-    expect(find.text('أسلوب السطح'), findsNothing);
-    expect(find.text('ورقي دافئ'), findsNothing);
-    expect(find.text('مسطح — مصمت وحدود دقيقة'), findsNothing);
+    expect(find.text('المظهر'), findsOneWidget);
+    expect(find.text('تلقائي'), findsOneWidget);
+    expect(find.text('نهاري'), findsOneWidget);
+    expect(find.text('ليلي'), findsOneWidget);
+    expect(find.text('زجاجي'), findsOneWidget);
+    expect(find.text('مسطح'), findsOneWidget);
+
+    await tester.tap(find.text('مسطح'));
+    await tester.pumpAndSettle();
+    expect(materialChanges, [SakeenahMaterialStyle.flat]);
+
+    await tester.tap(find.text('نهاري'));
+    await tester.pumpAndSettle();
+    expect(themeChanges, [SakeenahThemeMode.clayLight]);
   });
 
   testWidgets('loads and persists quiet-hours settings through Android DataStore',
