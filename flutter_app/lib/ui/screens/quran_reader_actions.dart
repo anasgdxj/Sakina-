@@ -139,13 +139,15 @@ extension _QuranReaderActions on _QuranReaderScreenState {
   void _openZenToolsSheet(BuildContext context, SakeenahSanctuaryPalette palette) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: palette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
+            child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -288,6 +290,7 @@ extension _QuranReaderActions on _QuranReaderScreenState {
                   ],
                 ),
               ],
+            ),
             ),
           ),
         ),
