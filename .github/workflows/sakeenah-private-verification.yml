@@ -1,0 +1,141 @@
+name: Sakeenah private verification APK
+
+on:
+  push:
+    branches:
+      - work/sakeenah-private-candidate-20261229
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sakeenah-private-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  private-apk:
+    name: Build and verify private signed APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out exact candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install pinned Android NDK
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          for attempt in 1 2 3; do
+            rm -rf "$ANDROID_HOME/ndk/28.2.13676358" "$ANDROID_HOME/.temp"
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            if "$SDKMANAGER" --install "ndk;28.2.13676358"; then
+              test -s "$ANDROID_HOME/ndk/28.2.13676358/source.properties"
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
+          done
+          echo "::error::Could not install Android NDK 28.2.13676358."
+          exit 1
+
+      - name: Validate and restore original signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NOOR_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NOOR_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.NOOR_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          test -n "$STORE_PASSWORD"
+          test -n "$KEY_PASSWORD"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/noor-upload.jks"
+          test -s "$RUNNER_TEMP/noor-upload.jks"
+
+      - name: Validate Firebase package identity
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("app/google-services.json").read_text())
+          packages = {
+              item.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for item in config.get("client", [])
+          }
+          assert "com.aistudio.nooralabad.qmrkzt" in packages, packages
+          PY
+
+      - name: Analyze and test Flutter
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test --reporter expanded
+
+      - name: Generate Flutter add-to-app module
+        run: bash scripts/prepare_flutter_module.sh
+
+      - name: Build private signed ABI APKs
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/noor-upload.jks
+          STORE_PASSWORD: ${{ secrets.NOOR_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.NOOR_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --no-configuration-cache --console=plain --stacktrace :app:assembleRelease
+
+      - name: Verify APK architecture, package, version and signing identity
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/release"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(dirname "$APKSIGNER")/aapt"
+          EXPECTED_SHA256="7DC15520EB45A143BDFAA2F2BC213770422E56ED5E8ADEC8AA91CB7D417E3AF1"
+          EXPECTED_SHA1="67FDCFA6F45C047CAD84CC065AD60E09B2CACFC8"
+          count=0
+          for apk in "$APK_DIR"/app-*-release.apk; do
+            test -s "$apk"
+            "$APKSIGNER" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/cert.txt"
+            sha256="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/cert.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+            sha1="$(sed -n 's/.*certificate SHA-1 digest: //p' "$RUNNER_TEMP/cert.txt" | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+            test "$sha256" = "$EXPECTED_SHA256"
+            test "$sha1" = "$EXPECTED_SHA1"
+            "$AAPT" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='78' versionName='2.1.30-dev'" "$RUNNER_TEMP/badging.txt"
+            unzip -Z1 "$apk" | grep -Fxq "assets/flutter_assets/assets/catalog/dhikr_presets.json"
+            count=$((count + 1))
+          done
+          test "$count" -eq 3
+          test ! -e "$APK_DIR/app-release.apk"
+          echo "All three ABI APKs passed the signing and package/version checks."
+
+      - name: Upload private verification APKs only
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakeenah-private-verification-2.1.30-dev-78
+          path: app/build/outputs/apk/release/app-*-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/noor-upload.jks"
