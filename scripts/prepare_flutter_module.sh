@@ -146,7 +146,7 @@ for path in (Path(".android/gradle.properties"), Path("../../gradle.properties")
             raise SystemExit(f"Conflicting {key}={values[key]} in {path}")
         if key not in values:
             lines.append(f"{key}={value}")
-    path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Enabled legacy Android Gradle compatibility in {path}")
 PY
 
