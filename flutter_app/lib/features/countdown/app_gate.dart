@@ -27,7 +27,7 @@ class AppGate extends StatefulWidget {
     required this.dateService,
     required this.ramadanHome,
     this.clock = DateTime.now,
-    this.transitionDuration = const Duration(milliseconds: 3600),
+    this.transitionDuration = const Duration(seconds: 4),
     this.isArabic = true,
     this.developerModeEnabled = false,
   });
