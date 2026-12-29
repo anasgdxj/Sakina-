@@ -11,12 +11,20 @@ class TransitionScene extends StatefulWidget {
   final Duration duration;
   final VoidCallback onFinished;
   final bool isArabic;
+  final Color? destinationBackgroundColor;
+  final Color? destinationSurfaceColor;
+  final Color? destinationTextColor;
+  final Color? destinationAccentColor;
 
   const TransitionScene({
     super.key,
     required this.onFinished,
     this.duration = const Duration(seconds: 4),
     this.isArabic = true,
+    this.destinationBackgroundColor,
+    this.destinationSurfaceColor,
+    this.destinationTextColor,
+    this.destinationAccentColor,
   });
 
   @override
@@ -133,9 +141,12 @@ class _TransitionSceneState extends State<TransitionScene>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final targetBackground = theme.scaffoldBackgroundColor;
-    final targetSurface = theme.colorScheme.surface;
-    final targetText = theme.colorScheme.onSurface;
+    final targetBackground =
+        widget.destinationBackgroundColor ?? theme.scaffoldBackgroundColor;
+    final targetSurface =
+        widget.destinationSurfaceColor ?? theme.colorScheme.surface;
+    final targetText = widget.destinationTextColor ?? theme.colorScheme.onSurface;
+    final targetAccent = widget.destinationAccentColor ?? theme.colorScheme.primary;
 
     return Scaffold(
       backgroundColor: const Color(0xFF070D1B),
@@ -154,7 +165,7 @@ class _TransitionSceneState extends State<TransitionScene>
             progress,
           )!;
           final titleColor = Color.lerp(AppColors.ivory, targetText, progress)!;
-          final accentColor = Color.lerp(AppColors.gold, theme.colorScheme.primary, progress)!;
+          final accentColor = Color.lerp(AppColors.gold, targetAccent, progress)!;
 
           return DecoratedBox(
             decoration: BoxDecoration(
