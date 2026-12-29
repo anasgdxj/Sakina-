@@ -1,37 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sakeenah/design/sakeenah_v4_tokens.dart';
+import 'package:sakeenah/features/worship/prayer/data/prayer_models.dart';
+import 'package:sakeenah/features/worship/prayer/data/prayer_preferences_store.dart';
 import 'package:sakeenah/features/worship/prayer/prayer_times_screen.dart';
 
+class _MemoryPrayerPreferencesStore extends PrayerPreferencesStore {
+  PrayerSettings settings;
+
+  _MemoryPrayerPreferencesStore(this.settings);
+
+  @override
+  Future<PrayerSettings> load() async => settings;
+
+  @override
+  Future<void> save(PrayerSettings next) async {
+    settings = next;
+  }
+}
+
+Future<void> _pumpPrayerScreen(WidgetTester tester) async {
+  for (var index = 0; index < 20; index++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Widget _screen(_MemoryPrayerPreferencesStore store) => MaterialApp(
+      home: PrayerTimesScreen(
+        palette: SakeenahV4Palette.light,
+        isArabic: true,
+        preferencesStore: store,
+      ),
+    );
+
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({
-      'prayer_city_name': 'إسطنبول',
-      'prayer_latitude': 41.0082,
-      'prayer_longitude': 28.9784,
-      'prayer_timezone_id': 'Europe/Istanbul',
-      'prayer_method': 'DIYANET',
-      'prayer_madhab': 'hanafi',
-      'prayer_city_user_selected': true,
-      'prayer_uses_device_location': false,
-      'prayer_reminders_enabled': false,
-    });
-  });
+  TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('shows the five prayers, Imsak, Iftar, and next-prayer countdown',
       (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: PrayerTimesScreen(
-          palette: SakeenahV4Palette.light,
-          isArabic: true,
-        ),
-      ),
+    final store = _MemoryPrayerPreferencesStore(
+      PrayerSettings.initial.copyWith(isConfigured: true),
     );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 3));
+
+    await tester.pumpWidget(_screen(store));
+    await _pumpPrayerScreen(tester);
 
     expect(find.text('الصلاة'), findsWidgets);
     expect(find.text('إسطنبول'), findsOneWidget);
@@ -59,16 +72,10 @@ void main() {
   });
 
   testWidgets('manual city selection saves coordinates and timezone', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: PrayerTimesScreen(
-          palette: SakeenahV4Palette.light,
-          isArabic: true,
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 3));
+    final store = _MemoryPrayerPreferencesStore(PrayerSettings.initial);
+
+    await tester.pumpWidget(_screen(store));
+    await _pumpPrayerScreen(tester);
 
     await tester.scrollUntilVisible(
       find.text('اختيار المدينة يدويًا'),
@@ -77,42 +84,33 @@ void main() {
     );
     await tester.tap(find.text('اختيار المدينة يدويًا'));
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.scrollUntilVisible(
-      find.text('القاهرة'),
-      180,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('القاهرة'), findsOneWidget);
-    await tester.tap(find.text('القاهرة').last);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 3));
 
-    final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getString('prayer_city_name'), 'القاهرة');
-    expect(preferences.getDouble('prayer_latitude'), 30.0444);
-    expect(preferences.getDouble('prayer_longitude'), 31.2357);
-    expect(preferences.getString('prayer_timezone_id'), 'Africa/Cairo');
-    expect(preferences.getString('prayer_method'), 'EGYPT');
-    expect(preferences.getBool('prayer_city_user_selected'), isTrue);
+    expect(find.text('دمشق'), findsOneWidget);
+    await tester.tap(find.text('دمشق'));
+    await _pumpPrayerScreen(tester);
+
+    expect(store.settings.cityName, 'دمشق');
+    expect(store.settings.latitude, 33.5138);
+    expect(store.settings.longitude, 36.2765);
+    expect(store.settings.timeZoneId, 'Asia/Damascus');
+    expect(store.settings.calculationMethod, PrayerCalculationMethod.muslimWorldLeague);
+    expect(store.settings.isConfigured, isTrue);
   });
 
   testWidgets('does not request current location or notifications on screen entry',
       (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: PrayerTimesScreen(
-          palette: SakeenahV4Palette.light,
-          isArabic: true,
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 3));
+    final store = _MemoryPrayerPreferencesStore(PrayerSettings.initial);
 
-    final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getBool('prayer_uses_device_location'), isFalse);
-    expect(preferences.getBool('prayer_reminders_enabled'), isFalse);
-    expect(find.text('استخدام موقعي الحالي'), findsOneWidget);
+    await tester.pumpWidget(_screen(store));
+    await _pumpPrayerScreen(tester);
+
+    await tester.scrollUntilVisible(
+      find.text('استخدام موقعي الحالي'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(store.settings.usesDeviceLocation, isFalse);
+    expect(store.settings.remindersEnabled, isFalse);
     expect(find.text('تفعيل تنبيهات الأذان'), findsOneWidget);
   });
 }
