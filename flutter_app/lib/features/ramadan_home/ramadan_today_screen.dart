@@ -499,7 +499,9 @@ class _RamadanTodayScreenState extends State<RamadanTodayScreen> {
         children: [
           for (var index = 0; index < tasks.length; index++) ...[
             if (index > 0) Divider(height: 1, thickness: 0.7, color: palette.line),
-            ListTile(
+            Material(
+              color: palette.surfaceRaised,
+              child: ListTile(
               onTap: _saving ? null : () => _toggleTask(tasks[index].id),
               contentPadding: const EdgeInsetsDirectional.fromSTEB(15, 2, 12, 2),
               leading: Icon(
@@ -525,6 +527,7 @@ class _RamadanTodayScreenState extends State<RamadanTodayScreen> {
                 value: completed.contains(tasks[index].id),
                 activeColor: palette.positive,
                 onChanged: _saving ? null : (_) => _toggleTask(tasks[index].id),
+              ),
               ),
             ),
           ],
