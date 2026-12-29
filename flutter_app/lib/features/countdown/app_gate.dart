@@ -42,6 +42,7 @@ class _AppGateState extends State<AppGate> {
   DateTime? _developerPreviewDate;
   Timer? _clockTimer;
   bool _evaluating = false;
+  bool _developerPreviewActive = false;
 
   DateTime? get _effectiveStartDate => _developerPreviewDate ?? _startDate;
 
@@ -97,7 +98,9 @@ class _AppGateState extends State<AppGate> {
         return;
       }
 
-      await widget.dateService.markTransitionSeen();
+      if (!_developerPreviewActive) {
+        await widget.dateService.markTransitionSeen();
+      }
       if (!mounted) return;
 
       _clockTimer?.cancel();
@@ -113,6 +116,7 @@ class _AppGateState extends State<AppGate> {
     }
 
     setState(() {
+      _developerPreviewActive = true;
       _developerPreviewDate =
           widget.clock().add(const Duration(seconds: 15));
     });
