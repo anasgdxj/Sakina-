@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
+import '../countdown/data/transition_preferences.dart';
 import '../../design/sakeenah_v4_tokens.dart';
 
 class SakeenahAccountScreen extends StatefulWidget {
@@ -31,6 +32,9 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   bool _loading = true;
   bool _busy = false;
   bool _quietHoursLoading = true;
+  bool _transitionSoundEnabled = TransitionPreferences.defaultSoundEnabled;
+  bool _transitionSoundLoading = true;
+  String? _transitionSoundError;
   bool _quietHoursBusy = false;
   bool _quietHoursEnabled = false;
   bool _allowPrayerRemindersDuringQuietHours = true;
@@ -56,6 +60,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     _materialStyle = widget.materialStyle;
     _refreshAccount();
     _loadQuietHours();
+    _loadTransitionSound();
   }
 
   @override
@@ -160,6 +165,35 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     final parsed = value is num ? value.toInt() : int.tryParse('$value');
     if (parsed == null || parsed < 0 || parsed > 1439) return fallback;
     return parsed;
+  }
+
+  Future<void> _loadTransitionSound() async {
+    final enabled = await TransitionPreferences.loadSoundEnabled();
+    if (!mounted) return;
+    setState(() {
+      _transitionSoundEnabled = enabled;
+      _transitionSoundLoading = false;
+      _transitionSoundError = null;
+    });
+  }
+
+  Future<void> _saveTransitionSound(bool enabled) async {
+    final previousValue = _transitionSoundEnabled;
+    setState(() {
+      _transitionSoundEnabled = enabled;
+      _transitionSoundError = null;
+    });
+    try {
+      await TransitionPreferences.saveSoundEnabled(enabled);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _transitionSoundEnabled = previousValue;
+        _transitionSoundError = _isArabic
+            ? 'تعذّر حفظ إعداد الصوت. بقي الخيار السابق كما هو.'
+            : 'Could not save the sound setting. The previous value was restored.';
+      });
+    }
   }
 
   Future<void> _loadQuietHours() async {
@@ -435,6 +469,74 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                   },
                 )),
 
+
+            const SizedBox(height: 28),
+            Text(
+              _isArabic ? 'مشهد رمضان' : 'Ramadan transition',
+              style: SakeenahV4Type.section(palette),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: palette.surfaceRaised,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: palette.line),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.notifications_active_outlined, color: palette.mineral),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isArabic ? 'الصوت الهادئ للانتقال' : 'Transition sound',
+                          style: SakeenahV4Type.body(palette).copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _isArabic
+                              ? 'نغمة قصيرة عند انفتاح الفانوس، ويمكنك إيقافها.'
+                              : 'A short soft tone as the lantern opens. You can turn it off.',
+                          style: SakeenahV4Type.meta(palette).copyWith(
+                            color: palette.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_transitionSoundLoading)
+                    SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: palette.copper,
+                      ),
+                    )
+                  else
+                    Switch.adaptive(
+                      key: const Key('transition-sound-toggle'),
+                      value: _transitionSoundEnabled,
+                      activeThumbColor: palette.copper,
+                      onChanged: _saveTransitionSound,
+                    ),
+                ],
+              ),
+            ),
+            if (_transitionSoundError != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                _transitionSoundError!,
+                style: SakeenahV4Type.meta(palette).copyWith(
+                  color: palette.negative,
+                ),
+              ),
+            ],
 
             const SizedBox(height: 28),
             Text(
