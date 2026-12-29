@@ -368,9 +368,12 @@ void main() {
           260,
           scrollable: floatingScrollable,
         );
-        expect(find.text('نمط 30'), findsOneWidget);
+        final style30 = find.text('نمط 30');
+        expect(style30, findsOneWidget);
+        await tester.ensureVisible(style30);
+        await tester.pumpAndSettle();
 
-        await tester.tap(find.text('نمط 30'));
+        await tester.tap(style30);
         await tester.pumpAndSettle();
         final styleUpdate = _nativeCalls.lastWhere(
           (call) => call.method == 'updateFloatingAdhkarSettings',
