@@ -23,6 +23,30 @@ int? _parseLocalizedReaderInteger(String value) {
   return int.tryParse(normalized);
 }
 
+String _normalizeSurahSearchName(String value) {
+  return value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670\\u0640]'), '')
+      .replaceAll(RegExp(r'\\s+'), '')
+      .replaceAll('سورة', '');
+}
+
+int? _resolveSurahNumber(String value, List<OfflineSurah> surahs) {
+  final numeric = _parseLocalizedReaderInteger(value);
+  if (numeric != null) return numeric;
+  final query = _normalizeSurahSearchName(value);
+  if (query.isEmpty) return null;
+  final matches = surahs.where((surah) {
+    final arabic = _normalizeSurahSearchName(surah.nameAr);
+    final english = _normalizeSurahSearchName(surah.nameEn);
+    return arabic == query ||
+        english == query ||
+        arabic.startsWith(query) ||
+        english.startsWith(query);
+  }).toList(growable: false);
+  return matches.length == 1 ? matches.single.number : null;
+}
+
 /// Page-by-page Madani mushaf reader: continuous verse text per page with
 /// verse-end markers, swiping between the 604 pages like a printed mushaf.
 extension _QuranMushafView on _QuranReaderScreenState {
@@ -262,10 +286,10 @@ extension _QuranMushafView on _QuranReaderScreenState {
                   flex: 2,
                   child: TextField(
                     controller: surahController,
-                    keyboardType: TextInputType.number,
+                    keyboardType: TextInputType.text,
                     decoration: InputDecoration(
-                      labelText: widget.isArabic ? 'رقم السورة' : 'Surah number',
-                      hintText: '1–114',
+                      labelText: widget.isArabic ? 'اسم السورة أو رقمها' : 'Surah name or number',
+                      hintText: widget.isArabic ? 'البقرة أو 2' : 'Al-Baqarah or 2',
                     ),
                   ),
                 ),
@@ -283,7 +307,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
                 const SizedBox(width: 8),
                 FilledButton(
                   onPressed: () async {
-                    final surah = _parseLocalizedReaderInteger(surahController.text);
+                    final surah = _resolveSurahNumber(surahController.text, _surahs);
                     final ayah = _parseLocalizedReaderInteger(ayahController.text);
                     if (surah == null || ayah == null ||
                         surah < 1 || surah > _surahs.length ||
@@ -292,8 +316,8 @@ extension _QuranMushafView on _QuranReaderScreenState {
                         SnackBar(
                           content: Text(
                             widget.isArabic
-                                ? 'أدخل رقم سورة وآية صحيحين.'
-                                : 'Enter a valid Surah and Ayah number.',
+                                ? 'أدخل اسم سورة أو رقمها ورقم آية صحيحين.'
+                                : 'Enter a valid Surah name or number and Ayah number.',
                           ),
                         ),
                       );

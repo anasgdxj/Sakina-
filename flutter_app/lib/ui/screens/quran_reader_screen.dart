@@ -381,6 +381,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       } catch (_) {
         // Quran reading remains available if local preferences are unavailable.
       }
+      OfflineAyah? initialReadingPosition;
       var hifzRows = <Map<String, dynamic>>[];
       try {
         hifzRows = await AndroidNativeBridge.getHifzProgress();
@@ -397,6 +398,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
           final selected = surahs[safeSurah - 1];
           final safeAyah = widget.selectedAyahNumber.clamp(1, selected.ayahs.length).toInt();
           final targetAyah = selected.ayahs[safeAyah - 1];
+          initialReadingPosition = targetAyah;
           final target = _pageOfGlobalIndex(
             targetAyah.globalNumber - 1,
             pageStarts,
@@ -416,6 +418,10 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
         };
         _isLoadingQuran = false;
       });
+      final savedInitialPosition = initialReadingPosition;
+      if (savedInitialPosition != null) {
+        unawaited(_saveLastRead(savedInitialPosition));
+      }
       _refreshAudioDownloadStatus();
     } catch (_) {
       if (!mounted) return;
