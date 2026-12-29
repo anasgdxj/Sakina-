@@ -128,11 +128,21 @@ jobs:
           test ! -e "$APK_DIR/app-release.apk"
           echo "All three ABI APKs passed the signing and package/version checks."
 
-      - name: Upload private verification APKs only
+      - name: Verify and stage phone-only ARM64 APK
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-arm64-v8a-release.apk"
+          test -s "$APK"
+          mkdir -p "$RUNNER_TEMP/phone-only"
+          cp "$APK" "$RUNNER_TEMP/phone-only/Sakeena-2.1.30-dev-79-arm64-v8a.apk"
+          test "$(find "$RUNNER_TEMP/phone-only" -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 1
+          sha256sum "$RUNNER_TEMP/phone-only/Sakeena-2.1.30-dev-79-arm64-v8a.apk"
+
+      - name: Upload private phone-only APK
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-private-verification-2.1.30-dev-79
-          path: app/build/outputs/apk/release/app-*-release.apk
+          name: sakeenah-phone-only-arm64-2.1.30-dev-79
+          path: ${{ runner.temp }}/phone-only/Sakeena-2.1.30-dev-79-arm64-v8a.apk
           if-no-files-found: error
           retention-days: 14
 
