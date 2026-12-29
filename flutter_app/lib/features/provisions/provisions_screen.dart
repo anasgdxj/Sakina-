@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/gradient_header.dart';
+import '../../core/widgets/primary_button.dart';
+import '../../core/widgets/section_title.dart';
+
 import '../../data/islamic_library_catalog.dart';
 import '../../design/sakeenah_v4_tokens.dart';
 
@@ -96,41 +102,29 @@ class _ProvisionsScreenState extends State<ProvisionsScreen> {
               padding: const EdgeInsetsDirectional.fromSTEB(22, 24, 22, 28),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  Text(
-                    _isArabic ? 'الزاد' : 'Provisions',
-                    style: SakeenahV4Type.display(palette),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _isArabic
+                  GradientHeader(
+                    title: _isArabic ? 'الزاد' : 'Provisions',
+                    subtitle: _isArabic
                         ? 'معرفة تعود إليها. نصوص ومصادر وقراءات تحفظها وتراجعها.'
                         : 'Knowledge worth returning to. Texts, sources, and readings to keep close.',
-                    style: SakeenahV4Type.body(palette).copyWith(color: palette.inkMuted),
+                    leadingIcon: Icons.auto_stories_rounded,
                   ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: AppSpacing.lg),
                   _searchField(),
                   const SizedBox(height: 17),
                   _categoryStrip(),
                   const SizedBox(height: 23),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _isArabic ? 'من المكتبة' : 'From the library',
-                          style: SakeenahV4Type.section(palette),
-                        ),
-                      ),
-                      Text(
-                        '${entries.length}',
-                        style: TextStyle(
-                          color: palette.copper,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
+                  SectionTitle(
+                    title: _isArabic ? 'من المكتبة' : 'From the library',
+                    trailing: Text(
+                      '${entries.length}',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.xs),
                   if (entries.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 36),
@@ -226,75 +220,70 @@ class _ProvisionsScreenState extends State<ProvisionsScreen> {
 
   Widget _knowledgeRow(IslamicKnowledgeEntry entry) {
     final palette = _palette;
-    return InkWell(
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.md),
       onTap: () => _openEntry(entry),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 17),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 3,
-              height: 49,
-              margin: const EdgeInsetsDirectional.only(top: 2, end: 14),
-              decoration: BoxDecoration(
-                color: palette.mineral,
-                borderRadius: BorderRadius.circular(4),
-              ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 3,
+            height: 49,
+            margin: const EdgeInsetsDirectional.only(top: 2, end: 14),
+            decoration: BoxDecoration(
+              color: palette.mineral,
+              borderRadius: BorderRadius.circular(4),
             ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _categoryTitle(entry.category),
-                    style: SakeenahV4Type.meta(palette).copyWith(color: palette.mineral, fontSize: 10),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    entry.titleArabic,
-                    style: SakeenahV4Type.section(palette).copyWith(fontSize: 17, height: 1.5),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    entry.bodyArabic,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: SakeenahV4Type.body(palette).copyWith(
-                      color: palette.inkMuted,
-                      fontSize: 12,
-                      height: 1.7,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      if (entry.sourceArabic.isNotEmpty)
-                        Text(entry.sourceArabic, style: SakeenahV4Type.meta(palette).copyWith(fontSize: 10)),
-                      if (entry.classification.isNotEmpty)
-                        Text(
-                          _classificationLabel(entry.classification, _isArabic),
-                          style: SakeenahV4Type.meta(palette).copyWith(
-                            color: palette.copper,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                          ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _categoryTitle(entry.category),
+                  style: SakeenahV4Type.meta(palette).copyWith(color: palette.mineral, fontSize: 10),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  entry.titleArabic,
+                  style: SakeenahV4Type.section(palette).copyWith(fontSize: 17, height: 1.5),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  entry.bodyArabic,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: SakeenahV4Type.body(palette).copyWith(color: palette.inkMuted, fontSize: 12, height: 1.7),
+                ),
+                const SizedBox(height: 7),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    if (entry.sourceArabic.isNotEmpty)
+                      Text(entry.sourceArabic, style: SakeenahV4Type.meta(palette).copyWith(fontSize: 10)),
+                    if (entry.classification.isNotEmpty)
+                      Text(
+                        _classificationLabel(entry.classification, _isArabic),
+                        style: SakeenahV4Type.meta(palette).copyWith(
+                          color: palette.copper,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
                         ),
-                    ],
-                  ),
-                ],
-              ),
+                      ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Icon(
-              _isArabic ? Icons.arrow_back_ios_new_rounded : Icons.arrow_forward_ios_rounded,
-              size: 14,
-              color: palette.inkFaint,
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          Icon(
+            _isArabic ? Icons.arrow_back_ios_new_rounded : Icons.arrow_forward_ios_rounded,
+            size: 14,
+            color: palette.inkFaint,
+          ),
+        ],
       ),
     );
   }
@@ -355,9 +344,12 @@ class _ProvisionsScreenState extends State<ProvisionsScreen> {
             Text(message, textAlign: TextAlign.center, style: SakeenahV4Type.body(palette)),
             if (retry) ...[
               const SizedBox(height: 14),
-              TextButton(
-                onPressed: () => setState(() => _catalog = IslamicLibraryCatalog.load()),
-                child: Text(_isArabic ? 'إعادة المحاولة' : 'Retry'),
+              PrimaryButton(
+                label: _isArabic ? 'إعادة المحاولة' : 'Retry',
+                icon: Icons.refresh_rounded,
+                onPressed: () => setState(
+                  () => _catalog = IslamicLibraryCatalog.load(),
+                ),
               ),
             ],
           ],
