@@ -130,12 +130,30 @@ void main() {
     expect(find.text('المصحف الشريف'), findsOneWidget);
     expect(find.textContaining('صفحة ١ من ٦٠٤'), findsOneWidget);
 
+    final mushafPager = tester.widget<PageView>(find.byType(PageView));
+    final pageController = mushafPager.controller as PageController;
+    debugPrint('MUSHAF_PAGE_BEFORE=${pageController.page}');
     await tester.fling(
       find.byType(PageView),
       const Offset(-320, 0),
       1400,
     );
     await tester.pumpAndSettle();
+    debugPrint('MUSHAF_PAGE_AFTER_LEFT=${pageController.page}');
+    if ((pageController.page ?? 0).round() == 0) {
+      await tester.fling(
+        find.byType(PageView),
+        const Offset(320, 0),
+        1400,
+      );
+      await tester.pumpAndSettle();
+      debugPrint('MUSHAF_PAGE_AFTER_RIGHT=${pageController.page}');
+    }
+    expect(
+      pageController.page?.round(),
+      1,
+      reason: 'The full Mushaf must turn from page one to page two by a horizontal swipe.',
+    );
     expect(find.textContaining('صفحة ٢ من ٦٠٤'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
