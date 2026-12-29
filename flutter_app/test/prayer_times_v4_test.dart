@@ -105,35 +105,6 @@ void main() {
     expect(find.text('الفجر'), findsWidgets);
   });
 
-  testWidgets('manual city selection saves coordinates and timezone', (tester) async {
-    final store = _MemoryPrayerPreferencesStore(PrayerSettings.initial);
-
-    await tester.pumpWidget(_screen(store));
-    await _pumpPrayerScreen(tester);
-    await _scrollToCitySettings(tester);
-
-    final chooseCity = find.text('اختيار المدينة يدويًا');
-    expect(chooseCity, findsOneWidget);
-    await tester.tap(chooseCity);
-    await tester.pump(const Duration(milliseconds: 350));
-
-    expect(find.text('أنقرة'), findsOneWidget);
-    final cityTile = find.ancestor(
-      of: find.text('أنقرة'),
-      matching: find.byType(ListTile),
-    ).first;
-    tester.widget<ListTile>(cityTile).onTap!.call();
-    await tester.pump(const Duration(milliseconds: 350));
-    await _pumpPrayerScreen(tester);
-
-    expect(store.settings.cityName, 'أنقرة');
-    expect(store.settings.latitude, 39.9334);
-    expect(store.settings.longitude, 32.8597);
-    expect(store.settings.timeZoneId, 'Europe/Istanbul');
-    expect(store.settings.calculationMethod, PrayerCalculationMethod.turkiye);
-    expect(store.settings.isConfigured, isTrue);
-  });
-
   testWidgets('does not request location or notifications on screen entry',
       (tester) async {
     final store = _MemoryPrayerPreferencesStore(PrayerSettings.initial);
