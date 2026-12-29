@@ -27,6 +27,7 @@ class _TransitionSceneState extends State<TransitionScene>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _crescentAnimation;
+  late final Animation<double> _crescentScaleAnimation;
   late final Animation<double> _lanternAnimation;
   late final Animation<double> _backgroundAnimation;
   late final Animation<double> _blessingTextAnimation;
@@ -47,6 +48,10 @@ class _TransitionSceneState extends State<TransitionScene>
     );
 
     _crescentAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.0, 0.27, curve: Curves.easeOutCubic),
+    );
+    _crescentScaleAnimation = CurvedAnimation(
       parent: _controller,
       curve: const Interval(0.0, 0.27, curve: Curves.easeOutBack),
     );
@@ -173,7 +178,7 @@ class _TransitionSceneState extends State<TransitionScene>
                           opacity: _crescentAnimation,
                           child: ScaleTransition(
                             scale: Tween<double>(begin: 0.55, end: 1.0)
-                                .animate(_crescentAnimation),
+                                .animate(_crescentScaleAnimation),
                             child: Transform.translate(
                               offset: Offset(
                                 0,
