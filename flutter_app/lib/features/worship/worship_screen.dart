@@ -156,8 +156,9 @@ class WorshipScreen extends StatelessWidget {
                         ),
                       ),
                       SizedBox(
-                        width: tileWidth,
-                        height: 138,
+                        key: const ValueKey<String>('worship-adhkar-tile'),
+                        width: columns == 2 ? constraints.maxWidth : tileWidth,
+                        height: columns == 2 ? 112 : 138,
                         child: _WorshipTile(
                           palette: palette,
                           materialStyle: materialStyle,
