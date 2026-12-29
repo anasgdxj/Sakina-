@@ -90,29 +90,28 @@ if gradle_file is None:
 
 source = gradle_file.read_text(encoding="utf-8")
 patched = re.sub(
-    r"(?m)^(\\s*compileSdkVersion\\s+)(?:33|flutter\\.compileSdkVersion)(\\s*(?://.*)?)$",
-    r"\\g<1>36\\g<2>",
+    r"(?m)^(\s*compileSdkVersion\s+)(?:33|flutter\.compileSdkVersion)(\s*(?://.*)?)$",
+    r"\g<1>36\g<2>",
     source,
 )
 patched = re.sub(
-    r"(?m)^(\\s*compileSdk\\s+)(?:33|flutter\\.compileSdkVersion)(\\s*(?://.*)?)$",
-    r"\\g<1>36\\g<2>",
+    r"(?m)^(\s*compileSdk\s+)(?:33|flutter\.compileSdkVersion)(\s*(?://.*)?)$",
+    r"\g<1>36\g<2>",
     patched,
 )
-if re.search(r"(?m)^\\s*compileSdk(?:Version)?\\s+(?:33|flutter\\.compileSdkVersion)\\b", patched):
+if re.search(r"(?m)^\s*compileSdk(?:Version)?\s+(?:33|flutter\.compileSdkVersion)\b", patched):
     raise SystemExit(f"flutter_compass_v2 still targets Android API 33: {gradle_file}")
-if patched == source and not re.search(r"(?m)^\\s*compileSdk(?:Version)?\\s+36\\b", source):
+if patched == source and not re.search(r"(?m)^\s*compileSdk(?:Version)?\s+36\b", source):
     raise SystemExit(
         "Could not safely raise flutter_compass_v2 compile SDK. "
-        f"Review {gradle_file}:\\n{source}"
+        f"Review {gradle_file}:\n{source}"
     )
 if patched != source:
     gradle_file.write_text(patched, encoding="utf-8")
     print(f"Raised flutter_compass_v2 compile SDK to Android 36: {gradle_file}")
 else:
     print(f"flutter_compass_v2 already compiles against Android 36: {gradle_file}")
-PYPY
-
+PY
   # pub get resolves package_config, but the generated Android registrant can
   # remain the empty template until Flutter injects platform plugin files.
   # Build the release AAR as the supported module-generation step; the host
