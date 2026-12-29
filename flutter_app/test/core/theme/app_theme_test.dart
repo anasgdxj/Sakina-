@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:sakeenah/core/theme/app_colors.dart';
 import 'package:sakeenah/core/theme/app_theme.dart';
 import 'package:sakeenah/core/widgets/app_card.dart';
@@ -7,6 +8,10 @@ import 'package:sakeenah/core/widgets/primary_button.dart';
 import 'package:sakeenah/core/widgets/progress_ring.dart';
 
 void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
   group('AppTheme', () {
     test('light theme uses Material 3, Tajawal, and the requested palette', () {
       expect(AppTheme.light.useMaterial3, isTrue);
@@ -14,7 +19,7 @@ void main() {
       expect(AppTheme.light.colorScheme.primary, AppColors.gold);
       expect(AppTheme.light.colorScheme.primaryContainer, AppColors.navy);
       expect(AppTheme.light.scaffoldBackgroundColor, AppColors.ivory);
-      expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, 'Tajawal');
+      expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, startsWith('Tajawal'));
     });
 
     test('dark theme uses Material 3 and the dark palette', () {
