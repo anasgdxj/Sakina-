@@ -115,11 +115,11 @@ class PrayerNotificationService {
 
     const prayerIds = ['FAJR', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
     for (var dayIndex = 0; dayIndex < _daysToSchedule; dayIndex++) {
-      final requestedDay = DateTime(
+      final requestedDay = DateTime.utc(
         localNow.year,
         localNow.month,
-        localNow.day,
-      ).add(Duration(days: dayIndex));
+        localNow.day + dayIndex,
+      );
       final schedule = await _calculationService.calculateForDate(
         settings,
         date: requestedDay,
