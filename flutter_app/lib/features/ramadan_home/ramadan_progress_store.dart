@@ -12,13 +12,13 @@ class RamadanProgressStore {
 
   static String dateKey(DateTime date) {
     final local = DateTime(date.year, date.month, date.day);
-    return '\${local.year.toString().padLeft(4, '0')}-'
-        '\${local.month.toString().padLeft(2, '0')}-'
-        '\${local.day.toString().padLeft(2, '0')}';
+    return '${local.year.toString().padLeft(4, '0')}-'
+        '${local.month.toString().padLeft(2, '0')}-'
+        '${local.day.toString().padLeft(2, '0')}';
   }
 
   static String preferenceKey(DateTime date) =>
-      '\$preferencePrefix\${dateKey(date)}';
+      '$preferencePrefix${dateKey(date)}';
 
   Future<Map<String, Set<String>>> loadAll() async {
     try {
