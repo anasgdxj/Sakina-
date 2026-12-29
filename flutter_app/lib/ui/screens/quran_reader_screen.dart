@@ -249,6 +249,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   List<int> _pageStartIndex = const []; // index into _flatAyahs per page
   PageController? _pageController;
   int _currentPage = 0; // zero-based
+  Future<void> _mushafReadQueue = Future<void>.value();
   bool _showAudioPanel = false;
   final Map<int, TapGestureRecognizer> _tapRecognizers = <int, TapGestureRecognizer>{};
   bool _isLoadingQuran = true;
@@ -454,12 +455,15 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     }
   }
 
-  Future<void> _recordMushafPageRead(int pageNumber) async {
-    try {
-      await QuranReaderStore.recordMushafPageRead(pageNumber: pageNumber);
-    } catch (_) {
-      // Do not interrupt reading; the progress state is retried on another page.
-    }
+  Future<void> _recordMushafPageRead(int pageNumber) {
+    _mushafReadQueue = _mushafReadQueue.then((_) async {
+      try {
+        await QuranReaderStore.recordMushafPageRead(pageNumber: pageNumber);
+      } catch (_) {
+        // Do not interrupt reading; the progress state is retried on another page.
+      }
+    });
+    return _mushafReadQueue;
   }
 
   void _handleDownloadEvent(Map<String, dynamic> event) {
