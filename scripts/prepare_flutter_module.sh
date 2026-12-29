@@ -47,6 +47,7 @@ YAML
   # and local add-to-app builds use Maven Central without changing app code.
   python3 - <<'PY'
 import json
+import re
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -55,34 +56,62 @@ if not config.is_file():
     raise SystemExit(f"Missing Flutter package configuration: {config}")
 
 data = json.loads(config.read_text(encoding="utf-8"))
-entry = next(
-    (item for item in data.get("packages", []) if item.get("name") == "flutter_qiblah"),
-    None,
-)
-if entry is None:
-    raise SystemExit("flutter_qiblah is not present in the resolved package configuration.")
+packages = {
+    item.get("name"): item
+    for item in data.get("packages", [])
+    if item.get("name") in {"flutter_qiblah", "flutter_compass_v2"}
+}
+missing = {"flutter_qiblah", "flutter_compass_v2"} - packages.keys()
+if missing:
+    raise SystemExit(f"Missing resolved compass packages: {sorted(missing)}")
 
-root_uri = entry["rootUri"]
-parsed = urlparse(root_uri)
-if parsed.scheme == "file":
-    package_root = Path(unquote(parsed.path))
-else:
-    package_root = (config.parent / unquote(root_uri)).resolve()
+def package_root(entry):
+    parsed = urlparse(entry["rootUri"])
+    if parsed.scheme == "file":
+        return Path(unquote(parsed.path))
+    return (config.parent / unquote(entry["rootUri"])).resolve()
 
-gradle_file = package_root / "android" / "build.gradle"
-if not gradle_file.is_file():
-    raise SystemExit(f"flutter_qiblah Android Gradle file was not found: {gradle_file}")
+qiblah_gradle = package_root(packages["flutter_qiblah"]) / "android" / "build.gradle"
+if not qiblah_gradle.is_file():
+    raise SystemExit(f"flutter_qiblah Android Gradle file was not found: {qiblah_gradle}")
+qiblah_source = qiblah_gradle.read_text(encoding="utf-8")
+qiblah_patched = qiblah_source.replace("jcenter()", "mavenCentral()")
+if "jcenter()" in qiblah_patched:
+    raise SystemExit(f"Unsupported jcenter() repository declaration remains in {qiblah_gradle}")
+if qiblah_patched != qiblah_source:
+    qiblah_gradle.write_text(qiblah_patched, encoding="utf-8")
+print(f"Verified Maven Central repositories for flutter_qiblah: {qiblah_gradle}")
+
+compass_root = package_root(packages["flutter_compass_v2"]) / "android"
+gradle_candidates = [compass_root / "build.gradle", compass_root / "build.gradle.kts"]
+gradle_file = next((path for path in gradle_candidates if path.is_file()), None)
+if gradle_file is None:
+    raise SystemExit(f"flutter_compass_v2 Android Gradle file was not found under {compass_root}")
 
 source = gradle_file.read_text(encoding="utf-8")
-patched = source.replace("jcenter()", "mavenCentral()")
-if "jcenter()" in patched:
-    raise SystemExit(f"Unsupported jcenter() repository declaration remains in {gradle_file}")
+patched = re.sub(
+    r"(?m)^(\\s*compileSdkVersion\\s+)(?:33|flutter\\.compileSdkVersion)(\\s*(?://.*)?)$",
+    r"\\g<1>36\\g<2>",
+    source,
+)
+patched = re.sub(
+    r"(?m)^(\\s*compileSdk\\s+)(?:33|flutter\\.compileSdkVersion)(\\s*(?://.*)?)$",
+    r"\\g<1>36\\g<2>",
+    patched,
+)
+if re.search(r"(?m)^\\s*compileSdk(?:Version)?\\s+(?:33|flutter\\.compileSdkVersion)\\b", patched):
+    raise SystemExit(f"flutter_compass_v2 still targets Android API 33: {gradle_file}")
+if patched == source and not re.search(r"(?m)^\\s*compileSdk(?:Version)?\\s+36\\b", source):
+    raise SystemExit(
+        "Could not safely raise flutter_compass_v2 compile SDK. "
+        f"Review {gradle_file}:\\n{source}"
+    )
 if patched != source:
     gradle_file.write_text(patched, encoding="utf-8")
-    print(f"Patched flutter_qiblah Gradle repositories: {gradle_file}")
+    print(f"Raised flutter_compass_v2 compile SDK to Android 36: {gradle_file}")
 else:
-    print(f"flutter_qiblah Gradle repositories already use supported APIs: {gradle_file}")
-PY
+    print(f"flutter_compass_v2 already compiles against Android 36: {gradle_file}")
+PYPY
 
   # pub get resolves package_config, but the generated Android registrant can
   # remain the empty template until Flutter injects platform plugin files.
