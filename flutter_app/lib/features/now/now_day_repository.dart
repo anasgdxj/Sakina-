@@ -1,7 +1,10 @@
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/bridge/android_native_bridge.dart';
 import '../../data/quran_reader_store.dart';
+import '../worship/prayer/data/prayer_calculation_service.dart';
+import '../worship/prayer/data/prayer_models.dart';
+import '../worship/prayer/data/prayer_preferences_store.dart';
 
 class SakeenahPrayerMoment {
   final String id;
@@ -47,120 +50,40 @@ class NowDaySnapshot {
 }
 
 class NowDayRepository {
-  static const Map<String, (String, String)> _labels = {
-    'FAJR': ('الفجر', 'Fajr'),
-    'SUNRISE': ('الشروق', 'Sunrise'),
-    'DHUHR': ('الظهر', 'Dhuhr'),
-    'ASR': ('العصر', 'Asr'),
-    'MAGHRIB': ('المغرب', 'Maghrib'),
-    'ISHA': ('العشاء', 'Isha'),
-  };
+  final PrayerPreferencesStore _preferencesStore;
+  final PrayerCalculationService _calculationService;
+
+  NowDayRepository({
+    PrayerPreferencesStore? preferencesStore,
+    PrayerCalculationService? calculationService,
+  })  : _preferencesStore = preferencesStore ?? PrayerPreferencesStore(),
+        _calculationService =
+            calculationService ?? PrayerCalculationService();
 
   Future<NowDaySnapshot> load() async {
-    SharedPreferences? preferences;
-    try {
-      preferences = await SharedPreferences.getInstance();
-    } catch (_) {
-      preferences = null;
-    }
+    final settings = await _preferencesStore.load();
+    final schedule = await _calculationService.calculateForDate(settings);
+    final localNow = tz.TZDateTime.now(schedule.timeZone);
+    final currentLocalMinutes = localNow.hour * 60 + localNow.minute;
 
-    Map<String, dynamic> nativePreferences = const {};
-    try {
-      nativePreferences = await AndroidNativeBridge.getPrayerPreferences();
-    } catch (_) {
-      nativePreferences = const {};
-    }
+    final prayers = <PrayerMoment>[
+      schedule.fajr,
+      schedule.sunrise,
+      schedule.dhuhr,
+      schedule.asr,
+      schedule.maghrib,
+      schedule.isha,
+    ];
 
-    final latitude = _readCoordinate(
-      preferences?.get('prayer_latitude') ?? nativePreferences['latitude'],
-      21.4225,
-      -90,
-      90,
-    );
-    final longitude = _readCoordinate(
-      preferences?.get('prayer_longitude') ?? nativePreferences['longitude'],
-      39.8262,
-      -180,
-      180,
-    );
-
-    const supportedMethods = {
-      'UMM_AL_QURA',
-      'MWL',
-      'ISNA',
-      'EGYPT',
-      'DIYANET',
-      'KARACHI',
-    };
-    final rawMethod =
-        preferences?.getString('prayer_method') ??
-        nativePreferences['methodId']?.toString() ??
-        'UMM_AL_QURA';
-    final methodId = supportedMethods.contains(rawMethod) ? rawMethod : 'UMM_AL_QURA';
-
-    final savedTimeZone =
-        preferences?.getString('prayer_timezone_id') ??
-        nativePreferences['timeZoneId']?.toString() ??
-        'UTC';
-    final usesDeviceTimeZone =
-        preferences?.getBool('prayer_uses_device_timezone') ??
-        nativePreferences['usesDeviceTimeZone'] == true;
-    final cityName = preferences?.getString('prayer_city_name') ??
-        nativePreferences['cityName']?.toString() ??
-        'مكة المكرمة';
-    final hasExplicitLocation =
-        (preferences?.containsKey('prayer_latitude') == true &&
-            preferences?.containsKey('prayer_longitude') == true) ||
-        nativePreferences['hasExplicitLocation'] == true;
-
-    late final ({
-      Map<String, Map<String, dynamic>> prayers,
-      int currentLocalMinutes,
-      int utcOffsetMinutes,
-    }) calculated;
-
-    try {
-      calculated = await AndroidNativeBridge.calculatePrayerTimes(
-        latitude: latitude,
-        longitude: longitude,
-        methodId: methodId,
-        timeZoneId: savedTimeZone,
-        usesDeviceTimeZone: usesDeviceTimeZone,
-      );
-    } catch (_) {
-      calculated = await AndroidNativeBridge.calculatePrayerTimes(
-        latitude: latitude,
-        longitude: longitude,
-        methodId: methodId,
-        timeZoneId: 'UTC',
-        usesDeviceTimeZone: true,
-      );
-    }
-
-    final moments = calculated.prayers.entries.map((entry) {
-      final label = _labels[entry.key];
-      if (label == null) {
-        throw FormatException('Unknown prayer identifier: ${entry.key}');
-      }
-      final values = entry.value;
-      final minute = values['minutes'];
-      final time = values['time'];
-      if (minute is! num || time is! String || minute < 0 || minute >= 1440) {
-        throw FormatException('Invalid prayer time payload for ${entry.key}.');
-      }
+    final moments = prayers.map((prayer) {
       return SakeenahPrayerMoment(
-        id: entry.key,
-        nameArabic: label.$1,
-        nameEnglish: label.$2,
-        formattedTime: time,
-        minuteOfDay: minute.toInt(),
+        id: prayer.id,
+        nameArabic: prayer.nameArabic,
+        nameEnglish: prayer.nameEnglish,
+        formattedTime: _formatTime(prayer.time),
+        minuteOfDay: prayer.minuteOfDay,
       );
-    }).toList()
-      ..sort((a, b) => a.minuteOfDay.compareTo(b.minuteOfDay));
-
-    if (moments.where((moment) => moment.id != 'SUNRISE').length != 5) {
-      throw const FormatException('The calculated prayer schedule is incomplete.');
-    }
+    }).toList(growable: false);
 
     String? hijriDate;
     try {
@@ -173,10 +96,7 @@ class NowDayRepository {
     var pagesReadToday = 0;
     try {
       final logs = await AndroidNativeBridge.getHabitLogs();
-      final now = DateTime.now();
-      final dateKey = '${now.year.toString().padLeft(4, '0')}-'
-          '${now.month.toString().padLeft(2, '0')}-'
-          '${now.day.toString().padLeft(2, '0')}';
+      final dateKey = _dateKey(localNow);
       Map<String, dynamic>? today;
       for (final log in logs) {
         if (log['dateKey'] == dateKey) {
@@ -199,10 +119,10 @@ class NowDayRepository {
 
     return NowDaySnapshot(
       prayers: List<SakeenahPrayerMoment>.unmodifiable(moments),
-      currentLocalMinutes: calculated.currentLocalMinutes.clamp(0, 1439).toInt(),
-      utcOffsetMinutes: calculated.utcOffsetMinutes,
-      cityName: cityName,
-      locationIsExplicit: hasExplicitLocation,
+      currentLocalMinutes: currentLocalMinutes,
+      utcOffsetMinutes: schedule.utcOffsetMinutes,
+      cityName: settings.cityName,
+      locationIsExplicit: settings.isConfigured,
       hijriDate: hijriDate,
       pagesReadToday: pagesReadToday,
       lastReadSurah: lastRead?['surah'],
@@ -210,16 +130,15 @@ class NowDayRepository {
     );
   }
 
-  double _readCoordinate(
-    Object? value,
-    double fallback,
-    double min,
-    double max,
-  ) {
-    final parsed = value is num ? value.toDouble() : double.tryParse('$value');
-    if (parsed == null || !parsed.isFinite || parsed < min || parsed > max) {
-      return fallback;
-    }
-    return parsed;
-  }
+  String _dateKey(DateTime date) =>
+      date.year.toString().padLeft(4, '0') +
+      '-' +
+      date.month.toString().padLeft(2, '0') +
+      '-' +
+      date.day.toString().padLeft(2, '0');
+
+  String _formatTime(DateTime date) =>
+      date.hour.toString().padLeft(2, '0') +
+      ':' +
+      date.minute.toString().padLeft(2, '0');
 }
