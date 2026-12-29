@@ -1,12 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme/sakeenah_theme.dart';
 import 'core/theme/app_theme.dart';
 import 'core/bridge/android_native_bridge.dart';
+import 'features/countdown/app_gate.dart';
+import 'features/countdown/data/ramadan_date_service.dart';
+import 'features/ramadan_home/ramadan_home.dart';
 import 'app/sakeenah_v4_shell.dart';
 
 void main() {
@@ -67,8 +71,13 @@ void main() {
 
 class SakeenahFlutterApp extends StatefulWidget {
   final SakeenahThemeMode? initialThemeMode;
+  final bool ramadanGateEnabled;
 
-  const SakeenahFlutterApp({super.key, this.initialThemeMode});
+  const SakeenahFlutterApp({
+    super.key,
+    this.initialThemeMode,
+    this.ramadanGateEnabled = true,
+  });
 
   @override
   State<SakeenahFlutterApp> createState() => _SakeenahFlutterAppState();
@@ -188,6 +197,29 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     return brightness == Brightness.dark ? AppTheme.dark : AppTheme.light;
   }
 
+  Widget _buildHome() {
+    final home = SakeenahV4Shell(
+      locale: _locale,
+      themeMode: _themeMode,
+      materialStyle: _materialStyle,
+      onMaterialStyleChanged: _updateMaterialStyle,
+      onLocaleChanged: _updateLocale,
+      onThemeModeChanged: _updateThemeMode,
+      migrationPending: _migrationPending,
+      migrationError: _migrationError,
+      onRetryMigration: _runLegacyMigration,
+    );
+
+    if (!widget.ramadanGateEnabled) return home;
+
+    return AppGate(
+      dateService: RamadanDateService(),
+      ramadanHome: RamadanHome(child: home),
+      isArabic: _locale.languageCode == 'ar',
+      developerModeEnabled: kDebugMode,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isRtl = _locale.languageCode == 'ar';
@@ -213,17 +245,8 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: SakeenahV4Shell(
-        locale: _locale,
-        themeMode: _themeMode,
-        materialStyle: _materialStyle,
-        onMaterialStyleChanged: _updateMaterialStyle,
-        onLocaleChanged: _updateLocale,
-        onThemeModeChanged: _updateThemeMode,
-        migrationPending: _migrationPending,
-        migrationError: _migrationError,
-        onRetryMigration: _runLegacyMigration,
-      ),
+      home: _buildHome(),
+
     );
   }
 }
