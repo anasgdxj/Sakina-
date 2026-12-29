@@ -304,7 +304,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
         backgroundColor: palette.canvas,
         foregroundColor: palette.ink,
         elevation: 0,
-        title: Text(_isArabic ? 'الحساب ومساحتك' : 'Account & space'),
+        title: Text(_isArabic ? 'الإعدادات' : 'Settings'),
       ),
       body: SafeArea(
         child: ListView(
@@ -442,7 +442,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             ),
             const SizedBox(height: 28),
             Text(
-              _isArabic ? 'مشهد رمضان' : 'Ramadan transition',
+              _isArabic ? 'التنبيهات والصوت' : 'Notifications & sound',
               style: SakeenahV4Type.section(palette),
             ),
             const SizedBox(height: 8),
