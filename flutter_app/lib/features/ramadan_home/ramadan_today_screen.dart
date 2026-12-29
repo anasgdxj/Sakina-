@@ -615,7 +615,7 @@ class _RamadanTodayScreenState extends State<RamadanTodayScreen> {
                         const SizedBox(width: 5),
                         Text(
                           _isArabic
-                              ? 'سلسلة ' + _localizeDigits(streak.completedDays.toString()) + ' يوم'
+                              ? 'سلسلة ' + _localizeDigits(streak.streakDays.toString()) + ' يوم'
                               : streak.completedDays.toString() + '-day streak',
                           style: SakeenahV4Type.body(palette).copyWith(
                             fontWeight: FontWeight.w800,
