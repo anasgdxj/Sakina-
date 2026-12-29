@@ -13,13 +13,13 @@ void main() {
   });
 
   group('AppTheme', () {
-    test('light theme uses Material 3, Tajawal, and the requested palette', () {
+    test('light theme uses Material 3, the bundled Arabic font, and the requested palette', () {
       expect(AppTheme.light.useMaterial3, isTrue);
       expect(AppTheme.light.brightness, Brightness.light);
       expect(AppTheme.light.colorScheme.primary, AppColors.gold);
       expect(AppTheme.light.colorScheme.primaryContainer, AppColors.navy);
       expect(AppTheme.light.scaffoldBackgroundColor, AppColors.ivory);
-      expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, startsWith('Tajawal'));
+      expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, 'IBMPlexSansArabic');
     });
 
     test('dark theme uses Material 3 and the dark palette', () {
