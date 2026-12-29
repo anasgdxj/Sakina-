@@ -16,7 +16,6 @@ on:
       - work/sanctuary-v2.0.20
       - release/sakeenah-2.1
       - fix/flutter-prayer-location-20261226
-      - redesign/sakeenah-product-v4-20261228
     tags:
       - 'v*'
   workflow_dispatch:
@@ -193,7 +192,7 @@ jobs:
             test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='76' versionName='2.1.28'" "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='77' versionName='2.1.29'" "$RUNNER_TEMP/apk-badging.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
@@ -285,8 +284,8 @@ jobs:
       - name: Generate ABI-aware update manifest
         id: update-manifest
         env:
-          ANDROID_VERSION_NAME: '2.1.28'
-          ANDROID_VERSION_CODE: '76'
+          ANDROID_VERSION_NAME: '2.1.29'
+          ANDROID_VERSION_CODE: '77'
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/release"
@@ -330,7 +329,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.1.28: makes all 30 floating adhkar styles free, displays a selected style immediately, resumes the overlay after permission is granted, and keeps long adhkar in the full library instead of truncating them in the island.",
+              "releaseNotes": "Sakeenah 2.1.29: adds Ramadan daily progress, unified prayer calculations, city and location setup, Qibla compass, and opt-in prayer reminders.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
@@ -343,7 +342,7 @@ jobs:
       - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.1.28-76
+          name: sakeenah-hybrid-release-v2.1.29-77
           path: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
@@ -355,15 +354,15 @@ jobs:
         run: rm -f "$RUNNER_TEMP/noor-upload.jks"
 
       - name: Publish official GitHub release assets
-        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/redesign/sakeenah-product-v4-20261228'
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v2.1.28
+          tag_name: v2.1.29
           target_commitish: ${{ github.sha }}
-          name: Sakeenah 2.1.28
+          name: Sakeenah 2.1.29
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
-            RELEASE_NOTES_2.1.28.md
+            RELEASE_NOTES_2.1.29.md
