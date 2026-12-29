@@ -78,9 +78,24 @@ qiblah_source = qiblah_gradle.read_text(encoding="utf-8")
 qiblah_patched = qiblah_source.replace("jcenter()", "mavenCentral()")
 if "jcenter()" in qiblah_patched:
     raise SystemExit(f"Unsupported jcenter() repository declaration remains in {qiblah_gradle}")
+qiblah_patched = re.sub(
+    r"(?m)^(\s*compileSdkVersion\s+)(?:\d+|flutter\.compileSdkVersion)(\s*(?://.*)?)$",
+    r"\g<1>36\g<2>",
+    qiblah_patched,
+)
+qiblah_patched = re.sub(
+    r"(?m)^(\s*compileSdk\s+)(?:\d+|flutter\.compileSdkVersion)(\s*(?://.*)?)$",
+    r"\g<1>36\g<2>",
+    qiblah_patched,
+)
+if not re.search(r"(?m)^\s*compileSdk(?:Version)?\s+36\b", qiblah_patched):
+    raise SystemExit(
+        "Could not safely raise flutter_qiblah compile SDK to Android 36. "
+        f"Review {qiblah_gradle}:\n{qiblah_source}"
+    )
 if qiblah_patched != qiblah_source:
     qiblah_gradle.write_text(qiblah_patched, encoding="utf-8")
-print(f"Verified Maven Central repositories for flutter_qiblah: {qiblah_gradle}")
+print(f"Patched flutter_qiblah repository and compile SDK 36: {qiblah_gradle}")
 
 compass_root = package_root(packages["flutter_compass_v2"]) / "android"
 gradle_candidates = [compass_root / "build.gradle", compass_root / "build.gradle.kts"]
@@ -114,7 +129,6 @@ else:
 PY
   # pub get resolves package_config, but the generated Android registrant can
   # remain the empty template until Flutter injects platform plugin files.
-  # Build the release AAR as the supported module-generation step; the host
   # Build the release AAR as the supported module-generation step; the host
   # still consumes the source Gradle subproject below, not this AAR artifact.
   flutter build aar --no-debug --no-profile --no-pub
