@@ -76,7 +76,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('اختيار المدينة يدويًا'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('القاهرة'), findsOneWidget);
     await tester.tap(find.text('القاهرة').last);
