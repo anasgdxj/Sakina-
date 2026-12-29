@@ -6,7 +6,6 @@ import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/main.dart';
 import 'package:sakeenah/features/worship/worship_screen.dart';
 import 'package:sakeenah/features/worship/zakat/zakat_calculator_screen.dart';
-import 'package:sakeenah/features/worship/quran/quran_reader_screen.dart';
 import 'package:sakeenah/ui/screens/quran_reader_screen.dart' show QuranReaderScreen;
 import 'package:sakeenah/features/worship/prayer/qibla_compass_screen.dart';
 import 'package:sakeenah/features/worship/prayer/prayer_times_screen.dart';
