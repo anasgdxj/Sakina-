@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+
+import '../core/bridge/android_native_bridge.dart';
 
 import '../core/theme/sakeenah_theme.dart';
 
@@ -45,8 +48,72 @@ class SakeenahV4Shell extends StatefulWidget {
 
 class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   SakeenahWorld _world = SakeenahWorld.now;
+  StreamSubscription<Map<String, dynamic>>? _audioSubscription;
+  Map<String, dynamic> _audioState = const <String, dynamic>{};
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
+  bool get _hasActiveAudio =>
+      (_audioState['activeSurahNumber'] as num?)?.toInt().clamp(0, 114) != null &&
+      (_audioState['activeSurahNumber'] as num).toInt() > 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _audioSubscription = AndroidNativeBridge.observeAudioState().listen(
+      (event) {
+        if (!mounted) return;
+        setState(() => _audioState = Map<String, dynamic>.from(event));
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) return;
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(
+              _isArabic
+                  ? 'تعذّر تحديث حالة التلاوة.'
+                  : 'Could not update recitation status.',
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _audioSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _toggleAudio() async {
+    try {
+      await AndroidNativeBridge.toggleQuranAudio();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            _isArabic ? 'تعذّر تغيير حالة التلاوة.' : 'Could not change playback state.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _stopAudio() async {
+    try {
+      await AndroidNativeBridge.stopQuranAudio();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            _isArabic ? 'تعذّر إيقاف التلاوة.' : 'Could not stop recitation.',
+          ),
+        ),
+      );
+    }
+  }
 
   SakeenahV4Palette _currentPalette() => SakeenahV4Palette.fromChrono(
         mode: widget.themeMode,
@@ -153,12 +220,27 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
           ],
         ),
       ),
-      bottomNavigationBar: _WorldDock(
-        selected: _world,
-        palette: palette,
-        isArabic: _isArabic,
-        materialStyle: widget.materialStyle,
-        onSelect: (world) => setState(() => _world = world),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_hasActiveAudio)
+            SakeenahDynamicAudioIsland(
+              state: _audioState,
+              palette: palette,
+              isArabic: _isArabic,
+              materialStyle: widget.materialStyle,
+              onToggle: _toggleAudio,
+              onStop: _stopAudio,
+              onOpen: _openQuran,
+            ),
+          _WorldDock(
+            selected: _world,
+            palette: palette,
+            isArabic: _isArabic,
+            materialStyle: widget.materialStyle,
+            onSelect: (world) => setState(() => _world = world),
+          ),
+        ],
       ),
     );
   }
@@ -391,6 +473,179 @@ class _WorldDockItem extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class SakeenahDynamicAudioIsland extends StatelessWidget {
+  final Map<String, dynamic> state;
+  final SakeenahV4Palette palette;
+  final bool isArabic;
+  final SakeenahMaterialStyle materialStyle;
+  final VoidCallback onToggle;
+  final VoidCallback onStop;
+  final VoidCallback onOpen;
+
+  const SakeenahDynamicAudioIsland({
+    super.key,
+    required this.state,
+    required this.palette,
+    required this.isArabic,
+    required this.materialStyle,
+    required this.onToggle,
+    required this.onStop,
+    required this.onOpen,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final surah = (state['activeSurahNumber'] as num?)?.toInt() ?? 0;
+    final ayah = (state['activeAyahNumber'] as num?)?.toInt() ?? 0;
+    if (surah < 1 || surah > 114) return const SizedBox.shrink();
+
+    final playing = state['isPlaying'] == true;
+    final buffering = state['isBuffering'] == true;
+    final glass = materialStyle == SakeenahMaterialStyle.glass;
+    final foreground = glass ? palette.canvas : palette.ink;
+    final background = glass ? palette.ink.withValues(alpha: 0.94) : palette.surfaceRaised;
+
+    Widget island = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(34),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 64),
+          padding: const EdgeInsetsDirectional.fromSTEB(15, 8, 10, 8),
+          decoration: BoxDecoration(
+            color: background,
+            gradient: glass
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      palette.ink.withValues(alpha: 0.98),
+                      palette.ink.withValues(alpha: 0.88),
+                    ],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(34),
+            border: Border.all(
+              color: glass
+                  ? palette.canvas.withValues(alpha: 0.18)
+                  : palette.line,
+              width: 0.8,
+            ),
+            boxShadow: glass
+                ? [
+                    BoxShadow(
+                      color: palette.ink.withValues(alpha: 0.16),
+                      blurRadius: 22,
+                      offset: const Offset(0, 7),
+                    ),
+                    BoxShadow(
+                      color: palette.canvas.withValues(alpha: 0.11),
+                      blurRadius: 0,
+                      offset: const Offset(0, 1),
+                    ),
+                  ]
+                : const [],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: palette.copper.withValues(alpha: glass ? 0.22 : 0.14),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: palette.copper.withValues(alpha: 0.45)),
+                ),
+                child: Icon(Icons.graphic_eq_rounded, color: glass ? palette.canvas : palette.copper, size: 20),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isArabic ? 'تلاوة القرآن' : 'Quran recitation',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: foreground,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isArabic ? 'سورة $surah · الآية $ayah' : 'Surah $surah · Ayah $ayah',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: foreground.withValues(alpha: 0.72),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: buffering
+                    ? (isArabic ? 'جارٍ التحميل' : 'Buffering')
+                    : playing
+                        ? (isArabic ? 'إيقاف مؤقت' : 'Pause recitation')
+                        : (isArabic ? 'استئناف التلاوة' : 'Resume recitation'),
+                visualDensity: VisualDensity.compact,
+                onPressed: onToggle,
+                icon: buffering
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: foreground,
+                        ),
+                      )
+                    : Icon(
+                        playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                        color: foreground,
+                        size: 23,
+                      ),
+              ),
+              IconButton(
+                tooltip: isArabic ? 'إنهاء التلاوة' : 'Stop recitation',
+                visualDensity: VisualDensity.compact,
+                onPressed: onStop,
+                icon: Icon(Icons.close_rounded, color: foreground.withValues(alpha: 0.76), size: 20),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (glass) {
+      island = ClipRRect(
+        borderRadius: BorderRadius.circular(34),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: island,
+        ),
+      );
+    }
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 7, 16, 5),
+          child: island,
         ),
       ),
     );
