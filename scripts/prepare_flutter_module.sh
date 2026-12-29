@@ -115,8 +115,6 @@ PY
   # pub get resolves package_config, but the generated Android registrant can
   # remain the empty template until Flutter injects platform plugin files.
   # Build the release AAR as the supported module-generation step; the host
-  # still consumes the source Gradle subproject below, not this AAR artifact., but the generated Android registrant can
-  # remain the empty template until Flutter injects platform plugin files.
   # Build the release AAR as the supported module-generation step; the host
   # still consumes the source Gradle subproject below, not this AAR artifact.
   flutter build aar --no-debug --no-profile --no-pub
