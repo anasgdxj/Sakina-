@@ -104,8 +104,8 @@ extension _QuranMushafView on _QuranReaderScreenState {
     if (range.$1 >= _flatAyahs.length) return;
     final first = _flatAyahs[range.$1];
     _saveLastRead(first);
-    final onPage = _flatAyahs.sublist(range.$1, range.$2).any((a) => a.surahNumber == widget.selectedSurahNumber);
-    if (!onPage) widget.onSelectSurah(first.surahNumber);
+    final onPage = _flatAyahs.sublist(range.$1, range.$2).any((a) => a.surahNumber == _activeSurahNumber);
+    if (!onPage) _selectSurah(first.surahNumber);
   }
 
   Widget _mushafTopBar(BuildContext context, SakeenahSanctuaryPalette palette, OfflineSurah surah) {

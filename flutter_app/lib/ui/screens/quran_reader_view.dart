@@ -35,7 +35,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
       );
     }
     final surah = _surahs.firstWhere(
-      (s) => s.number == widget.selectedSurahNumber,
+      (s) => s.number == _activeSurahNumber,
       orElse: () => _surahs.first,
     );
     final normalizedQuery = _normalizeArabicForSearch(_searchQuery);
@@ -247,7 +247,7 @@ extension _QuranReaderView on _QuranReaderScreenState {
                     fontSize: 12.5,
                   ),
                 ),
-                onSelected: (_) => widget.onSelectSurah(item.number),
+                onSelected: (_) => _selectSurah(item.number),
               );
             },
           ),

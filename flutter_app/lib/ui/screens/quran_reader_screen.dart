@@ -48,6 +48,7 @@ class QuranReaderScreen extends StatefulWidget {
 }
 
 class _QuranReaderScreenState extends State<QuranReaderScreen> {
+  late int _activeSurahNumber;
   double _fontSize = 26;
   bool _quietMode = false;
   bool _warmBackground = true;
@@ -262,6 +263,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   @override
   void initState() {
     super.initState();
+    _activeSurahNumber = widget.selectedSurahNumber.clamp(1, 114);
     _loadQuran();
     _loadPreferredReciter();
     _loadRecitationTimer();
@@ -273,6 +275,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   void didUpdateWidget(covariant QuranReaderScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selectedSurahNumber != widget.selectedSurahNumber) {
+      _activeSurahNumber = widget.selectedSurahNumber.clamp(1, 114);
       _refreshAudioDownloadStatus();
       _syncPageToSurah();
     }
@@ -284,6 +287,12 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             oldWidget.playingSurah != widget.playingSurah)) {
       _followPlayback();
     }
+  }
+
+  void _selectSurah(int number) {
+    if (number < 1 || number > 114) return;
+    _updateReaderState(() => _activeSurahNumber = number);
+    widget.onSelectSurah(number);
   }
 
   Future<void> _loadPreferredReciter() async {
