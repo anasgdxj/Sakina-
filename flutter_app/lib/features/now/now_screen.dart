@@ -191,7 +191,9 @@ class _NowScreenState extends State<NowScreen> {
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 _topLine(snapshot),
-                const SizedBox(height: 34),
+                const SizedBox(height: 14),
+                _appearanceDock(),
+                const SizedBox(height: 22),
                 _dateHeader(snapshot),
                 if (!snapshot.locationIsExplicit) ...[
                   const SizedBox(height: 14),
@@ -336,27 +338,6 @@ class _NowScreenState extends State<NowScreen> {
             ),
             const PopupMenuDivider(),
             PopupMenuItem<String>(
-              enabled: false,
-              child: Text(_isArabic ? 'أسلوب الواجهة' : 'Surface style'),
-            ),
-            PopupMenuItem<String>(
-              value: 'material:glass',
-              child: _appearanceChoice(
-                Icons.blur_on_rounded,
-                _isArabic ? 'زجاجي' : 'Glass',
-                widget.materialStyle == SakeenahMaterialStyle.glass,
-              ),
-            ),
-            PopupMenuItem<String>(
-              value: 'material:flat',
-              child: _appearanceChoice(
-                Icons.layers_outlined,
-                _isArabic ? 'مسطح' : 'Flat',
-                widget.materialStyle == SakeenahMaterialStyle.flat,
-              ),
-            ),
-            const PopupMenuDivider(),
-            PopupMenuItem<String>(
               value: 'settings',
               child: Row(
                 children: [
@@ -369,6 +350,107 @@ class _NowScreenState extends State<NowScreen> {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _appearanceDock() {
+    final palette = _palette;
+    Widget choice({
+      required SakeenahMaterialStyle style,
+      required String label,
+      required IconData icon,
+    }) {
+      final selected = widget.materialStyle == style;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: label,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(13),
+            onTap: widget.onMaterialStyleChanged == null
+                ? null
+                : () => widget.onMaterialStyleChanged!(style),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              decoration: BoxDecoration(
+                color: selected ? palette.copper.withValues(alpha: 0.16) : Colors.transparent,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(
+                  color: selected ? palette.copper.withValues(alpha: 0.62) : Colors.transparent,
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 17, color: selected ? palette.copper : palette.inkMuted),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: selected ? palette.ink : palette.inkMuted,
+                        fontSize: 12,
+                        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (selected) ...[
+                    const SizedBox(width: 5),
+                    Icon(Icons.check_circle_rounded, size: 14, color: palette.copper),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: palette.surface.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: palette.line.withValues(alpha: 0.85)),
+      ),
+      child: Row(
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 9, end: 7),
+            child: Icon(Icons.layers_rounded, size: 17, color: palette.inkFaint),
+          ),
+          Text(
+            _isArabic ? 'الواجهة' : 'Surface',
+            style: SakeenahV4Type.meta(palette).copyWith(
+              color: palette.inkMuted,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Row(
+              children: [
+                choice(
+                  style: SakeenahMaterialStyle.glass,
+                  label: _isArabic ? 'زجاجي' : 'Glass',
+                  icon: Icons.blur_on_rounded,
+                ),
+                const SizedBox(width: 4),
+                choice(
+                  style: SakeenahMaterialStyle.flat,
+                  label: _isArabic ? 'مسطح' : 'Flat',
+                  icon: Icons.layers_outlined,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
