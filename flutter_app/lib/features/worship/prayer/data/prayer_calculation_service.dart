@@ -5,6 +5,10 @@ import 'package:timezone/data/latest_all.dart' as timezone_data;
 import 'prayer_models.dart';
 
 class PrayerCalculationService {
+  PrayerCalculationService({DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now;
+
+  final DateTime Function() _clock;
   static bool _timeZonesInitialized = false;
 
   static void initializeTimeZones() {
@@ -27,7 +31,8 @@ class PrayerCalculationService {
     DateTime? date,
   }) async {
     final location = locationFor(settings.timeZoneId);
-    final requestedDay = date ?? DateTime.now();
+    // Resolve today's date in the selected city, not the phone's timezone.
+    final requestedDay = date ?? tz.TZDateTime.from(_clock(), location);
     final localDate = tz.TZDateTime(
       location,
       requestedDay.year,
@@ -103,7 +108,7 @@ class PrayerCalculationService {
     DateTime? now,
   }) async {
     final location = locationFor(settings.timeZoneId);
-    final localNow = tz.TZDateTime.from(now ?? DateTime.now(), location);
+    final localNow = tz.TZDateTime.from(now ?? _clock(), location);
     final today = await calculateForDate(settings, date: localNow);
     for (final prayer in today.prayers) {
       if (prayer.time.isAfter(localNow)) {
