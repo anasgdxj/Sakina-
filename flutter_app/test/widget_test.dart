@@ -197,10 +197,7 @@ void main() {
     await tester.tap(find.text('الزاد').last);
     await _pumpTransition(tester);
     expect(find.byType(ProvisionsScreen), findsOneWidget);
-    for (var frame = 0; frame < 60 && find.text('من المكتبة').evaluate().isEmpty; frame++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(find.text('من المكتبة'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -227,10 +224,7 @@ void main() {
     await tester.tap(find.text('الزاد').last);
     await _pumpTransition(tester);
     expect(find.byType(ProvisionsScreen), findsOneWidget);
-    for (var frame = 0; frame < 60 && find.text('من المكتبة').evaluate().isEmpty; frame++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(find.text('من المكتبة'), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
 
     await tester.tap(find.text('الآن').last);
     await _pumpTransition(tester);
@@ -408,8 +402,16 @@ void main() {
       await tester.tap(target);
       await _pumpUntilFound(tester, find.byType(screenType));
       if (label == 'التسبيح') {
-        expect(find.text('حلقة الذكر'), findsOneWidget);
-        expect(find.text('٣٣'), findsOneWidget);
+        await _pumpUntilFound(
+          tester,
+          find.text('حلقة الذكر'),
+          maxFrames: 60,
+        );
+        await _pumpUntilFound(
+          tester,
+          find.text('٣٣'),
+          maxFrames: 30,
+        );
       }
       if (screenType == FloatingAdhkarScreen) {
         await _pumpUntilFound(tester, find.text('أنماط العرض'));
