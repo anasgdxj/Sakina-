@@ -106,6 +106,69 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
     await preferences.setString(_storageKey, jsonEncode(plan.toJson()));
   }
 
+  Future<int?> _showCustomDurationDialog() async {
+    final controller = TextEditingController(text: '45');
+    String? validationError;
+    try {
+      return await showDialog<int>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, updateDialog) => AlertDialog(
+            backgroundColor: _palette.surfaceRaised,
+            title: Text(_isArabic ? 'مدة مخصصة' : 'Custom duration'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _isArabic
+                      ? 'اختر مدة بين يوم واحد و365 يوماً.'
+                      : 'Choose a duration between 1 and 365 days.',
+                  style: SakeenahV4Type.meta(_palette),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  textDirection: TextDirection.ltr,
+                  decoration: InputDecoration(
+                    labelText: _isArabic ? 'عدد الأيام' : 'Number of days',
+                    errorText: validationError,
+                    suffixText: _isArabic ? 'يوم' : 'days',
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(_isArabic ? 'إلغاء' : 'Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final days = int.tryParse(controller.text.trim());
+                  if (days == null || days < 1 || days > 365) {
+                    updateDialog(() {
+                      validationError = _isArabic
+                          ? 'أدخل رقماً صحيحاً من 1 إلى 365.'
+                          : 'Enter a whole number from 1 to 365.';
+                    });
+                    return;
+                  }
+                  Navigator.pop(dialogContext, days);
+                },
+                child: Text(_isArabic ? 'اعتماد' : 'Apply'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
   Future<void> _createOrChangePlan() async {
     final selected = await showModalBottomSheet<int>(
       context: context,
@@ -143,6 +206,21 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
                       : null,
                   onTap: () => Navigator.pop(context, days),
                 ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.edit_calendar_rounded, color: _palette.copper),
+                title: Text(_isArabic ? 'مدة مخصصة' : 'Custom duration'),
+                subtitle: Text(
+                  _isArabic ? 'من يوم إلى 365 يوماً' : 'From 1 to 365 days',
+                  style: SakeenahV4Type.meta(_palette),
+                ),
+                onTap: () async {
+                  final customDays = await _showCustomDurationDialog();
+                  if (customDays != null && context.mounted) {
+                    Navigator.pop(context, customDays);
+                  }
+                },
+              ),
             ],
           ),
         ),
@@ -200,6 +278,21 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
                   subtitle: Text(_isArabic ? '${(604 / days).ceil()} صفحة يومياً' : '${(604 / days).ceil()} pages daily'),
                   onTap: () => Navigator.pop(context, days),
                 ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.edit_calendar_rounded, color: _palette.copper),
+                title: Text(_isArabic ? 'مدة مخصصة' : 'Custom duration'),
+                subtitle: Text(
+                  _isArabic ? 'من يوم إلى 365 يوماً' : 'From 1 to 365 days',
+                  style: SakeenahV4Type.meta(_palette),
+                ),
+                onTap: () async {
+                  final customDays = await _showCustomDurationDialog();
+                  if (customDays != null && context.mounted) {
+                    Navigator.pop(context, customDays);
+                  }
+                },
+              ),
             ],
           ),
         ),
@@ -230,7 +323,8 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
     final plan = _currentPlan;
     if (plan == null || _saving || plan.isCompleted) return;
     final remaining = plan.remainingPages;
-    final dailyRemaining = (plan.pagesPerDay - _todayPages).clamp(0, remaining).toInt();
+    final dailyGoal = plan.recommendedPagesPerDay();
+    final dailyRemaining = (dailyGoal - _todayPages).clamp(0, remaining).toInt();
     if (dailyRemaining <= 0) {
       _showMessage(_isArabic ? 'أُنجز ورد اليوم بالفعل.' : 'Today’s wird is already logged.');
       return;
@@ -294,7 +388,8 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
       );
     }
 
-    final dailyRemaining = (plan.pagesPerDay - _todayPages).clamp(0, plan.remainingPages).toInt();
+    final dailyGoal = plan.recommendedPagesPerDay();
+    final dailyRemaining = (dailyGoal - _todayPages).clamp(0, plan.remainingPages).toInt();
     final delta = plan.pageDelta();
     final status = plan.statusLabel(isArabic: _isArabic);
 
@@ -366,11 +461,11 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
               ),
               _detailRow(
                 _isArabic ? 'الورد اليومي' : 'Daily wird',
-                _isArabic ? '${plan.pagesPerDay} صفحة' : '${plan.pagesPerDay} pages',
+                _isArabic ? '${dailyGoal} صفحة' : '${dailyGoal} pages',
               ),
               _detailRow(
                 _isArabic ? 'بعد كل صلاة' : 'After each prayer',
-                _isArabic ? '${plan.pagesPerPrayer} صفحات تقريباً' : 'About ${plan.pagesPerPrayer} pages',
+                _isArabic ? '${plan.recommendedPagesPerPrayer()} صفحات تقريباً' : 'About ${plan.recommendedPagesPerPrayer()} pages',
               ),
               _detailRow(
                 _isArabic ? 'الصفحات المتبقية' : 'Pages remaining',
