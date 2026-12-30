@@ -290,14 +290,10 @@ class _WorshipTile extends StatelessWidget {
       duration: const Duration(milliseconds: 250),
       switchInCurve: Curves.easeInOutCubic,
       switchOutCurve: Curves.easeInOutCubic,
-      child: ClipRRect(
-      key: ValueKey(materialStyle),
-      borderRadius: BorderRadius.circular(19),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
-          sigmaY: materialStyle == SakeenahMaterialStyle.glass ? 16 : 0,
-        ),
+      child: SakeenahGlassBlur(
+        key: ValueKey(materialStyle),
+        enabled: materialStyle == SakeenahMaterialStyle.glass,
+        borderRadius: BorderRadius.circular(19),
         child: Container(
           decoration: BoxDecoration(
             color: materialStyle == SakeenahMaterialStyle.flat ? palette.surfaceRaised : null,
@@ -360,7 +356,6 @@ class _WorshipTile extends StatelessWidget {
             ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -444,14 +439,10 @@ class _QuickTasbihCounterState extends State<_QuickTasbihCounter> {
       duration: const Duration(milliseconds: 250),
       switchInCurve: Curves.easeInOutCubic,
       switchOutCurve: Curves.easeInOutCubic,
-      child: ClipRRect(
-      key: ValueKey(widget.materialStyle),
-      borderRadius: BorderRadius.circular(20),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: widget.materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
-          sigmaY: widget.materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
-        ),
+      child: SakeenahGlassBlur(
+        key: ValueKey(widget.materialStyle),
+        enabled: widget.materialStyle == SakeenahMaterialStyle.glass,
+        borderRadius: BorderRadius.circular(20),
         child: Container(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 13, 12, 13),
           decoration: BoxDecoration(
@@ -531,7 +522,6 @@ class _QuickTasbihCounterState extends State<_QuickTasbihCounter> {
             ],
           ),
         ),
-      ),
       ),
     );
   }
