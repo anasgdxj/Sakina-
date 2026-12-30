@@ -212,7 +212,7 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('migration failure never blocks the three Sakeenah worlds', (tester) async {
+  testWidgets('migration failure never blocks the four Sakeenah destinations', (tester) async {
     _failLegacyMigration = true;
 
     await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
@@ -406,7 +406,7 @@ void main() {
         findsNothing,
         reason: 'Opening "$label" must not render a blank/error widget.',
       );
-      Navigator.of(tester.element(find.byType(screenType))).pop();
+      Navigator.of(tester.element(find.byType(screenType).last)).pop();
       await _pumpTransition(tester);
       expect(
         tester.takeException(),
