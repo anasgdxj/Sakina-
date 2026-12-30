@@ -657,7 +657,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               ),
             ],
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
             Text(
               _isArabic ? 'ساعات الهدوء' : 'Quiet hours',
               style: SakeenahV4Type.section(palette),
