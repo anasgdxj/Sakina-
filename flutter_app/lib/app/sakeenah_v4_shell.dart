@@ -418,6 +418,7 @@ class _WorldDockItem extends StatelessWidget {
           builder: (context) {
             final focused = Focus.of(context).hasFocus;
             return Semantics(
+              key: ValueKey<String>('world-dock-${world.name}'),
               container: true,
               label: label,
               button: true,
