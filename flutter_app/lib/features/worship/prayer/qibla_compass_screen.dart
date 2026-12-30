@@ -168,7 +168,9 @@ class _QiblaCompassScreenState extends State<QiblaCompassScreen> {
 
     return Scaffold(
       backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
-      body: SafeArea(
+      body: SakeenahV4Backdrop(
+        palette: palette,
+        child: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
@@ -326,6 +328,7 @@ class _QiblaCompassScreenState extends State<QiblaCompassScreen> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
