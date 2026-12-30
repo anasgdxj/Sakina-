@@ -33,6 +33,10 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
   String _category = 'ALL';
   bool _loading = true;
   bool _saving = false;
+  bool _isTasbihMode = false;
+  bool _tasbihPressed = false;
+  int _tasbihCount = 0;
+  int _tasbihTarget = 33;
   String? _error;
   int _lifetimeTotal = 0;
 
@@ -96,6 +100,9 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
           ..addAll(counts);
         _lifetimeTotal =
             ((progress['tasbihTotalCount'] as num?)?.toInt() ?? 0).clamp(0, 1 << 30).toInt();
+        _tasbihCount = (preferences.getInt('sakeenah_tasbih_session_count') ?? 0)
+            .clamp(0, 98)
+            .toInt();
         _loading = false;
       });
     } catch (error) {
@@ -105,6 +112,207 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _incrementTasbih() async {
+    if (_saving) return;
+    final completed = _tasbihCount + 1 >= _tasbihTarget;
+    final nextCount = completed ? 0 : _tasbihCount + 1;
+    final nextTotal = _lifetimeTotal + 1;
+    setState(() {
+      _saving = true;
+      _tasbihCount = nextCount;
+      _lifetimeTotal = nextTotal;
+      _tasbihPressed = true;
+    });
+
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setInt('sakeenah_tasbih_session_count', nextCount);
+      await preferences.setInt('sakeenah_tasbih_session_target', _tasbihTarget);
+      try {
+        await AndroidNativeBridge.saveTasbihTotalCount(nextTotal);
+      } catch (_) {
+        // The local counter remains authoritative when the platform bridge fails.
+      }
+      await AndroidNativeBridge.triggerTasbihHapticPulse(
+        completed ? 'TARGET_COMPLETED' : 'SINGLE_TICK',
+      );
+    } catch (_) {
+      try {
+        await HapticFeedback.selectionClick();
+      } catch (_) {}
+      if (mounted) {
+        _showMessage(
+          _isArabic
+              ? 'تعذّر حفظ العدّاد محلياً. حاول مرة أخرى.'
+              : 'Could not save the counter locally. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _tasbihPressed = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _resetTasbih() async {
+    if (_saving) return;
+    setState(() => _tasbihCount = 0);
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setInt('sakeenah_tasbih_session_count', 0);
+    } catch (_) {
+      if (mounted) {
+        _showMessage(_isArabic ? 'تعذّر تصفير العدّاد.' : 'Could not reset the counter.');
+      }
+    }
+  }
+
+  Future<void> _setTasbihTarget(int target) async {
+    if (target != 33 && target != 99) return;
+    if (_tasbihTarget == target) return;
+    setState(() {
+      _tasbihTarget = target;
+      _tasbihCount = 0;
+    });
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setInt('sakeenah_tasbih_session_count', 0);
+      await preferences.setInt('sakeenah_tasbih_session_target', target);
+    } catch (_) {
+      if (mounted) {
+        _showMessage(_isArabic ? 'تعذّر حفظ هدف المسبحة.' : 'Could not save the tasbih target.');
+      }
+    }
+  }
+
+  Widget _tasbihPanel() {
+    final palette = _palette;
+    final progress = (_tasbihCount / _tasbihTarget).clamp(0.0, 1.0).toDouble();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 10),
+        Text(
+          _isArabic ? 'حلقة الذكر' : 'Dhikr circle',
+          textAlign: TextAlign.center,
+          style: SakeenahV4Type.section(palette),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _isArabic ? 'اضغط الدائرة مع كل تسبيحة' : 'Tap once for each remembrance',
+          textAlign: TextAlign.center,
+          style: SakeenahV4Type.meta(palette),
+        ),
+        const SizedBox(height: 18),
+        Center(
+          child: SegmentedButton<int>(
+            segments: [
+              ButtonSegment<int>(value: 33, label: Text(_isArabic ? '٣٣' : '33')),
+              ButtonSegment<int>(value: 99, label: Text(_isArabic ? '٩٩' : '99')),
+            ],
+            selected: {_tasbihTarget},
+            showSelectedIcon: false,
+            onSelectionChanged: _saving
+                ? null
+                : (selection) {
+                    if (selection.isNotEmpty) {
+                      _setTasbihTarget(selection.first);
+                    }
+                  },
+          ),
+        ),
+        const SizedBox(height: 24),
+        Center(
+          child: GestureDetector(
+            onTap: _saving ? null : _incrementTasbih,
+            onTapDown: (_) => setState(() => _tasbihPressed = true),
+            onTapCancel: () => setState(() => _tasbihPressed = false),
+            child: AnimatedScale(
+              scale: _tasbihPressed ? 0.95 : 1,
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutBack,
+              child: Semantics(
+                button: true,
+                label: _isArabic ? 'زيادة عدّاد المسبحة' : 'Increment tasbih',
+                child: SizedBox(
+                  width: 238,
+                  height: 238,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox.expand(
+                        child: CircularProgressIndicator(
+                          value: progress,
+                          strokeWidth: 4,
+                          strokeCap: StrokeCap.round,
+                          backgroundColor: palette.line,
+                          valueColor: AlwaysStoppedAnimation<Color>(palette.copper),
+                        ),
+                      ),
+                      Container(
+                        width: 208,
+                        height: 208,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: palette.surfaceRaised,
+                          border: Border.all(color: palette.line),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              _isArabic ? 'سبحان الله' : 'Subhan Allah',
+                              style: SakeenahV4Type.section(palette).copyWith(fontSize: 18),
+                            ),
+                            const SizedBox(height: 7),
+                            Text(
+                              _tasbihCount.toString(),
+                              style: TextStyle(
+                                color: palette.copper,
+                                fontSize: 52,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            Text(
+                              (_isArabic ? 'من ' : 'of ') + _tasbihTarget.toString(),
+                              style: SakeenahV4Type.meta(palette),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          _isArabic
+              ? 'كل تسبيحة تُحفظ على هذا الجهاز. يكتمل الهدف عند ٣٣ أو ٩٩ مع تنبيه لمسي مميز.'
+              : 'Each count is stored on this device. Completing 33 or 99 triggers a distinct haptic pulse.',
+          textAlign: TextAlign.center,
+          style: SakeenahV4Type.meta(palette),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _saving || _tasbihCount == 0 ? null : _resetTasbih,
+          icon: const Icon(Icons.refresh_rounded, size: 17),
+          label: Text(_isArabic ? 'تصفير الجولة' : 'Reset session'),
+        ),
+        const SizedBox(height: 8),
+        Divider(height: 1, color: palette.line),
+        const SizedBox(height: 14),
+        _lifetimeCounter(),
+      ],
+    );
   }
 
   bool _matchesCategory(String category) {
@@ -329,37 +537,63 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
                 style: SakeenahV4Type.body(palette).copyWith(color: palette.inkMuted),
               ),
               const SizedBox(height: 25),
-              _categoryStrip(),
-              const SizedBox(height: 12),
-              ...entries.map(_curatedRow),
-              const SizedBox(height: 22),
-              Divider(height: 1, color: palette.line),
-              const SizedBox(height: 17),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _isArabic ? 'أذكارك الشخصية' : 'Your personal dhikr',
-                      style: SakeenahV4Type.section(palette).copyWith(fontSize: 17),
-                    ),
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment<bool>(
+                    value: false,
+                    label: Text(_isArabic ? 'الأذكار' : 'Adhkar'),
+                    icon: const Icon(Icons.spa_outlined),
                   ),
-                  TextButton.icon(
-                    onPressed: _saving ? null : _addPersonalDhikr,
-                    icon: const Icon(Icons.add_rounded, size: 17),
-                    label: Text(_isArabic ? 'إضافة' : 'Add'),
+                  ButtonSegment<bool>(
+                    value: true,
+                    label: Text(_isArabic ? 'المسبحة' : 'Tasbih'),
+                    icon: const Icon(Icons.radio_button_checked_rounded),
                   ),
                 ],
+                selected: {_isTasbihMode},
+                showSelectedIcon: false,
+                onSelectionChanged: (selection) {
+                  if (selection.isNotEmpty) {
+                    setState(() => _isTasbihMode = selection.first);
+                  }
+                },
               ),
-              if (_personalDhikrs.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 17),
-                  child: Text(
-                    _isArabic ? 'أضف ذكراً خاصاً بك أو هدفاً تتابعه.' : 'Add a personal remembrance or a goal you want to track.',
-                    style: SakeenahV4Type.meta(palette),
-                  ),
-                )
-              else
-                ..._personalDhikrs.map(_personalRow),
+              const SizedBox(height: 18),
+              if (_isTasbihMode) ...[
+                _tasbihPanel(),
+              ] else ...[
+                _categoryStrip(),
+                const SizedBox(height: 12),
+                ...entries.map(_curatedRow),
+                const SizedBox(height: 22),
+                Divider(height: 1, color: palette.line),
+                const SizedBox(height: 17),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _isArabic ? 'أذكارك الشخصية' : 'Your personal dhikr',
+                        style: SakeenahV4Type.section(palette).copyWith(fontSize: 17),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _saving ? null : _addPersonalDhikr,
+                      icon: const Icon(Icons.add_rounded, size: 17),
+                      label: Text(_isArabic ? 'إضافة' : 'Add'),
+                    ),
+                  ],
+                ),
+                if (_personalDhikrs.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 17),
+                    child: Text(
+                      _isArabic ? 'أضف ذكراً خاصاً بك أو هدفاً تتابعه.' : 'Add a personal remembrance or a goal you want to track.',
+                      style: SakeenahV4Type.meta(palette),
+                    ),
+                  )
+                else
+                  ..._personalDhikrs.map(_personalRow),
+              ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(_error!, style: SakeenahV4Type.meta(palette).copyWith(color: palette.negative)),
