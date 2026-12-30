@@ -357,6 +357,18 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  String _prayerTargetsLabel(KhatmahPlan plan) {
+    const arabicNames = <String>['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+    const englishNames = <String>['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    final names = _isArabic ? arabicNames : englishNames;
+    final targets = plan.recommendedPrayerPageTargets();
+    return List<String>.generate(
+      5,
+      (index) => '${names[index]} ${targets[index]}',
+      growable: false,
+    ).join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -464,8 +476,8 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
                 _isArabic ? '${dailyGoal} صفحة' : '${dailyGoal} pages',
               ),
               _detailRow(
-                _isArabic ? 'بعد كل صلاة' : 'After each prayer',
-                _isArabic ? 'حتى ${plan.recommendedPagesPerPrayer()} صفحات تقريباً' : 'Up to ${plan.recommendedPagesPerPrayer()} pages',
+                _isArabic ? 'توزيع الورد على الصلوات' : 'Wird by prayer',
+                _prayerTargetsLabel(plan),
               ),
               _detailRow(
                 _isArabic ? 'الصفحات المتبقية' : 'Pages remaining',
