@@ -156,10 +156,14 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   }
 
   void _openQuran() {
+    final palette = _currentPalette();
+    final effectiveMaterialStyle = palette.isGlass
+        ? SakeenahMaterialStyle.glass
+        : SakeenahMaterialStyle.flat;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SakeenahQuranReaderScreen(
-          palette: _currentPalette(),
+          palette: palette,
           isArabic: _isArabic,
           materialStyle: effectiveMaterialStyle,
         ),
@@ -168,10 +172,11 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   }
 
   void _openAdhkar({String initialCategory = 'ALL'}) {
+    final palette = _currentPalette();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SakeenahAdhkarScreen(
-          palette: _currentPalette(),
+          palette: palette,
           isArabic: _isArabic,
           initialCategory: initialCategory,
         ),
