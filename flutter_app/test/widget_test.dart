@@ -183,7 +183,7 @@ void main() {
     expect(find.text('اتجاه القبلة'), findsOneWidget);
     expect(find.text('المصحف'), findsOneWidget);
     expect(find.text('الختمة والورد'), findsOneWidget);
-    expect(find.text('الحفظ والمراجعة'), findsOneWidget);
+    expect(find.text('الحفظ'), findsOneWidget);
 
     final worshipScrollable = find.descendant(
       of: find.byType(WorshipScreen),
@@ -195,11 +195,8 @@ void main() {
       scrollable: worshipScrollable,
     );
     expect(find.text('الأذكار'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('التسبيح'),
-      220,
-      scrollable: worshipScrollable,
-    );
+    await tester.ensureVisible(find.text('التسبيح'));
+    await tester.pumpAndSettle();
     expect(find.text('التسبيح'), findsOneWidget);
 
     await tester.scrollUntilVisible(
