@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 
 enum SakeenahThemeMode {
-  clayLight('paper'),
-  obsidianNight('charcoal'),
-  system('sage');
+  clayLight('light'),
+  obsidianNight('dark'),
+  glass('glass'),
+  // Retained only to read older saved values and avoid breaking existing callers.
+  system('system');
 
   final String id;
   const SakeenahThemeMode(this.id);
 
   static SakeenahThemeMode fromId(String? id) {
     return switch (id) {
-      'charcoal' || 'obsidian_night' || 'charcoal_night' => SakeenahThemeMode.obsidianNight,
-      'paper' || 'clay_light' => SakeenahThemeMode.clayLight,
-      'sage' || 'system' => SakeenahThemeMode.system,
+      'charcoal' || 'obsidian_night' || 'charcoal_night' || 'dark' =>
+        SakeenahThemeMode.obsidianNight,
+      'paper' || 'clay_light' || 'light' || null =>
+        SakeenahThemeMode.clayLight,
+      'sage' || 'system' || 'glass' => SakeenahThemeMode.glass,
       _ => SakeenahThemeMode.clayLight,
     };
   }
@@ -101,78 +105,62 @@ class SakeenahSanctuaryPalette {
     required Brightness platformBrightness,
     DateTime? now,
   }) {
-    final moment = now ?? DateTime.now();
-    final period = SakeenahChronoColors.phaseAt(moment);
-    final isDark = mode != SakeenahThemeMode.clayLight;
-
-    final accent = switch (period) {
-      SakeenahChronoPhase.dawn => const Color(0xFF927B62),
-      SakeenahChronoPhase.daylight => const Color(0xFF9B7953),
-      SakeenahChronoPhase.dusk => const Color(0xFFB87958),
-      SakeenahChronoPhase.night => const Color(0xFFAFC1E0),
-    };
-    final warmAccent = switch (period) {
-      SakeenahChronoPhase.dawn => const Color(0xFFC59B6D),
-      SakeenahChronoPhase.daylight => const Color(0xFFB78D60),
-      SakeenahChronoPhase.dusk => const Color(0xFFD49A70),
-      SakeenahChronoPhase.night => const Color(0xFFD6B27F),
-    };
+    final period = SakeenahChronoColors.phaseAt(now ?? DateTime.now());
+    final isDark = mode == SakeenahThemeMode.obsidianNight;
 
     if (isDark) {
-      // Warm charcoal and botanical sage avoid absolute black.
-      final nightCanvas = mode == SakeenahThemeMode.system
-          ? const Color(0xFF1D302C)
-          : const Color(0xFF211D1A);
-      final nightSurface = mode == SakeenahThemeMode.system
-          ? const Color(0xFF294039)
-          : const Color(0xFF302822);
+      const canvas = Color(0xFF080B14);
+      const surface = Color(0xFF12141A);
+      const accent = Color(0xFFE8CFA0);
       return SakeenahSanctuaryPalette(
         isDark: true,
         period: period,
-        canvas: nightCanvas,
-        surface: nightSurface,
-        surfaceMuted: nightSurface.withValues(alpha: 0.72),
-        hairline: (mode == SakeenahThemeMode.system ? const Color(0xFF536A5E) : const Color(0xFF59483A)).withValues(alpha: 0.62),
-        ink: const Color(0xFFF4F1E9),
-        inkMuted: mode == SakeenahThemeMode.system ? const Color(0xFFC0C8B9) : const Color(0xFFC8BDAF),
-        inkSubtle: mode == SakeenahThemeMode.system ? const Color(0xFF91A092) : const Color(0xFF9E8D7B),
-        terracotta: const Color(0xFFC6A46A),
-        carmine: const Color(0xFFC6A46A),
-        celestial: const Color(0xFFE2D7C4),
-        celestialSoft: const Color(0xFFC6A46A).withValues(alpha: 0.15),
-        terracottaSoft: const Color(0xFFC6A46A).withValues(alpha: 0.14),
-        dockBackground: nightSurface.withValues(alpha: 0.94),
-        glowCenter: const Color(0xFFC6A46A).withValues(alpha: 0.13),
-        gradientTop: nightCanvas,
-        gradientBottom: mode == SakeenahThemeMode.system ? const Color(0xFF192A26) : const Color(0xFF171411),
-        arcTrack: const Color(0xFF485563).withValues(alpha: 0.48),
+        canvas: canvas,
+        surface: surface,
+        surfaceMuted: surface,
+        hairline: Color(0x17FFFFFF),
+        ink: Color(0xFFF5F5F7),
+        inkMuted: Color(0xB8EBF0FC),
+        inkSubtle: Color(0x8FEBF0FC),
+        terracotta: accent,
+        carmine: accent,
+        celestial: accent,
+        celestialSoft: accent.withValues(alpha: 0.14),
+        terracottaSoft: accent.withValues(alpha: 0.12),
+        dockBackground: surface,
+        glowCenter: Colors.transparent,
+        gradientTop: canvas,
+        gradientBottom: canvas,
+        arcTrack: Color(0x35FFFFFF),
       );
     }
 
-    const lightCanvas = Color(0xFFF2EBDD);
-    const lightSurface = Color(0xFFFAF6EC);
+    const canvas = Color(0xFFFBFBFD);
+    const surface = Color(0xFFFFFFFF);
+    const accent = Color(0xFF7C5E2C);
     return SakeenahSanctuaryPalette(
       isDark: false,
       period: period,
-      canvas: lightCanvas,
-      surface: lightSurface,
-      surfaceMuted: const Color(0xFFEAE3D8),
-      hairline: const Color(0xFFC5B8A7).withValues(alpha: 0.34),
-      ink: const Color(0xFF30271F),
-      inkMuted: const Color(0xFF716252),
-      inkSubtle: const Color(0xFF988875),
-      terracotta: const Color(0xFF9A7446),
-      carmine: const Color(0xFF9A7446),
-      celestial: const Color(0xFF65513A),
-      celestialSoft: accent.withValues(alpha: 0.13),
-      terracottaSoft: warmAccent.withValues(alpha: 0.14),
-      dockBackground: lightSurface.withValues(alpha: 0.94),
-      glowCenter: warmAccent.withValues(alpha: 0.14),
-      gradientTop: lightCanvas,
-      gradientBottom: lightSurface,
-      arcTrack: const Color(0xFFC2B6A6).withValues(alpha: 0.56),
+      canvas: canvas,
+      surface: surface,
+      surfaceMuted: surface,
+      hairline: Color(0x14000000),
+      ink: Color(0xFF1D1D1F),
+      inkMuted: Color(0xFF515154),
+      inkSubtle: Color(0xFF77777B),
+      terracotta: accent,
+      carmine: accent,
+      celestial: accent,
+      celestialSoft: accent.withValues(alpha: 0.10),
+      terracottaSoft: accent.withValues(alpha: 0.08),
+      dockBackground: surface,
+      glowCenter: Colors.transparent,
+      gradientTop: canvas,
+      gradientBottom: canvas,
+      arcTrack: Color(0x1F000000),
     );
   }
+
 }
 
 /// Dark surfaces are used for selected chips in dark mode so their labels and
