@@ -289,6 +289,18 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     ).format(context);
   }
 
+  void _selectAppearance(SakeenahThemeMode mode) {
+    final material = mode == SakeenahThemeMode.glass
+        ? SakeenahMaterialStyle.glass
+        : SakeenahMaterialStyle.flat;
+    setState(() {
+      _themeMode = mode;
+      _materialStyle = material;
+    });
+    widget.onThemeModeChanged(mode);
+    widget.onMaterialStyleChanged?.call(material);
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = _palette;
@@ -301,9 +313,9 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
       (const Locale('tr'), 'Türkçe'),
     ];
     final themes = <(SakeenahThemeMode, String, String)>[
-      (SakeenahThemeMode.clayLight, 'ورقي دافئ', 'Warm paper'),
-      (SakeenahThemeMode.obsidianNight, 'فحمي دافئ', 'Warm charcoal'),
-      (SakeenahThemeMode.system, 'أخضر نباتي', 'Botanical sage'),
+      (SakeenahThemeMode.clayLight, 'فاتح', 'Light'),
+      (SakeenahThemeMode.obsidianNight, 'ليلي', 'Dark'),
+      (SakeenahThemeMode.glass, 'زجاجي', 'Glass'),
     ];
 
     return Scaffold(
@@ -424,46 +436,23 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                   },
                 )),
             const SizedBox(height: 18),
-            Text(_isArabic ? 'لون سكينة' : 'Sakeenah palette', style: SakeenahV4Type.section(palette)),
+            Text(_isArabic ? 'المظهر' : 'Appearance', style: SakeenahV4Type.section(palette)),
             const SizedBox(height: 8),
-            const SizedBox(height: 22),
-            Text(_isArabic ? 'أسلوب السطح' : 'Surface material', style: SakeenahV4Type.section(palette)),
+            Text(
+              _isArabic
+                  ? 'ثلاثة أوضاع مستقلة؛ الزجاجية وحدها تستخدم الشفافية والضبابية.'
+                  : 'Three independent modes. Blur and translucency are exclusive to Glass.',
+              style: SakeenahV4Type.meta(palette),
+            ),
             const SizedBox(height: 8),
-            RadioListTile<SakeenahMaterialStyle>(
-              value: SakeenahMaterialStyle.glass,
-              groupValue: _materialStyle,
-              activeColor: palette.copper,
-              contentPadding: EdgeInsets.zero,
-              title: Text(_isArabic ? 'زجاجي — شفافية وضبابية خفيفة' : 'Glass — translucent with soft blur'),
-              onChanged: (value) {
-                if (value == null) return;
-                setState(() => _materialStyle = value);
-                widget.onMaterialStyleChanged?.call(value);
-              },
-            ),
-            RadioListTile<SakeenahMaterialStyle>(
-              value: SakeenahMaterialStyle.flat,
-              groupValue: _materialStyle,
-              activeColor: palette.copper,
-              contentPadding: EdgeInsets.zero,
-              title: Text(_isArabic ? 'مسطح — مصمت وحدود دقيقة' : 'Flat — opaque with hairline borders'),
-              onChanged: (value) {
-                if (value == null) return;
-                setState(() => _materialStyle = value);
-                widget.onMaterialStyleChanged?.call(value);
-              },
-            ),
-            const SizedBox(height: 12),
             ...themes.map((entry) => RadioListTile<SakeenahThemeMode>(
                   value: entry.$1,
-                  groupValue: _themeMode,
+                  groupValue: _themeMode == SakeenahThemeMode.system ? SakeenahThemeMode.glass : _themeMode,
                   activeColor: palette.copper,
                   contentPadding: EdgeInsets.zero,
                   title: Text(_isArabic ? entry.$2 : entry.$3),
                   onChanged: (value) {
-                    if (value == null) return;
-                    setState(() => _themeMode = value);
-                    widget.onThemeModeChanged(value);
+                    if (value != null) _selectAppearance(value);
                   },
                 )),
 
