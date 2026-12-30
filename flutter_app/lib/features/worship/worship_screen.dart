@@ -79,7 +79,7 @@ class WorshipScreen extends StatelessWidget {
       physics: const BouncingScrollPhysics(),
       slivers: [
         SliverPadding(
-          padding: const EdgeInsetsDirectional.fromSTEB(22, 23, 22, 34),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 28),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
               Text(
@@ -96,8 +96,8 @@ class WorshipScreen extends StatelessWidget {
               const SizedBox(height: 22),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  const gap = 10.0;
-                  final columns = constraints.maxWidth >= 700 ? 4 : 2;
+                  const gap = 12.0;
+                  const columns = 2;
                   final tileWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
                   return Wrap(
                     spacing: gap,
@@ -105,10 +105,9 @@ class WorshipScreen extends StatelessWidget {
                     children: [
                       SizedBox(
                         width: tileWidth,
-                        height: 138,
+                        height: 132,
                         child: _WorshipTile(
                           palette: palette,
-                          materialStyle: materialStyle,
                           icon: Icons.menu_book_rounded,
                           title: isArabic ? 'المصحف' : 'Mushaf',
                           subtitle: isArabic ? 'قراءة عثمانية وعلاماتك' : 'Uthmani reading and bookmarks',
@@ -117,10 +116,9 @@ class WorshipScreen extends StatelessWidget {
                       ),
                       SizedBox(
                         width: tileWidth,
-                        height: 138,
+                        height: 132,
                         child: _WorshipTile(
                           palette: palette,
-                          materialStyle: materialStyle,
                           icon: Icons.repeat_rounded,
                           title: isArabic ? 'الختمة والورد' : 'Khatmah',
                           subtitle: isArabic ? 'خطة قراءة يومية' : 'A daily reading plan',
@@ -129,10 +127,9 @@ class WorshipScreen extends StatelessWidget {
                       ),
                       SizedBox(
                         width: tileWidth,
-                        height: 138,
+                        height: 132,
                         child: _WorshipTile(
                           palette: palette,
-                          materialStyle: materialStyle,
                           icon: Icons.explore_outlined,
                           title: isArabic ? 'المواقيت والقبلة' : 'Prayer & Qibla',
                           subtitle: isArabic ? 'مواقيت الصلاة' : 'Prayer times',
@@ -143,10 +140,9 @@ class WorshipScreen extends StatelessWidget {
                       ),
                       SizedBox(
                         width: tileWidth,
-                        height: 138,
+                        height: 132,
                         child: _WorshipTile(
                           palette: palette,
-                          materialStyle: materialStyle,
                           icon: Icons.psychology_alt_outlined,
                           title: isArabic ? 'الحفظ' : 'Memorization',
                           subtitle: isArabic ? 'الحفظ والمراجعة' : 'Memorization and review',
@@ -157,7 +153,7 @@ class WorshipScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _featureRow(
                 icon: Icons.spa_outlined,
                 title: isArabic ? 'الأذكار' : 'Adhkar',
@@ -167,10 +163,9 @@ class WorshipScreen extends StatelessWidget {
                 onTap: onOpenAdhkar,
               ),
               _divider(),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _QuickTasbihCounter(
                 palette: palette,
-                materialStyle: materialStyle,
                 isArabic: isArabic,
                 onOpenDetails: onOpenTasbih,
               ),
@@ -263,7 +258,6 @@ class WorshipScreen extends StatelessWidget {
 
 class _WorshipTile extends StatelessWidget {
   final SakeenahV4Palette palette;
-  final SakeenahMaterialStyle materialStyle;
   final IconData icon;
   final String title;
   final String subtitle;
@@ -273,7 +267,6 @@ class _WorshipTile extends StatelessWidget {
 
   const _WorshipTile({
     required this.palette,
-    required this.materialStyle,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -284,53 +277,83 @@ class _WorshipTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isGlass = palette.isGlass;
+    final radius = BorderRadius.circular(22);
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
-      switchInCurve: Curves.easeInOutCubic,
-      switchOutCurve: Curves.easeInOutCubic,
+      duration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeOutCubic,
       child: SakeenahGlassBlur(
-        key: ValueKey(materialStyle),
-        enabled: materialStyle == SakeenahMaterialStyle.glass,
-        borderRadius: BorderRadius.circular(19),
+        key: ValueKey<bool>(isGlass),
+        enabled: isGlass,
+        borderRadius: radius,
         child: Container(
           decoration: BoxDecoration(
-            color: materialStyle == SakeenahMaterialStyle.flat ? palette.surfaceRaised : null,
-            gradient: materialStyle == SakeenahMaterialStyle.glass
+            color: isGlass ? null : palette.surfaceRaised,
+            gradient: isGlass
                 ? LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                     colors: [
                       palette.surfaceRaised.withValues(alpha: 0.94),
-                      palette.surfaceRaised.withValues(alpha: 0.76),
+                      palette.surfaceRaised.withValues(alpha: 0.78),
                     ],
                   )
                 : null,
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: palette.line.withValues(alpha: 0.85)),
+            borderRadius: radius,
+            border: Border.all(
+              color: isGlass ? Colors.white.withValues(alpha: 0.72) : palette.line,
+              width: 1,
+            ),
+            boxShadow: isGlass
+                ? [
+                    BoxShadow(
+                      color: palette.ink.withValues(alpha: 0.05),
+                      blurRadius: 22,
+                      offset: const Offset(0, 7),
+                    ),
+                  ]
+                : palette.isDark
+                    ? const []
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.035),
+                          blurRadius: 12,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
           ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
               onTap: onTap,
+              borderRadius: radius,
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(13, 13, 13, 10),
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 22, color: palette.copper),
-                    const Spacer(),
+                    Icon(icon, size: 24, color: palette.copper),
+                    const SizedBox(height: 6),
                     Text(
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: SakeenahV4Type.section(palette).copyWith(fontSize: 15),
+                      style: SakeenahV4Type.section(palette).copyWith(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: SakeenahV4Type.meta(palette),
+                      style: SakeenahV4Type.meta(palette).copyWith(
+                        color: palette.inkMuted,
+                        fontSize: 11,
+                      ),
                     ),
                     if (secondaryLabel != null && onSecondaryTap != null)
                       Align(
@@ -338,13 +361,21 @@ class _WorshipTile extends StatelessWidget {
                         child: TextButton(
                           onPressed: onSecondaryTap,
                           style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 2),
-                            minimumSize: const Size(0, 25),
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 18),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            alignment: AlignmentDirectional.centerStart,
+                            foregroundColor: palette.copper,
                           ),
                           child: Text(
                             secondaryLabel!,
-                            style: SakeenahV4Type.meta(palette).copyWith(color: palette.copper),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SakeenahV4Type.meta(palette).copyWith(
+                              color: palette.copper,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -361,13 +392,11 @@ class _WorshipTile extends StatelessWidget {
 
 class _QuickTasbihCounter extends StatefulWidget {
   final SakeenahV4Palette palette;
-  final SakeenahMaterialStyle materialStyle;
   final bool isArabic;
   final VoidCallback onOpenDetails;
 
   const _QuickTasbihCounter({
     required this.palette,
-    required this.materialStyle,
     required this.isArabic,
     required this.onOpenDetails,
   });
@@ -438,14 +467,14 @@ class _QuickTasbihCounterState extends State<_QuickTasbihCounter> {
       switchInCurve: Curves.easeInOutCubic,
       switchOutCurve: Curves.easeInOutCubic,
       child: SakeenahGlassBlur(
-        key: ValueKey(widget.materialStyle),
-        enabled: widget.materialStyle == SakeenahMaterialStyle.glass,
+        key: ValueKey<bool>(palette.isGlass),
+        enabled: palette.isGlass,
         borderRadius: BorderRadius.circular(20),
         child: Container(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 13, 12, 13),
           decoration: BoxDecoration(
-            color: widget.materialStyle == SakeenahMaterialStyle.flat ? palette.surfaceRaised : null,
-            gradient: widget.materialStyle == SakeenahMaterialStyle.glass
+            color: palette.isGlass ? null : palette.surfaceRaised,
+            gradient: palette.isGlass
                 ? LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
@@ -456,7 +485,28 @@ class _QuickTasbihCounterState extends State<_QuickTasbihCounter> {
                   )
                 : null,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: palette.line),
+            border: Border.all(
+              color: palette.isGlass
+                  ? Colors.white.withValues(alpha: 0.72)
+                  : palette.line,
+            ),
+            boxShadow: palette.isGlass
+                ? [
+                    BoxShadow(
+                      color: palette.ink.withValues(alpha: 0.05),
+                      blurRadius: 22,
+                      offset: const Offset(0, 7),
+                    ),
+                  ]
+                : palette.isDark
+                    ? const []
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.035),
+                          blurRadius: 12,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
           ),
           child: Row(
             children: [
