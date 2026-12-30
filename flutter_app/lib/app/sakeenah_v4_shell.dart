@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../core/bridge/android_native_bridge.dart';
 import '../core/theme/sakeenah_theme.dart';
 
 import '../design/sakeenah_v4_tokens.dart';
 import '../features/account/account_screen.dart';
+import '../features/audio/sakeenah_audio_mini_island.dart';
 import '../features/now/now_screen.dart';
 import '../features/provisions/provisions_screen.dart';
 import '../features/worship/adhkar/adhkar_screen.dart';
@@ -45,8 +48,77 @@ class SakeenahV4Shell extends StatefulWidget {
 
 class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   SakeenahWorld _world = SakeenahWorld.home;
+  StreamSubscription<Map<String, dynamic>>? _audioSubscription;
+  Map<String, dynamic> _audioState = const <String, dynamic>{};
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
+
+  int _audioInteger(String key) {
+    final value = _audioState[key];
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  bool get _hasActiveRecitation {
+    final surah = _audioInteger('activeSurahNumber');
+    final ayah = _audioInteger('activeAyahNumber');
+    final error = _audioState['errorMessage'];
+    return surah >= 1 &&
+        surah <= 114 &&
+        ayah >= 1 &&
+        (error == null || error.toString().trim().isEmpty);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _audioSubscription = AndroidNativeBridge.observeAudioState().listen(
+      (state) {
+        if (!mounted) return;
+        setState(() => _audioState = Map<String, dynamic>.from(state));
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Sakeenah audio state stream unavailable: $error');
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    final subscription = _audioSubscription;
+    if (subscription != null) unawaited(subscription.cancel());
+    super.dispose();
+  }
+
+  Future<void> _toggleAudio() async {
+    try {
+      await AndroidNativeBridge.toggleQuranAudio();
+    } catch (error) {
+      _showAudioError(error);
+    }
+  }
+
+  Future<void> _stopAudio() async {
+    try {
+      await AndroidNativeBridge.stopQuranAudio();
+    } catch (error) {
+      _showAudioError(error);
+    }
+  }
+
+  void _showAudioError(Object error) {
+    if (!mounted) return;
+    debugPrint('Sakeenah audio command failed: $error');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _isArabic
+              ? 'تعذّر التحكم في التلاوة. أعد المحاولة.'
+              : 'Audio control failed. Please try again.',
+        ),
+      ),
+    );
+  }
 
   SakeenahV4Palette _currentPalette() => SakeenahV4Palette.fromChrono(
         mode: widget.themeMode,
@@ -140,8 +212,11 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                     ),
                   Expanded(
                     child: FocusTraversalGroup(
-                      child: IndexedStack(
-                        index: _world.index,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          IndexedStack(
+                            index: _world.index,
                         children: [
                           NowScreen(
                             palette: palette,
@@ -167,6 +242,31 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                             palette: palette,
                             isArabic: _isArabic,
                           ),
+                        ],
+                          ),
+                          if (_hasActiveRecitation)
+                            PositionedDirectional(
+                              start: 12,
+                              end: 12,
+                              bottom: 12,
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 560),
+                                  child: SakeenahAudioMiniIsland(
+                                    palette: palette,
+                                    materialStyle: widget.materialStyle,
+                                    isArabic: _isArabic,
+                                    surahNumber: _audioInteger('activeSurahNumber'),
+                                    ayahNumber: _audioInteger('activeAyahNumber'),
+                                    isPlaying: _audioState['isPlaying'] == true,
+                                    isBuffering: _audioState['isBuffering'] == true,
+                                    onOpen: _openQuran,
+                                    onToggle: _toggleAudio,
+                                    onStop: _stopAudio,
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
