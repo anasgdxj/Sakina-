@@ -51,7 +51,6 @@ class _NowScreenState extends State<NowScreen> {
   Timer? _minuteTimer;
 
   bool get _isArabic => widget.isArabic;
-  SakeenahMaterialStyle get _materialStyle => widget.materialStyle;
   SakeenahV4Palette get _palette => widget.palette;
 
   @override
@@ -195,11 +194,11 @@ class _NowScreenState extends State<NowScreen> {
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsetsDirectional.fromSTEB(22, 14, 22, 34),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 28),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 _topLine(snapshot),
-                const SizedBox(height: 34),
+                const SizedBox(height: 24),
                 _dateHeader(snapshot),
                 const SizedBox(height: 18),
                 _continueReadingCard(snapshot),
@@ -208,10 +207,11 @@ class _NowScreenState extends State<NowScreen> {
                   _locationNote(),
                 ],
                 const SizedBox(height: 20),
-                _dayCycle(progress),
-                const SizedBox(height: 16),
-                if (next != null) _nextPrayerLine(next),
-                const SizedBox(height: 30),
+                if (next != null)
+                  _nextPrayerLine(next, progress)
+                else
+                  _dayCycle(progress),
+                const SizedBox(height: 22),
                 _prayerTimeline(snapshot, next?.prayer.id),
                 const SizedBox(height: 26),
                 _divider(),
@@ -276,33 +276,28 @@ class _NowScreenState extends State<NowScreen> {
           ),
         ),
         const Spacer(),
-        Icon(Icons.place_outlined, size: 15, color: palette.inkFaint),
-        const SizedBox(width: 4),
         Flexible(
-          child: Text(
-            snapshot.cityName,
-            overflow: TextOverflow.ellipsis,
-            style: SakeenahV4Type.meta(palette),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Icon(Icons.place_outlined, size: 15, color: palette.inkFaint),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  snapshot.cityName,
+                  overflow: TextOverflow.ellipsis,
+                  style: SakeenahV4Type.meta(palette),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(width: 6),
-        IconButton(
-          tooltip: _isArabic ? 'الزاد' : 'Provisions',
-          visualDensity: VisualDensity.compact,
-          onPressed: widget.onOpenMore,
-          icon: Icon(Icons.grid_view_rounded, color: palette.inkMuted, size: 19),
-        ),
-        IconButton(
-          tooltip: _isArabic ? 'تحديث المواقيت' : 'Refresh prayer times',
-          visualDensity: VisualDensity.compact,
-          onPressed: _loading ? null : _load,
-          icon: Icon(Icons.refresh_rounded, color: palette.inkMuted, size: 19),
-        ),
+        const SizedBox(width: 8),
         IconButton(
           tooltip: _isArabic ? 'الإعدادات' : 'Settings',
           visualDensity: VisualDensity.compact,
           onPressed: widget.onOpenSettings,
-          icon: Icon(Icons.tune_rounded, color: palette.inkMuted, size: 19),
+          icon: Icon(Icons.tune_rounded, color: palette.inkMuted, size: 20),
         ),
       ],
     );
@@ -339,7 +334,7 @@ class _NowScreenState extends State<NowScreen> {
     double radius = 20,
   }) {
     final palette = _palette;
-    final isGlass = _materialStyle == SakeenahMaterialStyle.glass;
+    final isGlass = palette.isGlass;
     final shape = BorderRadius.circular(radius);
     final surface = Container(
       padding: padding,
@@ -368,7 +363,15 @@ class _NowScreenState extends State<NowScreen> {
                   offset: const Offset(0, 7),
                 ),
               ]
-            : const [],
+            : palette.isDark
+                ? const []
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.035),
+                      blurRadius: 12,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
       ),
       child: child,
     );
@@ -673,7 +676,7 @@ class _NowScreenState extends State<NowScreen> {
                 : (_isArabic ? 'آخر النهار' : 'Late day');
 
     return SizedBox(
-      height: 128,
+      height: 84,
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
@@ -714,81 +717,116 @@ class _NowScreenState extends State<NowScreen> {
     );
   }
 
-  Widget _nextPrayerLine(_NextPrayer next) {
+  Widget _nextPrayerLine(_NextPrayer next, double progress) {
     final palette = _palette;
+    final isGlass = palette.isGlass;
+    final radius = BorderRadius.circular(25);
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
-      switchInCurve: Curves.easeInOutCubic,
-      switchOutCurve: Curves.easeInOutCubic,
+      duration: const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeOutCubic,
       child: SakeenahGlassBlur(
-        key: ValueKey(_materialStyle),
-        enabled: _materialStyle == SakeenahMaterialStyle.glass,
-        borderRadius: BorderRadius.circular(25),
+        key: ValueKey<String>('next-${next.prayer.id}-$isGlass'),
+        enabled: isGlass,
+        borderRadius: radius,
         child: Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 18),
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 10, 18, 18),
           decoration: BoxDecoration(
-            color: _materialStyle == SakeenahMaterialStyle.flat ? palette.surfaceRaised : null,
-            gradient: _materialStyle == SakeenahMaterialStyle.glass
+            color: isGlass
+                ? null
+                : palette.isDark
+                    ? palette.surfaceRaised
+                    : const Color(0xFFF7F4EE),
+            gradient: isGlass
                 ? LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                     colors: [
                       palette.surfaceRaised.withValues(alpha: 0.94),
                       palette.surfaceRaised.withValues(alpha: 0.76),
                     ],
                   )
                 : null,
-            borderRadius: BorderRadius.circular(25),
-            border: Border.all(color: palette.line.withValues(alpha: 0.9)),
-            boxShadow: _materialStyle == SakeenahMaterialStyle.glass
-                ? [BoxShadow(color: palette.ink.withValues(alpha: 0.06), blurRadius: 22, offset: const Offset(0, 8))]
-                : const [],
+            borderRadius: radius,
+            border: Border.all(
+              color: isGlass ? Colors.white.withValues(alpha: 0.72) : palette.line,
+              width: 1,
+            ),
+            boxShadow: isGlass
+                ? [
+                    BoxShadow(
+                      color: palette.ink.withValues(alpha: 0.05),
+                      blurRadius: 22,
+                      offset: const Offset(0, 7),
+                    ),
+                  ]
+                : palette.isDark
+                    ? const []
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.035),
+                          blurRadius: 12,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
           ),
-          child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                _isArabic ? 'الصلاة التالية' : 'NEXT PRAYER',
-                style: SakeenahV4Type.meta(palette).copyWith(letterSpacing: 0.7),
-              ),
+              SizedBox(height: 84, child: _dayCycle(progress)),
               const SizedBox(height: 3),
-              Text(
-                next.prayer.nameArabic,
-                style: SakeenahV4Type.display(palette).copyWith(fontSize: 31),
-              ),
-              Text(
-                next.isTomorrow
-                    ? (_isArabic ? 'غداً' : 'Tomorrow')
-                    : (_isArabic ? 'متبقي' : 'In'),
-                style: SakeenahV4Type.meta(palette),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isArabic ? 'الصلاة التالية' : 'NEXT PRAYER',
+                          style: SakeenahV4Type.meta(palette).copyWith(
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          next.prayer.nameArabic,
+                          style: SakeenahV4Type.display(palette).copyWith(fontSize: 29),
+                        ),
+                        Text(
+                          next.isTomorrow
+                              ? (_isArabic ? 'غداً' : 'Tomorrow')
+                              : (_isArabic ? 'متبقي' : 'In'),
+                          style: SakeenahV4Type.meta(palette),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        next.prayer.formattedTime,
+                        style: TextStyle(
+                          color: palette.copper,
+                          fontSize: 27,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        _countdownLabel(next.minutesRemaining),
+                        style: SakeenahV4Type.meta(palette).copyWith(
+                          color: palette.inkMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
-          ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              next.prayer.formattedTime,
-              style: TextStyle(
-                color: palette.copper,
-                fontSize: 27,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              _countdownLabel(next.minutesRemaining),
-              style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted),
-            ),
-          ],
-        ),
-      ],
           ),
         ),
       ),
