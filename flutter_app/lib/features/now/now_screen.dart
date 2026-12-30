@@ -720,14 +720,10 @@ class _NowScreenState extends State<NowScreen> {
       duration: const Duration(milliseconds: 250),
       switchInCurve: Curves.easeInOutCubic,
       switchOutCurve: Curves.easeInOutCubic,
-      child: ClipRRect(
-      key: ValueKey(_materialStyle),
-      borderRadius: BorderRadius.circular(25),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(
-          sigmaX: _materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
-          sigmaY: _materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
-        ),
+      child: SakeenahGlassBlur(
+        key: ValueKey(_materialStyle),
+        enabled: _materialStyle == SakeenahMaterialStyle.glass,
+        borderRadius: BorderRadius.circular(25),
         child: Container(
           padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 18),
           decoration: BoxDecoration(
@@ -795,7 +791,6 @@ class _NowScreenState extends State<NowScreen> {
       ],
           ),
         ),
-      ),
       ),
     );
   }
