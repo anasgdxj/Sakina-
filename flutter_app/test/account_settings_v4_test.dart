@@ -54,11 +54,14 @@ void main() {
       (tester) async {
     final localeChanges = <Locale>[];
     final themeChanges = <SakeenahThemeMode>[];
+    final materialStyleChanges = <SakeenahMaterialStyle>[];
 
     await tester.pumpWidget(MaterialApp(
       home: SakeenahAccountScreen(
         locale: const Locale('ar'),
         themeMode: SakeenahThemeMode.system,
+        materialStyle: SakeenahMaterialStyle.flat,
+        onMaterialStyleChanged: materialStyleChanges.add,
         onLocaleChanged: localeChanges.add,
         onThemeModeChanged: themeChanges.add,
       ),
@@ -76,18 +79,33 @@ void main() {
     );
     expect(tester.widget<RadioListTile<String>>(localeTile.first).groupValue, 'en');
 
-    await tester.ensureVisible(find.text('Warm charcoal'));
-    await tester.tap(find.text('Warm charcoal'));
+    await tester.ensureVisible(find.text('Dark'));
+    await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
 
     expect(themeChanges, [SakeenahThemeMode.obsidianNight]);
     final nightTile = find.ancestor(
-      of: find.text('Warm charcoal'),
+      of: find.text('Dark'),
       matching: find.byType(RadioListTile<SakeenahThemeMode>),
     );
     expect(
       tester.widget<RadioListTile<SakeenahThemeMode>>(nightTile.first).groupValue,
       SakeenahThemeMode.obsidianNight,
+    );
+
+    await tester.ensureVisible(find.text('Glass surfaces'));
+    await tester.tap(find.text('Glass surfaces'));
+    await tester.pumpAndSettle();
+
+    expect(materialStyleChanges, [SakeenahMaterialStyle.glass]);
+    expect(themeChanges, [SakeenahThemeMode.obsidianNight]);
+    final glassSurfaceTile = find.ancestor(
+      of: find.text('Glass surfaces'),
+      matching: find.byType(RadioListTile<SakeenahMaterialStyle>),
+    );
+    expect(
+      tester.widget<RadioListTile<SakeenahMaterialStyle>>(glassSurfaceTile.first).groupValue,
+      SakeenahMaterialStyle.glass,
     );
   });
 

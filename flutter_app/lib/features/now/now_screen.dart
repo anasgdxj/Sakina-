@@ -287,7 +287,7 @@ class _NowScreenState extends State<NowScreen> {
         ),
         const SizedBox(width: 6),
         IconButton(
-          tooltip: _isArabic ? 'المزيد من الأدوات' : 'More tools',
+          tooltip: _isArabic ? 'الزاد' : 'Provisions',
           visualDensity: VisualDensity.compact,
           onPressed: widget.onOpenMore,
           icon: Icon(Icons.grid_view_rounded, color: palette.inkMuted, size: 19),

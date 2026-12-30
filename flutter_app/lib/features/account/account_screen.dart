@@ -8,6 +8,8 @@ import '../../design/sakeenah_v4_tokens.dart';
 class SakeenahAccountScreen extends StatefulWidget {
   final Locale locale;
   final SakeenahThemeMode themeMode;
+  final SakeenahMaterialStyle materialStyle;
+  final ValueChanged<SakeenahMaterialStyle>? onMaterialStyleChanged;
   final ValueChanged<Locale> onLocaleChanged;
   final ValueChanged<SakeenahThemeMode> onThemeModeChanged;
 
@@ -15,6 +17,8 @@ class SakeenahAccountScreen extends StatefulWidget {
     super.key,
     required this.locale,
     required this.themeMode,
+    this.materialStyle = SakeenahMaterialStyle.flat,
+    this.onMaterialStyleChanged,
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
   });
@@ -39,6 +43,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   String? _error;
   late Locale _locale;
   late SakeenahThemeMode _themeMode;
+  late SakeenahMaterialStyle _materialStyle;
 
   bool get _isArabic => _locale.languageCode == 'ar';
   SakeenahV4Palette get _palette => SakeenahV4Palette.fromChrono(
@@ -51,6 +56,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     super.initState();
     _locale = widget.locale;
     _themeMode = widget.themeMode;
+    _materialStyle = widget.materialStyle;
     _refreshAccount();
     _loadQuietHours();
     _loadTransitionSound();
@@ -61,6 +67,9 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.locale != widget.locale) _locale = widget.locale;
     if (oldWidget.themeMode != widget.themeMode) _themeMode = widget.themeMode;
+    if (oldWidget.materialStyle != widget.materialStyle) {
+      _materialStyle = widget.materialStyle;
+    }
   }
 
   Future<void> _refreshAccount() async {
@@ -287,6 +296,12 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     widget.onThemeModeChanged(mode);
   }
 
+  void _selectMaterialStyle(SakeenahMaterialStyle style) {
+    if (_materialStyle == style) return;
+    setState(() => _materialStyle = style);
+    widget.onMaterialStyleChanged?.call(style);
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = _palette;
@@ -302,6 +317,10 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
       (SakeenahThemeMode.clayLight, 'فاتح', 'Light'),
       (SakeenahThemeMode.obsidianNight, 'ليلي', 'Dark'),
       (SakeenahThemeMode.glass, 'زجاجي', 'Glass'),
+    ];
+    final materialStyles = <(SakeenahMaterialStyle, String, String)>[
+      (SakeenahMaterialStyle.glass, 'سطح زجاجي', 'Glass surfaces'),
+      (SakeenahMaterialStyle.flat, 'سطح مسطح', 'Flat surfaces'),
     ];
 
     return Scaffold(
@@ -443,8 +462,29 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                     if (value != null) _selectAppearance(value);
                   },
                 )),
-
-
+            const SizedBox(height: 22),
+            Text(
+              _isArabic ? 'نمط الأسطح' : 'Surface material',
+              style: SakeenahV4Type.section(palette),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _isArabic
+                  ? 'اختر الزجاج الشفاف أو السطح المسطح الواضح، مستقلاً عن ألوان المظهر.'
+                  : 'Choose translucent glass or a crisp flat surface, independently of the color appearance.',
+              style: SakeenahV4Type.meta(palette),
+            ),
+            const SizedBox(height: 6),
+            ...materialStyles.map((entry) => RadioListTile<SakeenahMaterialStyle>(
+                  value: entry.$1,
+                  groupValue: _materialStyle,
+                  activeColor: palette.copper,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_isArabic ? entry.$2 : entry.$3),
+                  onChanged: (value) {
+                    if (value != null) _selectMaterialStyle(value);
+                  },
+                )),
             const SizedBox(height: 28),
             Text(
               _isArabic ? 'مشهد رمضان' : 'Ramadan transition',

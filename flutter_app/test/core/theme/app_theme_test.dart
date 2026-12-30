@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:sakeenah/core/theme/app_colors.dart';
 import 'package:sakeenah/core/theme/app_theme.dart';
 import 'package:sakeenah/core/widgets/app_card.dart';
 import 'package:sakeenah/core/widgets/primary_button.dart';
@@ -13,20 +12,22 @@ void main() {
   });
 
   group('AppTheme', () {
-    test('light theme uses Material 3, Tajawal, and the requested palette', () {
+    test('light theme uses Material 3 and the Sakeenah paper palette', () {
       expect(AppTheme.light.useMaterial3, isTrue);
       expect(AppTheme.light.brightness, Brightness.light);
-      expect(AppTheme.light.colorScheme.primary, AppColors.gold);
-      expect(AppTheme.light.colorScheme.primaryContainer, AppColors.navy);
-      expect(AppTheme.light.scaffoldBackgroundColor, AppColors.ivory);
-      expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, startsWith('Tajawal'));
+      expect(AppTheme.light.colorScheme.primary, const Color(0xFF7C5E2C));
+      expect(AppTheme.light.scaffoldBackgroundColor, const Color(0xFFFBFBFD));
+      expect(AppTheme.light.colorScheme.surface, const Color(0xFFFFFFFF));
+      expect(AppTheme.light.colorScheme.onSurface, const Color(0xFF1D1D1F));
+      expect(AppTheme.light.textTheme.bodyMedium?.fontFamily, 'IBMPlexSansArabic');
     });
 
     test('dark theme uses Material 3 and the dark palette', () {
       expect(AppTheme.dark.useMaterial3, isTrue);
       expect(AppTheme.dark.brightness, Brightness.dark);
-      expect(AppTheme.dark.scaffoldBackgroundColor, AppColors.darkBackground);
-      expect(AppTheme.dark.colorScheme.onSurface, AppColors.darkText);
+      expect(AppTheme.dark.scaffoldBackgroundColor, const Color(0xFF080B14));
+      expect(AppTheme.dark.colorScheme.surface, const Color(0xFF12141A));
+      expect(AppTheme.dark.colorScheme.onSurface, const Color(0xFFF5F5F7));
     });
   });
 

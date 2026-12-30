@@ -146,6 +146,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       final prefs = await SharedPreferences.getInstance();
       final savedLang = prefs.getString('app_locale');
       final savedTheme = prefs.getString('app_theme_mode');
+      final savedMaterialStyle = prefs.getString('app_material_style');
       if (!mounted) return;
       setState(() {
         if (savedLang != null && ['ar', 'en', 'tr'].contains(savedLang)) {
@@ -154,10 +155,9 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
         if (savedTheme != null) {
           _themeMode = SakeenahThemeMode.fromId(savedTheme);
         }
-        // Material follows the selected appearance; the two controls are one mode.
-        _materialStyle = _themeMode == SakeenahThemeMode.glass
-            ? SakeenahMaterialStyle.glass
-            : SakeenahMaterialStyle.flat;
+        if (savedMaterialStyle != null) {
+          _materialStyle = SakeenahMaterialStyle.fromId(savedMaterialStyle);
+        }
       });
     } catch (_) {}
   }
@@ -171,34 +171,18 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   }
 
   Future<void> _updateMaterialStyle(SakeenahMaterialStyle style) async {
-    final nextMode = style == SakeenahMaterialStyle.glass
-        ? SakeenahThemeMode.glass
-        : (_themeMode == SakeenahThemeMode.obsidianNight
-            ? SakeenahThemeMode.obsidianNight
-            : SakeenahThemeMode.clayLight);
-    setState(() {
-      _themeMode = nextMode;
-      _materialStyle = style;
-    });
+    setState(() => _materialStyle = style);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('app_theme_mode', nextMode.id);
       await prefs.setString('app_material_style', style.id);
     } catch (_) {}
   }
 
   Future<void> _updateThemeMode(SakeenahThemeMode mode) async {
-    final material = mode == SakeenahThemeMode.glass || mode == SakeenahThemeMode.system
-        ? SakeenahMaterialStyle.glass
-        : SakeenahMaterialStyle.flat;
-    setState(() {
-      _themeMode = mode;
-      _materialStyle = material;
-    });
+    setState(() => _themeMode = mode);
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('app_theme_mode', mode.id);
-      await prefs.setString('app_material_style', material.id);
     } catch (_) {}
   }
 

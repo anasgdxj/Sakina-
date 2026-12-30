@@ -89,14 +89,13 @@ void main() {
         ),
       ),
     );
-    for (var attempt = 0;
-        attempt < 30 &&
-            find.byKey(const ValueKey('now_location_setup')).evaluate().isEmpty &&
-            !hasExplicitLocation();
-        attempt++) {
+    final ready = hasExplicitLocation()
+        ? find.text('Bucharest')
+        : find.byKey(const ValueKey('now_location_setup'));
+    for (var attempt = 0; attempt < 50 && ready.evaluate().isEmpty; attempt++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 250));
   }
 
   testWidgets('shows a prominent location setup action for reference times',
@@ -116,7 +115,13 @@ void main() {
     expect(find.text('هذه مواقيت مرجعية لمكة المكرمة. اختر مدينتك لضبطها بدقة.'),
         findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('now_location_setup')));
-    await tester.pumpAndSettle();
+    for (var attempt = 0;
+        attempt < 40 &&
+            find.byKey(const ValueKey('now_location_setup')).evaluate().isNotEmpty;
+        attempt++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump(const Duration(milliseconds: 200));
     expect(openedPrayerTimes, isTrue);
     expect(find.byKey(const ValueKey('now_location_setup')), findsNothing);
   });

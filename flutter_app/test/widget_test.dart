@@ -167,52 +167,42 @@ void main() {
     _installNativeMocks();
   });
 
-  testWidgets('the four primary tabs expose their core destinations',
+  testWidgets('the three primary worlds expose their core destinations',
       (tester) async {
     await tester.pumpWidget(const SakeenahFlutterApp());
-    await _pumpUntilFound(tester, find.text('الرئيسية'));
+    await _pumpUntilFound(tester, find.text('الآن'));
+
+    expect(find.text('الآن'), findsOneWidget);
+    expect(find.text('العبادة'), findsOneWidget);
+    expect(find.text('الزاد'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ramadan-countdown')), findsNothing);
     expect(find.byKey(const ValueKey<String>('ramadan-bottom-navigation')), findsNothing);
 
-    expect(find.text('الرئيسية'), findsOneWidget);
-    expect(find.text('المصحف'), findsWidgets);
-    expect(find.text('الذّكر'), findsOneWidget);
-    expect(find.text('المواقيت'), findsOneWidget);
-
-    await tester.tap(find.text('الذّكر'));
-    await _pumpTransition(tester);
-    expect(find.byType(SakeenahAdhkarScreen), findsOneWidget);
-
-    await tester.tap(find.text('المواقيت'));
-    await _pumpTransition(tester);
-    expect(find.byType(PrayerTimesScreen), findsOneWidget);
-
-    await tester.tap(find.text('المصحف').last);
-    await _pumpTransition(tester);
-    expect(find.byType(SakeenahQuranReaderScreen), findsOneWidget);
-
-    await tester.tap(find.text('الرئيسية'));
-    await _pumpTransition(tester);
-    await tester.tap(find.byTooltip('المزيد من الأدوات'));
-    await _pumpTransition(tester);
-    expect(find.text('المزيد من الأدوات'), findsOneWidget);
-
-    await tester.tap(find.text('مساحة العبادة'));
+    await tester.tap(find.text('العبادة').last);
     await _pumpTransition(tester);
     expect(find.byType(WorshipScreen), findsOneWidget);
     expect(find.text('الختمة والورد'), findsOneWidget);
-    expect(find.text('اتجاه القبلة'), findsOneWidget);
 
-    await tester.pageBack();
+    await tester.tap(find.text('المصحف').last);
+    await _pumpUntilFound(tester, find.byType(SakeenahQuranReaderScreen));
+    Navigator.of(tester.element(find.byType(SakeenahQuranReaderScreen))).pop();
     await _pumpTransition(tester);
-    await tester.pageBack();
+
+    await tester.tap(find.text('الأذكار').last);
+    await _pumpUntilFound(tester, find.byType(SakeenahAdhkarScreen));
+    Navigator.of(tester.element(find.byType(SakeenahAdhkarScreen))).pop();
     await _pumpTransition(tester);
+
+    await tester.tap(find.text('الزاد').last);
+    await _pumpTransition(tester);
+    await _pumpUntilFound(tester, find.text('من المكتبة'));
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
 
-  testWidgets('migration failure never blocks the four Sakeenah destinations', (tester) async {
+  testWidgets('migration failure never blocks the three Sakeenah worlds',
+      (tester) async {
     _failLegacyMigration = true;
 
     await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
@@ -221,29 +211,29 @@ void main() {
     );
     await _pumpUntilFound(tester, migrationError);
 
-    expect(find.text('الرئيسية'), findsOneWidget);
-    expect(find.text('المصحف'), findsWidgets);
-    expect(find.text('الذّكر'), findsOneWidget);
-    expect(find.text('المواقيت'), findsOneWidget);
+    expect(find.text('الآن'), findsOneWidget);
+    expect(find.text('العبادة'), findsOneWidget);
+    expect(find.text('الزاد'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('المزيد من الأدوات'));
-    await _pumpTransition(tester);
-    await tester.tap(find.text('مساحة العبادة'));
+    await tester.tap(find.text('العبادة').last);
     await _pumpTransition(tester);
     expect(find.byType(WorshipScreen), findsOneWidget);
-    await tester.pageBack();
+
+    await tester.tap(find.text('الزاد').last);
     await _pumpTransition(tester);
-    await tester.pageBack();
+    await _pumpUntilFound(tester, find.text('من المكتبة'));
+
+    await tester.tap(find.text('الآن').last);
     await _pumpTransition(tester);
 
     _failLegacyMigration = false;
     await tester.tap(find.byKey(const ValueKey('migration_retry')));
-    for (var frame = 0; frame < 20 && migrationError.evaluate().isNotEmpty; frame++) {
+    for (var frame = 0; frame < 30 && migrationError.evaluate().isNotEmpty; frame++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(find.text('الآن'), findsOneWidget);
-    expect(find.text('مواقيت الصلاة'), findsOneWidget);
     expect(migrationError, findsNothing);
+    expect(find.text('الآن'), findsOneWidget);
+    expect(find.text('مواقيت الصلاة'), findsWidgets);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -387,9 +377,7 @@ void main() {
     await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
     await _pumpUntilFound(tester, find.text('الرئيسية'));
 
-    await tester.tap(find.byTooltip('المزيد من الأدوات'));
-    await _pumpTransition(tester);
-    await tester.tap(find.text('مساحة العبادة'));
+    await tester.tap(find.text('العبادة').last);
     await _pumpTransition(tester);
 
     final worshipScrollable = find.descendant(

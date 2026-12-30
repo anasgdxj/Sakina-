@@ -13,7 +13,7 @@ import '../features/worship/prayer/prayer_times_screen.dart';
 import '../features/worship/quran/quran_reader_screen.dart';
 import '../features/worship/worship_screen.dart';
 
-enum SakeenahWorld { home, quran, dhikr, prayer }
+enum SakeenahWorld { home, worship, provisions }
 
 class SakeenahV4Shell extends StatefulWidget {
   final Locale locale;
@@ -59,6 +59,8 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
         builder: (_) => SakeenahAccountScreen(
           locale: widget.locale,
           themeMode: widget.themeMode,
+          materialStyle: widget.materialStyle,
+          onMaterialStyleChanged: widget.onMaterialStyleChanged,
           onLocaleChanged: widget.onLocaleChanged,
           onThemeModeChanged: widget.onThemeModeChanged,
         ),
@@ -66,84 +68,16 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
     );
   }
 
-  void _openMoreTools() {
-    final palette = _currentPalette();
-    Navigator.of(context).push(
+  Future<void> _openPrayerTimes() async {
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (routeContext) => Scaffold(
-          backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
-          appBar: AppBar(
-            backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
-            foregroundColor: palette.ink,
-            elevation: 0,
-            title: Text(_isArabic ? 'المزيد من الأدوات' : 'More tools'),
-          ),
-          body: SakeenahV4Backdrop(
-            palette: palette,
-            child: ListView(
-            padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 28),
-            children: [
-              _MoreToolTile(
-                palette: palette,
-                icon: Icons.volunteer_activism_outlined,
-                title: _isArabic ? 'مساحة العبادة' : 'Worship',
-                subtitle: _isArabic
-                    ? 'الختمة والحفظ والتقويم والقبلة وسائر الأدوات'
-                    : 'Khatmah, memorization, calendar, Qibla and more',
-                onTap: () => Navigator.of(routeContext).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
-                      body: SakeenahV4Backdrop(
-                        palette: palette,
-                        child: SafeArea(
-                          child: WorshipScreen(
-                            palette: palette,
-                            isArabic: _isArabic,
-                            materialStyle: widget.materialStyle,
-                            onOpenQuran: _openQuran,
-                            onOpenAdhkar: _openAdhkar,
-                            onOpenTasbih: _openTasbih,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              _MoreToolTile(
-                palette: palette,
-                icon: Icons.auto_stories_outlined,
-                title: _isArabic ? 'الزاد والمكتبة' : 'Library',
-                subtitle: _isArabic
-                    ? 'المعرفة والمحتوى الإسلامي والأدوات المساندة'
-                    : 'Islamic knowledge, content and companion tools',
-                onTap: () => Navigator.of(routeContext).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
-                      body: SakeenahV4Backdrop(
-                        palette: palette,
-                        child: SafeArea(
-                          child: ProvisionsScreen(
-                            palette: palette,
-                            isArabic: _isArabic,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          ),
+        builder: (_) => PrayerTimesScreen(
+          palette: _currentPalette(),
+          isArabic: _isArabic,
         ),
       ),
     );
   }
-
   Future<void> _openPrayerTimes() async {
     setState(() => _world = SakeenahWorld.prayer);
   }
@@ -216,24 +150,23 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                             palette: palette,
                             isArabic: _isArabic,
                             materialStyle: widget.materialStyle,
-                            onOpenQuran: () => setState(() => _world = SakeenahWorld.quran),
-                            onOpenAdhkar: () => setState(() => _world = SakeenahWorld.dhikr),
-                            onOpenMore: _openMoreTools,
+                            onOpenQuran: _openQuran,
+                            onOpenAdhkar: _openAdhkar,
+                            onOpenMore: () => setState(
+                              () => _world = SakeenahWorld.provisions,
+                            ),
                             onOpenSettings: _openSettings,
                             onOpenPrayerTimes: _openPrayerTimes,
                           ),
-                          SakeenahQuranReaderScreen(
+                          WorshipScreen(
                             palette: palette,
                             isArabic: _isArabic,
                             materialStyle: widget.materialStyle,
-                            onClose: () => setState(() => _world = SakeenahWorld.home),
+                            onOpenQuran: _openQuran,
+                            onOpenAdhkar: _openAdhkar,
+                            onOpenTasbih: _openTasbih,
                           ),
-                          SakeenahAdhkarScreen(
-                            palette: palette,
-                            isArabic: _isArabic,
-                            initialCategory: 'ALL',
-                          ),
-                          PrayerTimesScreen(
+                          ProvisionsScreen(
                             palette: palette,
                             isArabic: _isArabic,
                           ),
@@ -329,62 +262,6 @@ class _MigrationNotice extends StatelessWidget {
   }
 }
 
-class _MoreToolTile extends StatelessWidget {
-  final SakeenahV4Palette palette;
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _MoreToolTile({
-    required this.palette,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: palette.surfaceRaised,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: palette.copperSoft,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: palette.copper),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: SakeenahV4Type.section(palette).copyWith(fontSize: 16)),
-                    const SizedBox(height: 3),
-                    Text(subtitle, style: SakeenahV4Type.meta(palette)),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_left_rounded, color: palette.inkFaint),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _WorldDock extends StatelessWidget {
   final SakeenahWorld selected;
   final SakeenahV4Palette palette;
@@ -407,36 +284,27 @@ class _WorldDock extends StatelessWidget {
           world: SakeenahWorld.home,
           selected: selected == SakeenahWorld.home,
           palette: palette,
-          label: isArabic ? 'الرئيسية' : 'Home',
-          icon: Icons.home_outlined,
-          selectedIcon: Icons.home_rounded,
+          label: isArabic ? 'الآن' : 'Today',
+          icon: Icons.today_outlined,
+          selectedIcon: Icons.today_rounded,
           onTap: onSelect,
         ),
         _WorldDockItem(
-          world: SakeenahWorld.quran,
-          selected: selected == SakeenahWorld.quran,
+          world: SakeenahWorld.worship,
+          selected: selected == SakeenahWorld.worship,
           palette: palette,
-          label: isArabic ? 'المصحف' : 'Quran',
-          icon: Icons.menu_book_outlined,
-          selectedIcon: Icons.menu_book_rounded,
-          onTap: onSelect,
-        ),
-        _WorldDockItem(
-          world: SakeenahWorld.dhikr,
-          selected: selected == SakeenahWorld.dhikr,
-          palette: palette,
-          label: isArabic ? 'الذّكر' : 'Dhikr',
+          label: isArabic ? 'العبادة' : 'Worship',
           icon: Icons.spa_outlined,
           selectedIcon: Icons.spa_rounded,
           onTap: onSelect,
         ),
         _WorldDockItem(
-          world: SakeenahWorld.prayer,
-          selected: selected == SakeenahWorld.prayer,
+          world: SakeenahWorld.provisions,
+          selected: selected == SakeenahWorld.provisions,
           palette: palette,
-          label: isArabic ? 'المواقيت' : 'Prayer',
-          icon: Icons.schedule_outlined,
-          selectedIcon: Icons.schedule_rounded,
+          label: isArabic ? 'الزاد' : 'Provisions',
+          icon: Icons.auto_stories_outlined,
+          selectedIcon: Icons.auto_stories_rounded,
           onTap: onSelect,
         ),
       ];
