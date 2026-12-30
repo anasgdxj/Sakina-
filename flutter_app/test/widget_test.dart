@@ -375,7 +375,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
-    await _pumpUntilFound(tester, find.text('الرئيسية'));
+    await _pumpUntilFound(tester, find.text('الآن'));
 
     await tester.tap(find.text('العبادة').last);
     await _pumpTransition(tester);
