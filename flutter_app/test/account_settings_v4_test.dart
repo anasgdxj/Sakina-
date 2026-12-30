@@ -75,7 +75,7 @@ void main() {
               widget.properties.selected == true,
         );
 
-    expect(selectedSegment('Glass'), findsOneWidget);
+    expect(selectedSegment('زجاجي'), findsOneWidget);
     expect(find.text('نمط الأسطح'), findsNothing);
     expect(find.text('Glass surfaces'), findsNothing);
     expect(find.text('Flat surfaces'), findsNothing);
