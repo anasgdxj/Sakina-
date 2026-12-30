@@ -6,6 +6,7 @@ import 'package:sakeenah/core/theme/sakeenah_theme.dart';
 import 'package:sakeenah/design/sakeenah_v4_tokens.dart';
 import 'package:sakeenah/main.dart';
 import 'package:sakeenah/features/worship/worship_screen.dart';
+import 'package:sakeenah/features/provisions/provisions_screen.dart';
 import 'package:sakeenah/features/worship/zakat/zakat_calculator_screen.dart';
 import 'package:sakeenah/features/worship/quran/quran_reader_screen.dart';
 import 'package:sakeenah/features/worship/prayer/qibla_compass_screen.dart';
@@ -195,7 +196,11 @@ void main() {
 
     await tester.tap(find.text('الزاد').last);
     await _pumpTransition(tester);
-    await _pumpUntilFound(tester, find.text('من المكتبة'));
+    expect(find.byType(ProvisionsScreen), findsOneWidget);
+    for (var frame = 0; frame < 60 && find.text('من المكتبة').evaluate().isEmpty; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('من المكتبة'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -221,7 +226,11 @@ void main() {
 
     await tester.tap(find.text('الزاد').last);
     await _pumpTransition(tester);
-    await _pumpUntilFound(tester, find.text('من المكتبة'));
+    expect(find.byType(ProvisionsScreen), findsOneWidget);
+    for (var frame = 0; frame < 60 && find.text('من المكتبة').evaluate().isEmpty; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('من المكتبة'), findsOneWidget);
 
     await tester.tap(find.text('الآن').last);
     await _pumpTransition(tester);
