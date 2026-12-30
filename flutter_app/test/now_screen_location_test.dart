@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakeenah/core/bridge/android_native_bridge.dart';
 import 'package:sakeenah/design/sakeenah_v4_tokens.dart';
 import 'package:sakeenah/features/now/now_screen.dart';
+import 'package:sakeenah/features/now/now_day_repository.dart';
 
 const _nativeChannel = MethodChannel('com.aistudio.sakeenah/native');
 
@@ -21,6 +22,67 @@ const _prayerCalculation = <String, dynamic>{
   'currentLocalMinutes': 600,
   'utcOffsetMinutes': 180,
 };
+
+
+class _FixedNowDayRepository extends NowDayRepository {
+  @override
+  Future<NowDaySnapshot> load() async {
+    return const NowDaySnapshot(
+      prayers: <SakeenahPrayerMoment>[
+        SakeenahPrayerMoment(
+          id: 'FAJR',
+          nameArabic: 'الفجر',
+          nameEnglish: 'Fajr',
+          formattedTime: '05:00',
+          minuteOfDay: 300,
+        ),
+        SakeenahPrayerMoment(
+          id: 'SUNRISE',
+          nameArabic: 'الشروق',
+          nameEnglish: 'Sunrise',
+          formattedTime: '06:30',
+          minuteOfDay: 390,
+        ),
+        SakeenahPrayerMoment(
+          id: 'DHUHR',
+          nameArabic: 'الظهر',
+          nameEnglish: 'Dhuhr',
+          formattedTime: '12:30',
+          minuteOfDay: 750,
+        ),
+        SakeenahPrayerMoment(
+          id: 'ASR',
+          nameArabic: 'العصر',
+          nameEnglish: 'Asr',
+          formattedTime: '15:45',
+          minuteOfDay: 945,
+        ),
+        SakeenahPrayerMoment(
+          id: 'MAGHRIB',
+          nameArabic: 'المغرب',
+          nameEnglish: 'Maghrib',
+          formattedTime: '18:05',
+          minuteOfDay: 1085,
+        ),
+        SakeenahPrayerMoment(
+          id: 'ISHA',
+          nameArabic: 'العشاء',
+          nameEnglish: 'Isha',
+          formattedTime: '19:30',
+          minuteOfDay: 1170,
+        ),
+      ],
+      currentLocalMinutes: 600,
+      utcOffsetMinutes: 180,
+      cityName: 'Bucharest',
+      locationIsExplicit: true,
+      hijriDate: '١ رجب ١٤٤٨ هـ',
+      pagesReadToday: 2,
+      lastReadSurah: 1,
+      lastReadAyah: 1,
+    );
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,6 +105,7 @@ void main() {
     VoidCallback? onOpenQuran,
     VoidCallback? onOpenAdhkar,
     VoidCallback? onOpenMore,
+    NowDayRepository? repository,
   }) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_nativeChannel, (call) async {
@@ -88,6 +151,7 @@ void main() {
             onOpenMore: onOpenMore ?? () {},
             onOpenSettings: () {},
             onOpenPrayerTimes: onOpenPrayerTimes,
+            repository: repository,
           ),
         ),
       ),
@@ -158,6 +222,7 @@ void main() {
       onOpenQuran: () => openedQuran = true,
       onOpenAdhkar: () => openedAdhkar = true,
       onOpenMore: () => openedMore = true,
+      repository: _FixedNowDayRepository(),
     );
 
     expect(find.text('الصلاة التالية'), findsOneWidget,
