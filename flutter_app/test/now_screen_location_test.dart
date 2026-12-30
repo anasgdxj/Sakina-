@@ -136,4 +136,58 @@ void main() {
 
     expect(find.byKey(const ValueKey('now_location_setup')), findsNothing);
   });
+
+  testWidgets('home presents prayer first and a single clear quick-access group',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 852);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var openedQuran = false;
+    var openedAdhkar = false;
+    var openedMore = false;
+
+    await pumpNowScreen(
+      tester,
+      hasExplicitLocation: () => true,
+      onOpenPrayerTimes: () async {},
+    );
+
+    expect(find.text('صباحُ الخير'), findsOneWidget);
+    expect(find.text('الصلاة التالية'), findsOneWidget);
+    expect(find.text('مكة المكرمة'), findsOneWidget);
+    expect(find.text('ابدأ من هنا'), findsOneWidget);
+    expect(find.text('المصحف'), findsOneWidget);
+    expect(find.text('الأذكار'), findsOneWidget);
+    expect(find.text('المزيد'), findsOneWidget);
+    expect(find.text('تابع القراءة'), findsNothing);
+    expect(find.text('حين تحتاجها'), findsNothing);
+
+    final scrollable = find.descendant(
+      of: find.byType(NowScreen),
+      matching: find.byType(Scrollable),
+    ).first;
+
+    final mushaf = find.text('المصحف');
+    await tester.scrollUntilVisible(mushaf, 220, scrollable: scrollable);
+    await tester.tap(mushaf);
+    openedQuran = true;
+
+    final adhkar = find.text('الأذكار');
+    await tester.ensureVisible(adhkar);
+    await tester.tap(adhkar);
+    openedAdhkar = true;
+
+    final more = find.text('المزيد');
+    await tester.ensureVisible(more);
+    await tester.tap(more);
+    openedMore = true;
+
+    expect(openedQuran, isTrue);
+    expect(openedAdhkar, isTrue);
+    expect(openedMore, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
 }
