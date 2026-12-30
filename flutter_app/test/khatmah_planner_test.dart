@@ -91,6 +91,60 @@ void main() {
       expect(done.projectedFinishDate(now: day3), DateTime(2026, 12, 3));
     });
 
+    test('recalculates the daily goal from remaining days and pages', () {
+      final start = DateTime(2026, 12, 1);
+      final plan = KhatmahPlan(
+        targetDays: 30,
+        currentPage: 100,
+        startDate: start,
+      );
+
+      expect(
+        plan.recommendedPagesPerDay(now: DateTime(2026, 12, 1)),
+        17,
+      );
+      expect(
+        plan.recommendedPagesPerDay(now: DateTime(2026, 12, 11)),
+        26,
+      );
+      expect(
+        plan.recommendedPagesPerPrayer(now: DateTime(2026, 12, 11)),
+        6,
+      );
+      final prayerTargets = plan.recommendedPrayerPageTargets(
+        now: DateTime(2026, 12, 11),
+      );
+      expect(prayerTargets, <int>[6, 5, 5, 5, 5]);
+      expect(prayerTargets.reduce((sum, pages) => sum + pages), 26);
+      final firstDayTargets = plan.recommendedPrayerPageTargets(
+        now: DateTime(2026, 12, 1),
+      );
+      expect(firstDayTargets, <int>[4, 4, 3, 3, 3]);
+      expect(firstDayTargets.reduce((sum, pages) => sum + pages), 17);
+      expect(
+        plan.recommendedPagesForPrayer(0, now: DateTime(2026, 12, 11)),
+        6,
+      );
+      expect(
+        plan.recommendedPagesForPrayer(4, now: DateTime(2026, 12, 11)),
+        5,
+      );
+      expect(
+        () => plan.recommendedPagesForPrayer(5, now: DateTime(2026, 12, 11)),
+        throwsRangeError,
+      );
+      expect(
+        plan.daysRemaining(now: DateTime(2027, 1, 5)),
+        1,
+      );
+
+      final completed = plan.advanceByPages(504);
+      expect(
+        completed.recommendedPagesPerDay(now: DateTime(2026, 12, 11)),
+        0,
+      );
+    });
+
     test('advances safely and round-trips through JSON', () {
       final initial = KhatmahPlan(
         targetDays: 30,

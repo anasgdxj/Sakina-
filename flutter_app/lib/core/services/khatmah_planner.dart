@@ -81,6 +81,48 @@ class KhatmahPlan {
   /// Recommended pages per daily prayer (split across 5 prayers).
   int get pagesPerPrayer => math.max(1, (pagesPerDay / 5).ceil()).toInt();
 
+  /// Calendar days left in the selected plan, including today.
+  ///
+  /// Once the target date has passed, the value stays at one so the user gets
+  /// a clear catch-up target instead of a zero-day division or a broken plan.
+  int daysRemaining({DateTime? now}) =>
+      math.max(1, safeTargetDays - elapsedDays(now: now)).toInt();
+
+  /// Adaptive daily goal based on remaining pages and remaining plan days.
+  ///
+  /// This keeps the original plan pace while on schedule and gently recalculates
+  /// the required daily amount after missed days or a change in progress.
+  int recommendedPagesPerDay({DateTime? now}) {
+    if (isCompleted) return 0;
+    return (remainingPages / daysRemaining(now: now)).ceil();
+  }
+
+  /// Maximum recommended pages after one prayer, for compact summaries.
+  int recommendedPagesPerPrayer({DateTime? now}) {
+    final dailyGoal = recommendedPagesPerDay(now: now);
+    return dailyGoal == 0 ? 0 : (dailyGoal / 5).ceil();
+  }
+
+  /// Exact daily-goal allocation for a prayer index from 0 (Fajr) to 4 (Isha).
+  ///
+  /// The remainder is distributed one page at a time from the first prayer,
+  /// ensuring the five prayer targets always add up to the daily goal exactly.
+  int recommendedPagesForPrayer(int prayerIndex, {DateTime? now}) {
+    if (prayerIndex < 0 || prayerIndex >= 5) {
+      throw RangeError.range(prayerIndex, 0, 4, 'prayerIndex');
+    }
+    final dailyGoal = recommendedPagesPerDay(now: now);
+    if (dailyGoal == 0) return 0;
+    final basePages = dailyGoal ~/ 5;
+    final remainder = dailyGoal % 5;
+    return basePages + (prayerIndex < remainder ? 1 : 0);
+  }
+
+  /// All five exact prayer targets, in Fajr-to-Isha order.
+  List<int> recommendedPrayerPageTargets({DateTime? now}) =>
+      List<int>.generate(5, (index) => recommendedPagesForPrayer(index, now: now),
+          growable: false);
+
   /// Whether the Khatmah is finished.
   bool get isCompleted => remainingPages == 0;
 
