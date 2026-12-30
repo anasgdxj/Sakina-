@@ -170,6 +170,63 @@ class _NowScreenState extends State<NowScreen> {
     return '$hours h  $minutes min';
   }
 
+  @override
+  Widget build(BuildContext context) {
+    final palette = _palette;
+
+    if (_loading && _snapshot == null) return _loadingView();
+    if (_snapshot == null) return _errorView();
+
+    final snapshot = _snapshot!;
+    final next = _nextPrayer;
+    final progress = (_currentLocalMinutes / 1440).clamp(0.0, 1.0).toDouble();
+
+    return RefreshIndicator(
+      color: palette.copper,
+      onRefresh: _load,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 34),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                _topLine(snapshot),
+                const SizedBox(height: 25),
+                _homeGreeting(snapshot),
+                const SizedBox(height: 22),
+                if (next != null) _nextPrayerLine(next, progress) else _dayCycle(progress),
+                const SizedBox(height: 15),
+                _prayerTimeline(snapshot, next?.prayer.id),
+                if (!snapshot.locationIsExplicit) ...[
+                  const SizedBox(height: 16),
+                  _locationNote(),
+                ],
+                const SizedBox(height: 30),
+                _quickAccess(snapshot),
+                const SizedBox(height: 30),
+                _sectionLabel(_isArabic ? 'وردك اليوم' : 'TODAY’S PRACTICE'),
+                const SizedBox(height: 14),
+                _dailyWirdLine(snapshot),
+                const SizedBox(height: 24),
+                _dailyVerseCard(),
+                if (_error != null) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    _error!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: SakeenahV4Type.meta(palette).copyWith(color: palette.negative),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _homeGreeting(NowDaySnapshot snapshot) {
     final palette = _palette;
     final greeting = _currentLocalMinutes < 720
@@ -892,41 +949,6 @@ class _NowScreenState extends State<NowScreen> {
           style: SakeenahV4Type.meta(palette),
         ),
       ],
-    );
-  }
-
-) {
-    final palette = _palette;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 15),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 36,
-              child: Icon(icon, size: 21, color: accent),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: SakeenahV4Type.body(palette).copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: SakeenahV4Type.meta(palette)),
-                ],
-              ),
-            ),
-            Icon(
-              _isArabic ? Icons.arrow_back_ios_new_rounded : Icons.arrow_forward_ios_rounded,
-              size: 15,
-              color: palette.inkFaint,
-            ),
-          ],
-        ),
-      ),
     );
   }
 
