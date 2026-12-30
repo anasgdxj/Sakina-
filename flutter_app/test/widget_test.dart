@@ -409,15 +409,26 @@ void main() {
       await tester.tap(target);
       await _pumpUntilFound(tester, find.byType(screenType));
       if (label == 'التسبيح') {
-        await _pumpUntilFound(
-          tester,
-          find.text('حلقة الذكر'),
-          maxFrames: 60,
+        final tasbihRoute = find.byWidgetPredicate(
+          (widget) =>
+              widget is SakeenahAdhkarScreen &&
+              widget.initialCategory == 'TASBIH',
+          description: 'Adhkar route opened directly in tasbih mode',
         );
-        await _pumpUntilFound(
-          tester,
-          find.text('٣٣'),
-          maxFrames: 30,
+        await _pumpUntilFound(tester, tasbihRoute, maxFrames: 60);
+        expect(
+          find.descendant(
+            of: tasbihRoute,
+            matching: find.text('حلقة الذكر'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: tasbihRoute,
+            matching: find.text('٣٣'),
+          ),
+          findsOneWidget,
         );
       }
       if (screenType == FloatingAdhkarScreen) {
