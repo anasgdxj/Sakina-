@@ -176,12 +176,8 @@ class _NowScreenState extends State<NowScreen> {
   Widget build(BuildContext context) {
     final palette = _palette;
 
-    if (_loading && _snapshot == null) {
-      return _loadingView();
-    }
-    if (_snapshot == null) {
-      return _errorView();
-    }
+    if (_loading && _snapshot == null) return _loadingView();
+    if (_snapshot == null) return _errorView();
 
     final snapshot = _snapshot!;
     final next = _nextPrayer;
@@ -194,58 +190,30 @@ class _NowScreenState extends State<NowScreen> {
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 28),
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 34),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 _topLine(snapshot),
-                const SizedBox(height: 24),
-                _dateHeader(snapshot),
-                const SizedBox(height: 24),
-                _continueReadingCard(snapshot),
+                const SizedBox(height: 25),
+                _homeGreeting(snapshot),
+                const SizedBox(height: 22),
+                if (next != null) _nextPrayerLine(next, progress) else _dayCycle(progress),
+                const SizedBox(height: 15),
+                _prayerTimeline(snapshot, next?.prayer.id),
                 if (!snapshot.locationIsExplicit) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   _locationNote(),
                 ],
-                const SizedBox(height: 12),
-                if (next != null)
-                  _nextPrayerLine(next, progress)
-                else
-                  _dayCycle(progress),
-                const SizedBox(height: 12),
-                _prayerTimeline(snapshot, next?.prayer.id),
-                const SizedBox(height: 24),
-                _divider(),
-                const SizedBox(height: 23),
-                _sectionLabel(_sectionHeading(_isArabic ? 'مساحتك اليوم' : 'Your day')),
-                const SizedBox(height: 12),
+                const SizedBox(height: 30),
+                _quickAccess(snapshot),
+                const SizedBox(height: 30),
+                _sectionLabel(_isArabic ? 'وردك اليوم' : 'TODAY’S PRACTICE'),
+                const SizedBox(height: 14),
                 _dailyWirdLine(snapshot),
-                const SizedBox(height: 12),
-                _dailyVerseCard(),
                 const SizedBox(height: 24),
-                _divider(),
-                const SizedBox(height: 22),
-                _sectionLabel(_isArabic ? 'حين تحتاجها' : 'Close at hand'),
-                const SizedBox(height: 12),
-                _actionRow(
-                  icon: Icons.menu_book_rounded,
-                  title: _isArabic ? 'تابع من موضع قراءتك' : 'Continue your reading',
-                  subtitle: _readingSubtitle(snapshot),
-                  accent: palette.mineral,
-                  onTap: widget.onOpenQuran,
-                ),
-                _divider(indent: 52),
-                _actionRow(
-                  icon: Icons.spa_outlined,
-                  title: _isArabic ? 'أذكار تناسب هذا الوقت' : 'Adhkar for this moment',
-                  subtitle: _currentLocalMinutes < 10 * 60
-                      ? (_isArabic ? 'أذكار الصباح وما بعد الصلاة' : 'Morning and post-prayer remembrance')
-                      : (_isArabic ? 'أذكار المساء والسكينة' : 'Evening remembrance and calm'),
-                  accent: palette.copper,
-                  onTap: widget.onOpenAdhkar,
-                ),
-                const SizedBox(height: 25),
+                _dailyVerseCard(),
                 if (_error != null) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Text(
                     _error!,
                     maxLines: 2,
@@ -257,6 +225,136 @@ class _NowScreenState extends State<NowScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _homeGreeting(NowDaySnapshot snapshot) {
+    final palette = _palette;
+    final greeting = _currentLocalMinutes < 720
+        ? (_isArabic ? 'صباحُ الخير' : 'Good morning')
+        : _currentLocalMinutes < 1020
+            ? (_isArabic ? 'مساءُ النشاط' : 'Good afternoon')
+            : (_isArabic ? 'مساءُ السكينة' : 'Good evening');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _dateLine(_selectedLocalDate),
+          style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          greeting,
+          style: SakeenahV4Type.display(palette).copyWith(
+            fontSize: 31,
+            height: 1.2,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        if (snapshot.hijriDate != null && snapshot.hijriDate!.trim().isNotEmpty) ...[
+          const SizedBox(height: 5),
+          Text(
+            snapshot.hijriDate!,
+            style: SakeenahV4Type.body(palette).copyWith(color: palette.inkMuted),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _quickAccess(NowDaySnapshot snapshot) {
+    final palette = _palette;
+    final items = [
+      _HomeAction(
+        icon: Icons.menu_book_rounded,
+        title: _isArabic ? 'المصحف' : 'Mushaf',
+        subtitle: _readingSubtitle(snapshot),
+        color: palette.mineral,
+        onTap: widget.onOpenQuran,
+      ),
+      _HomeAction(
+        icon: Icons.spa_rounded,
+        title: _isArabic ? 'الأذكار' : 'Adhkar',
+        subtitle: _isArabic ? 'ذكر يناسب وقتك' : 'For this moment',
+        color: palette.copper,
+        onTap: widget.onOpenAdhkar,
+      ),
+      _HomeAction(
+        icon: Icons.grid_view_rounded,
+        title: _isArabic ? 'المزيد' : 'Explore',
+        subtitle: _isArabic ? 'بقية أدوات سكينة' : 'More from Sakeenah',
+        color: palette.inkMuted,
+        onTap: widget.onOpenMore,
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionLabel(_isArabic ? 'ابدأ من هنا' : 'QUICK ACCESS'),
+        const SizedBox(height: 13),
+        for (var index = 0; index < items.length; index++) ...[
+          _quickAccessTile(items[index]),
+          if (index != items.length - 1) const SizedBox(height: 9),
+        ],
+      ],
+    );
+  }
+
+  Widget _quickAccessTile(_HomeAction action) {
+    final palette = _palette;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: action.onTap,
+        borderRadius: BorderRadius.circular(19),
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 13, 14, 13),
+          decoration: BoxDecoration(
+            color: palette.surfaceRaised,
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: palette.line.withValues(alpha: 0.72)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 43,
+                height: 43,
+                decoration: BoxDecoration(
+                  color: action.color.withValues(alpha: palette.isDark ? 0.16 : 0.11),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(action.icon, color: action.color, size: 21),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      action.title,
+                      style: SakeenahV4Type.body(palette).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      action.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SakeenahV4Type.meta(palette),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                _isArabic ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                color: palette.inkFaint,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1118,6 +1216,22 @@ class _NowScreenState extends State<NowScreen> {
       ),
     );
   }
+}
+
+class _HomeAction {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _HomeAction({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+  });
 }
 
 class _NextPrayer {
