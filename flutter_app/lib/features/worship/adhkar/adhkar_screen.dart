@@ -103,6 +103,8 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
         _tasbihCount = (preferences.getInt('sakeenah_tasbih_session_count') ?? 0)
             .clamp(0, 98)
             .toInt();
+        _tasbihTarget =
+            preferences.getInt('sakeenah_tasbih_session_target') == 99 ? 99 : 33;
         _loading = false;
       });
     } catch (error) {
