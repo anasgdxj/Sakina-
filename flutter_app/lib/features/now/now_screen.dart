@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../../data/quran_asset_repository.dart';
+import '../../data/quran_tafsir_repository.dart';
 import '../../design/sakeenah_v4_tokens.dart';
 import 'now_day_repository.dart';
 
@@ -42,6 +43,7 @@ class _NowScreenState extends State<NowScreen> {
   NowDaySnapshot? _snapshot;
   List<OfflineAyah> _dailyVerses = const [];
   Map<int, String> _dailySurahNames = const {};
+  Map<int, int> _dailySurahAyahCounts = const {};
   bool _loading = true;
   String? _error;
   int _currentLocalMinutes = 0;
@@ -91,11 +93,15 @@ class _NowScreenState extends State<NowScreen> {
       final names = <int, String>{
         for (final surah in surahs) surah.number: surah.nameAr,
       };
+      final ayahCounts = <int, int>{
+        for (final surah in surahs) surah.number: surah.ayahCount,
+      };
       if (!mounted) return;
       setState(() {
         _snapshot = result;
         _dailyVerses = verses;
         _dailySurahNames = names;
+        _dailySurahAyahCounts = ayahCounts;
         _currentLocalMinutes = result.currentLocalMinutes;
         _selectedLocalDate = DateTime.now()
             .toUtc()
@@ -508,6 +514,16 @@ class _NowScreenState extends State<NowScreen> {
 
   Future<void> _showLocalTafsir(OfflineAyah verse, String surahName) {
     final palette = _palette;
+    final fallbackSurah = SakeenahOfflineCorpus.coreSurahs.firstWhere(
+      (surah) => surah.number == verse.surahNumber,
+      orElse: () => SakeenahOfflineCorpus.coreSurahs.first,
+    );
+    final tafsirFuture = QuranTafsirRepository.instance.loadAyahTafsir(
+      surahNumber: verse.surahNumber,
+      ayahNumber: verse.ayahNumber,
+      expectedAyahCount: _dailySurahAyahCounts[verse.surahNumber] ??
+          fallbackSurah.ayahCount,
+    );
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -545,14 +561,76 @@ class _NowScreenState extends State<NowScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text(
-                  verse.tafsirAr.isNotEmpty
-                      ? verse.tafsirAr
-                      : (_isArabic
-                          ? 'لا يتوفر شرح محلي لهذه الآية حتى الآن.'
-                          : 'An offline explanation is not available for this verse yet.'),
-                  textAlign: TextAlign.start,
-                  style: SakeenahV4Type.body(palette).copyWith(height: 1.9),
+                FutureBuilder<QuranTafsirEntry?>(
+                  future: tafsirFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: palette.copper,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              _isArabic ? 'جارٍ تحميل التفسير…' : 'Loading tafsir…',
+                              style: SakeenahV4Type.meta(palette),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    final entry = snapshot.data;
+                    if (snapshot.hasError || entry == null || entry.text.trim().isEmpty) {
+                      return Text(
+                        _isArabic
+                            ? 'التفسير غير متاح حالياً. إذا سبق تحميله فسيظهر دون اتصال.'
+                            : 'Tafsir is unavailable right now. Previously cached entries remain available offline.',
+                        textAlign: TextAlign.start,
+                        style: SakeenahV4Type.body(palette).copyWith(
+                          color: palette.inkMuted,
+                          height: 1.9,
+                        ),
+                      );
+                    }
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          entry.text,
+                          textDirection: TextDirection.rtl,
+                          textAlign: TextAlign.start,
+                          style: SakeenahV4Type.body(palette).copyWith(
+                            fontSize: 15,
+                            height: 1.9,
+                          ),
+                        ),
+                        if (entry.footnotes.trim().isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            entry.footnotes,
+                            textDirection: TextDirection.rtl,
+                            style: SakeenahV4Type.meta(palette),
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        Text(
+                          QuranTafsirRepository.sourceName,
+                          style: SakeenahV4Type.meta(palette).copyWith(
+                            color: palette.copper,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
