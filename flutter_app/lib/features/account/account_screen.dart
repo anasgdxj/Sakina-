@@ -312,7 +312,9 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
         elevation: 0,
         title: Text(_isArabic ? 'الحساب ومساحتك' : 'Account & space'),
       ),
-      body: SafeArea(
+      body: SakeenahV4Backdrop(
+        palette: palette,
+        child: SafeArea(
         child: ListView(
           padding: const EdgeInsetsDirectional.fromSTEB(22, 12, 22, 32),
           children: [
@@ -656,6 +658,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
