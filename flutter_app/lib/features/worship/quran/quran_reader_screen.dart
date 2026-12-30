@@ -883,29 +883,6 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
     );
   }
 
-  Widget _ayahMarker(int number, bool selected) {
-    final palette = _palette;
-    return Container(
-      width: 30,
-      height: 30,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: selected ? palette.copper : palette.line),
-        color: selected ? palette.copperSoft : Colors.transparent,
-      ),
-      child: Text(
-        '$number',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: selected ? palette.copper : palette.inkMuted,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-      ),
-    );
-  }
-
   Widget _readerFooter(OfflineSurah surah) {
     final palette = _palette;
     return AnimatedSwitcher(
