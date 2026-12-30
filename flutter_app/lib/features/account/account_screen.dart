@@ -431,16 +431,19 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             const SizedBox(height: 30),
             Text(_isArabic ? 'اللغة' : 'Language', style: SakeenahV4Type.section(palette)),
             const SizedBox(height: 8),
-            ...locales.map((entry) => RadioListTile<String>(
-                  value: entry.$1.languageCode,
-                  groupValue: _locale.languageCode,
-                  activeColor: palette.copper,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(entry.$2),
-                  onChanged: (_) {
-                    setState(() => _locale = entry.$1);
-                    widget.onLocaleChanged(entry.$1);
-                  },
+            ...locales.map((entry) => Material(
+                  type: MaterialType.transparency,
+                  child: RadioListTile<String>(
+                    value: entry.$1.languageCode,
+                    groupValue: _locale.languageCode,
+                    activeColor: palette.copper,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(entry.$2),
+                    onChanged: (_) {
+                      setState(() => _locale = entry.$1);
+                      widget.onLocaleChanged(entry.$1);
+                    },
+                  ),
                 )),
             const SizedBox(height: 18),
             Text(_isArabic ? 'المظهر' : 'Appearance', style: SakeenahV4Type.section(palette)),
@@ -452,15 +455,20 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               style: SakeenahV4Type.meta(palette),
             ),
             const SizedBox(height: 8),
-            ...themes.map((entry) => RadioListTile<SakeenahThemeMode>(
-                  value: entry.$1,
-                  groupValue: _themeMode == SakeenahThemeMode.system ? SakeenahThemeMode.glass : _themeMode,
-                  activeColor: palette.copper,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_isArabic ? entry.$2 : entry.$3),
-                  onChanged: (value) {
-                    if (value != null) _selectAppearance(value);
-                  },
+            ...themes.map((entry) => Material(
+                  type: MaterialType.transparency,
+                  child: RadioListTile<SakeenahThemeMode>(
+                    value: entry.$1,
+                    groupValue: _themeMode == SakeenahThemeMode.system
+                        ? SakeenahThemeMode.glass
+                        : _themeMode,
+                    activeColor: palette.copper,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_isArabic ? entry.$2 : entry.$3),
+                    onChanged: (value) {
+                      if (value != null) _selectAppearance(value);
+                    },
+                  ),
                 )),
             const SizedBox(height: 22),
             Text(
@@ -475,15 +483,18 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               style: SakeenahV4Type.meta(palette),
             ),
             const SizedBox(height: 6),
-            ...materialStyles.map((entry) => RadioListTile<SakeenahMaterialStyle>(
-                  value: entry.$1,
-                  groupValue: _materialStyle,
-                  activeColor: palette.copper,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_isArabic ? entry.$2 : entry.$3),
-                  onChanged: (value) {
-                    if (value != null) _selectMaterialStyle(value);
-                  },
+            ...materialStyles.map((entry) => Material(
+                  type: MaterialType.transparency,
+                  child: RadioListTile<SakeenahMaterialStyle>(
+                    value: entry.$1,
+                    groupValue: _materialStyle,
+                    activeColor: palette.copper,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_isArabic ? entry.$2 : entry.$3),
+                    onChanged: (value) {
+                      if (value != null) _selectMaterialStyle(value);
+                    },
+                  ),
                 )),
             const SizedBox(height: 28),
             Text(

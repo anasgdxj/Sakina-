@@ -27,7 +27,7 @@ void main() {
         final item = find.ancestor(
           of: find.text(label).last,
           matching: find.byType(Semantics),
-        ).first;
+        ).last;
         final node = tester.getSemantics(item);
         expect(node.label, label);
         expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
