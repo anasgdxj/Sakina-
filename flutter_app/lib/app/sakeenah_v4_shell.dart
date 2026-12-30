@@ -94,14 +94,17 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                   MaterialPageRoute<void>(
                     builder: (_) => Scaffold(
                       backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
-                      body: SafeArea(
-                        child: WorshipScreen(
-                          palette: palette,
-                          isArabic: _isArabic,
-                          materialStyle: widget.materialStyle,
-                          onOpenQuran: _openQuran,
-                          onOpenAdhkar: _openAdhkar,
-                          onOpenTasbih: _openTasbih,
+                      body: SakeenahV4Backdrop(
+                        palette: palette,
+                        child: SafeArea(
+                          child: WorshipScreen(
+                            palette: palette,
+                            isArabic: _isArabic,
+                            materialStyle: widget.materialStyle,
+                            onOpenQuran: _openQuran,
+                            onOpenAdhkar: _openAdhkar,
+                            onOpenTasbih: _openTasbih,
+                          ),
                         ),
                       ),
                     ),
@@ -120,10 +123,13 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                   MaterialPageRoute<void>(
                     builder: (_) => Scaffold(
                       backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
-                      body: SafeArea(
-                        child: ProvisionsScreen(
-                          palette: palette,
-                          isArabic: _isArabic,
+                      body: SakeenahV4Backdrop(
+                        palette: palette,
+                        child: SafeArea(
+                          child: ProvisionsScreen(
+                            palette: palette,
+                            isArabic: _isArabic,
+                          ),
                         ),
                       ),
                     ),
