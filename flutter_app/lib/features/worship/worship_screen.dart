@@ -169,7 +169,7 @@ class WorshipScreen extends StatelessWidget {
                 isArabic: isArabic,
                 onOpenDetails: onOpenTasbih,
               ),
-              const SizedBox(height: 27),
+              const SizedBox(height: 24),
               _sectionTitle(isArabic ? 'المواسم والأدوات' : 'Seasons & tools'),
               _featureRow(
                 icon: Icons.auto_awesome_rounded,
