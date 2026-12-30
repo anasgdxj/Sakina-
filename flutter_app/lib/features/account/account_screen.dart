@@ -300,9 +300,12 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     EdgeInsetsGeometry padding = const EdgeInsets.all(14),
   }) {
     final palette = _palette;
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
+    return SakeenahGlassBlur(
+      enabled: palette.isGlass,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
         color: palette.isGlass ? null : palette.surfaceRaised,
         gradient: palette.isGlass
             ? LinearGradient(
@@ -338,7 +341,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                     ),
                   ],
       ),
-      child: child,
+        child: child,
+      ),
     );
   }
 
@@ -450,13 +454,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               style: SakeenahV4Type.body(palette).copyWith(color: palette.inkMuted),
             ),
             const SizedBox(height: 22),
-            Container(
+            _settingsGroup(
               padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: palette.surfaceRaised,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: palette.line),
-              ),
               child: Row(
                 children: [
                   CircleAvatar(
@@ -611,22 +610,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               style: SakeenahV4Type.section(palette),
             ),
             const SizedBox(height: 8),
-            Container(
+            _settingsGroup(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: palette.surfaceRaised,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: palette.line),
-                boxShadow: palette.isDark
-                    ? const []
-                    : [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.035),
-                          blurRadius: 12,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-              ),
               child: Row(
                 children: [
                   Icon(Icons.notifications_active_outlined, color: palette.mineral),
@@ -678,22 +663,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               style: SakeenahV4Type.section(palette),
             ),
             const SizedBox(height: 8),
-            Container(
+            _settingsGroup(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: palette.surfaceRaised,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: palette.line),
-                boxShadow: palette.isDark
-                    ? const []
-                    : [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.035),
-                          blurRadius: 12,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-              ),
               child: Column(
                 children: [
                   Row(
