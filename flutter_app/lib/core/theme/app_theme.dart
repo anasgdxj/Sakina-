@@ -1,110 +1,183 @@
 import 'package:flutter/material.dart';
 
-import 'app_colors.dart';
-import 'app_text_styles.dart';
-
 abstract final class AppTheme {
+  static const Color _lightCanvas = Color(0xFFFBFBFD);
+  static const Color _lightSurface = Color(0xFFFFFFFF);
+  static const Color _lightInk = Color(0xFF1D1D1F);
+  static const Color _lightMuted = Color(0xFF515154);
+  static const Color _lightLine = Color(0x14000000);
+  static const Color _lightAccent = Color(0xFF7C5E2C);
+
+  static const Color _darkCanvas = Color(0xFF080B14);
+  static const Color _darkSurface = Color(0xFF12141A);
+  static const Color _darkInk = Color(0xFFF5F5F7);
+  static const Color _darkMuted = Color(0xB8EBF0FC);
+  static const Color _darkLine = Color(0x17FFFFFF);
+  static const Color _darkAccent = Color(0xFFE8CFA0);
+
   static final ThemeData light = _build(Brightness.light);
   static final ThemeData dark = _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final background = isDark ? AppColors.darkBackground : AppColors.lightBackground;
-    final surface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final text = isDark ? AppColors.darkText : AppColors.lightText;
-    final muted = isDark ? AppColors.darkMutedText : AppColors.lightMutedText;
-    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.navy,
+    final canvas = isDark ? _darkCanvas : _lightCanvas;
+    final surface = isDark ? _darkSurface : _lightSurface;
+    final ink = isDark ? _darkInk : _lightInk;
+    final muted = isDark ? _darkMuted : _lightMuted;
+    final line = isDark ? _darkLine : _lightLine;
+    final accent = isDark ? _darkAccent : _lightAccent;
+    final scheme = ColorScheme.fromSeed(
+      seedColor: accent,
       brightness: brightness,
     ).copyWith(
-      primary: AppColors.gold,
-      onPrimary: AppColors.navy,
-      primaryContainer: AppColors.navy,
-      onPrimaryContainer: AppColors.ivory,
-      secondary: AppColors.navySecondary,
-      onSecondary: AppColors.ivory,
-      secondaryContainer: isDark ? AppColors.darkRaisedSurface : AppColors.ivory,
-      onSecondaryContainer: AppColors.navy,
+      primary: accent,
+      onPrimary: isDark ? _darkCanvas : Colors.white,
+      secondary: accent,
+      onSecondary: isDark ? _darkCanvas : Colors.white,
       surface: surface,
-      onSurface: text,
-      outline: border,
-      error: AppColors.error,
-      onError: Colors.white,
+      onSurface: ink,
+      outline: line,
+      outlineVariant: line,
+      surfaceTint: Colors.transparent,
     );
+
+    final baseTextTheme = ThemeData(
+      brightness: brightness,
+      fontFamily: 'IBMPlexSansArabic',
+    ).textTheme;
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: background,
-      textTheme: AppTextStyles.textTheme(brightness),
-      iconTheme: IconThemeData(color: isDark ? AppColors.gold : AppColors.navy),
-      dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
+      colorScheme: scheme,
+      fontFamily: 'IBMPlexSansArabic',
+      scaffoldBackgroundColor: canvas,
+      canvasColor: canvas,
+      cardColor: surface,
+      dividerColor: line,
+      splashFactory: InkSparkle.splashFactory,
+      textTheme: baseTextTheme.apply(
+        bodyColor: ink,
+        displayColor: ink,
+      ),
       appBarTheme: AppBarTheme(
-        backgroundColor: background,
-        foregroundColor: text,
+        backgroundColor: canvas,
+        foregroundColor: ink,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: AppTextStyles.heading(fontSize: 20, color: text, weight: FontWeight.w800),
+        titleTextStyle: TextStyle(
+          fontFamily: 'IBMPlexSansArabic',
+          color: ink,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: line, width: 1),
+        ),
+      ),
+      dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: surface,
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: line),
+        ),
+        titleTextStyle: TextStyle(
+          fontFamily: 'IBMPlexSansArabic',
+          color: ink,
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+        ),
+        contentTextStyle: TextStyle(
+          fontFamily: 'IBMPlexSansArabic',
+          color: muted,
+          fontSize: 14,
+          height: 1.65,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.navy,
-          foregroundColor: AppColors.ivory,
-          disabledBackgroundColor: muted.withValues(alpha: 0.25),
-          disabledForegroundColor: muted,
-          minimumSize: const Size(64, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: AppTextStyles.heading(fontSize: 15, color: AppColors.ivory, weight: FontWeight.w700),
+          backgroundColor: accent,
+          foregroundColor: isDark ? _darkCanvas : Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle: const TextStyle(
+            fontFamily: 'IBMPlexSansArabic',
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: text,
-          minimumSize: const Size(64, 48),
-          side: BorderSide(color: border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: AppTextStyles.heading(fontSize: 15, color: text),
+          foregroundColor: ink,
+          side: BorderSide(color: line),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle: const TextStyle(
+            fontFamily: 'IBMPlexSansArabic',
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: isDark ? AppColors.gold : AppColors.navySecondary,
-          textStyle: AppTextStyles.heading(fontSize: 14),
+          foregroundColor: accent,
+          textStyle: const TextStyle(
+            fontFamily: 'IBMPlexSansArabic',
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        hintStyle: AppTextStyles.body(color: muted),
-        labelStyle: AppTextStyles.body(color: muted),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: border)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: border)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppColors.gold, width: 1.5)),
-      ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: isDark ? AppColors.darkRaisedSurface : AppColors.navy,
-        contentTextStyle: AppTextStyles.body(color: AppColors.ivory),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        hintStyle: TextStyle(color: muted),
+        labelStyle: TextStyle(color: muted),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: accent, width: 1.4),
+        ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: AppColors.gold,
-        linearTrackColor: isDark ? AppColors.darkRaisedSurface : AppColors.ivory,
-        circularTrackColor: isDark ? AppColors.darkRaisedSurface : AppColors.ivory,
+        color: accent,
+        linearTrackColor: line,
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return AppColors.gold;
-          return isDark ? AppColors.darkMutedText : AppColors.lightMutedText;
-        }),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? accent : muted,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? accent.withValues(alpha: 0.26)
+              : line,
+        ),
       ),
-      visualDensity: VisualDensity.standard,
-      materialTapTargetSize: MaterialTapTargetSize.padded,
     );
   }
 }
