@@ -84,25 +84,10 @@ class _NowScreenState extends State<NowScreen> {
       });
     }
     try {
-      final results = await Future.wait<dynamic>([
-        _repository.load(),
-        QuranAssetRepository.load().catchError((_) => <OfflineSurah>[]),
-      ]);
-      final result = results[0] as NowDaySnapshot;
-      final surahs = results[1] as List<OfflineSurah>;
-      final verses = surahs.expand((surah) => surah.ayahs).toList(growable: false);
-      final names = <int, String>{
-        for (final surah in surahs) surah.number: surah.nameAr,
-      };
-      final ayahCounts = <int, int>{
-        for (final surah in surahs) surah.number: surah.ayahCount,
-      };
+      final result = await _repository.load();
       if (!mounted) return;
       setState(() {
         _snapshot = result;
-        _dailyVerses = verses;
-        _dailySurahNames = names;
-        _dailySurahAyahCounts = ayahCounts;
         _currentLocalMinutes = result.currentLocalMinutes;
         _selectedLocalDate = DateTime.now()
             .toUtc()
@@ -115,6 +100,26 @@ class _NowScreenState extends State<NowScreen> {
         _error = error.toString();
         _loading = false;
       });
+      return;
+    }
+
+    try {
+      final surahs = await QuranAssetRepository.load();
+      final verses = surahs.expand((surah) => surah.ayahs).toList(growable: false);
+      final names = <int, String>{
+        for (final surah in surahs) surah.number: surah.nameAr,
+      };
+      final ayahCounts = <int, int>{
+        for (final surah in surahs) surah.number: surah.ayahCount,
+      };
+      if (!mounted) return;
+      setState(() {
+        _dailyVerses = verses;
+        _dailySurahNames = names;
+        _dailySurahAyahCounts = ayahCounts;
+      });
+    } catch (_) {
+      // Keep the bundled offline corpus as the daily-verse fallback.
     }
   }
 
