@@ -126,12 +126,16 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
       );
 
   void _openSettings() {
+    final palette = _currentPalette();
+    final effectiveMaterialStyle = palette.isGlass
+        ? SakeenahMaterialStyle.glass
+        : SakeenahMaterialStyle.flat;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SakeenahAccountScreen(
           locale: widget.locale,
           themeMode: widget.themeMode,
-          materialStyle: widget.materialStyle,
+          materialStyle: effectiveMaterialStyle,
           onMaterialStyleChanged: widget.onMaterialStyleChanged,
           onLocaleChanged: widget.onLocaleChanged,
           onThemeModeChanged: widget.onThemeModeChanged,
@@ -157,7 +161,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
         builder: (_) => SakeenahQuranReaderScreen(
           palette: _currentPalette(),
           isArabic: _isArabic,
-          materialStyle: widget.materialStyle,
+          materialStyle: effectiveMaterialStyle,
         ),
       ),
     );
@@ -180,12 +184,15 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   @override
   Widget build(BuildContext context) {
     final palette = _currentPalette();
+    final effectiveMaterialStyle = palette.isGlass
+        ? SakeenahMaterialStyle.glass
+        : SakeenahMaterialStyle.flat;
     final wideLayout = MediaQuery.sizeOf(context).width >= 900;
     final navigation = _WorldDock(
       selected: _world,
       palette: palette,
       isArabic: _isArabic,
-      materialStyle: widget.materialStyle,
+      materialStyle: effectiveMaterialStyle,
       vertical: wideLayout,
       onSelect: (world) => setState(() => _world = world),
     );
@@ -221,7 +228,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                           NowScreen(
                             palette: palette,
                             isArabic: _isArabic,
-                            materialStyle: widget.materialStyle,
+                            materialStyle: effectiveMaterialStyle,
                             onOpenQuran: _openQuran,
                             onOpenAdhkar: _openAdhkar,
                             onOpenMore: () => setState(
@@ -233,7 +240,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                           WorshipScreen(
                             palette: palette,
                             isArabic: _isArabic,
-                            materialStyle: widget.materialStyle,
+                            materialStyle: effectiveMaterialStyle,
                             onOpenQuran: _openQuran,
                             onOpenAdhkar: _openAdhkar,
                             onOpenTasbih: _openTasbih,
@@ -254,7 +261,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                                   constraints: const BoxConstraints(maxWidth: 560),
                                   child: SakeenahAudioMiniIsland(
                                     palette: palette,
-                                    materialStyle: widget.materialStyle,
+                                    materialStyle: effectiveMaterialStyle,
                                     isArabic: _isArabic,
                                     surahNumber: _audioInteger('activeSurahNumber'),
                                     ayahNumber: _audioInteger('activeAyahNumber'),
@@ -408,7 +415,7 @@ class _WorldDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isGlass = materialStyle == SakeenahMaterialStyle.glass;
+    final isGlass = palette.isGlass;
     final radius = BorderRadius.circular(isGlass ? 25 : 18);
     final dock = Container(
       margin: vertical
