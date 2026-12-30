@@ -5,10 +5,13 @@ on:
     branches:
       - ci/source-only-validation-20261228
       - redesign/sakeenah-product-v4-20261228
+      - redesign/sakinah-apple-three-mode-20261230
       - feature/ramadan-world
+      - feature/sakinah-practical-improvements-20261231
   pull_request:
     branches:
       - integration/ai-work-consolidated-source-only
+      - redesign/sakinah-apple-three-mode-20261230
   workflow_dispatch:
 
 permissions:
