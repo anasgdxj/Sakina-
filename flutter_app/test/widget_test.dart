@@ -205,6 +205,8 @@ void main() {
 
   testWidgets('migration failure never blocks the three Sakeenah worlds',
       (tester) async {
+    final semanticsHandle = tester.ensureSemantics();
+    addTearDown(semanticsHandle.dispose);
     _failLegacyMigration = true;
 
     await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
