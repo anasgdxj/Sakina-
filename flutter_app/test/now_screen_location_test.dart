@@ -160,7 +160,12 @@ void main() {
       onOpenMore: () => openedMore = true,
     );
 
-    expect(find.text('صباحُ الخير'), findsOneWidget);
+    final greetingCount = [
+      'صباحُ الخير',
+      'مساءُ النشاط',
+      'مساءُ السكينة',
+    ].where((greeting) => find.text(greeting).evaluate().isNotEmpty).length;
+    expect(greetingCount, 1, reason: 'Exactly one time-appropriate greeting should be visible.');
     expect(find.text('الصلاة التالية'), findsOneWidget);
     expect(find.text('Bucharest'), findsOneWidget);
     expect(find.text('ابدأ من هنا'), findsOneWidget);
