@@ -13,7 +13,7 @@ import '../features/worship/prayer/prayer_times_screen.dart';
 import '../features/worship/quran/quran_reader_screen.dart';
 import '../features/worship/worship_screen.dart';
 
-enum SakeenahWorld { now, worship, provisions }
+enum SakeenahWorld { home, quran, dhikr, prayer }
 
 class SakeenahV4Shell extends StatefulWidget {
   final Locale locale;
@@ -68,15 +68,77 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
     );
   }
 
-  Future<void> _openPrayerTimes() async {
-    await Navigator.of(context).push(
+  void _openMoreTools() {
+    final palette = _currentPalette();
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PrayerTimesScreen(
-          palette: _currentPalette(),
-          isArabic: _isArabic,
+        builder: (routeContext) => Scaffold(
+          backgroundColor: palette.canvas,
+          appBar: AppBar(
+            backgroundColor: palette.canvas,
+            foregroundColor: palette.ink,
+            elevation: 0,
+            title: Text(_isArabic ? 'المزيد من الأدوات' : 'More tools'),
+          ),
+          body: ListView(
+            padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 28),
+            children: [
+              _MoreToolTile(
+                palette: palette,
+                icon: Icons.volunteer_activism_outlined,
+                title: _isArabic ? 'مساحة العبادة' : 'Worship',
+                subtitle: _isArabic
+                    ? 'الختمة والحفظ والتقويم والقبلة وسائر الأدوات'
+                    : 'Khatmah, memorization, calendar, Qibla and more',
+                onTap: () => Navigator.of(routeContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => Scaffold(
+                      backgroundColor: palette.canvas,
+                      body: SafeArea(
+                        child: WorshipScreen(
+                          palette: palette,
+                          isArabic: _isArabic,
+                          materialStyle: widget.materialStyle,
+                          onOpenQuran: _openQuran,
+                          onOpenAdhkar: _openAdhkar,
+                          onOpenTasbih: _openTasbih,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              _MoreToolTile(
+                palette: palette,
+                icon: Icons.auto_stories_outlined,
+                title: _isArabic ? 'الزاد والمكتبة' : 'Library',
+                subtitle: _isArabic
+                    ? 'المعرفة والمحتوى الإسلامي والأدوات المساندة'
+                    : 'Islamic knowledge, content and companion tools',
+                onTap: () => Navigator.of(routeContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => Scaffold(
+                      backgroundColor: palette.canvas,
+                      body: SafeArea(
+                        child: ProvisionsScreen(
+                          palette: palette,
+                          isArabic: _isArabic,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  Future<void> _openPrayerTimes() async {
+    setState(() => _world = SakeenahWorld.prayer);
   }
 
   void _openQuran() {
@@ -132,18 +194,21 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                     materialStyle: widget.materialStyle,
                     onOpenQuran: _openQuran,
                     onOpenAdhkar: _openAdhkar,
+                    onOpenMore: _openMoreTools,
                     onOpenSettings: _openSettings,
                     onOpenPrayerTimes: _openPrayerTimes,
                   ),
-                  WorshipScreen(
+                  SakeenahQuranReaderScreen(
                     palette: palette,
                     isArabic: _isArabic,
                     materialStyle: widget.materialStyle,
-                    onOpenQuran: _openQuran,
-                    onOpenAdhkar: _openAdhkar,
-                    onOpenTasbih: _openTasbih,
                   ),
-                  ProvisionsScreen(
+                  SakeenahAdhkarScreen(
+                    palette: palette,
+                    isArabic: _isArabic,
+                    initialCategory: 'ALL',
+                  ),
+                  PrayerTimesScreen(
                     palette: palette,
                     isArabic: _isArabic,
                   ),
@@ -240,6 +305,62 @@ class _MigrationNotice extends StatelessWidget {
   }
 }
 
+class _MoreToolTile extends StatelessWidget {
+  final SakeenahV4Palette palette;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _MoreToolTile({
+    required this.palette,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: palette.surfaceRaised,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: palette.copperSoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: palette.copper),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: SakeenahV4Type.section(palette).copyWith(fontSize: 16)),
+                    const SizedBox(height: 3),
+                    Text(subtitle, style: SakeenahV4Type.meta(palette)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_left_rounded, color: palette.inkFaint),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _WorldDock extends StatelessWidget {
   final SakeenahWorld selected;
   final SakeenahV4Palette palette;
@@ -257,72 +378,105 @@ class _WorldDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
-      switchInCurve: Curves.easeInOutCubic,
-      switchOutCurve: Curves.easeInOutCubic,
-      child: Container(
-        key: ValueKey(materialStyle),
-      margin: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 8),
+    final isGlass = materialStyle == SakeenahMaterialStyle.glass;
+    final radius = BorderRadius.circular(isGlass ? 25 : 18);
+    final dock = Container(
+      margin: EdgeInsetsDirectional.fromSTEB(
+        isGlass ? 12 : 0,
+        isGlass ? 0 : 0,
+        isGlass ? 12 : 0,
+        isGlass ? 8 : 0,
+      ),
       decoration: BoxDecoration(
-        color: materialStyle == SakeenahMaterialStyle.flat ? palette.canvas : null,
-        gradient: materialStyle == SakeenahMaterialStyle.glass
-            ? LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+        color: isGlass ? null : palette.surfaceRaised,
+        gradient: isGlass
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
                 colors: [
-                  palette.surfaceRaised.withValues(alpha: 0.92),
-                  palette.surfaceRaised.withValues(alpha: 0.72),
+                  Color(0xEFFFFFFF),
+                  Color(0xC9F4F8FA),
                 ],
               )
             : null,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: palette.line.withValues(alpha: 0.9), width: 0.7),
-        boxShadow: materialStyle == SakeenahMaterialStyle.glass
-            ? [BoxShadow(color: palette.ink.withValues(alpha: 0.07), blurRadius: 24, offset: const Offset(0, 7))]
+        borderRadius: radius,
+        border: Border.all(
+          color: isGlass ? const Color(0xCFFFFFFF) : palette.line,
+          width: 1,
+        ),
+        boxShadow: isGlass
+            ? [
+                BoxShadow(
+                  color: const Color(0xFF536C79).withValues(alpha: 0.13),
+                  blurRadius: 26,
+                  offset: const Offset(0, 8),
+                ),
+              ]
             : const [],
       ),
       clipBehavior: Clip.antiAlias,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(
-          sigmaX: materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
-          sigmaY: materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
-        ),
-        child: SafeArea(
+      child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
+          padding: EdgeInsetsDirectional.fromSTEB(
+            isGlass ? 9 : 10,
+            7,
+            isGlass ? 9 : 10,
+            7,
+          ),
           child: Row(
             children: [
               _WorldDockItem(
-                world: SakeenahWorld.now,
-                selected: selected == SakeenahWorld.now,
+                world: SakeenahWorld.home,
+                selected: selected == SakeenahWorld.home,
                 palette: palette,
-                label: isArabic ? 'الآن' : 'Now',
-                icon: Icons.schedule_rounded,
+                label: isArabic ? 'الرئيسية' : 'Home',
+                icon: Icons.home_outlined,
+                selectedIcon: Icons.home_rounded,
                 onTap: onSelect,
               ),
               _WorldDockItem(
-                world: SakeenahWorld.worship,
-                selected: selected == SakeenahWorld.worship,
+                world: SakeenahWorld.quran,
+                selected: selected == SakeenahWorld.quran,
                 palette: palette,
-                label: isArabic ? 'العبادة' : 'Worship',
-                icon: Icons.menu_book_rounded,
+                label: isArabic ? 'المصحف' : 'Quran',
+                icon: Icons.menu_book_outlined,
+                selectedIcon: Icons.menu_book_rounded,
                 onTap: onSelect,
               ),
               _WorldDockItem(
-                world: SakeenahWorld.provisions,
-                selected: selected == SakeenahWorld.provisions,
+                world: SakeenahWorld.dhikr,
+                selected: selected == SakeenahWorld.dhikr,
                 palette: palette,
-                label: isArabic ? 'الزاد' : 'Provisions',
-                icon: Icons.local_library_outlined,
+                label: isArabic ? 'الذّكر' : 'Dhikr',
+                icon: Icons.spa_outlined,
+                selectedIcon: Icons.spa_rounded,
+                onTap: onSelect,
+              ),
+              _WorldDockItem(
+                world: SakeenahWorld.prayer,
+                selected: selected == SakeenahWorld.prayer,
+                palette: palette,
+                label: isArabic ? 'المواقيت' : 'Prayer',
+                icon: Icons.schedule_outlined,
+                selectedIcon: Icons.schedule_rounded,
                 onTap: onSelect,
               ),
             ],
           ),
         ),
-        ),
       ),
+    );
+
+    if (!isGlass) {
+      return dock;
+    }
+
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+        child: dock,
       ),
     );
   }
@@ -334,6 +488,7 @@ class _WorldDockItem extends StatelessWidget {
   final SakeenahV4Palette palette;
   final String label;
   final IconData icon;
+  final IconData selectedIcon;
   final ValueChanged<SakeenahWorld> onTap;
 
   const _WorldDockItem({
@@ -342,55 +497,75 @@ class _WorldDockItem extends StatelessWidget {
     required this.palette,
     required this.label,
     required this.icon,
+    required this.selectedIcon,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final foreground = selected ? palette.copper : palette.inkMuted;
+    final isGlass = !palette.isDark &&
+        palette.canvas == SakeenahV4Palette.glass.canvas;
     return Expanded(
-      child: Semantics(
-        label: label,
-        button: true,
-        selected: selected,
-        onTap: () => onTap(world),
-        child: ExcludeSemantics(
-          child: InkWell(
-            excludeFromSemantics: true,
-            onTap: () => onTap(world),
-            borderRadius: BorderRadius.circular(9),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 20, color: foreground),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontFamily: SakeenahV4Type.arabic,
-                      color: foreground,
-                      fontSize: 11,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+      child: Focus(
+        child: Builder(
+          builder: (context) {
+            final focused = Focus.of(context).hasFocus;
+            return Semantics(
+              label: label,
+              button: true,
+              selected: selected,
+              onTap: () => onTap(world),
+              child: AnimatedContainer(
+                duration: MediaQuery.maybeOf(context)?.disableAnimations == true
+                    ? Duration.zero
+                    : const Duration(milliseconds: 240),
+                curve: Curves.easeOutBack,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? palette.copperSoft
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(isGlass ? 16 : 13),
+                  border: Border.all(
+                    color: focused ? palette.copper : Colors.transparent,
+                    width: 1.5,
+                  ),
+                ),
+                child: InkWell(
+                  onTap: () => onTap(world),
+                  borderRadius: BorderRadius.circular(isGlass ? 16 : 13),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          selected ? selectedIcon : icon,
+                          size: 21,
+                          color: foreground,
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: SakeenahV4Type.arabic,
+                              color: foreground,
+                              fontSize: 10.5,
+                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  AnimatedContainer(
-                    duration: MediaQuery.maybeOf(context)?.disableAnimations == true
-                        ? Duration.zero
-                        : const Duration(milliseconds: 250),
-                    width: selected ? 19 : 4,
-                    height: 2,
-                    decoration: BoxDecoration(
-                      color: selected ? palette.copper : palette.line,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
