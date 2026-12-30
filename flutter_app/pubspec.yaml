@@ -49,6 +49,9 @@ flutter:
         - asset: assets/fonts/Amiri-Regular.ttf
         - asset: assets/fonts/Amiri-Bold.ttf
           weight: 700
+    - family: KFGQPC Hafs V3
+      fonts:
+        - asset: assets/fonts/KFGQPC-Hafs-V30.ttf
   assets:
     - assets/quran/quran-uthmani.txt
     - assets/quran/quran-metadata.xml
