@@ -400,7 +400,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
         : next.time.difference(DateTime.now().toUtc());
 
     return Scaffold(
-      backgroundColor: palette.canvas,
+      backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
       body: SafeArea(
         child: RefreshIndicator(
           color: palette.copper,
@@ -839,7 +839,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   Widget _errorView() {
     final palette = _palette;
     return Scaffold(
-      backgroundColor: palette.canvas,
+      backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
       body: SafeArea(
         child: Center(
           child: Padding(
