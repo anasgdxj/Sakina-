@@ -245,6 +245,7 @@ class _NowScreenState extends State<NowScreen> {
         const SizedBox(height: 7),
         Text(
           greeting,
+          key: const ValueKey('now_home_greeting'),
           style: SakeenahV4Type.display(palette).copyWith(
             fontSize: 31,
             height: 1.2,
