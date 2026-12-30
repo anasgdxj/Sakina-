@@ -8,6 +8,7 @@ import '../../core/widgets/section_title.dart';
 
 import '../../data/islamic_library_catalog.dart';
 import '../../design/sakeenah_v4_tokens.dart';
+import '../../ui/widgets/sanctuary_dock_clearance.dart';
 
 String _classificationLabel(String classification, bool isArabic) {
   if (isArabic) {
@@ -99,7 +100,12 @@ class _ProvisionsScreenState extends State<ProvisionsScreen> {
           physics: const BouncingScrollPhysics(),
           slivers: [
             SliverPadding(
-              padding: const EdgeInsetsDirectional.fromSTEB(22, 24, 22, 28),
+              padding: EdgeInsetsDirectional.fromSTEB(
+                22,
+                24,
+                22,
+                sanctuaryDockBottomPadding(context, extra: 104.0),
+              ),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   GradientHeader(

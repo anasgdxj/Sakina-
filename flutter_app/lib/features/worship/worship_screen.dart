@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../design/sakeenah_v4_tokens.dart';
+import '../../ui/widgets/sanctuary_dock_clearance.dart';
 import 'calendar/hijri_calendar_screen.dart';
 import 'hifz/hifz_screen.dart';
 import 'khatmah/khatmah_screen.dart';
@@ -81,7 +82,12 @@ class WorshipScreen extends StatelessWidget {
       physics: const BouncingScrollPhysics(),
       slivers: [
         SliverPadding(
-          padding: const EdgeInsetsDirectional.fromSTEB(22, 23, 22, 34),
+          padding: EdgeInsetsDirectional.fromSTEB(
+              22,
+              23,
+              22,
+              sanctuaryDockBottomPadding(context, extra: 104.0),
+            ),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
               Text(

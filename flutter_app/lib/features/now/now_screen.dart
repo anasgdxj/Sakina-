@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/sakeenah_theme.dart';
 import '../../design/sakeenah_v4_tokens.dart';
+import '../../ui/widgets/sanctuary_dock_clearance.dart';
 import 'now_day_repository.dart';
 
 class NowScreen extends StatefulWidget {
@@ -187,7 +188,12 @@ class _NowScreenState extends State<NowScreen> {
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsetsDirectional.fromSTEB(22, 14, 22, 34),
+            padding: EdgeInsetsDirectional.fromSTEB(
+              22,
+              14,
+              22,
+              sanctuaryDockBottomPadding(context, extra: 104.0),
+            ),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 _topLine(snapshot),

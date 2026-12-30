@@ -60,13 +60,13 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (context) {
-            actualPadding = sanctuaryDockBottomPadding(context, extra: 8.0);
+            actualPadding = sanctuaryDockBottomPadding(context, extra: 104.0);
             return const SizedBox.shrink();
           },
         ),
       ),
     );
 
-    expect(actualPadding, 8.0);
+    expect(actualPadding, 104.0);
   });
 }
