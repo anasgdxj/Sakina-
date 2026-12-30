@@ -98,7 +98,7 @@ void main() {
     });
   });
 
-  testWidgets('the Adhkar tile is centered and compact', (tester) async {
+  testWidgets('the Adhkar tile occupies an equal cell in the balanced grid', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -119,10 +119,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final tileSize = tester.getSize(
-      find.byKey(const ValueKey<String>('worship-adhkar-tile')),
+    final adhkarSize = tester.getSize(
+      find.byKey(const ValueKey<String>('worship-tile-adhkar')),
     );
-    expect(tileSize.width, closeTo(138.4, 0.5));
-    expect(tileSize.height, 112);
+    final mushafSize = tester.getSize(
+      find.byKey(const ValueKey<String>('worship-tile-mushaf')),
+    );
+    final prayerSize = tester.getSize(
+      find.byKey(const ValueKey<String>('worship-tile-prayer')),
+    );
+    expect(adhkarSize.width, greaterThan(150));
+    expect(adhkarSize.width, closeTo(mushafSize.width, 0.01));
+    expect(adhkarSize.width, closeTo(prayerSize.width, 0.01));
+    expect(adhkarSize.height, closeTo(mushafSize.height, 0.01));
+    expect(find.byKey(const ValueKey<String>('worship-tile-tasbih')), findsOneWidget);
   });
 }

@@ -84,7 +84,7 @@ void main() {
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
     final selected = <int>[];
-    tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+    tester.view.viewPadding = const FakeViewPadding(top: 60, bottom: 60);
     final key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(key: key, child: _host(surah: 2, onSelect: selected.add)));
     for (var i = 0; i < 20 && find.byType(PageView).evaluate().isEmpty; i++) {
