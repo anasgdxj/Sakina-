@@ -289,13 +289,17 @@ void main() {
   });
 
   test('the three Sakeenah modes use isolated design tokens', () {
-    expect(SakeenahV4Palette.light.canvas, const Color(0xFFFBFBFD));
+    expect(SakeenahV4Palette.light.canvas, const Color(0xFFF5F5F7));
     expect(SakeenahV4Palette.light.surface, const Color(0xFFFFFFFF));
+    expect(SakeenahV4Palette.light.surfaceRaised, const Color(0xFFFFFFFF));
+    expect(SakeenahV4Palette.light.line, const Color.fromRGBO(0, 0, 0, 0.045));
     expect(SakeenahV4Palette.light.ink, const Color(0xFF1D1D1F));
     expect(SakeenahV4Palette.light.copper, const Color(0xFF7C5E2C));
 
-    expect(SakeenahV4Palette.dark.canvas, const Color(0xFF080B14));
-    expect(SakeenahV4Palette.dark.surface, const Color(0xFF12141A));
+    expect(SakeenahV4Palette.dark.canvas, const Color(0xFF0C0D10));
+    expect(SakeenahV4Palette.dark.surface, const Color(0xFF16181D));
+    expect(SakeenahV4Palette.dark.surfaceRaised, const Color(0xFF16181D));
+    expect(SakeenahV4Palette.dark.line, const Color.fromRGBO(255, 255, 255, 0.06));
     expect(SakeenahV4Palette.dark.ink, const Color(0xFFF5F5F7));
     expect(SakeenahV4Palette.dark.copper, const Color(0xFFE8CFA0));
 
