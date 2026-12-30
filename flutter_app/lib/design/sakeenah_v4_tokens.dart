@@ -141,7 +141,10 @@ class SakeenahV4Backdrop extends StatelessWidget {
               )
             : null,
       ),
-      child: child,
+      child: Material(
+        color: palette.isGlass ? Colors.transparent : palette.canvas,
+        child: child,
+      ),
     );
   }
 }
