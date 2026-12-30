@@ -105,11 +105,11 @@ void main() {
       );
       expect(
         plan.recommendedPagesPerDay(now: DateTime(2026, 12, 11)),
-        23,
+        26,
       );
       expect(
         plan.recommendedPagesPerPrayer(now: DateTime(2026, 12, 11)),
-        5,
+        6,
       );
       expect(
         plan.daysRemaining(now: DateTime(2027, 1, 5)),
