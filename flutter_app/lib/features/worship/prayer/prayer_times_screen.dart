@@ -388,7 +388,10 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     if (_loading && schedule == null) {
       return Scaffold(
         backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
-        body: Center(child: CircularProgressIndicator(color: palette.copper, strokeWidth: 2)),
+        body: SakeenahV4Backdrop(
+          palette: palette,
+          child: Center(child: CircularProgressIndicator(color: palette.copper, strokeWidth: 2)),
+        ),
       );
     }
     if (schedule == null) return _errorView();
@@ -401,7 +404,9 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
 
     return Scaffold(
       backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
-      body: SafeArea(
+      body: SakeenahV4Backdrop(
+        palette: palette,
+        child: SafeArea(
         child: RefreshIndicator(
           color: palette.copper,
           onRefresh: _load,
@@ -448,6 +453,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -840,7 +846,9 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     final palette = _palette;
     return Scaffold(
       backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
-      body: SafeArea(
+      body: SakeenahV4Backdrop(
+        palette: palette,
+        child: SafeArea(
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -865,6 +873,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
               ],
             ),
           ),
+        ),
         ),
       ),
     );
