@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
+import 'package:sakeenah/design/sakeenah_v4_tokens.dart';
 import 'package:sakeenah/main.dart';
 import 'package:sakeenah/features/worship/worship_screen.dart';
 import 'package:sakeenah/features/worship/zakat/zakat_calculator_screen.dart';
@@ -166,66 +167,46 @@ void main() {
     _installNativeMocks();
   });
 
-  testWidgets('the three new worlds expose their core destinations',
+  testWidgets('the four primary tabs expose their core destinations',
       (tester) async {
     await tester.pumpWidget(const SakeenahFlutterApp());
-    await _pumpUntilFound(tester, find.text('الآن'));
+    await _pumpUntilFound(tester, find.text('الرئيسية'));
     expect(find.byKey(const ValueKey<String>('ramadan-countdown')), findsNothing);
     expect(find.byKey(const ValueKey<String>('ramadan-bottom-navigation')), findsNothing);
 
-    expect(find.text('الآن'), findsOneWidget);
-    expect(find.text('العبادة'), findsOneWidget);
-    expect(find.text('الزاد'), findsOneWidget);
-
-    await tester.tap(find.text('العبادة'));
-    await _pumpTransition(tester);
-    expect(find.text('مواقيت الصلاة'), findsOneWidget);
-    expect(find.text('اتجاه القبلة'), findsOneWidget);
+    expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('المصحف'), findsOneWidget);
+    expect(find.text('الذّكر'), findsOneWidget);
+    expect(find.text('المواقيت'), findsOneWidget);
+
+    await tester.tap(find.text('الذّكر'));
+    await _pumpTransition(tester);
+    expect(find.byType(SakeenahAdhkarScreen), findsOneWidget);
+
+    await tester.tap(find.text('المواقيت'));
+    await _pumpTransition(tester);
+    expect(find.byType(PrayerTimesScreen), findsOneWidget);
+
+    await tester.tap(find.text('المصحف'));
+    await _pumpTransition(tester);
+    expect(find.byType(SakeenahQuranReaderScreen), findsOneWidget);
+
+    await tester.tap(find.text('الرئيسية'));
+    await _pumpTransition(tester);
+    await tester.tap(find.byTooltip('المزيد من الأدوات'));
+    await _pumpTransition(tester);
+    expect(find.text('المزيد من الأدوات'), findsOneWidget);
+
+    await tester.tap(find.text('مساحة العبادة'));
+    await _pumpTransition(tester);
+    expect(find.byType(WorshipScreen), findsOneWidget);
     expect(find.text('الختمة والورد'), findsOneWidget);
-    expect(find.text('الحفظ والمراجعة'), findsOneWidget);
+    expect(find.text('اتجاه القبلة'), findsOneWidget);
 
-    final worshipScrollable = find.descendant(
-      of: find.byType(WorshipScreen),
-      matching: find.byType(Scrollable),
-    ).first;
-    await tester.scrollUntilVisible(
-      find.text('الأذكار'),
-      260,
-      scrollable: worshipScrollable,
-    );
-    expect(find.text('الأذكار'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('التسبيح'),
-      220,
-      scrollable: worshipScrollable,
-    );
-    expect(find.text('التسبيح'), findsOneWidget);
-
-    await tester.scrollUntilVisible(
-      find.text('حاسبة الزكاة'),
-      260,
-      scrollable: worshipScrollable,
-    );
-    expect(find.text('حاسبة الزكاة'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('دليل الحج والعمرة'),
-      260,
-      scrollable: worshipScrollable,
-    );
-    expect(find.text('دليل الحج والعمرة'), findsOneWidget);
-
-    await tester.tap(find.text('الزاد'));
+    await tester.pageBack();
     await _pumpTransition(tester);
-    await _pumpUntilFound(tester, find.text('من المكتبة'));
-    expect(find.text('معرفة تعود إليها. نصوص ومصادر وقراءات تحفظها وتراجعها.'),
-        findsOneWidget);
-    expect(find.text('من المكتبة'), findsOneWidget);
-    expect(find.text('ابحث في الموضوع أو المصدر'), findsOneWidget);
-
-    await tester.tap(find.text('الآن'));
+    await tester.pageBack();
     await _pumpTransition(tester);
-    await _pumpUntilFound(tester, find.text('الصلاة التالية'));
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -240,13 +221,20 @@ void main() {
     );
     await _pumpUntilFound(tester, migrationError);
 
-    expect(find.text('الآن'), findsOneWidget);
-    expect(find.text('العبادة'), findsOneWidget);
-    expect(find.text('الزاد'), findsOneWidget);
+    expect(find.text('الرئيسية'), findsOneWidget);
+    expect(find.text('المصحف'), findsOneWidget);
+    expect(find.text('الذّكر'), findsOneWidget);
+    expect(find.text('المواقيت'), findsOneWidget);
 
-    await tester.tap(find.text('العبادة'));
+    await tester.tap(find.byTooltip('المزيد من الأدوات'));
     await _pumpTransition(tester);
-    expect(find.text('مواقيت الصلاة'), findsOneWidget);
+    await tester.tap(find.text('مساحة العبادة'));
+    await _pumpTransition(tester);
+    expect(find.byType(WorshipScreen), findsOneWidget);
+    await tester.pageBack();
+    await _pumpTransition(tester);
+    await tester.pageBack();
+    await _pumpTransition(tester);
 
     _failLegacyMigration = false;
     await tester.tap(find.byKey(const ValueKey('migration_retry')));
@@ -296,31 +284,34 @@ void main() {
     await tester.pump();
   });
 
-  test('the three Sakeenah palettes remain distinct and never use pure black', () {
-    final paper = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.clayLight,
-      platformBrightness: Brightness.light,
-      now: DateTime(2026, 12, 16, 8),
-    );
-    final charcoal = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.obsidianNight,
-      platformBrightness: Brightness.dark,
-      now: DateTime(2026, 12, 16, 22),
-    );
-    final sage = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.system,
-      platformBrightness: Brightness.dark,
-      now: DateTime(2026, 12, 16, 13),
-    );
+  test('the three Sakeenah modes use isolated design tokens', () {
+    expect(SakeenahV4Palette.light.canvas, const Color(0xFFFBFBFD));
+    expect(SakeenahV4Palette.light.surface, const Color(0xFFFFFFFF));
+    expect(SakeenahV4Palette.light.ink, const Color(0xFF1D1D1F));
+    expect(SakeenahV4Palette.light.copper, const Color(0xFF7C5E2C));
 
-    expect(paper.isDark, isFalse);
-    expect(paper.canvas, const Color(0xFFF2EBDD));
-    expect(charcoal.isDark, isTrue);
-    expect(charcoal.canvas, const Color(0xFF211D1A));
-    expect(sage.isDark, isTrue);
-    expect(sage.canvas, const Color(0xFF1D302C));
-    expect(charcoal.canvas, isNot(const Color(0xFF000000)));
-    expect(sage.canvas, isNot(const Color(0xFF000000)));
+    expect(SakeenahV4Palette.dark.canvas, const Color(0xFF080B14));
+    expect(SakeenahV4Palette.dark.surface, const Color(0xFF12141A));
+    expect(SakeenahV4Palette.dark.ink, const Color(0xFFF5F5F7));
+    expect(SakeenahV4Palette.dark.copper, const Color(0xFFE8CFA0));
+
+    expect(SakeenahV4Palette.glass.canvas, isNot(SakeenahV4Palette.light.canvas));
+    expect(SakeenahV4Palette.glass.surface, isNot(SakeenahV4Palette.light.surface));
+    expect(SakeenahV4Palette.glass.isDark, isFalse);
+
+    expect(
+      SakeenahV4Palette.fromChrono(mode: SakeenahThemeMode.clayLight).canvas,
+      SakeenahV4Palette.light.canvas,
+    );
+    expect(
+      SakeenahV4Palette.fromChrono(mode: SakeenahThemeMode.obsidianNight).canvas,
+      SakeenahV4Palette.dark.canvas,
+    );
+    expect(
+      SakeenahV4Palette.fromChrono(mode: SakeenahThemeMode.glass).canvas,
+      SakeenahV4Palette.glass.canvas,
+    );
+    expect(SakeenahV4Palette.dark.canvas, isNot(const Color(0xFF000000)));
   });
 
   testWidgets('every worship destination opens a concrete screen without a blank route',
@@ -331,9 +322,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
-    await _pumpUntilFound(tester, find.text('الآن'));
+    await _pumpUntilFound(tester, find.text('الرئيسية'));
 
-    await tester.tap(find.text('العبادة'));
+    await tester.tap(find.byTooltip('المزيد من الأدوات'));
+    await _pumpTransition(tester);
+    await tester.tap(find.text('مساحة العبادة'));
     await _pumpTransition(tester);
 
     final worshipScrollable = find.descendant(
