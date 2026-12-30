@@ -465,7 +465,7 @@ class _KhatmahScreenState extends State<KhatmahScreen> {
               ),
               _detailRow(
                 _isArabic ? 'بعد كل صلاة' : 'After each prayer',
-                _isArabic ? '${plan.recommendedPagesPerPrayer()} صفحات تقريباً' : 'About ${plan.recommendedPagesPerPrayer()} pages',
+                _isArabic ? 'حتى ${plan.recommendedPagesPerPrayer()} صفحات تقريباً' : 'Up to ${plan.recommendedPagesPerPrayer()} pages',
               ),
               _detailRow(
                 _isArabic ? 'الصفحات المتبقية' : 'Pages remaining',
