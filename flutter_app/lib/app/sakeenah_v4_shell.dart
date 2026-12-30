@@ -78,9 +78,6 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
       ),
     );
   }
-  Future<void> _openPrayerTimes() async {
-    setState(() => _world = SakeenahWorld.prayer);
-  }
 
   void _openQuran() {
     Navigator.of(context).push(
