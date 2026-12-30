@@ -307,7 +307,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     return Scaffold(
       backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
       appBar: AppBar(
-        backgroundColor: palette.canvas,
+        backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
         foregroundColor: palette.ink,
         elevation: 0,
         title: Text(_isArabic ? 'الحساب ومساحتك' : 'Account & space'),
