@@ -61,6 +61,7 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
     _category = _categories.containsKey(widget.initialCategory)
         ? widget.initialCategory
         : 'ALL';
+    _isTasbihMode = widget.initialCategory == 'TASBIH';
     _load();
   }
 
