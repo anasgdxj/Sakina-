@@ -14,6 +14,7 @@ class NowScreen extends StatefulWidget {
   final SakeenahMaterialStyle materialStyle;
   final VoidCallback onOpenQuran;
   final VoidCallback onOpenAdhkar;
+  final VoidCallback onOpenMore;
   final VoidCallback onOpenSettings;
   final Future<void> Function() onOpenPrayerTimes;
 
@@ -24,6 +25,7 @@ class NowScreen extends StatefulWidget {
     this.materialStyle = SakeenahMaterialStyle.glass,
     required this.onOpenQuran,
     required this.onOpenAdhkar,
+    required this.onOpenMore,
     required this.onOpenSettings,
     required this.onOpenPrayerTimes,
   });
@@ -257,7 +259,13 @@ class _NowScreenState extends State<NowScreen> {
             style: SakeenahV4Type.meta(palette),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 6),
+        IconButton(
+          tooltip: _isArabic ? 'المزيد من الأدوات' : 'More tools',
+          visualDensity: VisualDensity.compact,
+          onPressed: widget.onOpenMore,
+          icon: Icon(Icons.grid_view_rounded, color: palette.inkMuted, size: 19),
+        ),
         IconButton(
           tooltip: _isArabic ? 'تحديث المواقيت' : 'Refresh prayer times',
           visualDensity: VisualDensity.compact,
