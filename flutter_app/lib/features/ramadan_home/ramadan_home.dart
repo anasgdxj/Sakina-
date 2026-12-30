@@ -141,8 +141,6 @@ class _RamadanNavigationShellState extends State<_RamadanNavigationShell> {
         key: const ValueKey<String>('ramadan-account-screen'),
         locale: shell.locale,
         themeMode: shell.themeMode,
-        materialStyle: shell.materialStyle,
-        onMaterialStyleChanged: shell.onMaterialStyleChanged,
         onLocaleChanged: shell.onLocaleChanged,
         onThemeModeChanged: shell.onThemeModeChanged,
       ),
