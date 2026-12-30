@@ -179,7 +179,6 @@ class WorshipScreen extends StatelessWidget {
                           width: width * (compact ? 0.46 : 0.40),
                           height: 112,
                           child: _WorshipTile(
-                            key: const ValueKey<String>('worship-adhkar-tile'),
                             palette: palette,
                             materialStyle: materialStyle,
                             icon: Icons.spa_outlined,
