@@ -297,7 +297,7 @@ class _WorshipTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(19),
       child: BackdropFilter(
         filter: ImageFilter.blur(
-          sigmaX: materialStyle == SakeenahMaterialStyle.glass ? 16 : 0,
+          sigmaX: materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
           sigmaY: materialStyle == SakeenahMaterialStyle.glass ? 16 : 0,
         ),
         child: Container(
