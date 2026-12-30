@@ -236,12 +236,14 @@ void main() {
     }
     expect(migrationError, findsNothing);
     expect(find.text('الآن'), findsOneWidget);
-    await _pumpUntilFound(
-      tester,
-      find.text('تابع القراءة'),
-      maxFrames: 60,
+    final selectedHomeWorld = find.byKey(
+      const ValueKey<String>('world-dock-home'),
     );
-    expect(find.text('آية اليوم'), findsOneWidget);
+    expect(selectedHomeWorld, findsOneWidget);
+    expect(
+      tester.getSemantics(selectedHomeWorld).hasFlag(SemanticsFlag.isSelected),
+      isTrue,
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

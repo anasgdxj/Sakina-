@@ -509,10 +509,13 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
   Widget _buildScreenContent() {
 
     final palette = _palette;
-    if (_loading) return _loadingView();
-    if (_catalog == null) return _errorView();
 
-    final entries = _catalog!.adhkar
+    // The tasbih counter is self-contained and must remain usable even when
+    // the separate adhkar catalogue or native progress bridge is unavailable.
+    if (!_isTasbihMode && _loading) return _loadingView();
+    if (!_isTasbihMode && _catalog == null) return _errorView();
+
+    final entries = (_catalog?.adhkar ?? const <CuratedDhikrEntry>[])
         .where((entry) => _matchesCategory(entry.category))
         .where((entry) => _category != 'FAVORITES' || _favoriteIds.contains(entry.id))
         .toList(growable: false);
