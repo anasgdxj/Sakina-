@@ -32,6 +32,17 @@ internal object FloatingAdhkarCatalog {
         return loaded.ifEmpty { fallback }
     }
 
+    private val whitespace = Regex("\\s+")
+    private val arabicMarks = Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]")
+
+    internal fun isCompactForOverlay(text: String): Boolean {
+        val compact = text.replace(whitespace, " ").trim()
+        if (compact.isEmpty()) return false
+        val visibleText = compact.replace(arabicMarks, "")
+        val wordCount = visibleText.split(' ').count { it.isNotBlank() }
+        return visibleText.length <= 26 && wordCount <= 4
+    }
+
     internal fun parse(json: String): List<FloatingDhikrItem> {
         val entries = runCatching {
             JSONObject(json).optJSONArray("entries")
@@ -47,9 +58,10 @@ internal object FloatingAdhkarCatalog {
                     .replace("\\r\\n", "\n")
                     .replace("\\n", "\n")
                     .trim()
+                val compactText = text.replace(whitespace, " ").trim()
                 val source = entry.optString("sourceArabic").trim()
-                if (id.isNotEmpty() && text.isNotEmpty()) {
-                    add(FloatingDhikrItem(id, text, source))
+                if (id.isNotEmpty() && isCompactForOverlay(compactText)) {
+                    add(FloatingDhikrItem(id, compactText, source))
                 }
             }
         }

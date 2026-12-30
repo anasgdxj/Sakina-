@@ -207,27 +207,32 @@ class SanctuaryStateCard extends StatelessWidget {
             if (!isLoading &&
                 diagnostic != null &&
                 diagnostic!.trim().isNotEmpty) ...[
-              Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  childrenPadding: const EdgeInsets.only(bottom: 6),
-                  dense: true,
-                  visualDensity: VisualDensity.compact,
-                  title: Text(
-                    isArabic ? 'التفاصيل التقنية (للدعم)' : 'Technical details (for support)',
-                    style: TextStyle(color: resolvedSubtle, fontSize: 11, fontWeight: FontWeight.w700),
-                  ),
-                  iconColor: resolvedSubtle,
-                  collapsedIconColor: resolvedSubtle,
-                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SelectableText(
-                      diagnostic!,
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(color: resolvedSubtle, fontSize: 10.5, height: 1.4),
+              Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(borderRadius),
+                clipBehavior: Clip.antiAlias,
+                child: Theme(
+                  data: theme.copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.only(bottom: 6),
+                    dense: true,
+                    visualDensity: VisualDensity.compact,
+                    title: Text(
+                      isArabic ? 'التفاصيل التقنية (للدعم)' : 'Technical details (for support)',
+                      style: TextStyle(color: resolvedSubtle, fontSize: 11, fontWeight: FontWeight.w700),
                     ),
-                  ],
+                    iconColor: resolvedSubtle,
+                    collapsedIconColor: resolvedSubtle,
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SelectableText(
+                        diagnostic!,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(color: resolvedSubtle, fontSize: 10.5, height: 1.4),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

@@ -13,6 +13,8 @@ class PrayerQiblaScreen extends StatefulWidget {
   final bool isArabic;
   final double deviceAzimuth;
   final bool notificationsEnabled;
+  final String? qiblaError;
+  final void Function(double latitude, double longitude)? onLocationChanged;
 
   const PrayerQiblaScreen({
     super.key,
@@ -20,6 +22,8 @@ class PrayerQiblaScreen extends StatefulWidget {
     required this.isArabic,
     required this.deviceAzimuth,
     required this.notificationsEnabled,
+    this.qiblaError,
+    this.onLocationChanged,
   });
 
   @override
@@ -47,6 +51,20 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
   String? _scheduleError;
 
   _PrayerPlace get _activePlace => _deviceLocation ?? _cities[_selectedCityIdx];
+
+  void _notifyQiblaLocation(_PrayerPlace place) {
+    final latitude = place.lat;
+    final longitude = place.lng;
+    if (!latitude.isFinite ||
+        !longitude.isFinite ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180) {
+      return;
+    }
+    widget.onLocationChanged?.call(latitude, longitude);
+  }
 
   // Preferences are persistence, not a prerequisite for calculating prayer times.
   // If Android fails to attach the Pigeon plugin channel, keep the observatory usable.
@@ -137,6 +155,13 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
 
   Future<void> _restoreCityAndLoadSchedule() async {
     final prefs = await _tryLoadPreferences();
+    var shouldRequestLocationOnFirstVisit = false;
+    if (prefs != null) {
+      shouldRequestLocationOnFirstVisit =
+          prefs.getBool('prayer_location_prompted') != true &&
+          !prefs.containsKey('prayer_city_index') &&
+          prefs.getBool('prayer_uses_device_location') != true;
+    }
     if (prefs == null) {
       // SharedPreferences may be unavailable while the native Android bridge is
       // still healthy. Recover the last city/method from the app's native DataStore
@@ -187,6 +212,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
             _deviceLocation = matchingCityIndex >= 0 ? null : place;
             _selectedMethodId = methodId;
           });
+          _notifyQiblaLocation(place);
           await _loadSchedule(place, methodId: methodId);
           return;
         }
@@ -258,6 +284,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
           _deviceLocation = place;
           _selectedMethodId = methodId;
         });
+        _notifyQiblaLocation(place);
         await _savePreferences((stored) async {
           await stored.setString('prayer_timezone_id', place.timeZoneId);
           await stored.setBool('prayer_uses_device_timezone', true);
@@ -276,6 +303,10 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       _deviceLocation = null;
       _selectedMethodId = methodId;
     });
+    final hasExplicitSavedCity =
+        prefs.getBool('prayer_city_user_selected') == true ||
+        (!shouldRequestLocationOnFirstVisit && savedIndex != 0);
+    if (hasExplicitSavedCity) _notifyQiblaLocation(city);
     await _savePreferences((stored) async {
       await stored.setDouble('prayer_latitude', city.lat);
       await stored.setDouble('prayer_longitude', city.lng);
@@ -286,7 +317,22 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       await stored.setString('prayer_city_name', widget.isArabic ? city.nameAr : city.nameEn);
     });
     await _saveNativePrayerPreferences(city, methodId: methodId);
-    await _loadSchedule(city, methodId: methodId);
+    final fallbackScheduleReady = await _loadSchedule(city, methodId: methodId);
+
+    // First-time users get a single location prompt when they open prayer times.
+    // Do not request permission until the fallback schedule is actually available.
+    if (shouldRequestLocationOnFirstVisit && mounted && fallbackScheduleReady) {
+      // The fallback schedule is now loaded. Persist the one-time prompt marker
+      // immediately before asking, so an interrupted calculation cannot consume
+      // the first-visit prompt without ever showing Android's permission dialog.
+      try {
+        await prefs.setBool('prayer_location_prompted', true);
+      } catch (error) {
+        debugPrint('Sakeenah first-visit location prompt state could not be saved: $error');
+      }
+      if (!mounted) return;
+      await _useCurrentLocation();
+    }
   }
 
   Future<void> _selectCity(int index) async {
@@ -298,8 +344,10 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
       _isLoadingSchedule = true;
       _scheduleError = null;
     });
+    _notifyQiblaLocation(city);
     await _savePreferences((prefs) async {
       await prefs.setInt('prayer_city_index', index);
+      await prefs.setBool('prayer_city_user_selected', true);
       await prefs.setBool('prayer_uses_device_location', false);
       await prefs.setDouble('prayer_latitude', city.lat);
       await prefs.setDouble('prayer_longitude', city.lng);
@@ -374,8 +422,10 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         _isLoadingSchedule = true;
         _scheduleError = null;
       });
+      _notifyQiblaLocation(place);
       await _savePreferences((prefs) async {
         await prefs.setBool('prayer_uses_device_location', true);
+        await prefs.setBool('prayer_city_user_selected', false);
         await prefs.setDouble('prayer_latitude', latitude);
         await prefs.setDouble('prayer_longitude', longitude);
         await prefs.setString('prayer_method', methodId);
@@ -413,8 +463,8 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
     }
   }
 
-  Future<void> _loadSchedule(_PrayerPlace city, {required String methodId}) async {
-    if (!mounted) return;
+  Future<bool> _loadSchedule(_PrayerPlace city, {required String methodId}) async {
+    if (!mounted) return false;
     setState(() {
       _isLoadingSchedule = true;
       _scheduleError = null;
@@ -439,15 +489,19 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
         );
       }).toList()
         ..sort((a, b) => a.minutesOfDay.compareTo(b.minutesOfDay));
-      if (!mounted) return;
+      if (schedule.length != _prayerLabels.length) {
+        throw const FormatException('Prayer schedule is incomplete.');
+      }
+      if (!mounted) return false;
       setState(() {
         _prayerSchedule = schedule;
         _utcOffsetMinutes = result.utcOffsetMinutes;
         _isLoadingSchedule = false;
         _scheduleError = null;
       });
+      return true;
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
       final diagnostic = error.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
       final detail = diagnostic.isEmpty
           ? error.runtimeType.toString()
@@ -459,6 +513,7 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
             ? 'تعذّر حساب المواقيت حالياً. $detail'
             : 'Prayer times could not be calculated. $detail';
       });
+      return false;
     }
   }
 
@@ -662,18 +717,58 @@ class _PrayerQiblaScreenState extends State<PrayerQiblaScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: 190,
-                height: 190,
-                child: CustomPaint(
-                  painter: _AstronomicalQiblaPainter(
-                    angleDegrees: relativeAngle,
-                    accentColor: aligned ? palette.carmine : palette.terracotta,
-                    ringColor: palette.celestial,
-                    tickColor: palette.hairline,
+              if (widget.qiblaError != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: palette.carmine.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: palette.carmine.withValues(alpha: 0.22),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        color: palette.carmine,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          widget.qiblaError == 'QIBLA_LOCATION_REQUIRED'
+                              ? (widget.isArabic
+                                  ? 'اختر مدينتك من القائمة أو استخدم موقعك الحالي لتشغيل بوصلة القبلة.'
+                                  : 'Select your city or use your current location to enable the Qibla compass.')
+                              : (widget.isArabic
+                                  ? 'مستشعر اتجاه الجهاز غير متاح. تحقق من المستشعرات وأعد المحاولة.'
+                                  : 'The device heading sensor is unavailable. Check the device sensors and try again.'),
+                          style: TextStyle(
+                            color: palette.ink,
+                            fontSize: 13,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                SizedBox(
+                  width: 190,
+                  height: 190,
+                  child: CustomPaint(
+                    painter: _AstronomicalQiblaPainter(
+                      angleDegrees: relativeAngle,
+                      accentColor: aligned ? palette.carmine : palette.terracotta,
+                      ringColor: palette.celestial,
+                      tickColor: palette.hairline,
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () async {

@@ -12,12 +12,18 @@ data class AlQuranMultiEditionResponse(
 )
 
 @JsonClass(generateAdapter = true)
+data class AlQuranEditionDto(
+    val identifier: String = ""
+)
+
+@JsonClass(generateAdapter = true)
 data class AlQuranSurahEditionDto(
     val number: Int,
     val name: String,
     val englishName: String,
     val numberOfAyahs: Int,
-    val ayahs: List<AlQuranAyahDto>
+    val ayahs: List<AlQuranAyahDto>,
+    val edition: AlQuranEditionDto? = null
 )
 
 @JsonClass(generateAdapter = true)

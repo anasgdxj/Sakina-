@@ -6,6 +6,7 @@ import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../widgets/dhikr_sphere.dart';
+import '../widgets/sanctuary_dock_clearance.dart';
 
 part 'adhkar_tasbih_overlay.dart';
 part 'adhkar_tasbih_personal.dart';

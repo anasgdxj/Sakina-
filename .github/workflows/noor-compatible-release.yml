@@ -15,6 +15,8 @@ on:
       - integration/sanctuary-light-20261216
       - work/sanctuary-v2.0.20
       - release/sakeenah-2.1
+      - release/sakeenah-2.1.29
+      - fix/flutter-prayer-location-20261226
     tags:
       - 'v*'
   workflow_dispatch:
@@ -191,7 +193,7 @@ jobs:
             test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
             test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='56' versionName='2.1.8'" "$RUNNER_TEMP/apk-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='77' versionName='2.1.29'" "$RUNNER_TEMP/apk-badging.txt"
             ls -lh "$APK"
           done
           test "$COUNT" -eq 3
@@ -201,11 +203,90 @@ jobs:
           fi
           echo "::notice::All $COUNT ABI APKs match the original Noor signing certificate and package/version."
 
+      - name: Verify SharedPreferences Android plugin is compiled into every APK
+        env:
+          APK_DIR: app/build/outputs/apk/release
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          import struct
+          import zipfile
+          from pathlib import Path
+
+          apk_dir = Path("app/build/outputs/apk/release")
+          required_descriptors = {
+              "Lio/flutter/plugins/sharedpreferences/SharedPreferencesPlugin;",
+              "Lio/flutter/plugins/GeneratedPluginRegistrant;",
+          }
+
+          def read_uleb128(data, offset):
+              value = 0
+              shift = 0
+              while True:
+                  byte = data[offset]
+                  offset += 1
+                  value |= (byte & 0x7f) << shift
+                  if byte < 0x80:
+                      return value, offset
+                  shift += 7
+                  if shift > 35:
+                      raise ValueError("Invalid DEX ULEB128 value")
+
+          def defined_classes(dex):
+              if len(dex) < 112 or not (dex[:3] == b"dex" and dex[3] == 10):
+                  raise ValueError("Invalid DEX header")
+              string_count, string_offset = struct.unpack_from("<II", dex, 56)
+              type_count, type_offset = struct.unpack_from("<II", dex, 64)
+              class_count, class_offset = struct.unpack_from("<II", dex, 96)
+
+              strings = []
+              for index in range(string_count):
+                  item_offset = struct.unpack_from("<I", dex, string_offset + index * 4)[0]
+                  _, item_offset = read_uleb128(dex, item_offset)
+                  end = dex.find(bytes([0]), item_offset)
+                  if end < 0:
+                      raise ValueError("Unterminated DEX string")
+                  strings.append(dex[item_offset:end].decode("utf-8", "replace"))
+
+              types = []
+              for index in range(type_count):
+                  descriptor_index = struct.unpack_from("<I", dex, type_offset + index * 4)[0]
+                  types.append(strings[descriptor_index])
+
+              classes = set()
+              for index in range(class_count):
+                  type_index = struct.unpack_from("<I", dex, class_offset + index * 32)[0]
+                  classes.add(types[type_index])
+              return classes
+
+          apks = sorted(apk_dir.glob("app-*-release.apk"))
+          if len(apks) != 3:
+              raise SystemExit(f"Expected 3 ABI APKs, found {len(apks)}")
+
+          for apk in apks:
+              with zipfile.ZipFile(apk) as archive:
+                  dex_names = sorted(
+                      name for name in archive.namelist()
+                      if name == "classes.dex" or (name.startswith("classes") and name.endswith(".dex") and name[7:-4].isdigit())
+                  )
+                  found = set()
+                  for dex_name in dex_names:
+                      found.update(defined_classes(archive.read(dex_name)))
+              missing = required_descriptors - found
+              if missing:
+                  raise SystemExit(
+                      f"{apk.name} is missing compiled Android plugin classes: {sorted(missing)}. "
+                      "Refusing to publish a build whose Dart Pigeon channel has no Android handler."
+                  )
+              print(f"{apk.name}: SharedPreferencesPlugin and GeneratedPluginRegistrant are defined in DEX.")
+          PY
+
       - name: Generate ABI-aware update manifest
         id: update-manifest
         env:
-          ANDROID_VERSION_NAME: '2.1.8'
-          ANDROID_VERSION_CODE: '56'
+          ANDROID_VERSION_NAME: '2.1.29'
+          ANDROID_VERSION_CODE: '77'
         run: |
           set -euo pipefail
           APK_DIR="app/build/outputs/apk/release"
@@ -249,7 +330,7 @@ jobs:
               "versionName": os.environ["ANDROID_VERSION_NAME"],
               "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
               "releaseTag": os.environ["RELEASE_TAG"],
-              "releaseNotes": "Sakeenah 2.1.8: adds the fixed Sanctuary v3 bottom navigation, the high-contrast Light of the Mihrab theme, and a locally saved Khatmah plan with daily wird progress.",
+              "releaseNotes": "Sakeenah 2.1.29: launches the three-world V4 experience year-round, adds 30 free floating adhkar styles, unified prayer times, Qibla, and opt-in reminders.",
               "minimumVersionCode": 31,
               "forceUpdate": False,
               "apks": assets,
@@ -262,7 +343,7 @@ jobs:
       - name: Upload verified APKs and update manifest
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-hybrid-release-v2.1.8-56
+          name: sakeenah-hybrid-release-v2.1.29-77
           path: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
@@ -274,15 +355,15 @@ jobs:
         run: rm -f "$RUNNER_TEMP/noor-upload.jks"
 
       - name: Publish official GitHub release assets
-        if: github.ref == 'refs/heads/release/sakeenah-2.1' || startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release/sakeenah-2.1.29'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v2.1.8
+          tag_name: v2.1.29
           target_commitish: ${{ github.sha }}
-          name: Sakeenah ${{ github.ref_name }}
+          name: Sakeenah 2.1.29
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
             app/build/outputs/apk/release/app-*-release.apk
             app/build/outputs/apk/release/sakeenah-update.json
-            RELEASE_NOTES_2.1.8.md
+            RELEASE_NOTES_2.1.29.md

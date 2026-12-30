@@ -1,30 +1,38 @@
 name: sakeenah
 description: "سَكِينَة (Sakeenah) — Cross-platform Islamic Sanctuary (Flutter UI + Native Android Kotlin Bridge)."
 publish_to: "none"
-version: 2.1.8+56
+version: 2.1.29+77
 
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ">=3.12.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  google_fonts: ^8.2.1
+  firebase_core: ^5.3.0
+  firebase_remote_config: ^7.2.0
   shared_preferences: ^2.3.3
+  # Keep the Android federated plugin as a direct dependency so the embedded
+  # add-to-app module registers its Pigeon API in the host APK.
+  shared_preferences_android: 2.4.28
   sqflite: ^2.4.1
   path: ^1.9.0
   flutter_svg: ^2.6.0
+  adhan_dart: ^2.0.2
+  geolocator: ^14.2.0
+  flutter_qiblah: ^3.2.0
+  flutter_local_notifications: ^19.5.0
+  flutter_timezone: ^5.1.1
+  timezone: ^0.10.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
 
-# 2.5.x pulls in jni (libdartjni.so), which fails to load on some devices and
-# breaks every SharedPreferences call. 2.4.x uses the plain method channel.
-dependency_overrides:
-  shared_preferences_android: 2.4.28
 
 flutter:
   uses-material-design: true
@@ -41,6 +49,9 @@ flutter:
         - asset: assets/fonts/Amiri-Regular.ttf
         - asset: assets/fonts/Amiri-Bold.ttf
           weight: 700
+    - family: KFGQPC Hafs V3
+      fonts:
+        - asset: assets/fonts/KFGQPC-Hafs-V30.ttf
   assets:
     - assets/quran/quran-uthmani.txt
     - assets/quran/quran-metadata.xml

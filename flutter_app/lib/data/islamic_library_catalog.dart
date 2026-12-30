@@ -109,7 +109,7 @@ class IslamicKnowledgeEntry {
   final String bodyArabic;
   final String narratorArabic;
   final String sourceArabic;
-  final String grade;
+  final String classification;
   final String category;
   final String reflectionTipArabic;
 
@@ -119,7 +119,7 @@ class IslamicKnowledgeEntry {
     required this.bodyArabic,
     required this.narratorArabic,
     required this.sourceArabic,
-    required this.grade,
+    required this.classification,
     required this.category,
     required this.reflectionTipArabic,
   });
@@ -131,7 +131,7 @@ class IslamicKnowledgeEntry {
       bodyArabic: json['bodyArabic'] as String,
       narratorArabic: json['narratorArabic'] as String,
       sourceArabic: json['sourceArabic'] as String,
-      grade: json['grade'] as String,
+      classification: json['classification'] as String,
       category: json['category'] as String,
       reflectionTipArabic: json['reflectionTipArabic'] as String,
     );
@@ -230,10 +230,21 @@ class IslamicLibraryCatalog {
     final totalPages = khatmahJson['totalPages'] as int;
 
     _validate(names, plans, juz, totalPages);
+    const knowledgeClassifications = {
+      'MUTTAFAQ_ALAYH',
+      'SAHIH',
+      'HASAN',
+      'DAIF',
+      'EDITORIAL_SUMMARY',
+    };
     if (adhkar.length != 44 ||
         adhkar.any((entry) => entry.id.isEmpty || entry.textArabic.isEmpty || entry.sourceArabic.isEmpty) ||
         knowledge.length != 8 ||
-        knowledge.any((entry) => entry.id.isEmpty || entry.bodyArabic.isEmpty || entry.sourceArabic.isEmpty) ||
+        knowledge.any((entry) =>
+            entry.id.isEmpty ||
+            entry.bodyArabic.isEmpty ||
+            entry.sourceArabic.isEmpty ||
+            !knowledgeClassifications.contains(entry.classification)) ||
         dailyWird.length != 6 ||
         dailyWird.any((entry) => entry.id.isEmpty || entry.titleArabic.isEmpty)) {
       throw const FormatException('Adhkar or Islamic knowledge catalogue failed validation.');

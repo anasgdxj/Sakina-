@@ -11,9 +11,9 @@
 - `flutter_app/lib/ui/widgets/sanctuary_bottom_nav.dart` (fixed classic RTL `SanctuaryBottomNavBar`).
 - `flutter_app/test/sanctuary_v3_design_test.dart` (WCAG AA/AAA contrast checks + RTL narrow-screen widget tests).
 
-### Phase 2 — App Shell & Core Navigation
-- `sakeenah_shell.dart`: swap floating dock to `SanctuaryBottomNavBar`, wire `SanctuaryV3Palette.toThemeData()`, preserve prayer DataStore fallback & lifecycle hooks.
-- Remove obsolete bottom dock-clearance workarounds screen by screen once fixed bar is active.
+### Phase 2 — App Shell & Core Navigation <text>completed in source</text>
+- `sakeenah_shell.dart` uses `SanctuaryBottomNavBar`, wires `SanctuaryV3Palette.toThemeData()`, and preserves prayer DataStore fallback & lifecycle hooks.
+- All top-level scrollable screens now use the shared `sanctuaryDockBottomPadding(context)` rule. Phone layouts reserve 16 px of breathing room above the fixed bar; wide layouts use the side-rail tail. The previous 144 px workaround has been removed.
 
 ### Phase 3 — Primary Daily Screens
 1. **Home Dashboard** (`home_dashboard_screen.dart`): calm hero prayer card (Western digits, crisp countdown bar), daily ayah card, quick-access tiles grid, unified `SanctuaryStateCard` for offline/retry states.

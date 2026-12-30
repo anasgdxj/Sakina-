@@ -7,21 +7,13 @@ import org.junit.Test
 class FloatingAdhkarAccessPolicyTest {
 
     @Test
-    fun freeAccountsCanSelectOnlyTheFirstEightStyles() {
-        assertTrue((1..8).all { FloatingAdhkarAccessPolicy.isStyleAllowed(it, isPlusActive = false) })
-        assertFalse(FloatingAdhkarAccessPolicy.isStyleAllowed(9, isPlusActive = false))
-        assertFalse(FloatingAdhkarAccessPolicy.isStyleAllowed(30, isPlusActive = false))
+    fun allThirtyStylesAreAvailableWithoutPlusMembership() {
+        assertTrue((1..30).all { FloatingAdhkarAccessPolicy.isStyleAllowed(it) })
     }
 
     @Test
-    fun plusAccountsCanSelectAllThirtyStyles() {
-        assertTrue((1..30).all { FloatingAdhkarAccessPolicy.isStyleAllowed(it, isPlusActive = true) })
-    }
-
-    @Test
-    fun invalidStyleIdsAreRejectedForEveryAccountType() {
-        assertFalse(FloatingAdhkarAccessPolicy.isStyleAllowed(0, isPlusActive = true))
-        assertFalse(FloatingAdhkarAccessPolicy.isStyleAllowed(31, isPlusActive = true))
-        assertFalse(FloatingAdhkarAccessPolicy.isStyleAllowed(0, isPlusActive = false))
+    fun invalidStyleIdsAreRejected() {
+        assertFalse(FloatingAdhkarAccessPolicy.isStyleAllowed(0))
+        assertFalse(FloatingAdhkarAccessPolicy.isStyleAllowed(31))
     }
 }

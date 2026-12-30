@@ -64,3 +64,14 @@ data class KnowledgeArticleEntity(
     val scholarlyNoteEn: String,
     val scholarlyNoteTr: String
 )
+
+
+@Entity(tableName = "local_journal_entries")
+data class LocalJournalEntryEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val body: String,
+    val moodKey: String,
+    val hijriDate: String,
+    val createdAtMillis: Long
+)

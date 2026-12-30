@@ -5,17 +5,78 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme/sakeenah_theme.dart';
-import 'ui/screens/sakeenah_shell.dart';
+import 'core/theme/app_theme.dart';
+import 'design/sakeenah_v4_tokens.dart';
+import 'core/bridge/android_native_bridge.dart';
+import 'features/countdown/app_gate.dart';
+import 'features/countdown/data/ramadan_date_service.dart';
+import 'app/sakeenah_v4_shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  ErrorWidget.builder = (details) {
+    assert(() {
+      debugPrint('Sakeenah rendering error: ${details.exception}');
+      return true;
+    }());
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: ColoredBox(
+        color: const Color(0xFF11191E),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    color: Color(0xFFE1958D),
+                    size: 34,
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'حدث خطأ غير متوقع',
+                    style: TextStyle(
+                      color: Color(0xFFF4F1E9),
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    textAlign: TextAlign.start,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'يمكنك العودة والمحاولة مجدداً.',
+                    style: TextStyle(
+                      color: Color(0xFFB6C0C9),
+                      fontSize: 13,
+                      height: 1.6,
+                    ),
+                    maxLines: 2,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  };
   runApp(const SakeenahFlutterApp());
 }
 
 class SakeenahFlutterApp extends StatefulWidget {
   final SakeenahThemeMode? initialThemeMode;
+  final bool ramadanGateEnabled;
 
-  const SakeenahFlutterApp({super.key, this.initialThemeMode});
+  const SakeenahFlutterApp({
+    super.key,
+    this.initialThemeMode,
+    this.ramadanGateEnabled = false,
+  });
 
   @override
   State<SakeenahFlutterApp> createState() => _SakeenahFlutterAppState();
@@ -23,9 +84,12 @@ class SakeenahFlutterApp extends StatefulWidget {
 
 class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   Locale _locale = const Locale('ar');
-  SakeenahThemeMode _themeMode = SakeenahThemeMode.system;
-  DateTime _themeClock = DateTime.now();
+  SakeenahThemeMode _themeMode = SakeenahThemeMode.clayLight;
+  SakeenahMaterialStyle _materialStyle = SakeenahMaterialStyle.flat;
   Timer? _chronoTimer;
+  bool _migrationPending = true;
+  bool _migrationAttempting = false;
+  String? _migrationError;
 
   @override
   void initState() {
@@ -33,9 +97,10 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     if (widget.initialThemeMode != null) {
       _themeMode = widget.initialThemeMode!;
     }
+    unawaited(_runLegacyMigration());
     _restoreUserPreferences();
     _chronoTimer = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() => _themeClock = DateTime.now());
+      if (mounted) setState(() {});
     });
   }
 
@@ -45,11 +110,43 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     super.dispose();
   }
 
+  Future<void> _runLegacyMigration() async {
+    if (_migrationAttempting) return;
+    if (mounted) {
+      setState(() {
+        _migrationAttempting = true;
+        _migrationPending = true;
+        _migrationError = null;
+      });
+    } else {
+      _migrationAttempting = true;
+    }
+
+    try {
+      await AndroidNativeBridge.ensureLegacyNoorDataMigrated().timeout(
+        const Duration(seconds: 20),
+        onTimeout: () => throw TimeoutException(
+          'Legacy data preservation is taking longer than expected.',
+        ),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Sakeenah legacy data preservation did not complete: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      _migrationError = error.toString();
+    } finally {
+      _migrationAttempting = false;
+      if (mounted) {
+        setState(() => _migrationPending = false);
+      }
+    }
+  }
+
   Future<void> _restoreUserPreferences() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedLang = prefs.getString('app_locale');
       final savedTheme = prefs.getString('app_theme_mode');
+      final savedMaterialStyle = prefs.getString('app_material_style');
       if (!mounted) return;
       setState(() {
         if (savedLang != null && ['ar', 'en', 'tr'].contains(savedLang)) {
@@ -57,6 +154,9 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
         }
         if (savedTheme != null) {
           _themeMode = SakeenahThemeMode.fromId(savedTheme);
+        }
+        if (savedMaterialStyle != null) {
+          _materialStyle = SakeenahMaterialStyle.fromId(savedMaterialStyle);
         }
       });
     } catch (_) {}
@@ -67,6 +167,14 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('app_locale', locale.languageCode);
+    } catch (_) {}
+  }
+
+  Future<void> _updateMaterialStyle(SakeenahMaterialStyle style) async {
+    setState(() => _materialStyle = style);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('app_material_style', style.id);
     } catch (_) {}
   }
 
@@ -82,104 +190,42 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     return switch (_themeMode) {
       SakeenahThemeMode.clayLight => ThemeMode.light,
       SakeenahThemeMode.obsidianNight => ThemeMode.dark,
-      SakeenahThemeMode.system =>
-        SakeenahChronoColors.phaseAt(_themeClock) == SakeenahChronoPhase.night
-            ? ThemeMode.dark
-            : ThemeMode.light,
+      SakeenahThemeMode.glass || SakeenahThemeMode.system => ThemeMode.light,
     };
   }
 
   ThemeData _buildMaterialTheme(Brightness brightness) {
-    final palette = SakeenahSanctuaryPalette.resolve(
-      mode: _themeMode,
-      platformBrightness: brightness,
-      now: _themeClock,
-    );
-    final effectiveBrightness = palette.isDark ? Brightness.dark : Brightness.light;
-    final scheme = ColorScheme.fromSeed(
-      seedColor: palette.terracotta,
-      brightness: effectiveBrightness,
-    ).copyWith(
-      primary: palette.celestial,
-      secondary: palette.terracotta,
-      tertiary: palette.carmine,
-      surface: palette.surface,
-      onSurface: palette.ink,
-      outline: palette.hairline,
+    return brightness == Brightness.dark ? AppTheme.dark : AppTheme.light;
+  }
+
+  Widget _buildHome() {
+    final home = SakeenahV4Shell(
+      locale: _locale,
+      themeMode: _themeMode,
+      materialStyle: _materialStyle,
+      onMaterialStyleChanged: _updateMaterialStyle,
+      onLocaleChanged: _updateLocale,
+      onThemeModeChanged: _updateThemeMode,
+      migrationPending: _migrationPending,
+      migrationError: _migrationError,
+      onRetryMigration: _runLegacyMigration,
     );
 
-    return ThemeData(
-      useMaterial3: true,
-      fontFamily: 'IBMPlexSansArabic',
-      brightness: effectiveBrightness,
-      colorScheme: scheme,
-      pageTransitionsTheme: const PageTransitionsTheme(builders: {
-        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-      }),
-      visualDensity: VisualDensity.standard,
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(64, 46),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontFamily: 'IBMPlexSansArabic', fontWeight: FontWeight.w700),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(64, 46),
-          side: BorderSide(color: palette.hairline),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontFamily: 'IBMPlexSansArabic', fontWeight: FontWeight.w700),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: palette.surfaceMuted,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: palette.hairline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: palette.hairline),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: palette.terracotta, width: 1.6),
-        ),
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: palette.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      ),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: palette.surface,
-        showDragHandle: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-      ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-      sliderTheme: SliderThemeData(
-        activeTrackColor: palette.terracotta,
-        thumbColor: palette.terracotta,
-        inactiveTrackColor: palette.hairline,
-      ),
-      scaffoldBackgroundColor: palette.canvas,
-      dividerColor: palette.hairline,
-      chipTheme: ChipThemeData(
-        selectedColor: sanctuaryChipSelectedBackground(palette),
-        checkmarkColor: sanctuaryChipSelectedForeground(palette),
-        labelStyle: TextStyle(fontFamily: 'IBMPlexSansArabic', color: palette.ink),
-        secondaryLabelStyle: TextStyle(
-          fontFamily: 'IBMPlexSansArabic',
-          color: sanctuaryChipSelectedForeground(palette),
-        ),
-      ),
-      splashFactory: InkSparkle.splashFactory,
+    if (!widget.ramadanGateEnabled) return home;
+
+    final transitionPalette = SakeenahV4Palette.fromChrono(
+      mode: _themeMode,
+      now: DateTime.now(),
+    );
+
+    return AppGate(
+      dateService: RamadanDateService(),
+      ramadanHome: home,
+      isArabic: _locale.languageCode == 'ar',
+      destinationBackgroundColor: transitionPalette.canvas,
+      destinationSurfaceColor: transitionPalette.surface,
+      destinationTextColor: transitionPalette.ink,
+      destinationAccentColor: transitionPalette.copper,
     );
   }
 
@@ -198,6 +244,8 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       themeMode: _resolvedThemeMode,
+      themeAnimationDuration: const Duration(milliseconds: 250),
+      themeAnimationCurve: Curves.easeInOutCubic,
       theme: _buildMaterialTheme(Brightness.light),
       darkTheme: _buildMaterialTheme(Brightness.dark),
       builder: (context, child) {
@@ -206,12 +254,8 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: SakeenahShell(
-        currentLocale: _locale,
-        themeMode: _themeMode,
-        onLocaleChanged: _updateLocale,
-        onThemeModeChanged: _updateThemeMode,
-      ),
+      home: _buildHome(),
+
     );
   }
 }

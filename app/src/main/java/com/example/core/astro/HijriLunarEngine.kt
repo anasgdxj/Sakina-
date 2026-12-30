@@ -98,8 +98,13 @@ object HijriLunarEngine {
             seasonalHighlight(hMonthIdx, hDay)?.let { add(it) }
         }
 
-        // Build 30-day Hijri Month grid anchored on today's day of week
-        val monthGrid = (1..30).map { d ->
+        // Use the actual lunar month length (29 or 30 days), anchored on today's weekday.
+        val daysInMonth = runCatching {
+            IslamicCalendar().apply { timeInMillis = nowMillis }
+                .getActualMaximum(IslamicCalendar.DAY_OF_MONTH)
+                .coerceIn(29, 30)
+        }.getOrDefault(30)
+        val monthGrid = (1..daysInMonth).map { d ->
             val offsetDays = d - hDay
             val dayDow = (((todayDow - 1 + offsetDays) % 7 + 7) % 7) + 1
             HijriDayEntry(

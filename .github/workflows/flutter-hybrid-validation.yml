@@ -93,9 +93,9 @@ jobs:
       - name: Verify synchronized Android and Flutter versions
         run: |
           set -euo pipefail
-          grep -F 'version: 2.1.8+56' flutter_app/pubspec.yaml
-          grep -F 'versionCode = 56' app/build.gradle.kts
-          grep -F 'versionName = "2.1.8"' app/build.gradle.kts
+          grep -F 'version: 2.1.29+77' flutter_app/pubspec.yaml
+          grep -F 'versionCode = 77' app/build.gradle.kts
+          grep -F 'versionName = "2.1.29"' app/build.gradle.kts
 
       - name: Analyze Dart source
         working-directory: flutter_app
@@ -122,7 +122,19 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      - name: Cache Robolectric Android runtime artifacts
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-android-sdk-15-v1
+          restore-keys: |
+            ${{ runner.os }}-robolectric-android-sdk-
+
       - name: Build Kotlin host with embedded Flutter
+        env:
+          JAVA_TOOL_OPTIONS: >-
+            -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
+            -Drobolectric.dependency.repo.id=maven-central-apache
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
@@ -133,7 +145,7 @@ jobs:
             if [ "$status" -eq 0 ]; then
               exit 0
             fi
-            if [ "$attempt" -eq 3 ] || ! grep -Eqi 'HTTP 429|status code 429|Too Many Requests' "$RUNNER_TEMP/gradle-hybrid-build.log"; then
+            if [ "$attempt" -eq 3 ] || ! grep -Eqi 'HTTP 429|status code 429|HTTP response code: 429|Too Many Requests|Failed to fetch maven artifact org\.robolectric:android-all-instrumented' "$RUNNER_TEMP/gradle-hybrid-build.log"; then
               exit "$status"
             fi
             delay=$((attempt * 30))
@@ -184,7 +196,7 @@ jobs:
             test -s "$APK"
             "$SDK_APKSIGNER" verify --verbose "$APK"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/release-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='56' versionName='2.1.8'" "$RUNNER_TEMP/release-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='77' versionName='2.1.29'" "$RUNNER_TEMP/release-badging.txt"
             printf '%s  ' "$(basename "$APK")"
             stat -c '%s bytes' "$APK"
             COUNT=$((COUNT + 1))

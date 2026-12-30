@@ -24,5 +24,14 @@ void main() {
     expect(catalog.knowledge, hasLength(8));
     expect(catalog.dailyWird, hasLength(6));
     expect(catalog.knowledge.every((entry) => entry.sourceArabic.isNotEmpty), isTrue);
+    final seerahSummary =
+        catalog.knowledge.singleWhere((entry) => entry.id == 'h_seerah_mercy');
+    expect(seerahSummary.classification, 'EDITORIAL_SUMMARY');
+    expect(seerahSummary.narratorArabic, isEmpty);
+    expect(seerahSummary.sourceArabic, contains('ليست نص حديث واحد'));
+    expect(
+      catalog.knowledge.where((entry) => entry.classification == 'EDITORIAL_SUMMARY'),
+      hasLength(1),
+    );
   });
 }

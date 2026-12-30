@@ -3,6 +3,7 @@ import '../../core/theme/sakeenah_theme.dart';
 import '../widgets/ambient_sound_card.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
 import '../widgets/sanctuary_section_card.dart';
+import '../widgets/quiet_hours_settings_card.dart';
 
 class SettingsScreen extends StatelessWidget {
   /// Hidden for Google Play installs: Play policy forbids self-updating APKs.
@@ -397,6 +398,8 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        QuietHoursSettingsCard(palette: palette, isArabic: _isAr),
         const SizedBox(height: 16),
         if (!hideSelfUpdate) ...[
           const SizedBox(height: 0),

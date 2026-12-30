@@ -2,6 +2,7 @@ package com.example.flutter
 
 import android.Manifest
 import android.app.NotificationManager
+import android.app.AppOpsManager
 import android.annotation.SuppressLint
 import android.location.Location
 import android.app.Activity
@@ -31,6 +32,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.GeomagneticField
 import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -54,6 +56,10 @@ import com.example.core.astro.PrayerCalculator
 import com.example.core.i18n.AppLanguage
 import com.example.core.haptics.SmartHapticEngine
 import com.example.data.local.LocalPreferencesDataStore
+import com.example.data.local.LegacyNoorArchive
+import com.example.data.local.LegacyNoorDataImporter
+import com.example.data.local.LocalDataBackupRepository
+import com.example.data.local.LocalJournalEntryEntity
 import com.example.data.local.SakeenahDatabase
 import com.example.data.local.SakeenahSeedSurahs
 import com.example.data.model.HabitLog
@@ -105,6 +111,17 @@ import java.util.TimeZone
  * 3. بث مستشعر القبلة الفوري (TYPE_ROTATION_VECTOR) عبر EventChannel.
  * 4. صلاحيات أندرويد ومشاركة الملفات المحلية بأمان عبر FileProvider.
  */
+private fun usageAccessGranted(context: Context): Boolean {
+    return runCatching {
+        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        appOps.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            android.os.Process.myUid(),
+            context.packageName
+        ) == AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
+}
+
 class SakeenahNativePlugin :
     FlutterPlugin,
     ActivityAware,
@@ -168,16 +185,43 @@ class SakeenahNativePlugin :
             private var listener: SensorEventListener? = null
 
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                val coordinates = QiblaLocationPolicy.parse(arguments)
+                if (coordinates == null) {
+                    events.error(
+                        "QIBLA_LOCATION_REQUIRED",
+                        "Select a saved city or current location before using the Qibla compass.",
+                        null
+                    )
+                    return
+                }
+
                 val sm = appContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-                val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: return
+                val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+                if (sensor == null) {
+                    events.error(
+                        "QIBLA_SENSOR_UNAVAILABLE",
+                        "This device does not provide a rotation-vector sensor.",
+                        null
+                    )
+                    return
+                }
+
+                val geomagneticField = GeomagneticField(
+                    coordinates.latitude,
+                    coordinates.longitude,
+                    coordinates.altitude,
+                    System.currentTimeMillis()
+                )
+                val declination = geomagneticField.declination.toDouble()
                 val matrix = FloatArray(9)
                 val orientation = FloatArray(3)
                 val l = object : SensorEventListener {
                     override fun onSensorChanged(event: SensorEvent) {
                         SensorManager.getRotationMatrixFromVector(matrix, event.values)
                         SensorManager.getOrientation(matrix, orientation)
-                        val deg = (Math.toDegrees(orientation[0].toDouble()) + 360.0) % 360.0
-                        events.success(deg)
+                        val magneticAzimuth = Math.toDegrees(orientation[0].toDouble())
+                        val trueAzimuth = (magneticAzimuth + declination + 360.0) % 360.0
+                        events.success(trueAzimuth)
                     }
 
                     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -190,6 +234,7 @@ class SakeenahNativePlugin :
             override fun onCancel(arguments: Any?) {
                 listener?.let { sensorManager?.unregisterListener(it) }
                 listener = null
+                sensorManager = null
             }
         })
 
@@ -205,7 +250,12 @@ class SakeenahNativePlugin :
                                 "activeAyahNumber" to s.activeAyahNumber,
                                 "isPlaying" to s.isPlaying,
                                 "isBuffering" to s.isBuffering,
-                                "errorMessage" to s.errorMessage
+                                "errorMessage" to s.errorMessage,
+                                "recitationTimerMode" to s.recitationTimerMode,
+                                "recitationTimerDurationMinutes" to s.recitationTimerDurationMinutes,
+                                "recitationTimerDeadlineElapsedMs" to s.recitationTimerDeadlineElapsedMs,
+                                "recitationTimerSurahNumber" to s.recitationTimerSurahNumber,
+                                "recitationTimerFinalAyahNumber" to s.recitationTimerFinalAyahNumber
                             )
                         )
                     }
@@ -315,6 +365,227 @@ class SakeenahNativePlugin :
             return
         }
         when (call.method) {
+            "ensureLegacyNoorDataMigrated" -> {
+                pluginScope.launch {
+                    try {
+                        val archive = LegacyNoorArchive.archiveIfNeeded(appContext).getOrThrow()
+                        val database = SakeenahDatabase.getInstance(appContext)
+                        database.ensureSeeded()
+                        val report = LegacyNoorDataImporter.importIfNeeded(
+                            context = appContext,
+                            archiveDirectory = File(archive.archiveDirectory),
+                            database = database,
+                            preferencesStore = LocalPreferencesDataStore(appContext)
+                        ).getOrThrow()
+                        result.success(
+                            mapOf(
+                                "status" to "complete",
+                                "alreadyArchived" to archive.alreadyArchived,
+                                "alreadyImported" to report.alreadyImported,
+                                "legacyTables" to archive.databaseTables,
+                                "legacyRows" to archive.databaseRows,
+                                "preferenceEntries" to archive.preferenceEntries,
+                                "journalEntries" to report.journalEntries,
+                                "wirdCompletions" to report.dailyWirdCompletions,
+                                "knowledgeBookmarks" to report.knowledgeBookmarks,
+                                "tafsirCacheEntries" to report.tafsirCacheEntries,
+                                "quranBookmarks" to report.bookmarkedAyahs,
+                                "unknownTables" to report.unknownTableRowCounts
+                            )
+                        )
+                    } catch (error: Exception) {
+                        result.error(
+                            "NOOR_DATA_MIGRATION_FAILED",
+                            error.localizedMessage ?: "The verified Noor data archive could not be imported.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "exportLocalDataBackupSnapshot" -> {
+                pluginScope.launch {
+                    try {
+                        val repository = LocalDataBackupRepository(SakeenahDatabase.getInstance(appContext))
+                        result.success(repository.exportSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "LOCAL_BACKUP_EXPORT_FAILED",
+                            error.localizedMessage ?: "Unable to export local worship data.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "restoreLocalDataBackupSnapshot" -> {
+                val snapshot = call.argument<Map<*, *>>("snapshot")
+                val quranBookmarks = call.argument<List<*>>("quranBookmarks") ?: emptyList<Any>()
+                if (snapshot == null) {
+                    result.error(
+                        "LOCAL_BACKUP_INVALID",
+                        "The local backup snapshot is missing.",
+                        null
+                    )
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val repository = LocalDataBackupRepository(SakeenahDatabase.getInstance(appContext))
+                        result.success(repository.restoreSnapshot(snapshot, quranBookmarks))
+                    } catch (error: IllegalArgumentException) {
+                        result.error(
+                            "LOCAL_BACKUP_INVALID",
+                            error.localizedMessage ?: "The local backup data is invalid.",
+                            null
+                        )
+                    } catch (error: Exception) {
+                        result.error(
+                            "LOCAL_BACKUP_RESTORE_FAILED",
+                            error.localizedMessage ?: "Unable to merge local worship data.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "getQuranReciterPreference" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).reciterPreferenceSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "QURAN_RECITER_READ_FAILED",
+                            error.localizedMessage ?: "Unable to read the saved Quran reciter.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "setQuranReciterPreference" -> {
+                val reciterId = call.argument<String>("reciterId")?.trim().orEmpty()
+                if (reciterId.isBlank() || reciterId.length > 64) {
+                    result.error("INVALID_QURAN_RECITER", "A supported Quran reciter is required.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).saveReciterPreference(reciterId))
+                    } catch (error: IllegalArgumentException) {
+                        result.error("INVALID_QURAN_RECITER", error.localizedMessage, null)
+                    } catch (error: Exception) {
+                        result.error(
+                            "QURAN_RECITER_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to save the Quran reciter.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "getLocalJournalEntries" -> {
+                pluginScope.launch {
+                    try {
+                        val entries = SakeenahDatabase.getInstance(appContext)
+                            .sakeenahDao()
+                            .getLocalJournalEntries()
+                            .map { entry ->
+                                mapOf(
+                                    "id" to entry.id,
+                                    "title" to entry.title,
+                                    "body" to entry.body,
+                                    "moodKey" to entry.moodKey,
+                                    "hijriDate" to entry.hijriDate,
+                                    "createdAtMillis" to entry.createdAtMillis
+                                )
+                            }
+                        result.success(entries)
+                    } catch (error: Exception) {
+                        result.error(
+                            "LOCAL_JOURNAL_READ_FAILED",
+                            error.localizedMessage ?: "Unable to load your private journal.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "saveLocalJournalEntry" -> {
+                val id = call.argument<String>("id")?.trim().orEmpty()
+                val title = call.argument<String>("title")?.trim().orEmpty()
+                val body = call.argument<String>("body")?.trim().orEmpty()
+                val moodKey = call.argument<String>("moodKey")?.trim().orEmpty()
+                val hijriDate = call.argument<String>("hijriDate")?.trim().orEmpty()
+                val createdAtMillis = call.argument<Number>("createdAtMillis")?.toLong() ?: 0L
+                if (id.isBlank() || id.length > 80 ||
+                    title.isBlank() || title.length > 120 ||
+                    body.isBlank() || body.length > 12000 ||
+                    moodKey !in setOf("gratitude", "reflection", "dua", "goal") ||
+                    hijriDate.length > 48 || createdAtMillis <= 0L
+                ) {
+                    result.error(
+                        "INVALID_LOCAL_JOURNAL_ENTRY",
+                        "The journal entry is invalid or exceeds the supported limits.",
+                        null
+                    )
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val entry = LocalJournalEntryEntity(
+                            id = id,
+                            title = title,
+                            body = body,
+                            moodKey = moodKey,
+                            hijriDate = hijriDate,
+                            createdAtMillis = createdAtMillis
+                        )
+                        SakeenahDatabase.getInstance(appContext)
+                            .sakeenahDao()
+                            .upsertLocalJournalEntry(entry)
+                        result.success(
+                            mapOf(
+                                "id" to entry.id,
+                                "title" to entry.title,
+                                "body" to entry.body,
+                                "moodKey" to entry.moodKey,
+                                "hijriDate" to entry.hijriDate,
+                                "createdAtMillis" to entry.createdAtMillis
+                            )
+                        )
+                    } catch (error: Exception) {
+                        result.error(
+                            "LOCAL_JOURNAL_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to save your private journal.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "deleteLocalJournalEntry" -> {
+                val id = call.argument<String>("id")?.trim().orEmpty()
+                if (id.isBlank() || id.length > 80) {
+                    result.error("INVALID_LOCAL_JOURNAL_ID", "A valid journal entry ID is required.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val dao = SakeenahDatabase.getInstance(appContext).sakeenahDao()
+                        dao.deleteLocalJournalEntry(id)
+                        val stillExists = dao.getLocalJournalEntries().any { it.id == id }
+                        result.success(!stillExists)
+                    } catch (error: Exception) {
+                        result.error(
+                            "LOCAL_JOURNAL_DELETE_FAILED",
+                            error.localizedMessage ?: "Unable to delete your private journal entry.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getHifzProgress" -> {
                 pluginScope.launch {
                     try {
@@ -414,6 +685,69 @@ class SakeenahNativePlugin :
                 }
             }
 
+            "getQuranBookmarks" -> {
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        val bookmarks = repository.observeBookmarks().first()
+                            .filter {
+                                it.itemType.equals("AYAH", ignoreCase = true) ||
+                                    it.itemType.equals("QURAN_AYAH", ignoreCase = true)
+                            }
+                            .mapNotNull { item ->
+                                item.referenceId.trim().takeIf { it.matches(Regex("\\d{1,3}:\\d{1,3}")) }
+                            }
+                            .distinct()
+                        result.success(bookmarks)
+                    } catch (error: Exception) {
+                        result.error(
+                            "QURAN_BOOKMARK_READ_FAILED",
+                            error.localizedMessage ?: "Unable to load saved Quran bookmarks.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "setQuranBookmark" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 0
+                val ayahNumber = call.argument<Int>("ayahNumber") ?: 0
+                val shouldSave = call.argument<Boolean>("saved") ?: false
+                if (surahNumber !in 1..114 || ayahNumber !in 1..286) {
+                    result.error("INVALID_QURAN_BOOKMARK", "A valid surah and ayah are required.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val repository = GuestLocalRepository(SakeenahDatabase.getInstance(appContext))
+                        val referenceId = "$surahNumber:$ayahNumber"
+                        val existing = repository.observeBookmarks().first().filter {
+                            it.itemType.equals("AYAH", ignoreCase = true) && it.referenceId == referenceId
+                        }
+                        if (shouldSave && existing.isEmpty()) {
+                            repository.addBookmark(
+                                itemType = "AYAH",
+                                title = "سورة $surahNumber",
+                                subtitle = "آية $ayahNumber",
+                                surahNumber = surahNumber,
+                                ayahNumber = ayahNumber,
+                                referenceId = referenceId,
+                                note = null
+                            )
+                        } else if (!shouldSave && existing.isNotEmpty()) {
+                            existing.forEach { repository.deleteBookmark(it.id) }
+                        }
+                        result.success(shouldSave)
+                    } catch (error: Exception) {
+                        result.error(
+                            "QURAN_BOOKMARK_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to update this Quran bookmark.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getDhikrBookmarks" -> {
                 pluginScope.launch {
                     try {
@@ -505,9 +839,29 @@ class SakeenahNativePlugin :
                 result.success(
                     mapOf(
                         "permissionGranted" to (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(appContext)),
+                        "usageAccessGranted" to usageAccessGranted(appContext),
                         "running" to FloatingAdhkarOverlayService.isRunning
                     )
                 )
+            }
+            "getFloatingAdhkarStats" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).floatingAdhkarStatsSnapshot())
+                    } catch (error: Exception) {
+                        result.error("FLOATING_ADHKAR_STATS_FAILED", error.localizedMessage ?: "Unable to load floating dhikr statistics.", null)
+                    }
+                }
+            }
+            "incrementFloatingAdhkarCount" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).incrementFloatingAdhkarCount())
+                        TasbihAppWidgetProvider.updateAll(appContext)
+                    } catch (error: Exception) {
+                        result.error("FLOATING_ADHKAR_COUNT_FAILED", error.localizedMessage ?: "Unable to save the floating dhikr count.", null)
+                    }
+                }
             }
             "getFloatingAdhkarStyles" -> {
                 result.success(
@@ -535,7 +889,17 @@ class SakeenahNativePlugin :
                                 "fontSizeSp" to settings.fontSizeSp,
                                 "autoDismissSeconds" to settings.autoDismissSeconds,
                                 "repeatIntervalSeconds" to settings.repeatIntervalSeconds,
-                                "hapticEnabled" to settings.hapticEnabled
+                                "repeatIntervalMinutes" to settings.repeatIntervalMinutes,
+                                "hapticEnabled" to settings.hapticEnabled,
+                                "animationPreset" to settings.animationPreset,
+                                "passThroughEnabled" to settings.passThroughEnabled,
+                                "autoSpeak" to settings.autoSpeak,
+                                "quietHoursEnabled" to settings.quietHoursEnabled,
+                                "quietHoursStartMinute" to settings.quietHoursStartMinute,
+                                "quietHoursEndMinute" to settings.quietHoursEndMinute,
+                                "pauseGames" to settings.pauseGames,
+                                "pauseVideo" to settings.pauseVideo,
+                                "pauseCamera" to settings.pauseCamera
                             )
                         )
                     } catch (error: Exception) {
@@ -549,17 +913,15 @@ class SakeenahNativePlugin :
                         val store = LocalPreferencesDataStore(appContext)
                         val currentSettings = store.overlaySettingsFlow.first()
                         val requestedStyleId = call.argument<Int>("selectedStyleId")
-                        if (requestedStyleId != null) {
-                            val isPlusActive = requestedStyleId > FloatingAdhkarAccessPolicy.MAX_FREE_STYLES &&
-                                plusService.isPlusActive()
-                            if (!FloatingAdhkarAccessPolicy.isStyleAllowed(requestedStyleId, isPlusActive)) {
-                                result.error(
-                                    "PLUS_REQUIRED",
-                                    "Floating overlay styles 9–30 require an active Sakeenah Plus membership.",
-                                    null
-                                )
-                                return@launch
-                            }
+                        if (requestedStyleId != null &&
+                            !FloatingAdhkarAccessPolicy.isStyleAllowed(requestedStyleId)
+                        ) {
+                            result.error(
+                                "INVALID_OVERLAY_STYLE",
+                                "Choose one of the available floating styles.",
+                                null
+                            )
+                            return@launch
                         }
                         val updated = currentSettings.copy(
                             selectedStyleId = requestedStyleId ?: currentSettings.selectedStyleId,
@@ -567,7 +929,17 @@ class SakeenahNativePlugin :
                             fontSizeSp = call.argument<Double>("fontSizeSp")?.toFloat() ?: currentSettings.fontSizeSp,
                             autoDismissSeconds = call.argument<Int>("autoDismissSeconds") ?: currentSettings.autoDismissSeconds,
                             repeatIntervalSeconds = call.argument<Int>("repeatIntervalSeconds") ?: currentSettings.repeatIntervalSeconds,
-                            hapticEnabled = call.argument<Boolean>("hapticEnabled") ?: currentSettings.hapticEnabled
+                            repeatIntervalMinutes = call.argument<Int>("repeatIntervalMinutes") ?: currentSettings.repeatIntervalMinutes,
+                            hapticEnabled = call.argument<Boolean>("hapticEnabled") ?: currentSettings.hapticEnabled,
+                            animationPreset = call.argument<String>("animationPreset") ?: currentSettings.animationPreset,
+                            passThroughEnabled = call.argument<Boolean>("passThroughEnabled") ?: currentSettings.passThroughEnabled,
+                            autoSpeak = call.argument<Boolean>("autoSpeak") ?: currentSettings.autoSpeak,
+                            quietHoursEnabled = call.argument<Boolean>("quietHoursEnabled") ?: currentSettings.quietHoursEnabled,
+                            quietHoursStartMinute = call.argument<Int>("quietHoursStartMinute") ?: currentSettings.quietHoursStartMinute,
+                            quietHoursEndMinute = call.argument<Int>("quietHoursEndMinute") ?: currentSettings.quietHoursEndMinute,
+                            pauseGames = call.argument<Boolean>("pauseGames") ?: currentSettings.pauseGames,
+                            pauseVideo = call.argument<Boolean>("pauseVideo") ?: currentSettings.pauseVideo,
+                            pauseCamera = call.argument<Boolean>("pauseCamera") ?: currentSettings.pauseCamera
                         )
                         store.updateOverlaySettings(updated)
                         val saved = store.overlaySettingsFlow.first()
@@ -578,12 +950,66 @@ class SakeenahNativePlugin :
                                 "fontSizeSp" to saved.fontSizeSp,
                                 "autoDismissSeconds" to saved.autoDismissSeconds,
                                 "repeatIntervalSeconds" to saved.repeatIntervalSeconds,
-                                "hapticEnabled" to saved.hapticEnabled
+                                "repeatIntervalMinutes" to saved.repeatIntervalMinutes,
+                                "hapticEnabled" to saved.hapticEnabled,
+                                "animationPreset" to saved.animationPreset,
+                                "passThroughEnabled" to saved.passThroughEnabled,
+                                "autoSpeak" to saved.autoSpeak,
+                                "quietHoursEnabled" to saved.quietHoursEnabled,
+                                "quietHoursStartMinute" to saved.quietHoursStartMinute,
+                                "quietHoursEndMinute" to saved.quietHoursEndMinute,
+                                "pauseGames" to saved.pauseGames,
+                                "pauseVideo" to saved.pauseVideo,
+                                "pauseCamera" to saved.pauseCamera
                             )
                         )
                     } catch (error: Exception) {
                         result.error("OVERLAY_SETTINGS_WRITE_FAILED", error.localizedMessage ?: "Unable to save overlay settings.", null)
                     }
+                }
+            }
+            "openUsageAccessSettings" -> {
+                try {
+                    val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    val hostActivity = activity
+                    if (hostActivity != null) {
+                        hostActivity.startActivity(intent)
+                    } else {
+                        appContext.startActivity(intent)
+                    }
+                    result.success(true)
+                } catch (error: Exception) {
+                    result.error("USAGE_ACCESS_SETTINGS_UNAVAILABLE", error.localizedMessage ?: "Unable to open usage access settings.", null)
+                }
+            }
+            "showFloatingAdhkarNow" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(appContext)) {
+                    val act = activity
+                    if (act == null) {
+                        result.error("OVERLAY_ACTIVITY_UNAVAILABLE", "Open Sakeenah before granting overlay permission.", null)
+                        return
+                    }
+                    try {
+                        act.startActivity(
+                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + appContext.packageName))
+                        )
+                        result.success(mapOf("status" to "permission_required", "running" to false))
+                    } catch (error: Exception) {
+                        result.error("OVERLAY_SETTINGS_UNAVAILABLE", error.localizedMessage ?: "Unable to open overlay permission settings.", null)
+                    }
+                    return
+                }
+                try {
+                    ContextCompat.startForegroundService(
+                        appContext,
+                        Intent(appContext, FloatingAdhkarOverlayService::class.java)
+                            .setAction(FloatingAdhkarOverlayService.ACTION_SHOW_DHIKR)
+                    )
+                    result.success(mapOf("status" to "shown", "running" to true))
+                } catch (error: Exception) {
+                    result.error("OVERLAY_SHOW_FAILED", error.localizedMessage ?: "Unable to show a new dhikr.", null)
                 }
             }
             "startFloatingAdhkarOverlay" -> {
@@ -1009,6 +1435,138 @@ class SakeenahNativePlugin :
                 result.success(true)
             }
 
+            "getPersonalProgressSnapshot" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).personalProgressSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "PERSONAL_PROGRESS_READ_FAILED",
+                            error.localizedMessage ?: "Unable to read your saved worship progress.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "saveQuranReadingPosition" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 0
+                val ayahNumber = call.argument<Int>("ayahNumber") ?: 0
+                if (surahNumber !in 1..114 || ayahNumber <= 0) {
+                    result.error("INVALID_QURAN_POSITION", "A valid surah and ayah are required.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        LocalPreferencesDataStore(appContext).updateGuestProfileFields(
+                            lastReadSurah = surahNumber.toLong(),
+                            lastReadAyah = ayahNumber.toLong()
+                        )
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error(
+                            "QURAN_POSITION_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to save the Quran reading position.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "saveTasbihTotalCount" -> {
+                val total = call.argument<Long>("totalCount") ?: -1L
+                if (total < 0L) {
+                    result.error("INVALID_TASBIH_TOTAL", "Tasbih count cannot be negative.", null)
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        LocalPreferencesDataStore(appContext).updateGuestProfileFields(
+                            tasbihTotalCount = total
+                        )
+                        result.success(total)
+                    } catch (error: Exception) {
+                        result.error(
+                            "TASBIH_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to save the tasbih count.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "mergePersonalProgressSnapshot" -> {
+                val snapshot = call.argument<Map<*, *>>("snapshot")
+                if (snapshot == null) {
+                    result.error(
+                        "PERSONAL_PROGRESS_BACKUP_INVALID",
+                        "The personal progress backup is missing.",
+                        null
+                    )
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        result.success(
+                            LocalPreferencesDataStore(appContext).mergePersonalProgressSnapshot(snapshot)
+                        )
+                    } catch (error: Exception) {
+                        result.error(
+                            "PERSONAL_PROGRESS_RESTORE_FAILED",
+                            error.localizedMessage ?: "Unable to restore saved worship progress.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "getQuietHoursSettings" -> {
+                pluginScope.launch {
+                    try {
+                        result.success(LocalPreferencesDataStore(appContext).quietHoursSettingsSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "QUIET_HOURS_READ_FAILED",
+                            error.localizedMessage ?: "Unable to read quiet-hours settings.",
+                            null
+                        )
+                    }
+                }
+            }
+
+            "saveQuietHoursSettings" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                val startMinute = call.argument<Int>("startMinute") ?: -1
+                val endMinute = call.argument<Int>("endMinute") ?: -1
+                val allowPrayerReminders = call.argument<Boolean>("allowPrayerReminders") ?: true
+                if (startMinute !in 0..1439 || endMinute !in 0..1439) {
+                    result.error(
+                        "INVALID_QUIET_HOURS",
+                        "Quiet-hours start and end must be valid minutes of the day.",
+                        null
+                    )
+                    return
+                }
+                pluginScope.launch {
+                    try {
+                        val preferences = LocalPreferencesDataStore(appContext)
+                        preferences.updateQuietHours(
+                            enabled = enabled,
+                            startMinute = startMinute,
+                            endMinute = endMinute,
+                            allowPrayerReminders = allowPrayerReminders
+                        )
+                        result.success(preferences.quietHoursSettingsSnapshot())
+                    } catch (error: Exception) {
+                        result.error(
+                            "QUIET_HOURS_SAVE_FAILED",
+                            error.localizedMessage ?: "Unable to save quiet-hours settings.",
+                            null
+                        )
+                    }
+                }
+            }
+
             "getPrayerPreferences" -> {
                 pluginScope.launch {
                     try {
@@ -1030,6 +1588,7 @@ class SakeenahNativePlugin :
                 val methodId = call.argument<String>("methodId")?.trim()
                 val timeZoneId = call.argument<String>("timeZoneId")
                 val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
+                val notificationsEnabled = call.argument<Boolean>("notificationsEnabled")
 
                 if (cityName.isNullOrBlank() || latitude == null || longitude == null || methodId.isNullOrBlank()) {
                     result.error(
@@ -1047,14 +1606,33 @@ class SakeenahNativePlugin :
                 val prayerTimeZone = resolvePrayerTimeZone(timeZoneId, usesDeviceTimeZone)
                 pluginScope.launch {
                     try {
-                        LocalPreferencesDataStore(appContext).updateGuestProfileFields(
+                        val preferences = LocalPreferencesDataStore(appContext)
+                        preferences.updateGuestProfileFields(
                             cityName = cityName,
                             latitude = latitude,
                             longitude = longitude,
                             calculationMethod = methodId,
                             timeZoneId = prayerTimeZone.id,
-                            usesDeviceTimeZone = usesDeviceTimeZone
+                            usesDeviceTimeZone = usesDeviceTimeZone,
+                            notificationsEnabled = notificationsEnabled
                         )
+                        if (notificationsEnabled == false) {
+                            val schedule = PrayerCalculator.calculateToday(
+                                latitude = latitude,
+                                longitude = longitude,
+                                method = CalculationMethod.fromId(methodId),
+                                calendar = Calendar.getInstance(prayerTimeZone)
+                            )
+                            PrayerReminderScheduler.scheduleDailyReminders(
+                                context = appContext,
+                                schedule = schedule,
+                                language = AppLanguage.fromCode(
+                                    preferences.prefsFlow.first().localLanguageFallback
+                                ),
+                                enabled = false,
+                                timeZone = prayerTimeZone
+                            )
+                        }
                         result.success(true)
                     } catch (error: Exception) {
                         result.error(
@@ -1209,7 +1787,7 @@ class SakeenahNativePlugin :
                 val cityName = call.argument<String>("cityName")?.take(80) ?: "Saved location"
                 val timeZoneId = call.argument<String>("timeZoneId")
                 val usesDeviceTimeZone = call.argument<Boolean>("usesDeviceTimeZone") ?: false
-                val enabled = call.argument<Boolean>("enabled") ?: true
+                val enabled = call.argument<Boolean>("enabled") ?: false
                 if (lat == null || lng == null || methodId.isNullOrBlank()) {
                     result.error("INVALID_ARGUMENTS", "latitude, longitude and methodId are required", null)
                     return
@@ -1480,6 +2058,77 @@ class SakeenahNativePlugin :
             "stopQuranAudio" -> {
                 audioPlayer.stop()
                 result.success(null)
+            }
+
+            "getQuranRecitationTimer" -> {
+                val state = audioPlayer.state.value
+                result.success(
+                    mapOf(
+                        "mode" to state.recitationTimerMode,
+                        "durationMinutes" to state.recitationTimerDurationMinutes,
+                        "deadlineElapsedRealtimeMs" to state.recitationTimerDeadlineElapsedMs,
+                        "surahNumber" to state.recitationTimerSurahNumber,
+                        "finalAyahNumber" to state.recitationTimerFinalAyahNumber
+                    )
+                )
+            }
+
+            "setQuranRecitationTimer" -> {
+                val mode = call.argument<String>("mode")?.trim()?.uppercase()
+                try {
+                    val state = when (mode) {
+                        "DURATION" -> {
+                            val minutes = call.argument<Int>("durationMinutes") ?: 0
+                            audioPlayer.setStopAfterDuration(minutes)
+                            audioPlayer.state.value
+                        }
+                        "SURAH_END" -> {
+                            if (audioPlayer.setStopAtSurahEnd() == null) {
+                                result.error(
+                                    "RECITATION_NOT_ACTIVE",
+                                    "Start Quran recitation before choosing the end-of-surah timer.",
+                                    null
+                                )
+                                return
+                            }
+                            audioPlayer.state.value
+                        }
+                        else -> {
+                            result.error(
+                                "INVALID_RECITATION_TIMER",
+                                "Choose a duration or the end of the current surah.",
+                                null
+                            )
+                            return
+                        }
+                    }
+                    result.success(
+                        mapOf(
+                            "mode" to state.recitationTimerMode,
+                            "durationMinutes" to state.recitationTimerDurationMinutes,
+                            "deadlineElapsedRealtimeMs" to state.recitationTimerDeadlineElapsedMs,
+                            "surahNumber" to state.recitationTimerSurahNumber,
+                            "finalAyahNumber" to state.recitationTimerFinalAyahNumber
+                        )
+                    )
+                } catch (error: IllegalArgumentException) {
+                    result.error(
+                        "INVALID_RECITATION_TIMER",
+                        error.localizedMessage ?: "The recitation timer duration is invalid.",
+                        null
+                    )
+                } catch (error: Exception) {
+                    result.error(
+                        "RECITATION_TIMER_FAILED",
+                        error.localizedMessage ?: "Unable to set the recitation timer.",
+                        null
+                    )
+                }
+            }
+
+            "cancelQuranRecitationTimer" -> {
+                audioPlayer.cancelRecitationTimer()
+                result.success(true)
             }
 
             "openTanzilSource" -> {

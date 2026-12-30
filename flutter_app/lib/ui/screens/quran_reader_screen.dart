@@ -3,14 +3,15 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
 import '../../data/quran_asset_repository.dart';
+import '../../data/quran_audio_preferences_store.dart';
 import '../../data/quran_reader_store.dart';
 import '../../data/quran_tafsir_repository.dart';
 import '../widgets/sanctuary_dock_clearance.dart';
+import '../widgets/ayah_word_reveal_dialog.dart';
 
 part 'quran_reader_view.dart';
 part 'quran_reader_actions.dart';
@@ -49,6 +50,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   bool _showTranslation = false;
   int _repeatTarget = 1;
   String? _localAudioErrorMessage;
+  String _recitationTimerMode = 'OFF';
+  int? _recitationTimerMinutes;
 
   String? get _visibleAudioErrorMessage {
     final nativeMessage = widget.audioErrorMessage?.trim();
@@ -74,6 +77,147 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _localAudioErrorMessage = error.toString());
+    }
+  }
+
+  Future<void> _loadRecitationTimer() async {
+    try {
+      final status = await AndroidNativeBridge.getQuranRecitationTimer();
+      if (!mounted) return;
+      setState(() {
+        _recitationTimerMode = status['mode']?.toString() ?? 'OFF';
+        _recitationTimerMinutes =
+            (status['durationMinutes'] as num?)?.toInt();
+      });
+    } catch (_) {
+      // Timer status is optional; it must not block reading or playback.
+    }
+  }
+
+  String get _recitationTimerLabel {
+    if (_recitationTimerMode == 'DURATION' && _recitationTimerMinutes != null) {
+      return widget.isArabic
+          ? 'إيقاف التلاوة بعد $_recitationTimerMinutes دقيقة'
+          : 'Stop recitation in $_recitationTimerMinutes min';
+    }
+    if (_recitationTimerMode == 'SURAH_END') {
+      return widget.isArabic ? 'الإيقاف عند نهاية السورة' : 'Stop at surah end';
+    }
+    return widget.isArabic ? 'مؤقت إيقاف التلاوة' : 'Recitation sleep timer';
+  }
+
+  Future<void> _applyRecitationTimer(String mode, {int? minutes}) async {
+    if (!widget.isAudioPlaying) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(widget.isArabic
+                ? 'ابدأ التلاوة أولاً لتفعيل المؤقت.'
+                : 'Start recitation before enabling the timer.'),
+          ),
+        );
+      }
+      return;
+    }
+    await _runAudioAction(() async {
+      final result = await AndroidNativeBridge.setQuranRecitationTimer(
+        mode: mode,
+        durationMinutes: minutes,
+      );
+      if (!mounted) return;
+      setState(() {
+        _recitationTimerMode = result['mode']?.toString() ?? mode;
+        _recitationTimerMinutes = minutes;
+      });
+    });
+  }
+
+  Future<void> _cancelRecitationTimer() async {
+    await _runAudioAction(() async {
+      await AndroidNativeBridge.cancelQuranRecitationTimer();
+      if (!mounted) return;
+      setState(() {
+        _recitationTimerMode = 'OFF';
+        _recitationTimerMinutes = null;
+      });
+    });
+  }
+
+  Future<void> _openRecitationTimerSheet(
+    BuildContext context,
+    SakeenahSanctuaryPalette palette,
+  ) async {
+    final selection = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.isArabic ? 'مؤقت إيقاف التلاوة' : 'Recitation sleep timer',
+                style: TextStyle(
+                  color: palette.ink,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                widget.isArabic
+                    ? 'يعمل المؤقت داخل خدمة أندرويد حتى عند مغادرة القارئ.'
+                    : 'The timer runs in Android playback service after leaving the reader.',
+                style: TextStyle(color: palette.inkMuted, fontSize: 12, height: 1.45),
+              ),
+              const SizedBox(height: 12),
+              for (final minutes in const [15, 30, 45, 60, 90])
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.timer_outlined),
+                  title: Text(widget.isArabic ? '$minutes دقيقة' : '$minutes minutes'),
+                  trailing: _recitationTimerMode == 'DURATION' &&
+                          _recitationTimerMinutes == minutes
+                      ? Icon(Icons.check_circle, color: palette.terracotta)
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop('duration:$minutes'),
+                ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.menu_book_outlined),
+                title: Text(widget.isArabic
+                    ? 'عند نهاية السورة (بعد آخر تكرار)'
+                    : 'At the end of this surah (after final repeat)'),
+                trailing: _recitationTimerMode == 'SURAH_END'
+                    ? Icon(Icons.check_circle, color: palette.terracotta)
+                    : null,
+                onTap: () => Navigator.of(sheetContext).pop('surah_end'),
+              ),
+              if (_recitationTimerMode != 'OFF')
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.timer_off_outlined),
+                  title: Text(widget.isArabic ? 'إلغاء المؤقت' : 'Cancel timer'),
+                  onTap: () => Navigator.of(sheetContext).pop('cancel'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || selection == null) return;
+    if (selection == 'cancel') {
+      await _cancelRecitationTimer();
+    } else if (selection == 'surah_end') {
+      await _applyRecitationTimer('SURAH_END');
+    } else if (selection.startsWith('duration:')) {
+      final minutes = int.tryParse(selection.substring('duration:'.length));
+      if (minutes != null) await _applyRecitationTimer('DURATION', minutes: minutes);
     }
   }
   static const Map<String, String> _reciterNamesArabic = {
@@ -115,6 +259,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     super.initState();
     _loadQuran();
     _loadPreferredReciter();
+    _loadRecitationTimer();
     _downloadProgressSubscription =
         AndroidNativeBridge.observeQuranAudioDownloadProgress().listen(_handleDownloadEvent);
   }
@@ -126,17 +271,22 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       _refreshAudioDownloadStatus();
       _syncPageToSurah();
     }
+    if (oldWidget.isAudioPlaying != widget.isAudioPlaying) {
+      _loadRecitationTimer();
+    }
     if (widget.isAudioPlaying &&
-        (oldWidget.playingAyah != widget.playingAyah || oldWidget.playingSurah != widget.playingSurah)) {
+        (oldWidget.playingAyah != widget.playingAyah ||
+            oldWidget.playingSurah != widget.playingSurah)) {
       _followPlayback();
     }
   }
 
   Future<void> _loadPreferredReciter() async {
     try {
-      final preferences = await SharedPreferences.getInstance();
-      final saved = preferences.getString('quran_reciter_id');
-      if (saved != null && _reciterNamesArabic.containsKey(saved) && mounted) {
+      final saved = await QuranAudioPreferencesStore.loadPreferredReciter(
+        supportedReciterIds: _reciterNamesArabic.keys.toSet(),
+      );
+      if (mounted && _reciterNamesArabic.containsKey(saved)) {
         setState(() => _selectedReciterId = saved);
       }
     } catch (_) {
@@ -153,9 +303,13 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       _totalDownloadAyahs = 0;
     });
     try {
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setString('quran_reciter_id', reciterId);
-    } catch (_) {}
+      await QuranAudioPreferencesStore.savePreferredReciter(
+        reciterId: reciterId,
+        supportedReciterIds: _reciterNamesArabic.keys.toSet(),
+      );
+    } catch (_) {
+      // Playback remains usable even if the preference store is temporarily unavailable.
+    }
     _refreshAudioDownloadStatus();
   }
 

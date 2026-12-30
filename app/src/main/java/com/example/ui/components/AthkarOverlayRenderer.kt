@@ -284,6 +284,9 @@ private fun CompactStyleBody(
     onTap: () -> Unit
 ) {
     val p = entryValue.coerceIn(0f, 1.15f)
+    val compactFontSizeSp = (
+        fontSizeSp * minOf(1f, 18f / dhikrText.length.coerceAtLeast(1))
+    ).coerceAtLeast(11f)
     when (style.animationType) {
         // 1 & 7 & 30: Dynamic Island / Liquid Morph / Adaptive Smart
         OverlayAnimationType.DYNAMIC_ISLAND_EXPAND,
@@ -322,7 +325,7 @@ private fun CompactStyleBody(
                     Text(
                         text = dhikrText,
                         fontFamily = AmiriFontFamily,
-                        fontSize = fontSizeSp.sp,
+                        fontSize = compactFontSizeSp.sp,
                         color = NightTextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -706,7 +709,7 @@ private fun CompactStyleBody(
                 Text(
                     text = displayText,
                     fontFamily = AmiriFontFamily,
-                    fontSize = (fontSizeSp + 2f).sp,
+                    fontSize = (compactFontSizeSp + 1f).sp,
                     fontWeight = FontWeight.Bold,
                     color = NightGoldSoft.copy(alpha = textAlpha),
                     textAlign = TextAlign.Center,
@@ -731,38 +734,60 @@ private fun CompactStyleBody(
             }
         }
 
-        // 29: Silent Breath Timer (4s circle breathing)
+        // 29: Silent Breath Timer keeps the selected dhikr visible beside its breathing ring.
         OverlayAnimationType.SILENT_BREATH_TIMER -> {
-            Box(
+            Surface(
+                shape = CircleShape,
+                color = surfaceColor,
+                border = BorderStroke(1.dp, borderColor),
                 modifier = Modifier
-                    .size(72.dp)
-                    .clickable(onClick = onTap),
-                contentAlignment = Alignment.Center
+                    .widthIn(max = 285.dp)
+                    .clickable(onClick = onTap)
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val r = size.minDimension * 0.36f * breathScale
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            listOf(NightGoldPrimary.copy(alpha = 0.4f), Color.Transparent)
-                        ),
-                        radius = r * 1.25f
-                    )
-                    drawCircle(
-                        color = NightBackground.copy(alpha = 0.9f),
-                        radius = r
-                    )
-                    drawCircle(
-                        color = NightGoldPrimary,
-                        radius = r,
-                        style = Stroke(width = 1.8.dp.toPx())
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.size(38.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val r = size.minDimension * 0.36f * breathScale
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    listOf(NightGoldPrimary.copy(alpha = 0.4f), Color.Transparent)
+                                ),
+                                radius = r * 1.25f
+                            )
+                            drawCircle(
+                                color = NightBackground.copy(alpha = 0.9f),
+                                radius = r
+                            )
+                            drawCircle(
+                                color = NightGoldPrimary,
+                                radius = r,
+                                style = Stroke(width = 1.8.dp.toPx())
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.NightsStay,
+                            contentDescription = null,
+                            tint = NightGoldPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Text(
+                        text = dhikrText,
+                        fontFamily = AmiriFontFamily,
+                        fontSize = compactFontSizeSp.sp,
+                        color = NightTextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 205.dp)
                     )
                 }
-                Text(
-                    text = "اذكر الله",
-                    fontFamily = AmiriFontFamily,
-                    fontSize = 11.sp,
-                    color = NightGoldSoft
-                )
             }
         }
     }
