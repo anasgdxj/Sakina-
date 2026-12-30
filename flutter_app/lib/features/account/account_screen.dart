@@ -357,6 +357,21 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     );
   }
 
+  Widget _settingsSectionTitle(String label) {
+    final palette = _palette;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4),
+      child: Text(
+        label,
+        style: SakeenahV4Type.meta(palette).copyWith(
+          color: palette.inkMuted,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
   Widget _segmentedControl({
     required List<({String label, bool selected, VoidCallback onTap})> options,
   }) {
@@ -540,10 +555,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               style: SakeenahV4Type.meta(palette).copyWith(height: 1.65, color: palette.inkMuted),
             ),
             const SizedBox(height: 24),
-            Text(
-              _isArabic ? 'اللغة' : 'Language',
-              style: SakeenahV4Type.section(palette),
-            ),
+            _settingsSectionTitle(_isArabic ? 'اللغة' : 'Language'),
             const SizedBox(height: 10),
             _settingsGroup(
               padding: const EdgeInsets.all(10),
@@ -580,10 +592,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            Text(
-              _isArabic ? 'المظهر' : 'Appearance',
-              style: SakeenahV4Type.section(palette),
-            ),
+            _settingsSectionTitle(_isArabic ? 'المظهر' : 'Appearance'),
             const SizedBox(height: 6),
             Text(
               _isArabic
@@ -616,10 +625,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            Text(
-              _isArabic ? 'مشهد رمضان' : 'Ramadan transition',
-              style: SakeenahV4Type.section(palette),
-            ),
+            _settingsSectionTitle(_isArabic ? 'مشهد رمضان' : 'Ramadan transition'),
             const SizedBox(height: 8),
             _settingsGroup(
               padding: const EdgeInsets.all(16),
@@ -669,10 +675,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
             ],
 
             const SizedBox(height: 24),
-            Text(
-              _isArabic ? 'ساعات الهدوء' : 'Quiet hours',
-              style: SakeenahV4Type.section(palette),
-            ),
+            _settingsSectionTitle(_isArabic ? 'ساعات الهدوء' : 'Quiet hours'),
             const SizedBox(height: 8),
             _settingsGroup(
               padding: const EdgeInsets.all(16),
