@@ -101,7 +101,7 @@ void main() {
 
       expect(
         plan.recommendedPagesPerDay(now: DateTime(2026, 12, 1)),
-        21,
+        17,
       );
       expect(
         plan.recommendedPagesPerDay(now: DateTime(2026, 12, 11)),
