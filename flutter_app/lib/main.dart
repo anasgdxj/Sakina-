@@ -146,7 +146,6 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       final prefs = await SharedPreferences.getInstance();
       final savedLang = prefs.getString('app_locale');
       final savedTheme = prefs.getString('app_theme_mode');
-      final savedMaterial = prefs.getString('app_material_style');
       if (!mounted) return;
       setState(() {
         if (savedLang != null && ['ar', 'en', 'tr'].contains(savedLang)) {
