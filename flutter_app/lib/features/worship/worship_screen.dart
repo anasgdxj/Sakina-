@@ -462,6 +462,7 @@ class _QuickTasbihCounterState extends State<_QuickTasbihCounter> {
             children: [
               Expanded(
                 child: InkWell(
+                  key: const ValueKey<String>('quick_tasbih_open'),
                   onTap: widget.onOpenDetails,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
