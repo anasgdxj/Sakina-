@@ -418,11 +418,13 @@ class _WorldDockItem extends StatelessWidget {
           builder: (context) {
             final focused = Focus.of(context).hasFocus;
             return Semantics(
+              container: true,
               label: label,
               button: true,
               selected: selected,
               onTap: () => onTap(world),
-              child: AnimatedContainer(
+              child: ExcludeSemantics(
+                child: AnimatedContainer(
                 duration: MediaQuery.maybeOf(context)?.disableAnimations == true
                     ? Duration.zero
                     : const Duration(milliseconds: 240),
@@ -468,6 +470,7 @@ class _WorldDockItem extends StatelessWidget {
                       ],
                     ),
                   ),
+                ),
                 ),
               ),
             );
