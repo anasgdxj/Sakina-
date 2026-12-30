@@ -968,6 +968,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
         ),
         ),
       ),
+      ),
     );
   }
 
