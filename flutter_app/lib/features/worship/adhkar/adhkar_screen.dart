@@ -499,7 +499,10 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _palette.isGlass ? Colors.transparent : _palette.canvas,
-      body: SafeArea(child: _buildScreenContent()),
+      body: SakeenahV4Backdrop(
+        palette: _palette,
+        child: SafeArea(child: _buildScreenContent()),
+      ),
     );
   }
 
