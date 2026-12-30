@@ -498,7 +498,7 @@ class _SakeenahAdhkarScreenState extends State<SakeenahAdhkarScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _palette.canvas,
+      backgroundColor: _palette.isGlass ? Colors.transparent : _palette.canvas,
       body: SafeArea(child: _buildScreenContent()),
     );
   }
