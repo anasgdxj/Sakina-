@@ -93,9 +93,9 @@ jobs:
       - name: Verify synchronized Android and Flutter versions
         run: |
           set -euo pipefail
-          grep -F 'version: 2.1.13+61' flutter_app/pubspec.yaml
-          grep -F 'versionCode = 61' app/build.gradle.kts
-          grep -F 'versionName = "2.1.13"' app/build.gradle.kts
+          grep -F 'version: 2.1.29+77' flutter_app/pubspec.yaml
+          grep -F 'versionCode = 77' app/build.gradle.kts
+          grep -F 'versionName = "2.1.29"' app/build.gradle.kts
 
       - name: Analyze Dart source
         working-directory: flutter_app
@@ -132,8 +132,6 @@ jobs:
 
       - name: Build Kotlin host with embedded Flutter
         env:
-          # Robolectric downloads its Android runtime outside Gradle dependency resolution.
-          # Use Maven Central's canonical endpoint instead of repo1, which rate-limited the CI runner.
           JAVA_TOOL_OPTIONS: >-
             -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
             -Drobolectric.dependency.repo.id=maven-central-apache
@@ -198,7 +196,7 @@ jobs:
             test -s "$APK"
             "$SDK_APKSIGNER" verify --verbose "$APK"
             "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/release-badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='61' versionName='2.1.13'" "$RUNNER_TEMP/release-badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='77' versionName='2.1.29'" "$RUNNER_TEMP/release-badging.txt"
             printf '%s  ' "$(basename "$APK")"
             stat -c '%s bytes' "$APK"
             COUNT=$((COUNT + 1))
