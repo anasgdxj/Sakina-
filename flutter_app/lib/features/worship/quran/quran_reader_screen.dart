@@ -132,7 +132,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
 
   void _jumpToSavedPage() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_pageController.hasClients) return;
+      if (!mounted) return;
       final spread = MediaQuery.sizeOf(context).width >= 760;
       _pageController.jumpToPage(
         _pageIndexForPage(_currentPageNumber, spread: spread),
