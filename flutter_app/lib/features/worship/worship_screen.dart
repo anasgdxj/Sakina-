@@ -176,6 +176,7 @@ class WorshipScreen extends StatelessWidget {
                       Align(
                         alignment: Alignment.center,
                         child: SizedBox(
+                          key: const ValueKey<String>('worship-adhkar-tile'),
                           width: width * (compact ? 0.46 : 0.40),
                           height: 112,
                           child: _WorshipTile(
