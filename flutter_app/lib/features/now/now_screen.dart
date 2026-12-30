@@ -21,6 +21,7 @@ class NowScreen extends StatefulWidget {
   final VoidCallback onOpenMore;
   final VoidCallback onOpenSettings;
   final Future<void> Function() onOpenPrayerTimes;
+  final NowDayRepository? repository;
 
   const NowScreen({
     super.key,
@@ -32,6 +33,7 @@ class NowScreen extends StatefulWidget {
     required this.onOpenMore,
     required this.onOpenSettings,
     required this.onOpenPrayerTimes,
+    this.repository,
   });
 
   @override
@@ -39,7 +41,7 @@ class NowScreen extends StatefulWidget {
 }
 
 class _NowScreenState extends State<NowScreen> {
-  final NowDayRepository _repository = NowDayRepository();
+  late final NowDayRepository _repository = widget.repository ?? NowDayRepository();
   NowDaySnapshot? _snapshot;
   List<OfflineAyah> _dailyVerses = const [];
   Map<int, String> _dailySurahNames = const {};
