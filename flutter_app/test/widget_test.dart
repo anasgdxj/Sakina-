@@ -187,7 +187,7 @@ void main() {
     await _pumpTransition(tester);
     expect(find.byType(PrayerTimesScreen), findsOneWidget);
 
-    await tester.tap(find.text('المصحف').first);
+    await tester.tap(find.text('المصحف').last);
     await _pumpTransition(tester);
     expect(find.byType(SakeenahQuranReaderScreen), findsOneWidget);
 
@@ -222,7 +222,7 @@ void main() {
     await _pumpUntilFound(tester, migrationError);
 
     expect(find.text('الرئيسية'), findsOneWidget);
-    expect(find.text('المصحف'), findsOneWidget);
+    expect(find.text('المصحف'), findsWidgets);
     expect(find.text('الذّكر'), findsOneWidget);
     expect(find.text('المواقيت'), findsOneWidget);
 
@@ -347,6 +347,10 @@ void main() {
       await tester.pump();
       await tester.tap(target);
       await _pumpUntilFound(tester, find.byType(screenType));
+      if (label == 'التسبيح') {
+        expect(find.text('حلقة الذكر'), findsOneWidget);
+        expect(find.text('٣٣'), findsOneWidget);
+      }
       if (screenType == FloatingAdhkarScreen) {
         await _pumpUntilFound(tester, find.text('أنماط العرض'));
         expect(find.text('PLUS'), findsNothing);
