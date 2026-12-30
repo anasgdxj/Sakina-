@@ -816,7 +816,8 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Flexible(
+                  SizedBox(
+                    height: 260,
                     child: ListView.builder(
                       shrinkWrap: true,
                       itemCount: results.length,
