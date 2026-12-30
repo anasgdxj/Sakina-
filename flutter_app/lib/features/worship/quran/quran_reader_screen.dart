@@ -435,7 +435,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
   Widget build(BuildContext context) {
     final palette = _palette;
     return Scaffold(
-      backgroundColor: palette.canvas,
+      backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
       body: SafeArea(
         child: _loading
             ? _loadingView()
