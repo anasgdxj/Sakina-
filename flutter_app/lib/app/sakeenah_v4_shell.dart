@@ -30,7 +30,7 @@ class SakeenahV4Shell extends StatefulWidget {
     super.key,
     required this.locale,
     required this.themeMode,
-    this.materialStyle = SakeenahMaterialStyle.glass,
+    this.materialStyle = SakeenahMaterialStyle.flat,
     this.onMaterialStyleChanged,
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
@@ -44,7 +44,7 @@ class SakeenahV4Shell extends StatefulWidget {
 }
 
 class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
-  SakeenahWorld _world = SakeenahWorld.now;
+  SakeenahWorld _world = SakeenahWorld.home;
 
   bool get _isArabic => widget.locale.languageCode == 'ar';
 
