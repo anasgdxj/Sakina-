@@ -99,7 +99,7 @@ class WorshipScreen extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, constraints) {
                   const gap = 10.0;
-                  final columns = constraints.maxWidth >= 700 ? 3 : 2;
+                  final columns = constraints.maxWidth >= 700 ? 4 : 2;
                   final tileWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
                   return Wrap(
                     spacing: gap,
@@ -155,22 +155,20 @@ class WorshipScreen extends StatelessWidget {
                           onTap: () => _push(context, HifzScreen(palette: palette, isArabic: isArabic)),
                         ),
                       ),
-                      SizedBox(
-                        width: tileWidth,
-                        height: 138,
-                        child: _WorshipTile(
-                          palette: palette,
-                          materialStyle: materialStyle,
-                          icon: Icons.spa_outlined,
-                          title: isArabic ? 'الأذكار' : 'Adhkar',
-                          subtitle: isArabic ? 'الصباح والمساء والدعاء' : 'Morning, evening and duas',
-                          onTap: onOpenAdhkar,
-                        ),
-                      ),
                     ],
                   );
                 },
               ),
+              const SizedBox(height: 14),
+              _featureRow(
+                icon: Icons.spa_outlined,
+                title: isArabic ? 'الأذكار' : 'Adhkar',
+                subtitle: isArabic
+                    ? 'أذكار الصباح والمساء والدعاء والتسبيح'
+                    : 'Morning and evening remembrance, duas and tasbih',
+                onTap: onOpenAdhkar,
+              ),
+              _divider(),
               const SizedBox(height: 14),
               _QuickTasbihCounter(
                 palette: palette,
