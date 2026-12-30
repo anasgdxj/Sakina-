@@ -50,7 +50,7 @@ void main() {
         .setMockMethodCallHandler(_native, null);
   });
 
-  testWidgets('reflects language and appearance choices immediately',
+  testWidgets('reflects segmented language and appearance choices immediately',
       (tester) async {
     final localeChanges = <Locale>[];
     final themeChanges = <SakeenahThemeMode>[];
@@ -68,45 +68,43 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    Finder selectedSegment(String label) => find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == label &&
+              widget.properties.selected == true,
+        );
+
+    expect(selectedSegment('Glass'), findsOneWidget);
+    expect(find.text('نمط الأسطح'), findsNothing);
+    expect(find.text('Glass surfaces'), findsNothing);
+    expect(find.text('Flat surfaces'), findsNothing);
+
     await tester.ensureVisible(find.text('English'));
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 
     expect(localeChanges, [const Locale('en')]);
-    final localeTile = find.ancestor(
-      of: find.text('English'),
-      matching: find.byType(RadioListTile<String>),
-    );
-    expect(tester.widget<RadioListTile<String>>(localeTile.first).groupValue, 'en');
+    expect(selectedSegment('English'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Dark'));
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
 
     expect(themeChanges, [SakeenahThemeMode.obsidianNight]);
-    final nightTile = find.ancestor(
-      of: find.text('Dark'),
-      matching: find.byType(RadioListTile<SakeenahThemeMode>),
-    );
-    expect(
-      tester.widget<RadioListTile<SakeenahThemeMode>>(nightTile.first).groupValue,
-      SakeenahThemeMode.obsidianNight,
-    );
+    expect(materialStyleChanges, isEmpty);
+    expect(selectedSegment('Dark'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Glass surfaces'));
-    await tester.tap(find.text('Glass surfaces'));
+    await tester.ensureVisible(find.text('Glass'));
+    await tester.tap(find.text('Glass'));
     await tester.pumpAndSettle();
 
-    expect(materialStyleChanges, [SakeenahMaterialStyle.glass]);
-    expect(themeChanges, [SakeenahThemeMode.obsidianNight]);
-    final glassSurfaceTile = find.ancestor(
-      of: find.text('Glass surfaces'),
-      matching: find.byType(RadioListTile<SakeenahMaterialStyle>),
-    );
     expect(
-      tester.widget<RadioListTile<SakeenahMaterialStyle>>(glassSurfaceTile.first).groupValue,
-      SakeenahMaterialStyle.glass,
+      themeChanges,
+      [SakeenahThemeMode.obsidianNight, SakeenahThemeMode.glass],
     );
+    expect(materialStyleChanges, [SakeenahMaterialStyle.glass]);
+    expect(selectedSegment('Glass'), findsOneWidget);
   });
 
   testWidgets('loads and persists quiet-hours settings through Android DataStore',
