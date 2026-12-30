@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/sakeenah_theme.dart';
@@ -101,6 +103,33 @@ class SakeenahV4Palette {
       SakeenahThemeMode.glass || SakeenahThemeMode.system => glass,
       SakeenahThemeMode.clayLight => light,
     };
+  }
+}
+
+/// Applies real backdrop blur only to Glass surfaces. Flat Light and Dark
+/// return the original child without creating an ImageFilter or Clip layer.
+class SakeenahGlassBlur extends StatelessWidget {
+  final bool enabled;
+  final BorderRadius borderRadius;
+  final Widget child;
+
+  const SakeenahGlassBlur({
+    super.key,
+    required this.enabled,
+    required this.borderRadius,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+        child: child,
+      ),
+    );
   }
 }
 
