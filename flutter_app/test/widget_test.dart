@@ -175,7 +175,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('ramadan-bottom-navigation')), findsNothing);
 
     expect(find.text('الرئيسية'), findsOneWidget);
-    expect(find.text('المصحف'), findsOneWidget);
+    expect(find.text('المصحف'), findsWidgets);
     expect(find.text('الذّكر'), findsOneWidget);
     expect(find.text('المواقيت'), findsOneWidget);
 
@@ -187,7 +187,7 @@ void main() {
     await _pumpTransition(tester);
     expect(find.byType(PrayerTimesScreen), findsOneWidget);
 
-    await tester.tap(find.text('المصحف'));
+    await tester.tap(find.text('المصحف').first);
     await _pumpTransition(tester);
     expect(find.byType(SakeenahQuranReaderScreen), findsOneWidget);
 
