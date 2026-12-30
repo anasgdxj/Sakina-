@@ -98,7 +98,7 @@ void main() {
     });
   });
 
-  testWidgets('the Adhkar tile spans the phone content width', (tester) async {
+  testWidgets('the Adhkar tile is centered and compact', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -122,7 +122,7 @@ void main() {
     final tileSize = tester.getSize(
       find.byKey(const ValueKey<String>('worship-adhkar-tile')),
     );
-    expect(tileSize.width, closeTo(346, 0.5));
+    expect(tileSize.width, closeTo(138.4, 0.5));
     expect(tileSize.height, 112);
   });
 }
