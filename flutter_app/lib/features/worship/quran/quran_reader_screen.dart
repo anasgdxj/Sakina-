@@ -667,7 +667,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
       clipBehavior: Clip.antiAlias,
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(
-          sigmaX: _materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
+          sigmaX: _materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
           sigmaY: _materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
         ),
         child: SafeArea(
