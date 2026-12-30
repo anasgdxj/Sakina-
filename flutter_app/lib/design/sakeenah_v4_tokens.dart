@@ -9,6 +9,7 @@ import '../core/theme/sakeenah_theme.dart';
 @immutable
 class SakeenahV4Palette {
   final bool isDark;
+  final bool isGlass;
   final Color canvas;
   final Color surface;
   final Color surfaceRaised;
@@ -25,6 +26,7 @@ class SakeenahV4Palette {
 
   const SakeenahV4Palette({
     required this.isDark,
+    required this.isGlass,
     required this.canvas,
     required this.surface,
     required this.surfaceRaised,
@@ -42,6 +44,7 @@ class SakeenahV4Palette {
 
   static const light = SakeenahV4Palette(
     isDark: false,
+    isGlass: false,
     canvas: Color(0xFFFBFBFD),
     surface: Color(0xFFFFFFFF),
     surfaceRaised: Color(0xFFFFFFFF),
@@ -59,6 +62,7 @@ class SakeenahV4Palette {
 
   static const dark = SakeenahV4Palette(
     isDark: true,
+    isGlass: false,
     canvas: Color(0xFF080B14),
     surface: Color(0xFF12141A),
     surfaceRaised: Color(0xFF12141A),
@@ -76,6 +80,7 @@ class SakeenahV4Palette {
 
   static const glass = SakeenahV4Palette(
     isDark: false,
+    isGlass: true,
     canvas: Color(0xFFEAF1F5),
     surface: Color(0xC9FFFFFF),
     surfaceRaised: Color(0xDFFFFFFF),
@@ -103,6 +108,41 @@ class SakeenahV4Palette {
       SakeenahThemeMode.glass || SakeenahThemeMode.system => glass,
       SakeenahThemeMode.clayLight => light,
     };
+  }
+}
+
+/// Provides the pearl, sky, sand and mint background only in Glass mode.
+/// Light and Dark receive their exact solid canvas color.
+class SakeenahV4Backdrop extends StatelessWidget {
+  final SakeenahV4Palette palette;
+  final Widget child;
+
+  const SakeenahV4Backdrop({
+    super.key,
+    required this.palette,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.isGlass ? null : palette.canvas,
+        gradient: palette.isGlass
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFE8F1F7),
+                  Color(0xFFF3EDE2),
+                  Color(0xFFE8F1E9),
+                ],
+                stops: [0, 0.52, 1],
+              )
+            : null,
+      ),
+      child: child,
+    );
   }
 }
 
