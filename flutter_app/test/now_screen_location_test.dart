@@ -40,6 +40,9 @@ void main() {
     WidgetTester tester, {
     required bool Function() hasExplicitLocation,
     required Future<void> Function() onOpenPrayerTimes,
+    VoidCallback? onOpenQuran,
+    VoidCallback? onOpenAdhkar,
+    VoidCallback? onOpenMore,
   }) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_nativeChannel, (call) async {
@@ -80,9 +83,9 @@ void main() {
           body: NowScreen(
             palette: SakeenahV4Palette.light,
             isArabic: true,
-            onOpenQuran: () {},
-            onOpenAdhkar: () {},
-            onOpenMore: () {},
+            onOpenQuran: onOpenQuran ?? () {},
+            onOpenAdhkar: onOpenAdhkar ?? () {},
+            onOpenMore: onOpenMore ?? () {},
             onOpenSettings: () {},
             onOpenPrayerTimes: onOpenPrayerTimes,
           ),
@@ -152,6 +155,9 @@ void main() {
       tester,
       hasExplicitLocation: () => true,
       onOpenPrayerTimes: () async {},
+      onOpenQuran: () => openedQuran = true,
+      onOpenAdhkar: () => openedAdhkar = true,
+      onOpenMore: () => openedMore = true,
     );
 
     expect(find.text('صباحُ الخير'), findsOneWidget);
@@ -172,17 +178,14 @@ void main() {
     final mushaf = find.text('المصحف');
     await tester.scrollUntilVisible(mushaf, 220, scrollable: scrollable);
     await tester.tap(mushaf);
-    openedQuran = true;
 
     final adhkar = find.text('الأذكار');
     await tester.ensureVisible(adhkar);
     await tester.tap(adhkar);
-    openedAdhkar = true;
 
     final more = find.text('المزيد');
     await tester.ensureVisible(more);
     await tester.tap(more);
-    openedMore = true;
 
     expect(openedQuran, isTrue);
     expect(openedAdhkar, isTrue);
