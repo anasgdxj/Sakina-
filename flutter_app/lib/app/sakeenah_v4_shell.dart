@@ -99,8 +99,8 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                           palette: palette,
                           isArabic: _isArabic,
                           materialStyle: widget.materialStyle,
-                          onOpenQuran: _openQuran,
-                          onOpenAdhkar: _openAdhkar,
+                          onOpenQuran: () => setState(() => _world = SakeenahWorld.quran),
+                          onOpenAdhkar: () => setState(() => _world = SakeenahWorld.dhikr),
                           onOpenTasbih: _openTasbih,
                         ),
                       ),
@@ -185,9 +185,10 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                 onRetry: widget.onRetryMigration,
               ),
             Expanded(
-              child: IndexedStack(
-                index: _world.index,
-                children: [
+              child: FocusTraversalGroup(
+                child: IndexedStack(
+                  index: _world.index,
+                  children: [
                   NowScreen(
                     palette: palette,
                     isArabic: _isArabic,
@@ -212,7 +213,8 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                     palette: palette,
                     isArabic: _isArabic,
                   ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
