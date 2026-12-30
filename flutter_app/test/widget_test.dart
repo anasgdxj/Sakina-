@@ -195,11 +195,6 @@ void main() {
       scrollable: worshipScrollable,
     );
     expect(find.text('الأذكار'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('التسبيح'),
-      180,
-      scrollable: worshipScrollable,
-    );
     expect(find.text('التسبيح'), findsOneWidget);
 
     await tester.scrollUntilVisible(
