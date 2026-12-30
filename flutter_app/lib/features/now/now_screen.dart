@@ -367,7 +367,7 @@ class _NowScreenState extends State<NowScreen> {
       borderRadius: BorderRadius.circular(25),
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(
-          sigmaX: _materialStyle == SakeenahMaterialStyle.glass ? 20 : 0,
+          sigmaX: _materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
           sigmaY: _materialStyle == SakeenahMaterialStyle.glass ? 20 : 0,
         ),
         child: Container(
