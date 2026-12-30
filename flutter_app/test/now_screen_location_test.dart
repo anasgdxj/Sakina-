@@ -162,7 +162,7 @@ void main() {
 
     expect(find.text('صباحُ الخير'), findsOneWidget);
     expect(find.text('الصلاة التالية'), findsOneWidget);
-    expect(find.text('مكة المكرمة'), findsOneWidget);
+    expect(find.text('Bucharest'), findsOneWidget);
     expect(find.text('ابدأ من هنا'), findsOneWidget);
     expect(find.text('المصحف'), findsOneWidget);
     expect(find.text('الأذكار'), findsOneWidget);
