@@ -71,14 +71,16 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (routeContext) => Scaffold(
-          backgroundColor: palette.canvas,
+          backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
           appBar: AppBar(
-            backgroundColor: palette.canvas,
+            backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
             foregroundColor: palette.ink,
             elevation: 0,
             title: Text(_isArabic ? 'المزيد من الأدوات' : 'More tools'),
           ),
-          body: ListView(
+          body: SakeenahV4Backdrop(
+            palette: palette,
+            child: ListView(
             padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 28),
             children: [
               _MoreToolTile(
@@ -91,7 +93,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                 onTap: () => Navigator.of(routeContext).push(
                   MaterialPageRoute<void>(
                     builder: (_) => Scaffold(
-                      backgroundColor: palette.canvas,
+                      backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
                       body: SafeArea(
                         child: WorshipScreen(
                           palette: palette,
@@ -117,7 +119,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                 onTap: () => Navigator.of(routeContext).push(
                   MaterialPageRoute<void>(
                     builder: (_) => Scaffold(
-                      backgroundColor: palette.canvas,
+                      backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
                       body: SafeArea(
                         child: ProvisionsScreen(
                           palette: palette,
@@ -129,6 +131,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),
@@ -179,8 +182,10 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
     );
 
     return Scaffold(
-      backgroundColor: palette.canvas,
-      body: SafeArea(
+      backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
+      body: SakeenahV4Backdrop(
+        palette: palette,
+        child: SafeArea(
         bottom: false,
         child: Row(
           children: [
@@ -234,6 +239,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
               ),
             ),
           ],
+        ),
         ),
       ),
       bottomNavigationBar: wideLayout ? null : navigation,
