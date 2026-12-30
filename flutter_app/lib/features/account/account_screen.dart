@@ -8,8 +8,6 @@ import '../../design/sakeenah_v4_tokens.dart';
 class SakeenahAccountScreen extends StatefulWidget {
   final Locale locale;
   final SakeenahThemeMode themeMode;
-  final SakeenahMaterialStyle materialStyle;
-  final ValueChanged<SakeenahMaterialStyle>? onMaterialStyleChanged;
   final ValueChanged<Locale> onLocaleChanged;
   final ValueChanged<SakeenahThemeMode> onThemeModeChanged;
 
@@ -17,8 +15,6 @@ class SakeenahAccountScreen extends StatefulWidget {
     super.key,
     required this.locale,
     required this.themeMode,
-    this.materialStyle = SakeenahMaterialStyle.glass,
-    this.onMaterialStyleChanged,
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
   });
@@ -43,7 +39,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   String? _error;
   late Locale _locale;
   late SakeenahThemeMode _themeMode;
-  late SakeenahMaterialStyle _materialStyle;
 
   bool get _isArabic => _locale.languageCode == 'ar';
   SakeenahV4Palette get _palette => SakeenahV4Palette.fromChrono(
@@ -56,7 +51,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     super.initState();
     _locale = widget.locale;
     _themeMode = widget.themeMode;
-    _materialStyle = widget.materialStyle;
     _refreshAccount();
     _loadQuietHours();
     _loadTransitionSound();
@@ -67,7 +61,6 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.locale != widget.locale) _locale = widget.locale;
     if (oldWidget.themeMode != widget.themeMode) _themeMode = widget.themeMode;
-    if (oldWidget.materialStyle != widget.materialStyle) _materialStyle = widget.materialStyle;
   }
 
   Future<void> _refreshAccount() async {
@@ -290,15 +283,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
   }
 
   void _selectAppearance(SakeenahThemeMode mode) {
-    final material = mode == SakeenahThemeMode.glass
-        ? SakeenahMaterialStyle.glass
-        : SakeenahMaterialStyle.flat;
-    setState(() {
-      _themeMode = mode;
-      _materialStyle = material;
-    });
+    setState(() => _themeMode = mode);
     widget.onThemeModeChanged(mode);
-    widget.onMaterialStyleChanged?.call(material);
   }
 
   @override
