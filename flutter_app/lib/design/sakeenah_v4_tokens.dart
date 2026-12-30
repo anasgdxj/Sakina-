@@ -108,7 +108,7 @@ abstract final class SakeenahV4Type {
   static const String arabic = 'IBMPlexSansArabic';
   // The current repository ships Amiri. Switch this family only after the
   // licensed KFGQPC Hafs V30 font asset is added to the Flutter bundle.
-  static const String quran = 'Amiri';
+  static const String quran = 'KFGQPC Hafs V3';
 
   static TextStyle display(SakeenahV4Palette palette) => TextStyle(
         fontFamily: arabic,
