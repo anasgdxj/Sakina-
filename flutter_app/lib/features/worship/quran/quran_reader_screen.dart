@@ -911,11 +911,9 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
         border: Border.all(color: palette.line, width: 0.7),
       ),
       clipBehavior: Clip.antiAlias,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(
-          sigmaX: _materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
-          sigmaY: _materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
-        ),
+      child: SakeenahGlassBlur(
+        enabled: _materialStyle == SakeenahMaterialStyle.glass,
+        borderRadius: BorderRadius.circular(24),
         child: SafeArea(
         top: false,
         child: Row(
@@ -970,7 +968,6 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
           ],
         ),
         ),
-      ),
       ),
     );
   }
