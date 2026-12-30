@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/sakeenah_theme.dart';
 import '../../data/offline_corpus.dart';
+import '../../data/quran_asset_repository.dart';
 import '../../design/sakeenah_v4_tokens.dart';
 import 'now_day_repository.dart';
 
@@ -39,6 +40,8 @@ class NowScreen extends StatefulWidget {
 class _NowScreenState extends State<NowScreen> {
   final NowDayRepository _repository = NowDayRepository();
   NowDaySnapshot? _snapshot;
+  List<OfflineAyah> _dailyVerses = const [];
+  Map<int, String> _dailySurahNames = const {};
   bool _loading = true;
   String? _error;
   int _currentLocalMinutes = 0;
@@ -78,10 +81,21 @@ class _NowScreenState extends State<NowScreen> {
       });
     }
     try {
-      final result = await _repository.load();
+      final results = await Future.wait<dynamic>([
+        _repository.load(),
+        QuranAssetRepository.load().catchError((_) => <OfflineSurah>[]),
+      ]);
+      final result = results[0] as NowDaySnapshot;
+      final surahs = results[1] as List<OfflineSurah>;
+      final verses = surahs.expand((surah) => surah.ayahs).toList(growable: false);
+      final names = <int, String>{
+        for (final surah in surahs) surah.number: surah.nameAr,
+      };
       if (!mounted) return;
       setState(() {
         _snapshot = result;
+        _dailyVerses = verses;
+        _dailySurahNames = names;
         _currentLocalMinutes = result.currentLocalMinutes;
         _selectedLocalDate = DateTime.now()
             .toUtc()
@@ -288,20 +302,29 @@ class _NowScreenState extends State<NowScreen> {
     );
   }
 
-  OfflineAyah get _verseOfTheDay {
-    final verses = SakeenahOfflineCorpus.coreSurahs
+  List<OfflineAyah> get _verseSource {
+    if (_dailyVerses.isNotEmpty) return _dailyVerses;
+    return SakeenahOfflineCorpus.coreSurahs
         .expand((surah) => surah.ayahs)
         .toList(growable: false);
-    final dayIndex =
-        (DateTime.now().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay) %
-            verses.length;
+  }
+
+  OfflineAyah get _verseOfTheDay {
+    final verses = _verseSource;
+    final localToday = DateTime.now();
+    final dayIndex = localToday
+            .difference(DateTime(2020, 1, 1))
+            .inDays
+            .remainder(verses.length);
     return verses[dayIndex];
   }
 
   String _verseSurahName(OfflineAyah verse) {
-    return SakeenahOfflineCorpus.coreSurahs
-        .firstWhere((surah) => surah.number == verse.surahNumber)
-        .nameAr;
+    return _dailySurahNames[verse.surahNumber] ??
+        SakeenahOfflineCorpus.coreSurahs
+            .firstWhere((surah) => surah.number == verse.surahNumber,
+                orElse: () => SakeenahOfflineCorpus.coreSurahs.first)
+            .nameAr;
   }
 
   Widget _surfaceCard({
