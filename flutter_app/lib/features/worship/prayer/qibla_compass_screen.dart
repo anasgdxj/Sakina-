@@ -167,7 +167,7 @@ class _QiblaCompassScreenState extends State<QiblaCompassScreen> {
     final displayedOffset = _sensorAvailable ? _direction!.offset : qiblaBearing;
 
     return Scaffold(
-      backgroundColor: palette.canvas,
+      backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
       body: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
