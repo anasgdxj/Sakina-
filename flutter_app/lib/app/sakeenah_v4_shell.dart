@@ -59,8 +59,6 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
         builder: (_) => SakeenahAccountScreen(
           locale: widget.locale,
           themeMode: widget.themeMode,
-          materialStyle: widget.materialStyle,
-          onMaterialStyleChanged: widget.onMaterialStyleChanged,
           onLocaleChanged: widget.onLocaleChanged,
           onThemeModeChanged: widget.onThemeModeChanged,
         ),
