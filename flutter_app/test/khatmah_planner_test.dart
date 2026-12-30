@@ -111,6 +111,23 @@ void main() {
         plan.recommendedPagesPerPrayer(now: DateTime(2026, 12, 11)),
         6,
       );
+      final prayerTargets = plan.recommendedPrayerPageTargets(
+        now: DateTime(2026, 12, 11),
+      );
+      expect(prayerTargets, <int>[6, 5, 5, 5, 5]);
+      expect(prayerTargets.reduce((sum, pages) => sum + pages), 26);
+      expect(
+        plan.recommendedPagesForPrayer(0, now: DateTime(2026, 12, 11)),
+        6,
+      );
+      expect(
+        plan.recommendedPagesForPrayer(4, now: DateTime(2026, 12, 11)),
+        5,
+      );
+      expect(
+        () => plan.recommendedPagesForPrayer(5, now: DateTime(2026, 12, 11)),
+        throwsRangeError,
+      );
       expect(
         plan.daysRemaining(now: DateTime(2027, 1, 5)),
         1,
