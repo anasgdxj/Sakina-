@@ -225,7 +225,7 @@ void main() {
       repository: _FixedNowDayRepository(),
     );
 
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('الصلاة التالية'), findsOneWidget,
         reason: 'The prayer card should remain the primary home content.');
