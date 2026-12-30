@@ -387,7 +387,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     final schedule = _today;
     if (_loading && schedule == null) {
       return Scaffold(
-        backgroundColor: palette.canvas,
+        backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
         body: Center(child: CircularProgressIndicator(color: palette.copper, strokeWidth: 2)),
       );
     }
