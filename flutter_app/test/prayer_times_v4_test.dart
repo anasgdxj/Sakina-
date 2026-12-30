@@ -91,7 +91,7 @@ void main() {
     expect(find.text('الصلاة'), findsWidgets);
     expect(find.text('إسطنبول'), findsOneWidget);
     expect(find.text('الصلاة القادمة'), findsOneWidget);
-    expect(find.text('التالية'), findsOneWidget);
+    expect(find.text('الوقت المتبقي للأذان'), findsOneWidget);
     expect(find.text('الإمساك'), findsOneWidget);
     expect(find.text('الإفطار'), findsOneWidget);
     expect(find.text('الفجر'), findsWidgets);
