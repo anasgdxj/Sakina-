@@ -523,7 +523,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
                   ),
                 ),
                 Text(
-                  _isArabic ? 'الجزء '${first == null ? '' : _juzForAyah(first)} : 'Juz '${first == null ? '' : _juzForAyah(first)}',
+                  _isArabic ? 'الجزء ${first == null ? '' : _juzForAyah(first)}' : 'Juz ${first == null ? '' : _juzForAyah(first)}',
                   style: SakeenahV4Type.meta(palette),
                 ),
               ],
@@ -659,6 +659,27 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
                 ),
               ),
               IconButton(
+                tooltip: _isArabic ? 'بحث في المصحف' : 'Search the Mushaf',
+                onPressed: _openQuranSearch,
+                icon: Icon(Icons.search_rounded, color: palette.inkMuted),
+              ),
+              PopupMenuButton<int>(
+                tooltip: _isArabic ? 'الانتقال إلى جزء' : 'Go to juz',
+                onSelected: _selectJuz,
+                color: palette.surfaceRaised,
+                itemBuilder: (context) => List.generate(
+                  30,
+                  (index) => PopupMenuItem<int>(
+                    value: index + 1,
+                    child: Text(
+                      'الجزء ${index + 1}',
+                      style: SakeenahV4Type.body(palette),
+                    ),
+                  ),
+                ),
+                icon: Icon(Icons.bookmarks_outlined, color: palette.inkMuted),
+              ),
+              IconButton(
                 tooltip: _isArabic ? 'إيقاف التلاوة' : 'Stop recitation',
                 onPressed: _playing ? AndroidNativeBridge.stopQuranAudio : null,
                 icon: Icon(Icons.stop_circle_outlined, color: _playing ? palette.copper : palette.inkFaint),
@@ -737,9 +758,89 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 5),
+          Row(
+            children: [
+              Icon(Icons.text_fields_rounded, size: 17, color: palette.inkMuted),
+              Expanded(
+                child: Slider(
+                  value: _fontSize,
+                  min: 20,
+                  max: 34,
+                  divisions: 7,
+                  activeColor: palette.copper,
+                  inactiveColor: palette.line,
+                  onChanged: (value) => setState(() => _fontSize = value),
+                ),
+              ),
+              Text(
+                _fontSize.round().toString(),
+                style: SakeenahV4Type.meta(palette),
+              ),
+            ],
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _openQuranSearch() async {
+    final controller = TextEditingController();
+    var query = '';
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, refresh) {
+          final value = query.trim().toLowerCase();
+          final results = _surahs.where((surah) {
+            if (value.isEmpty) return true;
+            return surah.nameAr.contains(value) ||
+                surah.nameEn.toLowerCase().contains(value) ||
+                surah.number.toString() == value;
+          }).take(12).toList(growable: false);
+          return AlertDialog(
+            backgroundColor: _palette.surfaceRaised,
+            title: Text(_isArabic ? 'ابحث عن سورة' : 'Search a surah'),
+            content: SizedBox(
+              width: 360,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    onChanged: (value) => refresh(() => query = value),
+                    decoration: InputDecoration(
+                      hintText: _isArabic ? 'اسم السورة أو رقمها' : 'Surah name or number',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: results.length,
+                      itemBuilder: (context, index) {
+                        final surah = results[index];
+                        return ListTile(
+                          dense: true,
+                          title: Text(surah.nameAr),
+                          subtitle: Text(surah.nameEn),
+                          trailing: Text(surah.number.toString()),
+                          onTap: () => Navigator.of(dialogContext).pop(surah.number),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    controller.dispose();
+    if (selected != null) await _selectSurah(selected);
   }
 
   Widget _surahPicker() {
@@ -833,7 +934,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(
           sigmaX: _materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
-          sigmaY: _materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
+          sigmaY: _materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
         ),
         child: SafeArea(
         top: false,
