@@ -30,16 +30,20 @@ class SakeenahQuranReaderScreen extends StatefulWidget {
 
 class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
   List<OfflineSurah> _surahs = const [];
+  List<OfflineAyah> _allAyahs = const [];
   List<({int surah, int ayah})> _pageStarts = const [];
   Set<String> _bookmarks = <String>{};
   int _selectedSurahNumber = 1;
   int _selectedAyahNumber = 1;
+  int _currentPageNumber = 1;
+  double _fontSize = 27;
+  bool _chromeVisible = true;
   bool _loading = true;
   bool _playing = false;
   bool _busy = false;
   String? _error;
   StreamSubscription<Map<String, dynamic>>? _audioSubscription;
-  final ScrollController _scrollController = ScrollController();
+  late final PageController _pageController;
 
   bool get _isArabic => widget.isArabic;
   SakeenahV4Palette get _palette => widget.palette;
@@ -54,6 +58,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
   @override
   void initState() {
     super.initState();
+    _pageController = PageController();
     _load();
     _audioSubscription = AndroidNativeBridge.observeAudioState().listen(
       (event) {
@@ -67,7 +72,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
   @override
   void dispose() {
     _audioSubscription?.cancel();
-    _scrollController.dispose();
+    _pageController.dispose();
     super.dispose();
   }
 
@@ -94,15 +99,23 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
         (surah) => surah.number == requestedSurah,
         orElse: () => surahs.first,
       );
+      final selectedAyahNumber =
+          requestedAyah.clamp(1, selected.ayahCount).toInt();
+      final selectedAyah = selected.ayahs.firstWhere(
+        (ayah) => ayah.ayahNumber == selectedAyahNumber,
+        orElse: () => selected.ayahs.first,
+      );
       setState(() {
         _surahs = surahs;
+        _allAyahs = surahs.expand((surah) => surah.ayahs).toList(growable: false);
         _pageStarts = pageStarts;
         _bookmarks = bookmarks;
         _selectedSurahNumber = selected.number;
-        _selectedAyahNumber = requestedAyah.clamp(1, selected.ayahCount).toInt();
+        _selectedAyahNumber = selectedAyahNumber;
+        _currentPageNumber = _pageForAyah(selectedAyah);
         _loading = false;
       });
-      _scrollToSavedPosition();
+      _jumpToSavedPage();
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -112,27 +125,86 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
     }
   }
 
-  void _scrollToSavedPosition() {
+  int _pageIndexForPage(int pageNumber, {required bool spread}) {
+    final safePage = pageNumber.clamp(1, _pageStarts.length).toInt();
+    return spread ? (safePage - 1) ~/ 2 : safePage - 1;
+  }
+
+  void _jumpToSavedPage() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
-      final roughOffset = (_selectedAyahNumber - 1) * 112.0;
-      final target = roughOffset.clamp(
-        0.0,
-        _scrollController.position.maxScrollExtent,
+      if (!mounted || !_pageController.hasClients) return;
+      final spread = MediaQuery.sizeOf(context).width >= 760;
+      _pageController.jumpToPage(
+        _pageIndexForPage(_currentPageNumber, spread: spread),
       );
-      _scrollController.jumpTo(target);
     });
   }
 
+  int _globalIndexForLocation(int surah, int ayah) {
+    return _allAyahs.indexWhere(
+      (item) => item.surahNumber == surah && item.ayahNumber == ayah,
+    );
+  }
+
+  List<OfflineAyah> _ayahsForPage(int pageNumber) {
+    if (_allAyahs.isEmpty || _pageStarts.isEmpty) return const [];
+    final safePage = pageNumber.clamp(1, _pageStarts.length).toInt();
+    final first = _pageStarts[safePage - 1];
+    final start = _globalIndexForLocation(first.surah, first.ayah);
+    if (start < 0) return const [];
+    final end = safePage < _pageStarts.length
+        ? _globalIndexForLocation(
+            _pageStarts[safePage].surah,
+            _pageStarts[safePage].ayah,
+          )
+        : _allAyahs.length;
+    if (end <= start) return const [];
+    return _allAyahs.sublist(start, end);
+  }
+
+  void _changePage(int pageIndex, {required bool spread}) {
+    final firstPage = spread ? pageIndex * 2 + 1 : pageIndex + 1;
+    final ayahs = _ayahsForPage(firstPage);
+    if (ayahs.isEmpty) return;
+    final firstAyah = ayahs.first;
+    setState(() {
+      _currentPageNumber = firstPage;
+      _selectedSurahNumber = firstAyah.surahNumber;
+      _selectedAyahNumber = firstAyah.ayahNumber;
+    });
+    _savePosition(firstAyah.surahNumber, firstAyah.ayahNumber);
+  }
+
   Future<void> _selectSurah(int? number) async {
-    if (number == null || number == _selectedSurahNumber) return;
+    if (number == null) return;
     final surah = _surahs.firstWhere((item) => item.number == number);
+    final ayah = surah.ayahs.first;
+    final page = _pageForAyah(ayah);
     setState(() {
       _selectedSurahNumber = number;
       _selectedAyahNumber = 1;
+      _currentPageNumber = page;
     });
-    await _savePosition(surah.number, 1);
-    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    await _savePosition(number, 1);
+    _jumpToSavedPage();
+  }
+
+  Future<void> _selectJuz(int number) async {
+    const starts = <int>[
+      1, 149, 260, 386, 517, 641, 751, 900, 1042, 1201,
+      1328, 1479, 1649, 1803, 2030, 2215, 2484, 2674, 2876, 3215,
+      3386, 3564, 3733, 4090, 4265, 4511, 4706, 5105, 5242, 5673,
+    ];
+    if (number < 1 || number > starts.length || starts[number - 1] > _allAyahs.length) return;
+    final ayah = _allAyahs[starts[number - 1] - 1];
+    final page = _pageForAyah(ayah);
+    setState(() {
+      _selectedSurahNumber = ayah.surahNumber;
+      _selectedAyahNumber = ayah.ayahNumber;
+      _currentPageNumber = page;
+    });
+    await _savePosition(ayah.surahNumber, ayah.ayahNumber);
+    _jumpToSavedPage();
   }
 
   Future<void> _savePosition(int surahNumber, int ayahNumber) async {
@@ -374,75 +446,168 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
   }
 
   Widget _readerBody() {
-    final palette = _palette;
     final surah = _selectedSurah;
     if (surah == null) return _errorView();
+    final wide = MediaQuery.sizeOf(context).width >= 760;
+    final pageCount = wide ? (_pageStarts.length + 1) ~/ 2 : _pageStarts.length;
+
     return Column(
       children: [
-        _readerHeader(surah),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          child: _chromeVisible ? _readerHeader(surah) : const SizedBox.shrink(),
+        ),
         Expanded(
-          child: ListView.separated(
-            controller: _scrollController,
+          child: PageView.builder(
+            key: ValueKey('mushaf-$wide'),
+            controller: _pageController,
+            reverse: true,
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsetsDirectional.fromSTEB(23, 8, 23, 30),
-            itemCount: surah.ayahs.length,
-            separatorBuilder: (_, __) => Divider(
-              height: 1,
-              color: palette.line.withValues(alpha: 0.7),
-              indent: 5,
-              endIndent: 5,
-            ),
+            itemCount: pageCount,
+            onPageChanged: (index) => _changePage(index, spread: wide),
             itemBuilder: (context, index) {
-              final ayah = surah.ayahs[index];
-              final key = '${ayah.surahNumber}:${ayah.ayahNumber}';
-              final isBookmarked = _bookmarks.contains(key);
-              final isSelected = _selectedAyahNumber == ayah.ayahNumber;
-              return InkWell(
-                onTap: () => _openAyahActions(ayah),
-                borderRadius: BorderRadius.circular(9),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 19),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          _ayahMarker(ayah.ayahNumber, isSelected),
-                          const Spacer(),
-                          IconButton(
-                            tooltip: _isArabic ? 'حفظ الآية' : 'Bookmark ayah',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => _toggleBookmark(ayah),
-                            icon: Icon(
-                              isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                              color: isBookmarked ? palette.copper : palette.inkFaint,
-                              size: 19,
-                            ),
-                          ),
-                          if (isSelected)
-                            Icon(Icons.visibility_rounded, size: 15, color: palette.mineral),
-                        ],
-                      ),
-                      const SizedBox(height: 7),
-                      Directionality(
-                        textDirection: TextDirection.rtl,
-                        child: Text(
-                          ayah.uthmaniText,
-                          textAlign: TextAlign.justify,
-                          style: SakeenahV4Type.quranText(palette).copyWith(
-                            color: isSelected ? palette.ink : palette.ink.withValues(alpha: 0.92),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              final firstPage = wide ? index * 2 + 1 : index + 1;
+              if (!wide) return _mushafPage(firstPage);
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _mushafPage(firstPage)),
+                  const SizedBox(width: 8),
+                  if (firstPage + 1 <= _pageStarts.length)
+                    Expanded(child: _mushafPage(firstPage + 1)),
+                ],
               );
             },
           ),
         ),
-        _readerFooter(surah),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          child: _chromeVisible ? _readerFooter(surah) : const SizedBox.shrink(),
+        ),
       ],
+    );
+  }
+
+  Widget _mushafPage(int pageNumber) {
+    final palette = _palette;
+    final ayahs = _ayahsForPage(pageNumber);
+    final first = ayahs.isEmpty ? null : ayahs.first;
+    final surah = first == null
+        ? null
+        : _surahs.firstWhere((item) => item.number == first.surahNumber);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _chromeVisible = !_chromeVisible),
+      child: Container(
+        margin: const EdgeInsetsDirectional.fromSTEB(5, 4, 5, 8),
+        padding: const EdgeInsetsDirectional.fromSTEB(15, 12, 15, 12),
+        decoration: BoxDecoration(
+          color: palette.surfaceRaised,
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(color: palette.line),
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    surah?.nameAr ?? '',
+                    style: SakeenahV4Type.meta(palette).copyWith(
+                      color: palette.copper,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text(
+                  _isArabic ? 'الجزء '${first == null ? '' : _juzForAyah(first)} : 'Juz '${first == null ? '' : _juzForAyah(first)}',
+                  style: SakeenahV4Type.meta(palette),
+                ),
+              ],
+            ),
+            Divider(height: 14, color: palette.line),
+            Expanded(
+              child: ayahs.isEmpty
+                  ? Center(
+                      child: Text(
+                        _isArabic ? 'تعذّر تحميل الصفحة' : 'Page unavailable',
+                        style: SakeenahV4Type.meta(palette),
+                      ),
+                    )
+                  : ListView.separated(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      itemCount: ayahs.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 5),
+                      itemBuilder: (context, index) {
+                        final ayah = ayahs[index];
+                        final key = '${ayah.surahNumber}:${ayah.ayahNumber}';
+                        final bookmarked = _bookmarks.contains(key);
+                        final selected = _selectedSurahNumber == ayah.surahNumber &&
+                            _selectedAyahNumber == ayah.ayahNumber;
+                        return Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () async {
+                              setState(() {
+                                _selectedSurahNumber = ayah.surahNumber;
+                                _selectedAyahNumber = ayah.ayahNumber;
+                                _currentPageNumber = pageNumber;
+                              });
+                              await _savePosition(ayah.surahNumber, ayah.ayahNumber);
+                              if (mounted) await _openAyahActions(ayah);
+                            },
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Directionality(
+                                      textDirection: TextDirection.rtl,
+                                      child: Text(
+                                        ayah.uthmaniText,
+                                        textAlign: TextAlign.justify,
+                                        style: TextStyle(
+                                          fontFamily: SakeenahV4Type.quran,
+                                          color: selected ? palette.copper : palette.ink,
+                                          fontSize: _fontSize,
+                                          height: 2.05,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  GestureDetector(
+                                    onTap: () => _toggleBookmark(ayah),
+                                    child: Icon(
+                                      bookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                                      size: 14,
+                                      color: bookmarked ? palette.copper : palette.inkFaint,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            Divider(height: 14, color: palette.line),
+            Text(
+              pageNumber.toString(),
+              style: SakeenahV4Type.meta(palette).copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
