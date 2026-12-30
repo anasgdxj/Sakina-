@@ -116,6 +116,11 @@ void main() {
       );
       expect(prayerTargets, <int>[6, 5, 5, 5, 5]);
       expect(prayerTargets.reduce((sum, pages) => sum + pages), 26);
+      final firstDayTargets = plan.recommendedPrayerPageTargets(
+        now: DateTime(2026, 12, 1),
+      );
+      expect(firstDayTargets, <int>[4, 4, 3, 3, 3]);
+      expect(firstDayTargets.reduce((sum, pages) => sum + pages), 17);
       expect(
         plan.recommendedPagesForPrayer(0, now: DateTime(2026, 12, 11)),
         6,
