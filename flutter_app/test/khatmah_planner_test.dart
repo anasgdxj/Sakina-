@@ -91,6 +91,38 @@ void main() {
       expect(done.projectedFinishDate(now: day3), DateTime(2026, 12, 3));
     });
 
+    test('recalculates the daily goal from remaining days and pages', () {
+      final start = DateTime(2026, 12, 1);
+      final plan = KhatmahPlan(
+        targetDays: 30,
+        currentPage: 100,
+        startDate: start,
+      );
+
+      expect(
+        plan.recommendedPagesPerDay(now: DateTime(2026, 12, 1)),
+        21,
+      );
+      expect(
+        plan.recommendedPagesPerDay(now: DateTime(2026, 12, 11)),
+        23,
+      );
+      expect(
+        plan.recommendedPagesPerPrayer(now: DateTime(2026, 12, 11)),
+        5,
+      );
+      expect(
+        plan.daysRemaining(now: DateTime(2027, 1, 5)),
+        1,
+      );
+
+      final completed = plan.advanceByPages(504);
+      expect(
+        completed.recommendedPagesPerDay(now: DateTime(2026, 12, 11)),
+        0,
+      );
+    });
+
     test('advances safely and round-trips through JSON', () {
       final initial = KhatmahPlan(
         targetDays: 30,
