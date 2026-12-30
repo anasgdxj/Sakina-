@@ -215,6 +215,7 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
                             palette: palette,
                             isArabic: _isArabic,
                             materialStyle: widget.materialStyle,
+                            onClose: () => setState(() => _world = SakeenahWorld.home),
                           ),
                           SakeenahAdhkarScreen(
                             palette: palette,
