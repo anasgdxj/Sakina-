@@ -451,7 +451,7 @@ class _QuickTasbihCounterState extends State<_QuickTasbihCounter> {
       borderRadius: BorderRadius.circular(20),
       child: BackdropFilter(
         filter: ImageFilter.blur(
-          sigmaX: widget.materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
+          sigmaX: widget.materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
           sigmaY: widget.materialStyle == SakeenahMaterialStyle.glass ? 18 : 0,
         ),
         child: Container(
