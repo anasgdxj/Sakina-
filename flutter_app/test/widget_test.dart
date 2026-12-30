@@ -195,6 +195,8 @@ void main() {
       scrollable: worshipScrollable,
     );
     expect(find.text('الأذكار'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -260));
+    await tester.pumpAndSettle();
     expect(find.text('التسبيح'), findsOneWidget);
 
     await tester.scrollUntilVisible(
