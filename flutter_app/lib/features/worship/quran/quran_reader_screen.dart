@@ -436,12 +436,15 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
     final palette = _palette;
     return Scaffold(
       backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
-      body: SafeArea(
-        child: _loading
-            ? _loadingView()
-            : _error != null
-                ? _errorView()
-                : _readerBody(),
+      body: SakeenahV4Backdrop(
+        palette: palette,
+        child: SafeArea(
+          child: _loading
+              ? _loadingView()
+              : _error != null
+                  ? _errorView()
+                  : _readerBody(),
+        ),
       ),
     );
   }
