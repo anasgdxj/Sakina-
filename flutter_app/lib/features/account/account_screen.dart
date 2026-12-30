@@ -305,7 +305,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: palette.canvas,
+      backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
       appBar: AppBar(
         backgroundColor: palette.canvas,
         foregroundColor: palette.ink,
