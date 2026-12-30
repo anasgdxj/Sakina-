@@ -16,12 +16,14 @@ class SakeenahQuranReaderScreen extends StatefulWidget {
   final SakeenahV4Palette palette;
   final bool isArabic;
   final SakeenahMaterialStyle materialStyle;
+  final VoidCallback? onClose;
 
   const SakeenahQuranReaderScreen({
     super.key,
     required this.palette,
     required this.isArabic,
-    this.materialStyle = SakeenahMaterialStyle.glass,
+    this.materialStyle = SakeenahMaterialStyle.flat,
+    this.onClose,
   });
 
   @override
@@ -645,7 +647,7 @@ class _SakeenahQuranReaderScreenState extends State<SakeenahQuranReaderScreen> {
             children: [
               IconButton(
                 tooltip: _isArabic ? 'العودة' : 'Back',
-                onPressed: () => Navigator.of(context).maybePop(),
+                onPressed: widget.onClose ?? () => Navigator.of(context).maybePop(),
                 icon: Icon(
                   _isArabic ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
                   color: palette.ink,
