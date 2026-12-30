@@ -55,7 +55,6 @@ Widget _host({required int surah, bool dark = false, ValueChanged<int>? onSelect
           audioErrorMessage: null,
           onDismissAudioError: () {},
           onSelectSurah: onSelect ?? (_) {},
-        ),
       ),
     ),
   );
