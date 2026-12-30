@@ -236,7 +236,12 @@ void main() {
     }
     expect(migrationError, findsNothing);
     expect(find.text('الآن'), findsOneWidget);
-    expect(find.text('مواقيت الصلاة'), findsWidgets);
+    await _pumpUntilFound(
+      tester,
+      find.text('تابع القراءة'),
+      maxFrames: 60,
+    );
+    expect(find.text('آية اليوم'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -389,7 +394,9 @@ void main() {
     ).first;
 
     Future<void> openDestination(String label, Type screenType) async {
-      final target = find.text(label).last;
+      final target = label == 'التسبيح'
+          ? find.byKey(const ValueKey<String>('quick_tasbih_open'))
+          : find.text(label).last;
       if (target.evaluate().isEmpty) {
         await tester.scrollUntilVisible(
           target,
