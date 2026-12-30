@@ -56,7 +56,7 @@ extension _QuranMushafView on _QuranReaderScreenState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -148,25 +148,28 @@ extension _QuranMushafView on _QuranReaderScreenState {
               borderRadius: BorderRadius.circular(14),
               onTap: onTap,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 38),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 18, color: active ? sanctuaryChipSelectedForeground(palette) : palette.terracotta),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: active ? sanctuaryChipSelectedForeground(palette) : palette.ink,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                constraints: const BoxConstraints(minHeight: 42),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, size: 17, color: active ? sanctuaryChipSelectedForeground(palette) : palette.terracotta),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: active ? sanctuaryChipSelectedForeground(palette) : palette.ink,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -563,12 +566,12 @@ extension _QuranMushafView on _QuranReaderScreenState {
             Divider(color: palette.hairline, height: 10, indent: 14, endIndent: 14),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 _toArabicIndic(page + 1),
                 style: TextStyle(color: palette.carmine, fontSize: 14, fontWeight: FontWeight.w800),

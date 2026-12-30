@@ -45,9 +45,7 @@ Widget _host({required int surah, bool dark = false, ValueChanged<int>? onSelect
     theme: ThemeData(fontFamily: 'IBMPlexSansArabic'),
     home: Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: palette.canvas,
-        body: QuranReaderScreen(
+      child: QuranReaderScreen(
           palette: palette,
           isArabic: true,
           selectedSurahNumber: surah,
@@ -87,6 +85,7 @@ void main() {
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
     final selected = <int>[];
+    tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
     final key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(key: key, child: _host(surah: 2, onSelect: selected.add)));
     for (var i = 0; i < 20 && find.byType(PageView).evaluate().isEmpty; i++) {
@@ -95,6 +94,16 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 300));
 
+    expect(find.byType(Scaffold), findsOneWidget);
+    expect(find.byType(SafeArea), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('المصحف الشريف')).dy,
+      greaterThanOrEqualTo(24),
+    );
+    expect(
+      tester.getBottomRight(find.byType(PageView)).dy,
+      lessThanOrEqualTo(776),
+    );
     expect(find.byType(PageView), findsOneWidget);
     // Surah 2 starts on mushaf page 2, shown with its Arabic-Indic number.
     expect(find.textContaining('صفحة ٢ من ٦٠٤'), findsOneWidget);

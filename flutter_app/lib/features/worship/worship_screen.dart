@@ -99,94 +99,97 @@ class WorshipScreen extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, constraints) {
                   const gap = 10.0;
-                  final width = constraints.maxWidth;
-                  final compact = width < 330;
-                  final prayerFlex = compact ? 10 : 11;
-                  final hifzFlex = compact ? 7 : 7;
+                  final tileHeight = constraints.maxWidth < 330 ? 146.0 : 138.0;
+
+                  Widget tile({
+                    required String tileKey,
+                    required IconData icon,
+                    required String title,
+                    required String subtitle,
+                    required VoidCallback onTap,
+                    String? secondaryLabel,
+                    VoidCallback? onSecondaryTap,
+                  }) {
+                    return Expanded(
+                      child: SizedBox(
+                        key: ValueKey<String>(tileKey),
+                        height: tileHeight,
+                        child: _WorshipTile(
+                          palette: palette,
+                          materialStyle: materialStyle,
+                          icon: icon,
+                          title: title,
+                          subtitle: subtitle,
+                          onTap: onTap,
+                          secondaryLabel: secondaryLabel,
+                          onSecondaryTap: onSecondaryTap,
+                        ),
+                      ),
+                    );
+                  }
+
+                  Widget pair(Widget first, Widget second) {
+                    return Row(
+                      children: [
+                        first,
+                        const SizedBox(width: gap),
+                        second,
+                      ],
+                    );
+                  }
+
                   return Column(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: SizedBox(
-                              height: 138,
-                              child: _WorshipTile(
-                                palette: palette,
-                                materialStyle: materialStyle,
-                                icon: Icons.menu_book_rounded,
-                                title: isArabic ? 'المصحف' : 'Mushaf',
-                                subtitle: isArabic ? 'قراءة عثمانية وعلاماتك' : 'Uthmani reading and bookmarks',
-                                onTap: onOpenQuran,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: gap),
-                          Expanded(
-                            child: SizedBox(
-                              height: 138,
-                              child: _WorshipTile(
-                                palette: palette,
-                                materialStyle: materialStyle,
-                                icon: Icons.repeat_rounded,
-                                title: isArabic ? 'الختمة والورد' : 'Khatmah',
-                                subtitle: isArabic ? 'خطة قراءة يومية' : 'A daily reading plan',
-                                onTap: () => _push(context, KhatmahScreen(palette: palette, isArabic: isArabic)),
-                              ),
-                            ),
-                          ),
-                        ],
+                      pair(
+                        tile(
+                          tileKey: 'worship-tile-mushaf',
+                          icon: Icons.menu_book_rounded,
+                          title: isArabic ? 'المصحف' : 'Mushaf',
+                          subtitle: isArabic ? 'قراءة عثمانية وعلاماتك' : 'Uthmani reading and bookmarks',
+                          onTap: onOpenQuran,
+                        ),
+                        tile(
+                          tileKey: 'worship-tile-khatmah',
+                          icon: Icons.repeat_rounded,
+                          title: isArabic ? 'الختمة والورد' : 'Khatmah',
+                          subtitle: isArabic ? 'خطة قراءة يومية' : 'A daily reading plan',
+                          onTap: () => _push(context, KhatmahScreen(palette: palette, isArabic: isArabic)),
+                        ),
                       ),
                       const SizedBox(height: gap),
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: prayerFlex,
-                            child: SizedBox(
-                              height: 138,
-                              child: _WorshipTile(
-                                palette: palette,
-                                materialStyle: materialStyle,
-                                icon: Icons.explore_outlined,
-                                title: isArabic ? 'المواقيت والقبلة' : 'Prayer & Qibla',
-                                subtitle: isArabic ? 'مواقيت الصلاة' : 'Prayer times',
-                                secondaryLabel: isArabic ? 'اتجاه القبلة' : 'Qibla direction',
-                                onSecondaryTap: () => _openQibla(context),
-                                onTap: () => _openPrayerTimes(context),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: gap),
-                          Expanded(
-                            flex: hifzFlex,
-                            child: SizedBox(
-                              height: 138,
-                              child: _WorshipTile(
-                                palette: palette,
-                                materialStyle: materialStyle,
-                                icon: Icons.psychology_alt_outlined,
-                                title: isArabic ? 'الحفظ' : 'Memorization',
-                                subtitle: isArabic ? 'الحفظ والمراجعة' : 'Memorization and review',
-                                onTap: () => _push(context, HifzScreen(palette: palette, isArabic: isArabic)),
-                              ),
-                            ),
-                          ),
-                        ],
+                      pair(
+                        tile(
+                          tileKey: 'worship-tile-prayer',
+                          icon: Icons.explore_outlined,
+                          title: isArabic ? 'المواقيت والقبلة' : 'Prayer & Qibla',
+                          subtitle: isArabic ? 'مواقيت الصلاة' : 'Prayer times',
+                          secondaryLabel: isArabic ? 'اتجاه القبلة' : 'Qibla direction',
+                          onSecondaryTap: () => _openQibla(context),
+                          onTap: () => _openPrayerTimes(context),
+                        ),
+                        tile(
+                          tileKey: 'worship-tile-hifz',
+                          icon: Icons.psychology_alt_outlined,
+                          title: isArabic ? 'الحفظ' : 'Memorization',
+                          subtitle: isArabic ? 'الحفظ والمراجعة' : 'Memorization and review',
+                          onTap: () => _push(context, HifzScreen(palette: palette, isArabic: isArabic)),
+                        ),
                       ),
                       const SizedBox(height: gap),
-                      Align(
-                        alignment: Alignment.center,
-                        child: SizedBox(
-                          key: const ValueKey<String>('worship-adhkar-tile'),
-                          width: width * (compact ? 0.46 : 0.40),
-                          height: 112,
-                          child: _WorshipTile(
-                            palette: palette,
-                            materialStyle: materialStyle,
-                            icon: Icons.spa_outlined,
-                            title: isArabic ? 'الأذكار' : 'Adhkar',
-                            subtitle: isArabic ? 'الصباح والمساء والدعاء' : 'Morning, evening and duas',
-                            onTap: onOpenAdhkar,
-                          ),
+                      pair(
+                        tile(
+                          tileKey: 'worship-tile-adhkar',
+                          icon: Icons.spa_outlined,
+                          title: isArabic ? 'الأذكار' : 'Adhkar',
+                          subtitle: isArabic ? 'الصباح والمساء والدعاء' : 'Morning, evening and duas',
+                          onTap: onOpenAdhkar,
+                        ),
+                        tile(
+                          tileKey: 'worship-tile-tasbih',
+                          icon: Icons.fingerprint_rounded,
+                          title: isArabic ? 'عداد التسبيح' : 'Tasbih counter',
+                          subtitle: isArabic ? 'التسبيح والعدّ اليومي' : 'Daily remembrance counter',
+                          onTap: onOpenTasbih,
                         ),
                       ),
                     ],

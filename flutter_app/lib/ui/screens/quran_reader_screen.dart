@@ -614,7 +614,16 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => _buildReaderScreen(context);
-
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: widget.palette.canvas,
+      body: SafeArea(
+        child: Material(
+          color: widget.palette.canvas,
+          child: _buildReaderScreen(context),
+        ),
+      ),
+    );
+  }
 
 }

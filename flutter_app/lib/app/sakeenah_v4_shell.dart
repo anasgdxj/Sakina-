@@ -499,6 +499,7 @@ class _WorldDockItem extends StatelessWidget {
     final foreground = selected ? palette.copper : palette.inkMuted;
     return Expanded(
       child: Semantics(
+        key: ValueKey<String>('world-dock-item-$label'),
         label: label,
         button: true,
         selected: selected,
@@ -524,18 +525,7 @@ class _WorldDockItem extends StatelessWidget {
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  AnimatedContainer(
-                    duration: MediaQuery.maybeOf(context)?.disableAnimations == true
-                        ? Duration.zero
-                        : const Duration(milliseconds: 250),
-                    width: selected ? 19 : 4,
-                    height: 2,
-                    decoration: BoxDecoration(
-                      color: selected ? palette.copper : palette.line,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
+
                 ],
               ),
             ),

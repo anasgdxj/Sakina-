@@ -1,7 +1,7 @@
 name: sakeenah
 description: "سَكِينَة (Sakeenah) — Cross-platform Islamic Sanctuary (Flutter UI + Native Android Kotlin Bridge)."
 publish_to: "none"
-version: 2.1.30-dev+79
+version: 2.1.31-dev+80
 
 environment:
   sdk: ">=3.12.0 <4.0.0"

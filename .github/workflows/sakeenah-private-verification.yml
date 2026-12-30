@@ -120,7 +120,7 @@ jobs:
             test "$sha256" = "$EXPECTED_SHA256"
             test "$sha1" = "$EXPECTED_SHA1"
             "$AAPT" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='79' versionName='2.1.30-dev'" "$RUNNER_TEMP/badging.txt"
+            grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='80' versionName='2.1.31-dev'" "$RUNNER_TEMP/badging.txt"
             unzip -Z1 "$apk" | grep -Fxq "assets/flutter_assets/assets/catalog/dhikr_presets.json"
             count=$((count + 1))
           done
@@ -134,15 +134,15 @@ jobs:
           APK="app/build/outputs/apk/release/app-arm64-v8a-release.apk"
           test -s "$APK"
           mkdir -p "$RUNNER_TEMP/phone-only"
-          cp "$APK" "$RUNNER_TEMP/phone-only/Sakeena-2.1.30-dev-79-arm64-v8a.apk"
+          cp "$APK" "$RUNNER_TEMP/phone-only/Sakeena-2.1.31-dev-80-arm64-v8a.apk"
           test "$(find "$RUNNER_TEMP/phone-only" -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 1
-          sha256sum "$RUNNER_TEMP/phone-only/Sakeena-2.1.30-dev-79-arm64-v8a.apk"
+          sha256sum "$RUNNER_TEMP/phone-only/Sakeena-2.1.31-dev-80-arm64-v8a.apk"
 
       - name: Upload private phone-only APK
         uses: actions/upload-artifact@v4
         with:
-          name: sakeenah-phone-only-arm64-2.1.30-dev-79
-          path: ${{ runner.temp }}/phone-only/Sakeena-2.1.30-dev-79-arm64-v8a.apk
+          name: sakeenah-phone-only-arm64-2.1.31-dev-80
+          path: ${{ runner.temp }}/phone-only/Sakeena-2.1.31-dev-80-arm64-v8a.apk
           if-no-files-found: error
           retention-days: 14
 

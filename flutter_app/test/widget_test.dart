@@ -176,6 +176,15 @@ void main() {
     expect(find.text('الآن'), findsOneWidget);
     expect(find.text('العبادة'), findsOneWidget);
     expect(find.text('الزاد'), findsOneWidget);
+    for (final label in const ['الآن', 'العبادة', 'الزاد']) {
+      final tab = find.byKey(ValueKey<String>('world-dock-item-$label'));
+      expect(tab, findsOneWidget);
+      expect(
+        find.descendant(of: tab, matching: find.byType(AnimatedContainer)),
+        findsNothing,
+        reason: 'The $label tab must not show the legacy marker below its label.',
+      );
+    }
 
     await tester.tap(find.text('العبادة'));
     await _pumpTransition(tester);
