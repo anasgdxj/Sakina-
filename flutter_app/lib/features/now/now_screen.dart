@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/sakeenah_theme.dart';
+import '../../data/offline_corpus.dart';
 import '../../design/sakeenah_v4_tokens.dart';
 import 'now_day_repository.dart';
 
@@ -179,6 +181,8 @@ class _NowScreenState extends State<NowScreen> {
                 _topLine(snapshot),
                 const SizedBox(height: 34),
                 _dateHeader(snapshot),
+                const SizedBox(height: 18),
+                _continueReadingCard(snapshot),
                 if (!snapshot.locationIsExplicit) ...[
                   const SizedBox(height: 14),
                   _locationNote(),
@@ -195,6 +199,8 @@ class _NowScreenState extends State<NowScreen> {
                 _sectionLabel(_sectionHeading(_isArabic ? 'مساحتك اليوم' : 'Your day')),
                 const SizedBox(height: 14),
                 _dailyWirdLine(snapshot),
+                const SizedBox(height: 22),
+                _dailyVerseCard(),
                 const SizedBox(height: 18),
                 _divider(),
                 const SizedBox(height: 22),
@@ -279,6 +285,257 @@ class _NowScreenState extends State<NowScreen> {
           icon: Icon(Icons.tune_rounded, color: palette.inkMuted, size: 19),
         ),
       ],
+    );
+  }
+
+  OfflineAyah get _verseOfTheDay {
+    final verses = SakeenahOfflineCorpus.coreSurahs
+        .expand((surah) => surah.ayahs)
+        .toList(growable: false);
+    final dayIndex =
+        (DateTime.now().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay) %
+            verses.length;
+    return verses[dayIndex];
+  }
+
+  String _verseSurahName(OfflineAyah verse) {
+    return SakeenahOfflineCorpus.coreSurahs
+        .firstWhere((surah) => surah.number == verse.surahNumber)
+        .nameAr;
+  }
+
+  Widget _surfaceCard({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(18),
+    double radius = 20,
+  }) {
+    final palette = _palette;
+    final isGlass = _materialStyle == SakeenahMaterialStyle.glass;
+    final shape = BorderRadius.circular(radius);
+    final surface = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: isGlass ? null : palette.surfaceRaised,
+        gradient: isGlass
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  palette.surfaceRaised.withValues(alpha: 0.94),
+                  palette.surfaceRaised.withValues(alpha: 0.76),
+                ],
+              )
+            : null,
+        borderRadius: shape,
+        border: Border.all(
+          color: isGlass ? Colors.white.withValues(alpha: 0.72) : palette.line,
+          width: 1,
+        ),
+        boxShadow: isGlass
+            ? [
+                BoxShadow(
+                  color: palette.ink.withValues(alpha: 0.05),
+                  blurRadius: 22,
+                  offset: const Offset(0, 7),
+                ),
+              ]
+            : const [],
+      ),
+      child: child,
+    );
+    if (!isGlass) return surface;
+    return ClipRRect(
+      borderRadius: shape,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+        child: surface,
+      ),
+    );
+  }
+
+  Widget _continueReadingCard(NowDaySnapshot snapshot) {
+    final palette = _palette;
+    return _surfaceCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: widget.onOpenQuran,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 16, 18),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: palette.copperSoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.menu_book_rounded, color: palette.copper, size: 22),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isArabic ? 'تابع القراءة' : 'Continue reading',
+                      style: SakeenahV4Type.section(palette).copyWith(fontSize: 16),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _readingSubtitle(snapshot),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: SakeenahV4Type.meta(palette),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                _isArabic ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+                color: palette.copper,
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dailyVerseCard() {
+    final palette = _palette;
+    final verse = _verseOfTheDay;
+    final surahName = _verseSurahName(verse);
+    return _surfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome_outlined, size: 17, color: palette.copper),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _isArabic ? 'آية اليوم' : 'Verse of the day',
+                  style: SakeenahV4Type.section(palette).copyWith(fontSize: 16),
+                ),
+              ),
+              Text(
+                surahName + ' · ' + verse.ayahNumber.toString(),
+                style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Text(
+              verse.uthmaniText,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: SakeenahV4Type.quran,
+                color: palette.ink,
+                fontSize: 24,
+                height: 2.15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 13),
+          Divider(height: 1, color: palette.line),
+          const SizedBox(height: 7),
+          Row(
+            children: [
+              TextButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: verse.uthmaniText));
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(_isArabic ? 'نُسخت الآية' : 'Verse copied'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: Text(_isArabic ? 'نسخ' : 'Copy'),
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.inkMuted,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => _showLocalTafsir(verse, surahName),
+                icon: const Icon(Icons.menu_book_outlined, size: 16),
+                label: Text(_isArabic ? 'التفسير الميسر' : 'Tafsir'),
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.copper,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showLocalTafsir(OfflineAyah verse, String surahName) {
+    final palette = _palette;
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: palette.surfaceRaised,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            22,
+            4,
+            22,
+            22 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _isArabic ? 'التفسير الميسر' : 'Concise Tafsir',
+                  style: SakeenahV4Type.section(palette),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  surahName + ' · ' + verse.ayahNumber.toString(),
+                  style: SakeenahV4Type.meta(palette),
+                ),
+                const SizedBox(height: 16),
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Text(
+                    verse.uthmaniText,
+                    textAlign: TextAlign.center,
+                    style: SakeenahV4Type.quranText(palette),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  verse.tafsirAr.isNotEmpty
+                      ? verse.tafsirAr
+                      : (_isArabic
+                          ? 'لا يتوفر شرح محلي لهذه الآية حتى الآن.'
+                          : 'An offline explanation is not available for this verse yet.'),
+                  textAlign: TextAlign.start,
+                  style: SakeenahV4Type.body(palette).copyWith(height: 1.9),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -368,7 +625,7 @@ class _NowScreenState extends State<NowScreen> {
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(
           sigmaX: _materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
-          sigmaY: _materialStyle == SakeenahMaterialStyle.glass ? 20 : 0,
+          sigmaY: _materialStyle == SakeenahMaterialStyle.glass ? 30 : 0,
         ),
         child: Container(
           padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 18),
