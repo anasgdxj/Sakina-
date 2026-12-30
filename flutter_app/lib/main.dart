@@ -85,7 +85,7 @@ class SakeenahFlutterApp extends StatefulWidget {
 class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
   Locale _locale = const Locale('ar');
   SakeenahThemeMode _themeMode = SakeenahThemeMode.clayLight;
-  SakeenahMaterialStyle _materialStyle = SakeenahMaterialStyle.glass;
+  SakeenahMaterialStyle _materialStyle = SakeenahMaterialStyle.flat;
   Timer? _chronoTimer;
   bool _migrationPending = true;
   bool _migrationAttempting = false;
@@ -146,7 +146,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
       final prefs = await SharedPreferences.getInstance();
       final savedLang = prefs.getString('app_locale');
       final savedTheme = prefs.getString('app_theme_mode');
-      final savedMaterial = prefs.getString('app_material_style');
+      final savedMaterialStyle = prefs.getString('app_material_style');
       if (!mounted) return;
       setState(() {
         if (savedLang != null && ['ar', 'en', 'tr'].contains(savedLang)) {
@@ -155,7 +155,9 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
         if (savedTheme != null) {
           _themeMode = SakeenahThemeMode.fromId(savedTheme);
         }
-        _materialStyle = SakeenahMaterialStyle.fromId(savedMaterial);
+        if (savedMaterialStyle != null) {
+          _materialStyle = SakeenahMaterialStyle.fromId(savedMaterialStyle);
+        }
       });
     } catch (_) {}
   }
@@ -188,7 +190,7 @@ class _SakeenahFlutterAppState extends State<SakeenahFlutterApp> {
     return switch (_themeMode) {
       SakeenahThemeMode.clayLight => ThemeMode.light,
       SakeenahThemeMode.obsidianNight => ThemeMode.dark,
-      SakeenahThemeMode.system => ThemeMode.system,
+      SakeenahThemeMode.glass || SakeenahThemeMode.system => ThemeMode.light,
     };
   }
 

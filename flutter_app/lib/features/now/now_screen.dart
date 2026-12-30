@@ -3,8 +3,12 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/sakeenah_theme.dart';
+import '../../data/offline_corpus.dart';
+import '../../data/quran_asset_repository.dart';
+import '../../data/quran_tafsir_repository.dart';
 import '../../design/sakeenah_v4_tokens.dart';
 import 'now_day_repository.dart';
 
@@ -14,8 +18,10 @@ class NowScreen extends StatefulWidget {
   final SakeenahMaterialStyle materialStyle;
   final VoidCallback onOpenQuran;
   final VoidCallback onOpenAdhkar;
+  final VoidCallback onOpenMore;
   final VoidCallback onOpenSettings;
   final Future<void> Function() onOpenPrayerTimes;
+  final NowDayRepository? repository;
 
   const NowScreen({
     super.key,
@@ -24,8 +30,10 @@ class NowScreen extends StatefulWidget {
     this.materialStyle = SakeenahMaterialStyle.glass,
     required this.onOpenQuran,
     required this.onOpenAdhkar,
+    required this.onOpenMore,
     required this.onOpenSettings,
     required this.onOpenPrayerTimes,
+    this.repository,
   });
 
   @override
@@ -33,8 +41,11 @@ class NowScreen extends StatefulWidget {
 }
 
 class _NowScreenState extends State<NowScreen> {
-  final NowDayRepository _repository = NowDayRepository();
+  late final NowDayRepository _repository = widget.repository ?? NowDayRepository();
   NowDaySnapshot? _snapshot;
+  List<OfflineAyah> _dailyVerses = const [];
+  Map<int, String> _dailySurahNames = const {};
+  Map<int, int> _dailySurahAyahCounts = const {};
   bool _loading = true;
   String? _error;
   int _currentLocalMinutes = 0;
@@ -42,7 +53,6 @@ class _NowScreenState extends State<NowScreen> {
   Timer? _minuteTimer;
 
   bool get _isArabic => widget.isArabic;
-  SakeenahMaterialStyle get _materialStyle => widget.materialStyle;
   SakeenahV4Palette get _palette => widget.palette;
 
   @override
@@ -90,6 +100,26 @@ class _NowScreenState extends State<NowScreen> {
         _error = error.toString();
         _loading = false;
       });
+      return;
+    }
+
+    try {
+      final surahs = await QuranAssetRepository.load();
+      final verses = surahs.expand((surah) => surah.ayahs).toList(growable: false);
+      final names = <int, String>{
+        for (final surah in surahs) surah.number: surah.nameAr,
+      };
+      final ayahCounts = <int, int>{
+        for (final surah in surahs) surah.number: surah.ayahCount,
+      };
+      if (!mounted) return;
+      setState(() {
+        _dailyVerses = verses;
+        _dailySurahNames = names;
+        _dailySurahAyahCounts = ayahCounts;
+      });
+    } catch (_) {
+      // Keep the bundled offline corpus as the daily-verse fallback.
     }
   }
 
@@ -147,18 +177,12 @@ class _NowScreenState extends State<NowScreen> {
     return '$hours h  $minutes min';
   }
 
-  String _sectionHeading(String text) => text;
-
   @override
   Widget build(BuildContext context) {
     final palette = _palette;
 
-    if (_loading && _snapshot == null) {
-      return _loadingView();
-    }
-    if (_snapshot == null) {
-      return _errorView();
-    }
+    if (_loading && _snapshot == null) return _loadingView();
+    if (_snapshot == null) return _errorView();
 
     final snapshot = _snapshot!;
     final next = _nextPrayer;
@@ -171,53 +195,30 @@ class _NowScreenState extends State<NowScreen> {
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         slivers: [
           SliverPadding(
-            padding: const EdgeInsetsDirectional.fromSTEB(22, 14, 22, 34),
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 34),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 _topLine(snapshot),
-                const SizedBox(height: 34),
-                _dateHeader(snapshot),
+                const SizedBox(height: 25),
+                _homeGreeting(snapshot),
+                const SizedBox(height: 22),
+                if (next != null) _nextPrayerLine(next, progress) else _dayCycle(progress),
+                const SizedBox(height: 15),
+                _prayerTimeline(snapshot, next?.prayer.id),
                 if (!snapshot.locationIsExplicit) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   _locationNote(),
                 ],
-                const SizedBox(height: 20),
-                _dayCycle(progress),
-                const SizedBox(height: 16),
-                if (next != null) _nextPrayerLine(next),
                 const SizedBox(height: 30),
-                _prayerTimeline(snapshot, next?.prayer.id),
-                const SizedBox(height: 26),
-                _divider(),
-                const SizedBox(height: 23),
-                _sectionLabel(_sectionHeading(_isArabic ? 'مساحتك اليوم' : 'Your day')),
+                _quickAccess(snapshot),
+                const SizedBox(height: 30),
+                _sectionLabel(_isArabic ? 'وردك اليوم' : 'TODAY’S PRACTICE'),
                 const SizedBox(height: 14),
                 _dailyWirdLine(snapshot),
-                const SizedBox(height: 18),
-                _divider(),
-                const SizedBox(height: 22),
-                _sectionLabel(_isArabic ? 'حين تحتاجها' : 'Close at hand'),
-                const SizedBox(height: 5),
-                _actionRow(
-                  icon: Icons.menu_book_rounded,
-                  title: _isArabic ? 'تابع من موضع قراءتك' : 'Continue your reading',
-                  subtitle: _readingSubtitle(snapshot),
-                  accent: palette.mineral,
-                  onTap: widget.onOpenQuran,
-                ),
-                _divider(indent: 52),
-                _actionRow(
-                  icon: Icons.spa_outlined,
-                  title: _isArabic ? 'أذكار تناسب هذا الوقت' : 'Adhkar for this moment',
-                  subtitle: _currentLocalMinutes < 10 * 60
-                      ? (_isArabic ? 'أذكار الصباح وما بعد الصلاة' : 'Morning and post-prayer remembrance')
-                      : (_isArabic ? 'أذكار المساء والسكينة' : 'Evening remembrance and calm'),
-                  accent: palette.copper,
-                  onTap: widget.onOpenAdhkar,
-                ),
-                const SizedBox(height: 25),
+                const SizedBox(height: 24),
+                _dailyVerseCard(),
                 if (_error != null) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Text(
                     _error!,
                     maxLines: 2,
@@ -229,6 +230,137 @@ class _NowScreenState extends State<NowScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _homeGreeting(NowDaySnapshot snapshot) {
+    final palette = _palette;
+    final greeting = _currentLocalMinutes < 720
+        ? (_isArabic ? 'صباحُ الخير' : 'Good morning')
+        : _currentLocalMinutes < 1020
+            ? (_isArabic ? 'مساءُ النشاط' : 'Good afternoon')
+            : (_isArabic ? 'مساءُ السكينة' : 'Good evening');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _dateLine(_selectedLocalDate),
+          style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          greeting,
+          key: const ValueKey('now_home_greeting'),
+          style: SakeenahV4Type.display(palette).copyWith(
+            fontSize: 31,
+            height: 1.2,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        if (snapshot.hijriDate != null && snapshot.hijriDate!.trim().isNotEmpty) ...[
+          const SizedBox(height: 5),
+          Text(
+            snapshot.hijriDate!,
+            style: SakeenahV4Type.body(palette).copyWith(color: palette.inkMuted),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _quickAccess(NowDaySnapshot snapshot) {
+    final palette = _palette;
+    final items = [
+      _HomeAction(
+        icon: Icons.menu_book_rounded,
+        title: _isArabic ? 'المصحف' : 'Mushaf',
+        subtitle: _readingSubtitle(snapshot),
+        color: palette.mineral,
+        onTap: widget.onOpenQuran,
+      ),
+      _HomeAction(
+        icon: Icons.spa_rounded,
+        title: _isArabic ? 'الأذكار' : 'Adhkar',
+        subtitle: _isArabic ? 'ذكر يناسب وقتك' : 'For this moment',
+        color: palette.copper,
+        onTap: widget.onOpenAdhkar,
+      ),
+      _HomeAction(
+        icon: Icons.grid_view_rounded,
+        title: _isArabic ? 'المزيد' : 'Explore',
+        subtitle: _isArabic ? 'بقية أدوات سكينة' : 'More from Sakeenah',
+        color: palette.inkMuted,
+        onTap: widget.onOpenMore,
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionLabel(_isArabic ? 'ابدأ من هنا' : 'QUICK ACCESS'),
+        const SizedBox(height: 13),
+        for (var index = 0; index < items.length; index++) ...[
+          _quickAccessTile(items[index]),
+          if (index != items.length - 1) const SizedBox(height: 9),
+        ],
+      ],
+    );
+  }
+
+  Widget _quickAccessTile(_HomeAction action) {
+    final palette = _palette;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: action.onTap,
+        borderRadius: BorderRadius.circular(19),
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 13, 14, 13),
+          decoration: BoxDecoration(
+            color: palette.surfaceRaised,
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: palette.line.withValues(alpha: 0.72)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 43,
+                height: 43,
+                decoration: BoxDecoration(
+                  color: action.color.withValues(alpha: palette.isDark ? 0.16 : 0.11),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(action.icon, color: action.color, size: 21),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      action.title,
+                      style: SakeenahV4Type.body(palette).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      action.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SakeenahV4Type.meta(palette),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                _isArabic ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                color: palette.inkFaint,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -248,51 +380,319 @@ class _NowScreenState extends State<NowScreen> {
           ),
         ),
         const Spacer(),
-        Icon(Icons.place_outlined, size: 15, color: palette.inkFaint),
-        const SizedBox(width: 4),
         Flexible(
-          child: Text(
-            snapshot.cityName,
-            overflow: TextOverflow.ellipsis,
-            style: SakeenahV4Type.meta(palette),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Icon(Icons.place_outlined, size: 15, color: palette.inkFaint),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  snapshot.cityName,
+                  overflow: TextOverflow.ellipsis,
+                  style: SakeenahV4Type.meta(palette),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(width: 10),
-        IconButton(
-          tooltip: _isArabic ? 'تحديث المواقيت' : 'Refresh prayer times',
-          visualDensity: VisualDensity.compact,
-          onPressed: _loading ? null : _load,
-          icon: Icon(Icons.refresh_rounded, color: palette.inkMuted, size: 19),
-        ),
+        const SizedBox(width: 8),
         IconButton(
           tooltip: _isArabic ? 'الإعدادات' : 'Settings',
           visualDensity: VisualDensity.compact,
           onPressed: widget.onOpenSettings,
-          icon: Icon(Icons.tune_rounded, color: palette.inkMuted, size: 19),
+          icon: Icon(Icons.tune_rounded, color: palette.inkMuted, size: 20),
         ),
       ],
     );
   }
 
-  Widget _dateHeader(NowDaySnapshot snapshot) {
+  List<OfflineAyah> get _verseSource {
+    if (_dailyVerses.isNotEmpty) return _dailyVerses;
+    return SakeenahOfflineCorpus.coreSurahs
+        .expand((surah) => surah.ayahs)
+        .toList(growable: false);
+  }
+
+  OfflineAyah get _verseOfTheDay {
+    final verses = _verseSource;
+    final localToday = DateTime.now();
+    final dayIndex = localToday
+            .difference(DateTime(2020, 1, 1))
+            .inDays
+            .remainder(verses.length);
+    return verses[dayIndex];
+  }
+
+  String _verseSurahName(OfflineAyah verse) {
+    return _dailySurahNames[verse.surahNumber] ??
+        SakeenahOfflineCorpus.coreSurahs
+            .firstWhere((surah) => surah.number == verse.surahNumber,
+                orElse: () => SakeenahOfflineCorpus.coreSurahs.first)
+            .nameAr;
+  }
+
+  Widget _surfaceCard({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(18),
+    double radius = 20,
+  }) {
     final palette = _palette;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          _dateLine(_selectedLocalDate),
-          style: SakeenahV4Type.meta(palette).copyWith(color: palette.copper),
+    final isGlass = palette.isGlass;
+    final shape = BorderRadius.circular(radius);
+    final surface = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: isGlass ? null : palette.surfaceRaised,
+        gradient: isGlass
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  palette.surfaceRaised.withValues(alpha: 0.94),
+                  palette.surfaceRaised.withValues(alpha: 0.76),
+                ],
+              )
+            : null,
+        borderRadius: shape,
+        border: Border.all(
+          color: isGlass ? Colors.white.withValues(alpha: 0.72) : palette.line,
+          width: 1,
         ),
-        const SizedBox(height: 8),
-        Text(
-          _isArabic ? 'اليوم، على مهل' : 'Today, in its own rhythm',
-          style: SakeenahV4Type.display(palette).copyWith(fontSize: 32),
-        ),
-        if (snapshot.hijriDate != null && snapshot.hijriDate!.trim().isNotEmpty) ...[
-          const SizedBox(height: 5),
-          Text(snapshot.hijriDate!, style: SakeenahV4Type.body(palette).copyWith(color: palette.inkMuted)),
+        boxShadow: isGlass
+            ? [
+                BoxShadow(
+                  color: palette.ink.withValues(alpha: 0.05),
+                  blurRadius: 22,
+                  offset: const Offset(0, 7),
+                ),
+              ]
+            : palette.isDark
+                ? const []
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.035),
+                      blurRadius: 12,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+      ),
+      child: child,
+    );
+    if (!isGlass) return surface;
+    return ClipRRect(
+      borderRadius: shape,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+        child: surface,
+      ),
+    );
+  }
+
+  Widget _dailyVerseCard() {
+    final palette = _palette;
+    final verse = _verseOfTheDay;
+    final surahName = _verseSurahName(verse);
+    return _surfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome_outlined, size: 17, color: palette.copper),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _isArabic ? 'آية اليوم' : 'Verse of the day',
+                  style: SakeenahV4Type.section(palette).copyWith(fontSize: 16),
+                ),
+              ),
+              Text(
+                surahName + ' · ' + verse.ayahNumber.toString(),
+                style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Text(
+              verse.uthmaniText,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: SakeenahV4Type.quran,
+                color: palette.ink,
+                fontSize: 24,
+                height: 2.15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 13),
+          Divider(height: 1, color: palette.line),
+          const SizedBox(height: 7),
+          Row(
+            children: [
+              TextButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: verse.uthmaniText));
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(_isArabic ? 'نُسخت الآية' : 'Verse copied'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: Text(_isArabic ? 'نسخ' : 'Copy'),
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.inkMuted,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => _showLocalTafsir(verse, surahName),
+                icon: const Icon(Icons.menu_book_outlined, size: 16),
+                label: Text(_isArabic ? 'التفسير الميسر' : 'Tafsir'),
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.copper,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+              ),
+            ],
+          ),
         ],
-      ],
+      ),
+    );
+  }
+
+  Future<void> _showLocalTafsir(OfflineAyah verse, String surahName) {
+    final palette = _palette;
+    final fallbackSurah = SakeenahOfflineCorpus.coreSurahs.firstWhere(
+      (surah) => surah.number == verse.surahNumber,
+      orElse: () => SakeenahOfflineCorpus.coreSurahs.first,
+    );
+    final tafsirFuture = QuranTafsirRepository.instance.loadAyahTafsir(
+      surahNumber: verse.surahNumber,
+      ayahNumber: verse.ayahNumber,
+      expectedAyahCount: _dailySurahAyahCounts[verse.surahNumber] ??
+          fallbackSurah.ayahCount,
+    );
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: palette.surfaceRaised,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            22,
+            4,
+            22,
+            22 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _isArabic ? 'التفسير الميسر' : 'Concise Tafsir',
+                  style: SakeenahV4Type.section(palette),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  surahName + ' · ' + verse.ayahNumber.toString(),
+                  style: SakeenahV4Type.meta(palette),
+                ),
+                const SizedBox(height: 16),
+                Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Text(
+                    verse.uthmaniText,
+                    textAlign: TextAlign.center,
+                    style: SakeenahV4Type.quranText(palette),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                FutureBuilder<QuranTafsirEntry?>(
+                  future: tafsirFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: palette.copper,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              _isArabic ? 'جارٍ تحميل التفسير…' : 'Loading tafsir…',
+                              style: SakeenahV4Type.meta(palette),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    final entry = snapshot.data;
+                    if (snapshot.hasError || entry == null || entry.text.trim().isEmpty) {
+                      return Text(
+                        _isArabic
+                            ? 'التفسير غير متاح حالياً. إذا سبق تحميله فسيظهر دون اتصال.'
+                            : 'Tafsir is unavailable right now. Previously cached entries remain available offline.',
+                        textAlign: TextAlign.start,
+                        style: SakeenahV4Type.body(palette).copyWith(
+                          color: palette.inkMuted,
+                          height: 1.9,
+                        ),
+                      );
+                    }
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          entry.text,
+                          textDirection: TextDirection.rtl,
+                          textAlign: TextAlign.start,
+                          style: SakeenahV4Type.body(palette).copyWith(
+                            fontSize: 15,
+                            height: 1.9,
+                          ),
+                        ),
+                        if (entry.footnotes.trim().isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            entry.footnotes,
+                            textDirection: TextDirection.rtl,
+                            style: SakeenahV4Type.meta(palette),
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        Text(
+                          QuranTafsirRepository.sourceName,
+                          style: SakeenahV4Type.meta(palette).copyWith(
+                            color: palette.copper,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -307,7 +707,7 @@ class _NowScreenState extends State<NowScreen> {
                 : (_isArabic ? 'آخر النهار' : 'Late day');
 
     return SizedBox(
-      height: 128,
+      height: 84,
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
@@ -348,88 +748,118 @@ class _NowScreenState extends State<NowScreen> {
     );
   }
 
-  Widget _nextPrayerLine(_NextPrayer next) {
+  Widget _nextPrayerLine(_NextPrayer next, double progress) {
     final palette = _palette;
+    final isGlass = palette.isGlass;
+    final radius = BorderRadius.circular(25);
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
-      switchInCurve: Curves.easeInOutCubic,
-      switchOutCurve: Curves.easeInOutCubic,
-      child: ClipRRect(
-      key: ValueKey(_materialStyle),
-      borderRadius: BorderRadius.circular(25),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(
-          sigmaX: _materialStyle == SakeenahMaterialStyle.glass ? 20 : 0,
-          sigmaY: _materialStyle == SakeenahMaterialStyle.glass ? 20 : 0,
-        ),
+      duration: const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeOutCubic,
+      child: SakeenahGlassBlur(
+        key: ValueKey<String>('next-${next.prayer.id}-$isGlass'),
+        enabled: isGlass,
+        borderRadius: radius,
         child: Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 18),
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 10, 18, 18),
           decoration: BoxDecoration(
-            color: _materialStyle == SakeenahMaterialStyle.flat ? palette.surfaceRaised : null,
-            gradient: _materialStyle == SakeenahMaterialStyle.glass
+            color: isGlass
+                ? null
+                : palette.isDark
+                    ? palette.surfaceRaised
+                    : const Color(0xFFF7F4EE),
+            gradient: isGlass
                 ? LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                     colors: [
                       palette.surfaceRaised.withValues(alpha: 0.94),
                       palette.surfaceRaised.withValues(alpha: 0.76),
                     ],
                   )
                 : null,
-            borderRadius: BorderRadius.circular(25),
-            border: Border.all(color: palette.line.withValues(alpha: 0.9)),
-            boxShadow: _materialStyle == SakeenahMaterialStyle.glass
-                ? [BoxShadow(color: palette.ink.withValues(alpha: 0.06), blurRadius: 22, offset: const Offset(0, 8))]
-                : const [],
+            borderRadius: radius,
+            border: Border.all(
+              color: isGlass ? Colors.white.withValues(alpha: 0.72) : palette.line,
+              width: 1,
+            ),
+            boxShadow: isGlass
+                ? [
+                    BoxShadow(
+                      color: palette.ink.withValues(alpha: 0.05),
+                      blurRadius: 22,
+                      offset: const Offset(0, 7),
+                    ),
+                  ]
+                : palette.isDark
+                    ? const []
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.035),
+                          blurRadius: 12,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
           ),
-          child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                _isArabic ? 'الصلاة التالية' : 'NEXT PRAYER',
-                style: SakeenahV4Type.meta(palette).copyWith(letterSpacing: 0.7),
-              ),
+              SizedBox(height: 84, child: _dayCycle(progress)),
               const SizedBox(height: 3),
-              Text(
-                next.prayer.nameArabic,
-                style: SakeenahV4Type.display(palette).copyWith(fontSize: 31),
-              ),
-              Text(
-                next.isTomorrow
-                    ? (_isArabic ? 'غداً' : 'Tomorrow')
-                    : (_isArabic ? 'متبقي' : 'In'),
-                style: SakeenahV4Type.meta(palette),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isArabic ? 'الصلاة التالية' : 'NEXT PRAYER',
+                          style: SakeenahV4Type.meta(palette).copyWith(
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          next.prayer.nameArabic,
+                          style: SakeenahV4Type.display(palette).copyWith(fontSize: 29),
+                        ),
+                        Text(
+                          next.isTomorrow
+                              ? (_isArabic ? 'غداً' : 'Tomorrow')
+                              : (_isArabic ? 'متبقي' : 'In'),
+                          style: SakeenahV4Type.meta(palette),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        next.prayer.formattedTime,
+                        style: TextStyle(
+                          color: palette.copper,
+                          fontSize: 27,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        _countdownLabel(next.minutesRemaining),
+                        style: SakeenahV4Type.meta(palette).copyWith(
+                          color: palette.inkMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              next.prayer.formattedTime,
-              style: TextStyle(
-                color: palette.copper,
-                fontSize: 27,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              _countdownLabel(next.minutesRemaining),
-              style: SakeenahV4Type.meta(palette).copyWith(color: palette.inkMuted),
-            ),
-          ],
-        ),
-      ],
-          ),
-        ),
-      ),
       ),
     );
   }
@@ -530,47 +960,6 @@ class _NowScreenState extends State<NowScreen> {
     );
   }
 
-  Widget _actionRow({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color accent,
-    required VoidCallback onTap,
-  }) {
-    final palette = _palette;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 15),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 36,
-              child: Icon(icon, size: 21, color: accent),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: SakeenahV4Type.body(palette).copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: SakeenahV4Type.meta(palette)),
-                ],
-              ),
-            ),
-            Icon(
-              _isArabic ? Icons.arrow_back_ios_new_rounded : Icons.arrow_forward_ios_rounded,
-              size: 15,
-              color: palette.inkFaint,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _locationNote() {
     final palette = _palette;
     return Container(
@@ -629,13 +1018,6 @@ class _NowScreenState extends State<NowScreen> {
       ),
     );
   }
-
-  Widget _divider({double indent = 0}) => Divider(
-        height: 1,
-        thickness: 1,
-        indent: indent,
-        color: _palette.line,
-      );
 
   Widget _sectionLabel(String label) => Text(
         label,
@@ -719,6 +1101,22 @@ class _NowScreenState extends State<NowScreen> {
       ),
     );
   }
+}
+
+class _HomeAction {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _HomeAction({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+  });
 }
 
 class _NextPrayer {

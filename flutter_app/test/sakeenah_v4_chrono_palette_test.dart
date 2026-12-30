@@ -14,41 +14,39 @@ double _contrastRatio(Color foreground, Color background) {
 
 void main() {
   group('Sakeenah appearance palettes', () {
-    test('paper, charcoal and sage are distinct and stable across the day', () {
-      final paperMorning = SakeenahV4Palette.fromChrono(
+    test('light, dark and glass palettes are distinct and stable', () {
+      final lightMorning = SakeenahV4Palette.fromChrono(
         mode: SakeenahThemeMode.clayLight,
         now: DateTime(2026, 12, 28, 7),
       );
-      final paperNight = SakeenahV4Palette.fromChrono(
+      final lightNight = SakeenahV4Palette.fromChrono(
         mode: SakeenahThemeMode.clayLight,
         now: DateTime(2026, 12, 28, 22),
       );
-      final charcoal = SakeenahV4Palette.fromChrono(
+      final dark = SakeenahV4Palette.fromChrono(
         mode: SakeenahThemeMode.obsidianNight,
         now: DateTime(2026, 12, 28, 13),
       );
-      final sage = SakeenahV4Palette.fromChrono(
-        mode: SakeenahThemeMode.system,
+      final glass = SakeenahV4Palette.fromChrono(
+        mode: SakeenahThemeMode.glass,
         now: DateTime(2026, 12, 28, 13),
       );
 
-      expect(paperMorning.canvas, paperNight.canvas);
-      expect(paperMorning.isDark, isFalse);
-      expect(charcoal.isDark, isTrue);
-      expect(sage.isDark, isTrue);
-      expect(paperMorning.canvas, isNot(charcoal.canvas));
-      expect(charcoal.canvas, isNot(sage.canvas));
-      expect(charcoal.canvas, isNot(const Color(0xFF000000)));
-      expect(sage.canvas, isNot(const Color(0xFF000000)));
-      expect(charcoal.canvas, const Color(0xFF211D1A));
-      expect(sage.canvas, const Color(0xFF1D302C));
+      expect(lightMorning.canvas, lightNight.canvas);
+      expect(lightMorning.isDark, isFalse);
+      expect(dark.isDark, isTrue);
+      expect(glass.isDark, isFalse);
+      expect(lightMorning.canvas, isNot(dark.canvas));
+      expect(dark.canvas, isNot(glass.canvas));
+      expect(lightMorning.canvas, isNot(glass.canvas));
+      expect(dark.canvas, isNot(const Color(0xFF000000)));
     });
 
     test('all three palettes keep primary text comfortably readable', () {
       for (final mode in [
         SakeenahThemeMode.clayLight,
         SakeenahThemeMode.obsidianNight,
-        SakeenahThemeMode.system,
+        SakeenahThemeMode.glass,
       ]) {
         final palette = SakeenahV4Palette.fromChrono(
           mode: mode,
@@ -67,10 +65,11 @@ void main() {
       expect(SakeenahMaterialStyle.fromId(null), SakeenahMaterialStyle.glass);
     });
 
-    test('legacy theme ids migrate to the closest new palette', () {
+    test('legacy system id maps to the glass palette', () {
       expect(SakeenahThemeMode.fromId('clay_light'), SakeenahThemeMode.clayLight);
       expect(SakeenahThemeMode.fromId('obsidian_night'), SakeenahThemeMode.obsidianNight);
-      expect(SakeenahThemeMode.fromId('system'), SakeenahThemeMode.system);
+      expect(SakeenahThemeMode.fromId('glass'), SakeenahThemeMode.glass);
+      expect(SakeenahThemeMode.fromId('system'), SakeenahThemeMode.glass);
     });
   });
 }

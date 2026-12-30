@@ -17,6 +17,7 @@ on:
       - release/sakeenah-2.1
       - release/sakeenah-2.1.29
       - fix/flutter-prayer-location-20261226
+      - redesign/sakinah-apple-three-mode-20261230
     tags:
       - 'v*'
   workflow_dispatch:

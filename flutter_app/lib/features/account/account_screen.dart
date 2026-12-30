@@ -17,7 +17,7 @@ class SakeenahAccountScreen extends StatefulWidget {
     super.key,
     required this.locale,
     required this.themeMode,
-    this.materialStyle = SakeenahMaterialStyle.glass,
+    this.materialStyle = SakeenahMaterialStyle.flat,
     this.onMaterialStyleChanged,
     required this.onLocaleChanged,
     required this.onThemeModeChanged,
@@ -67,7 +67,9 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.locale != widget.locale) _locale = widget.locale;
     if (oldWidget.themeMode != widget.themeMode) _themeMode = widget.themeMode;
-    if (oldWidget.materialStyle != widget.materialStyle) _materialStyle = widget.materialStyle;
+    if (oldWidget.materialStyle != widget.materialStyle) {
+      _materialStyle = widget.materialStyle;
+    }
   }
 
   Future<void> _refreshAccount() async {
@@ -289,34 +291,182 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
     ).format(context);
   }
 
+  void _selectAppearance(SakeenahThemeMode mode) {
+    final materialStyle = mode == SakeenahThemeMode.glass
+        ? SakeenahMaterialStyle.glass
+        : SakeenahMaterialStyle.flat;
+    final appearanceChanged = _themeMode != mode;
+    final surfaceChanged = _materialStyle != materialStyle;
+    if (!appearanceChanged && !surfaceChanged) return;
+    setState(() {
+      _themeMode = mode;
+      _materialStyle = materialStyle;
+    });
+    if (appearanceChanged) widget.onThemeModeChanged(mode);
+    if (surfaceChanged) widget.onMaterialStyleChanged?.call(materialStyle);
+  }
+
+  Widget _settingsGroup({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(14),
+  }) {
+    final palette = _palette;
+    return SakeenahGlassBlur(
+      enabled: palette.isGlass,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+        color: palette.isGlass ? null : palette.surfaceRaised,
+        gradient: palette.isGlass
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  palette.surfaceRaised.withValues(alpha: 0.94),
+                  palette.surfaceRaised.withValues(alpha: 0.78),
+                ],
+              )
+            : null,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: palette.isGlass
+              ? Colors.white.withValues(alpha: 0.72)
+              : palette.line,
+        ),
+        boxShadow: palette.isGlass
+            ? [
+                BoxShadow(
+                  color: palette.ink.withValues(alpha: 0.05),
+                  blurRadius: 22,
+                  offset: const Offset(0, 7),
+                ),
+              ]
+            : palette.isDark
+                ? const []
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.035),
+                      blurRadius: 12,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+      ),
+        child: child,
+      ),
+    );
+  }
+
+  Widget _settingsSectionTitle(String label) {
+    final palette = _palette;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4),
+      child: Text(
+        label,
+        style: SakeenahV4Type.meta(palette).copyWith(
+          color: palette.inkMuted,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _segmentedControl({
+    required List<({String label, bool selected, VoidCallback onTap})> options,
+  }) {
+    final palette = _palette;
+    final trackColor = palette.isDark
+        ? const Color(0xFF101216)
+        : palette.isGlass
+            ? Colors.white.withValues(alpha: 0.35)
+            : const Color(0xFFEDEEF1);
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: trackColor,
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(
+        children: [
+          for (final option in options)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: option.selected,
+                label: option.label,
+                child: InkWell(
+                  onTap: option.onTap,
+                  borderRadius: BorderRadius.circular(11),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 190),
+                    curve: Curves.easeOutCubic,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: option.selected
+                          ? palette.isGlass
+                              ? Colors.white.withValues(alpha: 0.88)
+                              : palette.surfaceRaised
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(11),
+                      border: option.selected
+                          ? Border.all(color: palette.line)
+                          : null,
+                      boxShadow: option.selected && !palette.isDark
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.025),
+                                blurRadius: 6,
+                                offset: const Offset(0, 1),
+                              ),
+                            ]
+                          : const [],
+                    ),
+                    child: Text(
+                      option.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: SakeenahV4Type.meta(palette).copyWith(
+                        color: option.selected ? palette.ink : palette.inkMuted,
+                        fontSize: 11.5,
+                        fontWeight: option.selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = _palette;
     final signedIn = _account['signedIn'] == true;
     final displayName = (_account['displayName'] ?? '').toString().trim();
     final photoUrl = (_account['photoUrl'] ?? '').toString();
-    final locales = <(Locale, String)>[
-      (const Locale('ar'), 'العربية'),
-      (const Locale('en'), 'English'),
-      (const Locale('tr'), 'Türkçe'),
-    ];
-    final themes = <(SakeenahThemeMode, String, String)>[
-      (SakeenahThemeMode.clayLight, 'ورقي دافئ', 'Warm paper'),
-      (SakeenahThemeMode.obsidianNight, 'فحمي دافئ', 'Warm charcoal'),
-      (SakeenahThemeMode.system, 'أخضر نباتي', 'Botanical sage'),
-    ];
 
     return Scaffold(
-      backgroundColor: palette.canvas,
+      backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
       appBar: AppBar(
-        backgroundColor: palette.canvas,
+        backgroundColor: palette.isGlass ? Colors.transparent : palette.canvas,
         foregroundColor: palette.ink,
         elevation: 0,
-        title: Text(_isArabic ? 'الحساب ومساحتك' : 'Account & space'),
+        title: Text(_isArabic ? 'الحساب والإعدادات' : 'Account & settings'),
       ),
-      body: SafeArea(
+      body: SakeenahV4Backdrop(
+        palette: palette,
+        child: SafeArea(
         child: ListView(
-          padding: const EdgeInsetsDirectional.fromSTEB(22, 12, 22, 32),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 28),
           children: [
             Text(
               _isArabic ? 'حسابك' : 'Your account',
@@ -330,13 +480,8 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               style: SakeenahV4Type.body(palette).copyWith(color: palette.inkMuted),
             ),
             const SizedBox(height: 22),
-            Container(
+            _settingsGroup(
               padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: palette.surfaceRaised,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: palette.line),
-              ),
               child: Row(
                 children: [
                   CircleAvatar(
@@ -409,78 +554,81 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                   : 'Signing in does not enable cloud sync. Worship data stays on this device and is not uploaded automatically.',
               style: SakeenahV4Type.meta(palette).copyWith(height: 1.65, color: palette.inkMuted),
             ),
-            const SizedBox(height: 30),
-            Text(_isArabic ? 'اللغة' : 'Language', style: SakeenahV4Type.section(palette)),
-            const SizedBox(height: 8),
-            ...locales.map((entry) => RadioListTile<String>(
-                  value: entry.$1.languageCode,
-                  groupValue: _locale.languageCode,
-                  activeColor: palette.copper,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(entry.$2),
-                  onChanged: (_) {
-                    setState(() => _locale = entry.$1);
-                    widget.onLocaleChanged(entry.$1);
-                  },
-                )),
-            const SizedBox(height: 18),
-            Text(_isArabic ? 'لون سكينة' : 'Sakeenah palette', style: SakeenahV4Type.section(palette)),
-            const SizedBox(height: 8),
-            const SizedBox(height: 22),
-            Text(_isArabic ? 'أسلوب السطح' : 'Surface material', style: SakeenahV4Type.section(palette)),
-            const SizedBox(height: 8),
-            RadioListTile<SakeenahMaterialStyle>(
-              value: SakeenahMaterialStyle.glass,
-              groupValue: _materialStyle,
-              activeColor: palette.copper,
-              contentPadding: EdgeInsets.zero,
-              title: Text(_isArabic ? 'زجاجي — شفافية وضبابية خفيفة' : 'Glass — translucent with soft blur'),
-              onChanged: (value) {
-                if (value == null) return;
-                setState(() => _materialStyle = value);
-                widget.onMaterialStyleChanged?.call(value);
-              },
-            ),
-            RadioListTile<SakeenahMaterialStyle>(
-              value: SakeenahMaterialStyle.flat,
-              groupValue: _materialStyle,
-              activeColor: palette.copper,
-              contentPadding: EdgeInsets.zero,
-              title: Text(_isArabic ? 'مسطح — مصمت وحدود دقيقة' : 'Flat — opaque with hairline borders'),
-              onChanged: (value) {
-                if (value == null) return;
-                setState(() => _materialStyle = value);
-                widget.onMaterialStyleChanged?.call(value);
-              },
-            ),
-            const SizedBox(height: 12),
-            ...themes.map((entry) => RadioListTile<SakeenahThemeMode>(
-                  value: entry.$1,
-                  groupValue: _themeMode,
-                  activeColor: palette.copper,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_isArabic ? entry.$2 : entry.$3),
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() => _themeMode = value);
-                    widget.onThemeModeChanged(value);
-                  },
-                )),
-
-
-            const SizedBox(height: 28),
-            Text(
-              _isArabic ? 'مشهد رمضان' : 'Ramadan transition',
-              style: SakeenahV4Type.section(palette),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: palette.surfaceRaised,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: palette.line),
+            const SizedBox(height: 24),
+            _settingsSectionTitle(_isArabic ? 'اللغة' : 'Language'),
+            const SizedBox(height: 10),
+            _settingsGroup(
+              padding: const EdgeInsets.all(10),
+              child: _segmentedControl(
+                options: [
+                  (
+                    label: 'العربية',
+                    selected: _locale.languageCode == 'ar',
+                    onTap: () {
+                      const locale = Locale('ar');
+                      setState(() => _locale = locale);
+                      widget.onLocaleChanged(locale);
+                    },
+                  ),
+                  (
+                    label: 'English',
+                    selected: _locale.languageCode == 'en',
+                    onTap: () {
+                      const locale = Locale('en');
+                      setState(() => _locale = locale);
+                      widget.onLocaleChanged(locale);
+                    },
+                  ),
+                  (
+                    label: 'Türkçe',
+                    selected: _locale.languageCode == 'tr',
+                    onTap: () {
+                      const locale = Locale('tr');
+                      setState(() => _locale = locale);
+                      widget.onLocaleChanged(locale);
+                    },
+                  ),
+                ],
               ),
+            ),
+            const SizedBox(height: 24),
+            _settingsSectionTitle(_isArabic ? 'المظهر' : 'Appearance'),
+            const SizedBox(height: 6),
+            Text(
+              _isArabic
+                  ? 'الشفافية والضبابية تعملان في الوضع الزجاجي فقط.'
+                  : 'Translucency and blur are enabled only in Glass mode.',
+              style: SakeenahV4Type.meta(palette),
+            ),
+            const SizedBox(height: 10),
+            _settingsGroup(
+              padding: const EdgeInsets.all(10),
+              child: _segmentedControl(
+                options: [
+                  (
+                    label: _isArabic ? 'فاتح' : 'Light',
+                    selected: _themeMode == SakeenahThemeMode.clayLight,
+                    onTap: () => _selectAppearance(SakeenahThemeMode.clayLight),
+                  ),
+                  (
+                    label: _isArabic ? 'ليلي' : 'Dark',
+                    selected: _themeMode == SakeenahThemeMode.obsidianNight,
+                    onTap: () => _selectAppearance(SakeenahThemeMode.obsidianNight),
+                  ),
+                  (
+                    label: _isArabic ? 'زجاجي' : 'Glass',
+                    selected: _themeMode == SakeenahThemeMode.glass ||
+                        _themeMode == SakeenahThemeMode.system,
+                    onTap: () => _selectAppearance(SakeenahThemeMode.glass),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            _settingsSectionTitle(_isArabic ? 'مشهد رمضان' : 'Ramadan transition'),
+            const SizedBox(height: 8),
+            _settingsGroup(
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
                   Icon(Icons.notifications_active_outlined, color: palette.mineral),
@@ -526,19 +674,11 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               ),
             ],
 
-            const SizedBox(height: 28),
-            Text(
-              _isArabic ? 'ساعات الهدوء' : 'Quiet hours',
-              style: SakeenahV4Type.section(palette),
-            ),
+            const SizedBox(height: 24),
+            _settingsSectionTitle(_isArabic ? 'ساعات الهدوء' : 'Quiet hours'),
             const SizedBox(height: 8),
-            Container(
+            _settingsGroup(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: palette.surfaceRaised,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: palette.line),
-              ),
               child: Column(
                 children: [
                   Row(
@@ -593,14 +733,27 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                           onPressed: _quietHoursBusy || _quietHoursLoading
                               ? null
                               : () => _pickQuietHoursTime(start: true),
-                          child: Column(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            side: BorderSide(color: palette.line),
+                            shape: const StadiumBorder(),
+                            foregroundColor: palette.ink,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(_isArabic ? 'من' : 'From',
                                   style: SakeenahV4Type.meta(palette)),
-                              const SizedBox(height: 3),
+                              const SizedBox(width: 7),
                               Text(
                                 _formatQuietHoursTime(_quietHoursStartMinute),
-                                style: SakeenahV4Type.section(palette),
+                                style: SakeenahV4Type.body(palette).copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ],
                           ),
@@ -613,14 +766,27 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
                           onPressed: _quietHoursBusy || _quietHoursLoading
                               ? null
                               : () => _pickQuietHoursTime(start: false),
-                          child: Column(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            side: BorderSide(color: palette.line),
+                            shape: const StadiumBorder(),
+                            foregroundColor: palette.ink,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(_isArabic ? 'إلى' : 'Until',
                                   style: SakeenahV4Type.meta(palette)),
-                              const SizedBox(height: 3),
+                              const SizedBox(width: 7),
                               Text(
                                 _formatQuietHoursTime(_quietHoursEndMinute),
-                                style: SakeenahV4Type.section(palette),
+                                style: SakeenahV4Type.body(palette).copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ],
                           ),
@@ -681,6 +847,7 @@ class _SakeenahAccountScreenState extends State<SakeenahAccountScreen> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

@@ -1,10 +1,14 @@
+import 'dart:ui' show SemanticsFlag;
+
 import 'package:flutter/material.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
+import 'package:sakeenah/design/sakeenah_v4_tokens.dart';
 import 'package:sakeenah/main.dart';
 import 'package:sakeenah/features/worship/worship_screen.dart';
+import 'package:sakeenah/features/provisions/provisions_screen.dart';
 import 'package:sakeenah/features/worship/zakat/zakat_calculator_screen.dart';
 import 'package:sakeenah/features/worship/quran/quran_reader_screen.dart';
 import 'package:sakeenah/features/worship/prayer/qibla_compass_screen.dart';
@@ -166,72 +170,44 @@ void main() {
     _installNativeMocks();
   });
 
-  testWidgets('the three new worlds expose their core destinations',
+  testWidgets('the three primary worlds expose their core destinations',
       (tester) async {
     await tester.pumpWidget(const SakeenahFlutterApp());
     await _pumpUntilFound(tester, find.text('الآن'));
-    expect(find.byKey(const ValueKey<String>('ramadan-countdown')), findsNothing);
-    expect(find.byKey(const ValueKey<String>('ramadan-bottom-navigation')), findsNothing);
 
     expect(find.text('الآن'), findsOneWidget);
     expect(find.text('العبادة'), findsOneWidget);
     expect(find.text('الزاد'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ramadan-countdown')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('ramadan-bottom-navigation')), findsNothing);
 
-    await tester.tap(find.text('العبادة'));
+    await tester.tap(find.text('العبادة').last);
     await _pumpTransition(tester);
-    expect(find.text('مواقيت الصلاة'), findsOneWidget);
-    expect(find.text('اتجاه القبلة'), findsOneWidget);
-    expect(find.text('المصحف'), findsOneWidget);
+    expect(find.byType(WorshipScreen), findsOneWidget);
     expect(find.text('الختمة والورد'), findsOneWidget);
-    expect(find.text('الحفظ والمراجعة'), findsOneWidget);
 
-    final worshipScrollable = find.descendant(
-      of: find.byType(WorshipScreen),
-      matching: find.byType(Scrollable),
-    ).first;
-    await tester.scrollUntilVisible(
-      find.text('الأذكار'),
-      260,
-      scrollable: worshipScrollable,
-    );
-    expect(find.text('الأذكار'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('التسبيح'),
-      220,
-      scrollable: worshipScrollable,
-    );
-    expect(find.text('التسبيح'), findsOneWidget);
-
-    await tester.scrollUntilVisible(
-      find.text('حاسبة الزكاة'),
-      260,
-      scrollable: worshipScrollable,
-    );
-    expect(find.text('حاسبة الزكاة'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('دليل الحج والعمرة'),
-      260,
-      scrollable: worshipScrollable,
-    );
-    expect(find.text('دليل الحج والعمرة'), findsOneWidget);
-
-    await tester.tap(find.text('الزاد'));
+    await tester.tap(find.text('المصحف').last);
+    await _pumpUntilFound(tester, find.byType(SakeenahQuranReaderScreen));
+    Navigator.of(tester.element(find.byType(SakeenahQuranReaderScreen))).pop();
     await _pumpTransition(tester);
-    await _pumpUntilFound(tester, find.text('من المكتبة'));
-    expect(find.text('معرفة تعود إليها. نصوص ومصادر وقراءات تحفظها وتراجعها.'),
-        findsOneWidget);
-    expect(find.text('من المكتبة'), findsOneWidget);
-    expect(find.text('ابحث في الموضوع أو المصدر'), findsOneWidget);
 
-    await tester.tap(find.text('الآن'));
+    await tester.tap(find.text('الأذكار').last);
+    await _pumpUntilFound(tester, find.byType(SakeenahAdhkarScreen));
+    Navigator.of(tester.element(find.byType(SakeenahAdhkarScreen))).pop();
     await _pumpTransition(tester);
-    await _pumpUntilFound(tester, find.text('الصلاة التالية'));
+
+    await tester.tap(find.text('الزاد').last);
+    await _pumpTransition(tester);
+    expect(find.byType(ProvisionsScreen), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
 
-  testWidgets('migration failure never blocks the three Sakeenah worlds', (tester) async {
+  testWidgets('migration failure never blocks the three Sakeenah worlds',
+      (tester) async {
+    final semanticsHandle = tester.ensureSemantics();
     _failLegacyMigration = true;
 
     await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
@@ -244,19 +220,35 @@ void main() {
     expect(find.text('العبادة'), findsOneWidget);
     expect(find.text('الزاد'), findsOneWidget);
 
-    await tester.tap(find.text('العبادة'));
+    await tester.tap(find.text('العبادة').last);
     await _pumpTransition(tester);
-    expect(find.text('مواقيت الصلاة'), findsOneWidget);
+    expect(find.byType(WorshipScreen), findsOneWidget);
+
+    await tester.tap(find.text('الزاد').last);
+    await _pumpTransition(tester);
+    expect(find.byType(ProvisionsScreen), findsOneWidget);
+    expect(find.byType(ErrorWidget), findsNothing);
+
+    await tester.tap(find.text('الآن').last);
+    await _pumpTransition(tester);
 
     _failLegacyMigration = false;
     await tester.tap(find.byKey(const ValueKey('migration_retry')));
-    for (var frame = 0; frame < 20 && migrationError.evaluate().isNotEmpty; frame++) {
+    for (var frame = 0; frame < 30 && migrationError.evaluate().isNotEmpty; frame++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(find.text('الآن'), findsOneWidget);
-    expect(find.text('مواقيت الصلاة'), findsOneWidget);
     expect(migrationError, findsNothing);
+    expect(find.text('الآن'), findsOneWidget);
+    final selectedHomeWorld = find.byKey(
+      const ValueKey<String>('world-dock-home'),
+    );
+    expect(selectedHomeWorld, findsOneWidget);
+    expect(
+      tester.getSemantics(selectedHomeWorld).hasFlag(SemanticsFlag.isSelected),
+      isTrue,
+    );
 
+    semanticsHandle.dispose();
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
@@ -296,31 +288,101 @@ void main() {
     await tester.pump();
   });
 
-  test('the three Sakeenah palettes remain distinct and never use pure black', () {
-    final paper = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.clayLight,
-      platformBrightness: Brightness.light,
-      now: DateTime(2026, 12, 16, 8),
+  test('the three Sakeenah modes use isolated design tokens', () {
+    expect(SakeenahV4Palette.light.canvas, const Color(0xFFF5F5F7));
+    expect(SakeenahV4Palette.light.surface, const Color(0xFFFFFFFF));
+    expect(SakeenahV4Palette.light.surfaceRaised, const Color(0xFFFFFFFF));
+    expect(SakeenahV4Palette.light.line, const Color.fromRGBO(0, 0, 0, 0.045));
+    expect(SakeenahV4Palette.light.ink, const Color(0xFF1D1D1F));
+    expect(SakeenahV4Palette.light.copper, const Color(0xFF7C5E2C));
+
+    expect(SakeenahV4Palette.dark.canvas, const Color(0xFF0C0D10));
+    expect(SakeenahV4Palette.dark.surface, const Color(0xFF16181D));
+    expect(SakeenahV4Palette.dark.surfaceRaised, const Color(0xFF16181D));
+    expect(SakeenahV4Palette.dark.line, const Color.fromRGBO(255, 255, 255, 0.06));
+    expect(SakeenahV4Palette.dark.ink, const Color(0xFFF5F5F7));
+    expect(SakeenahV4Palette.dark.copper, const Color(0xFFE8CFA0));
+
+    expect(SakeenahV4Palette.glass.canvas, isNot(SakeenahV4Palette.light.canvas));
+    expect(SakeenahV4Palette.glass.surface, isNot(SakeenahV4Palette.light.surface));
+    expect(SakeenahV4Palette.glass.isDark, isFalse);
+    expect(SakeenahV4Palette.light.isGlass, isFalse);
+    expect(SakeenahV4Palette.dark.isGlass, isFalse);
+    expect(SakeenahV4Palette.glass.isGlass, isTrue);
+
+    expect(
+      SakeenahV4Palette.fromChrono(mode: SakeenahThemeMode.clayLight).canvas,
+      SakeenahV4Palette.light.canvas,
     );
-    final charcoal = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.obsidianNight,
-      platformBrightness: Brightness.dark,
-      now: DateTime(2026, 12, 16, 22),
+    expect(
+      SakeenahV4Palette.fromChrono(mode: SakeenahThemeMode.obsidianNight).canvas,
+      SakeenahV4Palette.dark.canvas,
     );
-    final sage = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.system,
-      platformBrightness: Brightness.dark,
-      now: DateTime(2026, 12, 16, 13),
+    expect(
+      SakeenahV4Palette.fromChrono(mode: SakeenahThemeMode.glass).canvas,
+      SakeenahV4Palette.glass.canvas,
+    );
+    expect(SakeenahV4Palette.dark.canvas, isNot(const Color(0xFF000000)));
+  });
+
+  testWidgets('Glass alone renders the pearl background and backdrop blur', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SakeenahV4Backdrop(
+          palette: SakeenahV4Palette.light,
+          child: const SizedBox.expand(),
+        ),
+      ),
     );
 
-    expect(paper.isDark, isFalse);
-    expect(paper.canvas, const Color(0xFFF2EBDD));
-    expect(charcoal.isDark, isTrue);
-    expect(charcoal.canvas, const Color(0xFF211D1A));
-    expect(sage.isDark, isTrue);
-    expect(sage.canvas, const Color(0xFF1D302C));
-    expect(charcoal.canvas, isNot(const Color(0xFF000000)));
-    expect(sage.canvas, isNot(const Color(0xFF000000)));
+    var decorated = tester.widget<DecoratedBox>(find.byType(DecoratedBox).last);
+    var decoration = decorated.decoration as BoxDecoration;
+    expect(decoration.color, SakeenahV4Palette.light.canvas);
+    expect(decoration.gradient, isNull);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SakeenahV4Backdrop(
+          palette: SakeenahV4Palette.glass,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+
+    decorated = tester.widget<DecoratedBox>(find.byType(DecoratedBox).last);
+    decoration = decorated.decoration as BoxDecoration;
+    expect(decoration.color, isNull);
+    expect(decoration.gradient, isNotNull);
+    expect(
+      (decoration.gradient! as LinearGradient).colors,
+      const [
+        Color(0xFFE8F1F7),
+        Color(0xFFF3EDE2),
+        Color(0xFFE8F1E9),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SakeenahGlassBlur(
+          enabled: false,
+          borderRadius: BorderRadius.circular(12),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    expect(find.byType(BackdropFilter), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SakeenahGlassBlur(
+          enabled: true,
+          borderRadius: BorderRadius.circular(12),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    expect(find.byType(BackdropFilter), findsOneWidget);
   });
 
   testWidgets('every worship destination opens a concrete screen without a blank route',
@@ -333,7 +395,7 @@ void main() {
     await tester.pumpWidget(const SakeenahFlutterApp(ramadanGateEnabled: false));
     await _pumpUntilFound(tester, find.text('الآن'));
 
-    await tester.tap(find.text('العبادة'));
+    await tester.tap(find.text('العبادة').last);
     await _pumpTransition(tester);
 
     final worshipScrollable = find.descendant(
@@ -342,7 +404,9 @@ void main() {
     ).first;
 
     Future<void> openDestination(String label, Type screenType) async {
-      final target = find.text(label).last;
+      final target = label == 'التسبيح'
+          ? find.byKey(const ValueKey<String>('quick_tasbih_open'))
+          : find.text(label).last;
       if (target.evaluate().isEmpty) {
         await tester.scrollUntilVisible(
           target,
@@ -354,6 +418,29 @@ void main() {
       await tester.pump();
       await tester.tap(target);
       await _pumpUntilFound(tester, find.byType(screenType));
+      if (label == 'التسبيح') {
+        final tasbihRoute = find.byWidgetPredicate(
+          (widget) =>
+              widget is SakeenahAdhkarScreen &&
+              widget.initialCategory == 'TASBIH',
+          description: 'Adhkar route opened directly in tasbih mode',
+        );
+        await _pumpUntilFound(tester, tasbihRoute, maxFrames: 60);
+        expect(
+          find.descendant(
+            of: tasbihRoute,
+            matching: find.text('حلقة الذكر'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: tasbihRoute,
+            matching: find.text('٣٣'),
+          ),
+          findsOneWidget,
+        );
+      }
       if (screenType == FloatingAdhkarScreen) {
         await _pumpUntilFound(tester, find.text('أنماط العرض'));
         expect(find.text('PLUS'), findsNothing);
@@ -413,7 +500,7 @@ void main() {
         findsNothing,
         reason: 'Opening "$label" must not render a blank/error widget.',
       );
-      Navigator.of(tester.element(find.byType(screenType))).pop();
+      Navigator.of(tester.element(find.byType(screenType).last)).pop();
       await _pumpTransition(tester);
       expect(
         tester.takeException(),

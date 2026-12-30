@@ -23,20 +23,22 @@ void main() {
       );
       await tester.pump();
 
-      void expectDockItem(String label, {required bool selected}) {
-        final item = find.ancestor(
-          of: find.text(label).last,
-          matching: find.byType(Semantics),
-        ).first;
+      void expectDockItem(
+        String label,
+        String worldId, {
+        required bool selected,
+      }) {
+        final item = find.byKey(ValueKey<String>('world-dock-$worldId'));
+        expect(item, findsOneWidget);
         final node = tester.getSemantics(item);
         expect(node.label, label);
         expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
         expect(node.hasFlag(SemanticsFlag.isSelected), selected);
       }
 
-      expectDockItem('الآن', selected: true);
-      expectDockItem('العبادة', selected: false);
-      expectDockItem('الزاد', selected: false);
+      expectDockItem('الآن', 'home', selected: true);
+      expectDockItem('العبادة', 'worship', selected: false);
+      expectDockItem('الزاد', 'provisions', selected: false);
 
       final worshipHitTarget = find.ancestor(
         of: find.text('العبادة').last,
@@ -47,8 +49,8 @@ void main() {
       await tester.tap(find.text('العبادة').last);
       await tester.pump(const Duration(milliseconds: 250));
 
-      expectDockItem('الآن', selected: false);
-      expectDockItem('العبادة', selected: true);
+      expectDockItem('الآن', 'home', selected: false);
+      expectDockItem('العبادة', 'worship', selected: true);
     } finally {
       semanticsHandle.dispose();
     }
