@@ -298,6 +298,9 @@ void main() {
     expect(SakeenahV4Palette.glass.canvas, isNot(SakeenahV4Palette.light.canvas));
     expect(SakeenahV4Palette.glass.surface, isNot(SakeenahV4Palette.light.surface));
     expect(SakeenahV4Palette.glass.isDark, isFalse);
+    expect(SakeenahV4Palette.light.isGlass, isFalse);
+    expect(SakeenahV4Palette.dark.isGlass, isFalse);
+    expect(SakeenahV4Palette.glass.isGlass, isTrue);
 
     expect(
       SakeenahV4Palette.fromChrono(mode: SakeenahThemeMode.clayLight).canvas,
@@ -312,6 +315,66 @@ void main() {
       SakeenahV4Palette.glass.canvas,
     );
     expect(SakeenahV4Palette.dark.canvas, isNot(const Color(0xFF000000)));
+  });
+
+  testWidgets('Glass alone renders the pearl background and backdrop blur', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SakeenahV4Backdrop(
+          palette: SakeenahV4Palette.light,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+
+    var decorated = tester.widget<DecoratedBox>(find.byType(DecoratedBox).last);
+    var decoration = decorated.decoration as BoxDecoration;
+    expect(decoration.color, SakeenahV4Palette.light.canvas);
+    expect(decoration.gradient, isNull);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SakeenahV4Backdrop(
+          palette: SakeenahV4Palette.glass,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+
+    decorated = tester.widget<DecoratedBox>(find.byType(DecoratedBox).last);
+    decoration = decorated.decoration as BoxDecoration;
+    expect(decoration.color, isNull);
+    expect(decoration.gradient, isNotNull);
+    expect(
+      (decoration.gradient! as LinearGradient).colors,
+      const [
+        Color(0xFFE8F1F7),
+        Color(0xFFF3EDE2),
+        Color(0xFFE8F1E9),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SakeenahGlassBlur(
+          enabled: false,
+          borderRadius: BorderRadius.circular(12),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    expect(find.byType(BackdropFilter), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SakeenahGlassBlur(
+          enabled: true,
+          borderRadius: BorderRadius.circular(12),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    expect(find.byType(BackdropFilter), findsOneWidget);
   });
 
   testWidgets('every worship destination opens a concrete screen without a blank route',
