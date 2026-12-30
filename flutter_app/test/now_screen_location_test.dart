@@ -82,6 +82,7 @@ void main() {
             isArabic: true,
             onOpenQuran: () {},
             onOpenAdhkar: () {},
+            onOpenMore: () {},
             onOpenSettings: () {},
             onOpenPrayerTimes: onOpenPrayerTimes,
           ),
