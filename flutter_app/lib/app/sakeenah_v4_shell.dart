@@ -170,63 +170,74 @@ class _SakeenahV4ShellState extends State<SakeenahV4Shell> {
   @override
   Widget build(BuildContext context) {
     final palette = _currentPalette();
+    final wideLayout = MediaQuery.sizeOf(context).width >= 900;
+    final navigation = _WorldDock(
+      selected: _world,
+      palette: palette,
+      isArabic: _isArabic,
+      materialStyle: widget.materialStyle,
+      vertical: wideLayout,
+      onSelect: (world) => setState(() => _world = world),
+    );
+
     return Scaffold(
       backgroundColor: palette.canvas,
       body: SafeArea(
         bottom: false,
-        child: Column(
+        child: Row(
           children: [
-            if (widget.migrationPending || widget.migrationError != null)
-              _MigrationNotice(
-                palette: palette,
-                isArabic: _isArabic,
-                isLoading: widget.migrationPending,
-                error: widget.migrationError,
-                onRetry: widget.onRetryMigration,
-              ),
+            if (wideLayout) navigation,
             Expanded(
-              child: FocusTraversalGroup(
-                child: IndexedStack(
-                  index: _world.index,
-                  children: [
-                  NowScreen(
-                    palette: palette,
-                    isArabic: _isArabic,
-                    materialStyle: widget.materialStyle,
-                    onOpenQuran: () => setState(() => _world = SakeenahWorld.quran),
-                    onOpenAdhkar: () => setState(() => _world = SakeenahWorld.dhikr),
-                    onOpenMore: _openMoreTools,
-                    onOpenSettings: _openSettings,
-                    onOpenPrayerTimes: _openPrayerTimes,
+              child: Column(
+                children: [
+                  if (widget.migrationPending || widget.migrationError != null)
+                    _MigrationNotice(
+                      palette: palette,
+                      isArabic: _isArabic,
+                      isLoading: widget.migrationPending,
+                      error: widget.migrationError,
+                      onRetry: widget.onRetryMigration,
+                    ),
+                  Expanded(
+                    child: FocusTraversalGroup(
+                      child: IndexedStack(
+                        index: _world.index,
+                        children: [
+                          NowScreen(
+                            palette: palette,
+                            isArabic: _isArabic,
+                            materialStyle: widget.materialStyle,
+                            onOpenQuran: () => setState(() => _world = SakeenahWorld.quran),
+                            onOpenAdhkar: () => setState(() => _world = SakeenahWorld.dhikr),
+                            onOpenMore: _openMoreTools,
+                            onOpenSettings: _openSettings,
+                            onOpenPrayerTimes: _openPrayerTimes,
+                          ),
+                          SakeenahQuranReaderScreen(
+                            palette: palette,
+                            isArabic: _isArabic,
+                            materialStyle: widget.materialStyle,
+                          ),
+                          SakeenahAdhkarScreen(
+                            palette: palette,
+                            isArabic: _isArabic,
+                            initialCategory: 'ALL',
+                          ),
+                          PrayerTimesScreen(
+                            palette: palette,
+                            isArabic: _isArabic,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  SakeenahQuranReaderScreen(
-                    palette: palette,
-                    isArabic: _isArabic,
-                    materialStyle: widget.materialStyle,
-                  ),
-                  SakeenahAdhkarScreen(
-                    palette: palette,
-                    isArabic: _isArabic,
-                    initialCategory: 'ALL',
-                  ),
-                  PrayerTimesScreen(
-                    palette: palette,
-                    isArabic: _isArabic,
-                  ),
-                  ],
-                ),
+                ],
               ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: _WorldDock(
-        selected: _world,
-        palette: palette,
-        isArabic: _isArabic,
-        materialStyle: widget.materialStyle,
-        onSelect: (world) => setState(() => _world = world),
-      ),
+      bottomNavigationBar: wideLayout ? null : navigation,
     );
   }
 }
@@ -368,6 +379,7 @@ class _WorldDock extends StatelessWidget {
   final SakeenahV4Palette palette;
   final bool isArabic;
   final SakeenahMaterialStyle materialStyle;
+  final bool vertical;
   final ValueChanged<SakeenahWorld> onSelect;
 
   const _WorldDock({
@@ -375,20 +387,67 @@ class _WorldDock extends StatelessWidget {
     required this.palette,
     required this.isArabic,
     required this.materialStyle,
+    this.vertical = false,
     required this.onSelect,
   });
+
+  List<Widget> _dockItems() => [
+        _WorldDockItem(
+          world: SakeenahWorld.home,
+          selected: selected == SakeenahWorld.home,
+          palette: palette,
+          label: isArabic ? 'الرئيسية' : 'Home',
+          icon: Icons.home_outlined,
+          selectedIcon: Icons.home_rounded,
+          onTap: onSelect,
+        ),
+        _WorldDockItem(
+          world: SakeenahWorld.quran,
+          selected: selected == SakeenahWorld.quran,
+          palette: palette,
+          label: isArabic ? 'المصحف' : 'Quran',
+          icon: Icons.menu_book_outlined,
+          selectedIcon: Icons.menu_book_rounded,
+          onTap: onSelect,
+        ),
+        _WorldDockItem(
+          world: SakeenahWorld.dhikr,
+          selected: selected == SakeenahWorld.dhikr,
+          palette: palette,
+          label: isArabic ? 'الذّكر' : 'Dhikr',
+          icon: Icons.spa_outlined,
+          selectedIcon: Icons.spa_rounded,
+          onTap: onSelect,
+        ),
+        _WorldDockItem(
+          world: SakeenahWorld.prayer,
+          selected: selected == SakeenahWorld.prayer,
+          palette: palette,
+          label: isArabic ? 'المواقيت' : 'Prayer',
+          icon: Icons.schedule_outlined,
+          selectedIcon: Icons.schedule_rounded,
+          onTap: onSelect,
+        ),
+      ];
 
   @override
   Widget build(BuildContext context) {
     final isGlass = materialStyle == SakeenahMaterialStyle.glass;
     final radius = BorderRadius.circular(isGlass ? 25 : 18);
     final dock = Container(
-      margin: EdgeInsetsDirectional.fromSTEB(
-        isGlass ? 12 : 0,
-        isGlass ? 0 : 0,
-        isGlass ? 12 : 0,
-        isGlass ? 8 : 0,
-      ),
+      margin: vertical
+          ? EdgeInsetsDirectional.fromSTEB(
+              isGlass ? 8 : 0,
+              isGlass ? 12 : 0,
+              isGlass ? 8 : 0,
+              isGlass ? 12 : 0,
+            )
+          : EdgeInsetsDirectional.fromSTEB(
+              isGlass ? 12 : 0,
+              0,
+              isGlass ? 12 : 0,
+              isGlass ? 8 : 0,
+            ),
       decoration: BoxDecoration(
         color: isGlass ? null : palette.surfaceRaised,
         gradient: isGlass
@@ -417,8 +476,10 @@ class _WorldDock extends StatelessWidget {
             : const [],
       ),
       clipBehavior: Clip.antiAlias,
+      width: vertical ? 86 : null,
       child: SafeArea(
-        top: false,
+        top: !vertical,
+        bottom: !vertical,
         child: Padding(
           padding: EdgeInsetsDirectional.fromSTEB(
             isGlass ? 9 : 10,
@@ -426,46 +487,13 @@ class _WorldDock extends StatelessWidget {
             isGlass ? 9 : 10,
             7,
           ),
-          child: Row(
-            children: [
-              _WorldDockItem(
-                world: SakeenahWorld.home,
-                selected: selected == SakeenahWorld.home,
-                palette: palette,
-                label: isArabic ? 'الرئيسية' : 'Home',
-                icon: Icons.home_outlined,
-                selectedIcon: Icons.home_rounded,
-                onTap: onSelect,
-              ),
-              _WorldDockItem(
-                world: SakeenahWorld.quran,
-                selected: selected == SakeenahWorld.quran,
-                palette: palette,
-                label: isArabic ? 'المصحف' : 'Quran',
-                icon: Icons.menu_book_outlined,
-                selectedIcon: Icons.menu_book_rounded,
-                onTap: onSelect,
-              ),
-              _WorldDockItem(
-                world: SakeenahWorld.dhikr,
-                selected: selected == SakeenahWorld.dhikr,
-                palette: palette,
-                label: isArabic ? 'الذّكر' : 'Dhikr',
-                icon: Icons.spa_outlined,
-                selectedIcon: Icons.spa_rounded,
-                onTap: onSelect,
-              ),
-              _WorldDockItem(
-                world: SakeenahWorld.prayer,
-                selected: selected == SakeenahWorld.prayer,
-                palette: palette,
-                label: isArabic ? 'المواقيت' : 'Prayer',
-                icon: Icons.schedule_outlined,
-                selectedIcon: Icons.schedule_rounded,
-                onTap: onSelect,
-              ),
-            ],
-          ),
+          child: vertical
+              ? Column(
+                  children: _dockItems(),
+                )
+              : Row(
+                  children: _dockItems(),
+                ),
         ),
       ),
     );
