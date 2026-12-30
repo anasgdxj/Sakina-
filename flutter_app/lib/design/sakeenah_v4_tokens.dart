@@ -2,11 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/sakeenah_theme.dart';
 
-/// Design primitives for the independent Sakeenah V4 experience.
-///
-/// This system intentionally avoids the legacy green/gold Islamic-app template:
-/// a quiet ink/limestone foundation, oxidised copper for emphasis, and a cool
-/// mineral accent reserved for navigation and time-based information.
+/// Sakeenah's three-mode visual system. Light and dark are always opaque;
+/// only glass mode intentionally uses translucent surfaces and backdrop blur.
 @immutable
 class SakeenahV4Palette {
   final bool isDark;
@@ -43,36 +40,53 @@ class SakeenahV4Palette {
 
   static const light = SakeenahV4Palette(
     isDark: false,
-    canvas: Color(0xFFF2F0EA),
-    surface: Color(0xFFE9E6DE),
-    surfaceRaised: Color(0xFFFAF8F3),
-    ink: Color(0xFF20282B),
-    inkMuted: Color(0xFF697276),
-    inkFaint: Color(0xFF969C9B),
-    line: Color(0xFFD8D5CC),
-    copper: Color(0xFF9C5C40),
-    copperSoft: Color(0xFFE8D6CA),
-    mineral: Color(0xFF617D85),
-    mineralSoft: Color(0xFFD7E1E0),
-    positive: Color(0xFF54796C),
-    negative: Color(0xFF9D514A),
+    canvas: Color(0xFFFBFBFD),
+    surface: Color(0xFFFFFFFF),
+    surfaceRaised: Color(0xFFFFFFFF),
+    ink: Color(0xFF1D1D1F),
+    inkMuted: Color(0xFF515154),
+    inkFaint: Color(0xFF77777B),
+    line: Color(0x14000000),
+    copper: Color(0xFF7C5E2C),
+    copperSoft: Color(0x147C5E2C),
+    mineral: Color(0xFF7C5E2C),
+    mineralSoft: Color(0x107C5E2C),
+    positive: Color(0xFF3B7655),
+    negative: Color(0xFFB6473E),
   );
 
   static const dark = SakeenahV4Palette(
     isDark: true,
-    canvas: Color(0xFF11191E),
-    surface: Color(0xFF1A252B),
-    surfaceRaised: Color(0xFF202D33),
-    ink: Color(0xFFECEBE5),
-    inkMuted: Color(0xFFADB8B8),
-    inkFaint: Color(0xFF7C8B8E),
-    line: Color(0xFF34434A),
-    copper: Color(0xFFD19A78),
-    copperSoft: Color(0xFF49382F),
-    mineral: Color(0xFF9DB9BC),
-    mineralSoft: Color(0xFF2A3D42),
-    positive: Color(0xFF91B7A2),
-    negative: Color(0xFFE1958D),
+    canvas: Color(0xFF080B14),
+    surface: Color(0xFF12141A),
+    surfaceRaised: Color(0xFF12141A),
+    ink: Color(0xFFF5F5F7),
+    inkMuted: Color(0xB8EBF0FC),
+    inkFaint: Color(0x8FEBF0FC),
+    line: Color(0x17FFFFFF),
+    copper: Color(0xFFE8CFA0),
+    copperSoft: Color(0x1FE8CFA0),
+    mineral: Color(0xFFE8CFA0),
+    mineralSoft: Color(0x19E8CFA0),
+    positive: Color(0xFF91C6A3),
+    negative: Color(0xFFFF9B91),
+  );
+
+  static const glass = SakeenahV4Palette(
+    isDark: false,
+    canvas: Color(0xFFEAF1F5),
+    surface: Color(0xC9FFFFFF),
+    surfaceRaised: Color(0xDFFFFFFF),
+    ink: Color(0xFF1D252A),
+    inkMuted: Color(0xFF52636B),
+    inkFaint: Color(0xFF7E9098),
+    line: Color(0xAFFFFFFF),
+    copper: Color(0xFF7C5E2C),
+    copperSoft: Color(0x267C5E2C),
+    mineral: Color(0xFF527985),
+    mineralSoft: Color(0x24527985),
+    positive: Color(0xFF3B7655),
+    negative: Color(0xFFB6473E),
   );
 
   factory SakeenahV4Palette.fromBrightness(Brightness brightness) =>
@@ -82,38 +96,18 @@ class SakeenahV4Palette {
     required SakeenahThemeMode mode,
     DateTime? now,
   }) {
-    final moment = now ?? DateTime.now();
-    final chrono = SakeenahSanctuaryPalette.resolve(
-      mode: mode,
-      platformBrightness: mode == SakeenahThemeMode.obsidianNight
-          ? Brightness.dark
-          : Brightness.light,
-      now: moment,
-    );
-    final base = chrono.isDark ? dark : light;
-    return SakeenahV4Palette(
-      isDark: chrono.isDark,
-      canvas: chrono.canvas,
-      surface: Color.lerp(chrono.canvas, chrono.surface, 0.46)!,
-      surfaceRaised: chrono.surface,
-      ink: chrono.ink,
-      inkMuted: chrono.inkMuted,
-      inkFaint: chrono.inkSubtle,
-      line: chrono.hairline,
-      copper: chrono.isDark
-          ? chrono.terracotta
-          : Color.lerp(chrono.terracotta, chrono.ink, 0.55)!,
-      copperSoft: chrono.terracottaSoft,
-      mineral: chrono.celestial,
-      mineralSoft: chrono.celestialSoft,
-      positive: base.positive,
-      negative: base.negative,
-    );
+    return switch (mode) {
+      SakeenahThemeMode.obsidianNight => dark,
+      SakeenahThemeMode.glass || SakeenahThemeMode.system => glass,
+      SakeenahThemeMode.clayLight => light,
+    };
   }
 }
 
 abstract final class SakeenahV4Type {
   static const String arabic = 'IBMPlexSansArabic';
+  // The current repository ships Amiri. Switch this family only after the
+  // licensed KFGQPC Hafs V30 font asset is added to the Flutter bundle.
   static const String quran = 'Amiri';
 
   static TextStyle display(SakeenahV4Palette palette) => TextStyle(
