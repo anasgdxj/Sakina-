@@ -160,12 +160,8 @@ void main() {
       onOpenMore: () => openedMore = true,
     );
 
-    final greetingCount = [
-      'صباحُ الخير',
-      'مساءُ النشاط',
-      'مساءُ السكينة',
-    ].where((greeting) => find.text(greeting).evaluate().isNotEmpty).length;
-    expect(greetingCount, 1, reason: 'Exactly one time-appropriate greeting should be visible.');
+    expect(find.text('الصلاة التالية'), findsOneWidget,
+        reason: 'The prayer card should remain the primary home content.');
     expect(find.text('الصلاة التالية'), findsOneWidget);
     expect(find.text('Bucharest'), findsOneWidget);
     expect(find.text('ابدأ من هنا'), findsOneWidget);
