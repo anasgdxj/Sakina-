@@ -377,8 +377,11 @@ class SakinahV2Controller extends ChangeNotifier {
     } catch (_) {}
 
     await refreshPermissions(requestNotifications: false);
+    if (_locPermGranted) {
+      await refreshLocation(requestPermission: false);
+    }
     if (_notificationsEnabled) {
-      if (_notifPermGranted) {
+      if (_notifPermGranted && !_locationLabel.contains('مرجع احتياطي')) {
         await AndroidNativeBridge.schedulePrayerReminders(
           latitude: _latitude,
           longitude: _longitude,
@@ -392,9 +395,6 @@ class SakinahV2Controller extends ChangeNotifier {
         await savedPrefs.setBool(_kNotificationsEnabled, false);
         await _syncNativePreferences();
       }
-    }
-    if (_locPermGranted) {
-      await refreshLocation(requestPermission: false);
     }
   }
 
@@ -833,6 +833,13 @@ class SakinahV2Controller extends ChangeNotifier {
   }
 
   Future<void> toggleNotifications(bool enable) async {
+    if (enable && _locationLabel.contains('مرجع احتياطي')) {
+      await refreshLocation(requestPermission: true);
+      if (!_isDeviceLocation) {
+        notifyListeners();
+        return;
+      }
+    }
     final perms = await AndroidNativeBridge.checkAndRequestPermissions(
       requestNotifications: enable,
     );
