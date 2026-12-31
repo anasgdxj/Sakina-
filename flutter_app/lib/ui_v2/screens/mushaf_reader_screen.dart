@@ -20,9 +20,9 @@ class MushafReaderScreen extends StatefulWidget {
 class _MushafReaderScreenState extends State<MushafReaderScreen> {
   bool _chromeVisible = true;
 
-  OfflineSurah get _currentSurah => SakeenahOfflineCorpus.coreSurahs.firstWhere(
+  OfflineSurah get _currentSurah => widget.controller.surahs.firstWhere(
         (s) => s.number == widget.controller.selectedSurahNumber,
-        orElse: () => SakeenahOfflineCorpus.coreSurahs.first,
+        orElse: () => widget.controller.surahs.first,
       );
 
   void _openSurahPicker(BuildContext context) {
@@ -54,7 +54,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                     ),
                     const Spacer(),
                     Text(
-                      '${SakeenahOfflineCorpus.coreSurahs.length}',
+                      '${widget.controller.surahs.length}',
                       style: SakinahType.numeric(
                         size: 13,
                         color: palette.textSecondary,
@@ -67,14 +67,14 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
               Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
-                  itemCount: SakeenahOfflineCorpus.coreSurahs.length,
+                  itemCount: widget.controller.surahs.length,
                   separatorBuilder: (_, __) => Divider(
                     height: 1,
                     indent: 18,
                     color: palette.divider,
                   ),
                   itemBuilder: (ctx, idx) {
-                    final s = SakeenahOfflineCorpus.coreSurahs[idx];
+                    final s = widget.controller.surahs[idx];
                     final selected = s.number == widget.controller.selectedSurahNumber;
                     return ListTile(
                       onTap: () {
@@ -451,6 +451,10 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                         ),
                         const SizedBox(height: 8),
                         GestureDetector(
+                          onTap: () => widget.controller.recordReadingPosition(
+                            surah.number,
+                            ayah.ayahNumber,
+                          ),
                           onLongPress: () => _openAyahTafsirSheet(context, surah, ayah),
                           child: Text(
                             ayah.uthmaniText,

@@ -82,7 +82,7 @@ class _ZadScreenState extends State<ZadScreen> {
     final q = _stripDiacritics(raw);
     if (q.isEmpty) return const [];
     final hits = <({OfflineSurah surah, OfflineAyah ayah})>[];
-    for (final s in SakeenahOfflineCorpus.coreSurahs) {
+    for (final s in widget.controller.surahs) {
       for (final a in s.ayahs) {
         final haystack = _stripDiacritics(
           '${s.nameAr} ${a.uthmaniText} ${a.tafsirAr} ${a.translationEn}',
@@ -97,18 +97,23 @@ class _ZadScreenState extends State<ZadScreen> {
   }
 
   List<({OfflineSurah surah, OfflineAyah ayah})> _moodVerses(String moodId) {
-    final all = <({OfflineSurah surah, OfflineAyah ayah})>[];
-    for (final s in SakeenahOfflineCorpus.coreSurahs) {
-      for (final a in s.ayahs) {
-        all.add((surah: s, ayah: a));
-      }
-    }
-    final offset = _moods.indexWhere((m) => m.id == moodId).clamp(0, 4) * 3;
-    return [
-      all[(offset) % all.length],
-      all[(offset + 2) % all.length],
-      all[(offset + 5) % all.length],
-    ];
+    final references = switch (moodId) {
+      'قلق' => [(13, 28), (94, 5), (2, 286)],
+      'تعب' => [(2, 286), (94, 5), (2, 153)],
+      'شكر' => [(14, 7), (55, 13), (16, 18)],
+      'فتور' => [(39, 53), (2, 286), (3, 139)],
+      'حيرة' => [(42, 10), (65, 2), (2, 216)],
+      _ => [(13, 28), (94, 5), (2, 286)],
+    };
+    return references.map((reference) {
+      final surah = widget.controller.surahs.firstWhere(
+        (item) => item.number == reference.$1,
+      );
+      final ayah = surah.ayahs.firstWhere(
+        (item) => item.ayahNumber == reference.$2,
+      );
+      return (surah: surah, ayah: ayah);
+    }).toList(growable: false);
   }
 
   void _openAdhkarSheet(BuildContext context) {
@@ -209,9 +214,9 @@ class _ZadScreenState extends State<ZadScreen> {
   void _openMemorizationSheet(BuildContext context) {
     final palette = SakinahPalette.of(context);
     final isAr = widget.controller.isArabic;
-    final surah = SakeenahOfflineCorpus.coreSurahs.firstWhere(
+    final surah = widget.controller.surahs.firstWhere(
       (s) => s.number == widget.controller.selectedSurahNumber,
-      orElse: () => SakeenahOfflineCorpus.coreSurahs.first,
+      orElse: () => widget.controller.surahs.first,
     );
     var hideText = false;
 

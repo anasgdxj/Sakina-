@@ -26,9 +26,12 @@ class TodayCanvasScreen extends StatelessWidget {
     required this.onOpenPrayerQibla,
   });
 
-  ({OfflineSurah surah, OfflineAyah ayah}) _ayahOfTheDay(DateTime now) {
+  ({OfflineSurah surah, OfflineAyah ayah}) _ayahOfTheDay(
+    DateTime now,
+    List<OfflineSurah> surahs,
+  ) {
     final all = <({OfflineSurah surah, OfflineAyah ayah})>[];
-    for (final s in SakeenahOfflineCorpus.coreSurahs) {
+    for (final s in surahs) {
       for (final a in s.ayahs) {
         if (s.number == 1 && a.ayahNumber == 1) continue;
         all.add((surah: s, ayah: a));
@@ -42,11 +45,11 @@ class TodayCanvasScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = SakinahPalette.of(context);
     final isAr = controller.isArabic;
-    final currentSurah = SakeenahOfflineCorpus.coreSurahs.firstWhere(
+    final currentSurah = controller.surahs.firstWhere(
       (s) => s.number == controller.selectedSurahNumber,
-      orElse: () => SakeenahOfflineCorpus.coreSurahs.first,
+      orElse: () => controller.surahs.first,
     );
-    final daily = _ayahOfTheDay(controller.now);
+    final daily = _ayahOfTheDay(controller.now, controller.surahs);
 
     return CustomScrollView(
       physics: const BouncingScrollPhysics(
