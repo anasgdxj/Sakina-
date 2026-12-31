@@ -17,8 +17,8 @@ android {
     applicationId = "com.aistudio.nooralabad.qmrkzt"
     minSdk = 24
     targetSdk = 36
-    versionCode = 81
-    versionName = "2.1.33"
+    versionCode = 82
+    versionName = "2.1.34"
 
     ndk {
       abiFilters += setOf("arm64-v8a")
