@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.core.firebase.authStateFlow
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
                 val language = AppLanguage.fromCode(localPrefs.localLanguageFallback)
                 SakeenahTheme(themeMode = localPrefs.localThemeFallback) {
                     CompositionLocalProvider(
+                        LocalLayoutDirection provides language.layoutDirection,
                         LocalStrings provides stringsFor(language)
                     ) {
                         AuthScreen(
