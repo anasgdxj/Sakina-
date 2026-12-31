@@ -85,13 +85,8 @@ class SakinahV2ShellState extends State<SakinahV2Shell> {
               ],
             ),
           ),
-          Positioned(
-            top: 5,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: SakinahFloatingIsland(controller: widget.controller),
-            ),
+          Positioned.fill(
+            child: SakinahFloatingIsland(controller: widget.controller),
           ),
         ],
       ),
