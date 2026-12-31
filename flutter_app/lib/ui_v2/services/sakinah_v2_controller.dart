@@ -917,6 +917,38 @@ class SakinahV2Controller extends ChangeNotifier {
     }
   }
 
+  Future<void> playSurahAudio(int surahNumber) async {
+    final surah = _surahs.firstWhere(
+      (item) => item.number == surahNumber,
+      orElse: () => _surahs.first,
+    );
+    if (surah.ayahs.isEmpty) return;
+    _isAudioPlaying = false;
+    _isAudioBuffering = true;
+    _audioErrorMessage = null;
+    _playingSurah = surah.number;
+    _playingAyah = 1;
+    notifyListeners();
+    try {
+      final queue = surah.ayahs
+          .map((ayah) => <String, dynamic>{
+                'ayahNumber': ayah.ayahNumber,
+                'audioUrl': 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/${ayah.globalNumber}.mp3',
+              })
+          .toList(growable: false);
+      await AndroidNativeBridge.playQuranSurah(
+        surahNumber: surah.number,
+        ayahs: queue,
+        reciterArabicName: 'مشاري راشد العفاسي',
+      );
+    } catch (error) {
+      _isAudioPlaying = false;
+      _isAudioBuffering = false;
+      _audioErrorMessage = error.toString();
+      notifyListeners();
+    }
+  }
+
   Future<void> toggleAudio() async {
     try {
       await AndroidNativeBridge.toggleQuranAudio();
