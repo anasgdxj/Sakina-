@@ -65,6 +65,7 @@ class SakinahV2Controller extends ChangeNotifier {
   static const String _kTasbihCount = 'tasbih_count';
   static const String _kLastSurah = 'last_surah';
   static const String _kLastReadAyah = 'sakinah_v2_last_read_ayah';
+  static const String _kDailyGoalPages = 'sakinah_v2_daily_goal_pages';
   static const String _kNotificationsEnabled = 'notifications_enabled';
 
   // Additive v2 keys
@@ -107,6 +108,7 @@ class SakinahV2Controller extends ChangeNotifier {
   // Quran, Khatma & Audio
   int _selectedSurahNumber = 1;
   int _lastReadAyah = 1;
+  int _dailyGoalPages = 4;
   List<OfflineSurah> _surahs = SakeenahOfflineCorpus.coreSurahs;
   bool _isQuranLoading = true;
   final Set<int> _surahDetailsLoading = <int>{};
@@ -153,6 +155,7 @@ class SakinahV2Controller extends ChangeNotifier {
 
   int get selectedSurahNumber => _selectedSurahNumber;
   int get lastReadAyah => _lastReadAyah;
+  int get dailyGoalPages => _dailyGoalPages;
   List<OfflineSurah> get surahs => List.unmodifiable(_surahs);
   bool get isQuranLoading => _isQuranLoading;
   bool get hasFullQuran => _surahs.length == 114 && _surahs.fold<int>(0, (total, surah) => total + surah.ayahs.length) == 6236;
@@ -283,6 +286,9 @@ class SakinahV2Controller extends ChangeNotifier {
         if (!prefs.containsKey(_kLastSurah) && native['lastReadSurah'] is num) {
           await prefs.setInt(_kLastSurah, (native['lastReadSurah'] as num).toInt());
         }
+        if (!prefs.containsKey(_kDailyGoalPages) && native['dailyGoalPages'] is num) {
+          await prefs.setInt(_kDailyGoalPages, (native['dailyGoalPages'] as num).toInt());
+        }
         if (!prefs.containsKey(_kNotificationsEnabled) && native['notificationsEnabled'] is bool) {
           await prefs.setBool(_kNotificationsEnabled, native['notificationsEnabled'] as bool);
         }
@@ -333,6 +339,7 @@ class SakinahV2Controller extends ChangeNotifier {
       _tasbihCount = prefs.getInt(_kTasbihCount) ?? 0;
       _selectedSurahNumber = prefs.getInt(_kLastSurah) ?? 1;
       _lastReadAyah = prefs.getInt(_kLastReadAyah) ?? ((native?['lastReadAyah'] as num?)?.toInt() ?? 1);
+      _dailyGoalPages = (prefs.getInt(_kDailyGoalPages) ?? 4).clamp(1, 40);
 
       _khatmaPage = (prefs.getInt(_kKhatmaPage) ?? 1).clamp(1, totalMushafPages);
       _khatmaTargetDays = (prefs.getInt(_kKhatmaTargetDays) ?? 30).clamp(7, 365);
@@ -448,7 +455,7 @@ class SakinahV2Controller extends ChangeNotifier {
       latitude: _latitude,
       longitude: _longitude,
       calculationMethod: _prayerMethodId,
-      dailyGoalPages: recommendedDailyPages.clamp(1, 40).toInt(),
+      dailyGoalPages: _dailyGoalPages,
       lastReadSurah: _selectedSurahNumber,
       lastReadAyah: _lastReadAyah,
       tasbihCount: _tasbihCount,
@@ -549,6 +556,16 @@ class SakinahV2Controller extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_kLastReadAyah, ayahNumber);
+    } catch (_) {}
+    await _syncNativePreferences();
+  }
+
+  Future<void> setDailyGoalPages(int pages) async {
+    _dailyGoalPages = pages.clamp(1, 40);
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_kDailyGoalPages, _dailyGoalPages);
     } catch (_) {}
     await _syncNativePreferences();
   }
