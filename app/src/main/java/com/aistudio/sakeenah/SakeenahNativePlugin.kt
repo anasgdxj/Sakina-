@@ -269,8 +269,11 @@ class SakeenahNativePlugin :
                             return@launch
                         }
 
-                        val safeLatitude = latitude ?: saved.guestLatitude
-                        val safeLongitude = longitude ?: saved.guestLongitude
+                        // A disabled reminder request still needs valid coordinates for the
+                        // scheduler API. Keep the user's saved location when available; otherwise
+                        // use Istanbul only as a harmless fallback while cancelling alarms.
+                        val safeLatitude = latitude ?: 41.0082
+                        val safeLongitude = longitude ?: 28.9784
 
                         // Persist the selected location and opt-in state so BootRescheduleReceiver
                         // can restore the same prayer alarms after the device restarts.
@@ -292,7 +295,10 @@ class SakeenahNativePlugin :
                             context = appContext,
                             schedule = schedule,
                             language = AppLanguage.fromCode(languageCode),
-                            enabled = enabled
+                            enabled = enabled,
+                            latitude = safeLatitude,
+                            longitude = safeLongitude,
+                            calculationMethodId = methodId
                         )
                         result.success(true)
                     } catch (error: Exception) {
