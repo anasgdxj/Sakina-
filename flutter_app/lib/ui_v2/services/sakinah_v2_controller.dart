@@ -214,7 +214,7 @@ class SakinahV2Controller extends ChangeNotifier {
   }
 
   double get readingRingProgress {
-    final target = recommendedDailyPages.clamp(1, 20);
+    final target = _dailyGoalPages.clamp(1, 40);
     final todayScore = (_activityDays[_todayKey] ?? 0);
     return (todayScore / target).clamp(0.0, 1.0);
   }

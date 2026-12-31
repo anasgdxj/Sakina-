@@ -182,6 +182,42 @@ class _WirdiScreenState extends State<WirdiScreen> {
                         height: 1.5,
                       ),
                     ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            isAr ? 'هدف القراءة اليومي' : 'Daily reading target',
+                            style: SakinahType.ui(
+                              size: 13,
+                              weight: FontWeight.w600,
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                        ),
+                        _GoalStepButton(
+                          icon: CupertinoIcons.minus,
+                          enabled: c.dailyGoalPages > 1,
+                          onTap: () => c.setDailyGoalPages(c.dailyGoalPages - 1),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            isAr ? '${c.dailyGoalPages} صفحات' : '${c.dailyGoalPages} pages',
+                            style: SakinahType.numeric(
+                              size: 13,
+                              weight: FontWeight.w700,
+                              color: palette.textPrimary,
+                            ),
+                          ),
+                        ),
+                        _GoalStepButton(
+                          icon: CupertinoIcons.plus,
+                          enabled: c.dailyGoalPages < 40,
+                          onTap: () => c.setDailyGoalPages(c.dailyGoalPages + 1),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 12),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(999),
@@ -400,6 +436,40 @@ class _WirdiScreenState extends State<WirdiScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _GoalStepButton extends StatelessWidget {
+  final IconData icon;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _GoalStepButton({
+    required this.icon,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SakinahPalette.of(context);
+    return SakinahPressScale(
+      onTap: enabled ? onTap : null,
+      child: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: enabled ? palette.surfaceSecondary : palette.background,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: palette.border),
+        ),
+        child: Icon(
+          icon,
+          size: 15,
+          color: enabled ? palette.textPrimary : palette.textTertiary,
+        ),
+      ),
     );
   }
 }
