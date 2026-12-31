@@ -27,6 +27,10 @@ class OfflineAyah {
   final String uthmaniText;
   final String tafsirAr;
   final String translationEn;
+  final String translationTr;
+  final int page;
+  final int juz;
+  final int hizbQuarter;
 
   const OfflineAyah({
     required this.surahNumber,
@@ -35,6 +39,10 @@ class OfflineAyah {
     required this.uthmaniText,
     required this.tafsirAr,
     required this.translationEn,
+    this.translationTr = '',
+    this.page = 0,
+    this.juz = 0,
+    this.hizbQuarter = 0,
   });
 }
 

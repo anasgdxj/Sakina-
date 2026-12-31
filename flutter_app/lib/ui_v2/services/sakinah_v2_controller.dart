@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../core/services/prayer_times_service.dart';
 import '../../data/offline_corpus.dart';
+import '../../data/full_quran_corpus.dart';
 import '../theme/sakinah_tokens.dart';
 import 'ramadan_countdown_service.dart';
 
@@ -63,6 +64,7 @@ class SakinahV2Controller extends ChangeNotifier {
   static const String _kDeviceLocation = 'prayer_device_location';
   static const String _kTasbihCount = 'tasbih_count';
   static const String _kLastSurah = 'last_surah';
+  static const String _kLastReadAyah = 'sakinah_v2_last_read_ayah';
   static const String _kNotificationsEnabled = 'notifications_enabled';
 
   // Additive v2 keys
@@ -104,6 +106,10 @@ class SakinahV2Controller extends ChangeNotifier {
 
   // Quran, Khatma & Audio
   int _selectedSurahNumber = 1;
+  int _lastReadAyah = 1;
+  List<OfflineSurah> _surahs = SakeenahOfflineCorpus.coreSurahs;
+  bool _isQuranLoading = true;
+  final Set<int> _surahDetailsLoading = <int>{};
   int _khatmaPage = 1;
   int _khatmaTargetDays = 30;
   DateTime _khatmaStartDate = DateTime.now();
@@ -146,6 +152,10 @@ class SakinahV2Controller extends ChangeNotifier {
   int get quietEndMinutes => _quietEndMinutes;
 
   int get selectedSurahNumber => _selectedSurahNumber;
+  int get lastReadAyah => _lastReadAyah;
+  List<OfflineSurah> get surahs => List.unmodifiable(_surahs);
+  bool get isQuranLoading => _isQuranLoading;
+  bool get hasFullQuran => _surahs.length == 114 && _surahs.fold<int>(0, (total, surah) => total + surah.ayahs.length) == 6236;
   int get khatmaPage => _khatmaPage;
   int get khatmaTargetDays => _khatmaTargetDays;
   bool get khatmaEased => _khatmaEased;
@@ -219,6 +229,7 @@ class SakinahV2Controller extends ChangeNotifier {
 
   Future<void> init() async {
     await _restoreState();
+    await _loadFullQuranCorpus();
     _initNativeStreams();
     _clockTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       _now = DateTime.now();
@@ -321,6 +332,7 @@ class SakinahV2Controller extends ChangeNotifier {
 
       _tasbihCount = prefs.getInt(_kTasbihCount) ?? 0;
       _selectedSurahNumber = prefs.getInt(_kLastSurah) ?? 1;
+      _lastReadAyah = prefs.getInt(_kLastReadAyah) ?? ((native?['lastReadAyah'] as num?)?.toInt() ?? 1);
 
       _khatmaPage = (prefs.getInt(_kKhatmaPage) ?? 1).clamp(1, totalMushafPages);
       _khatmaTargetDays = (prefs.getInt(_kKhatmaTargetDays) ?? 30).clamp(7, 365);
@@ -363,6 +375,69 @@ class SakinahV2Controller extends ChangeNotifier {
     }
   }
 
+  Future<void> _loadFullQuranCorpus() async {
+    try {
+      _surahs = await FullQuranCorpus.load();
+      _isQuranLoading = false;
+      notifyListeners();
+      unawaited(_loadNativeSurahDetails(_selectedSurahNumber));
+    } catch (error) {
+      _isQuranLoading = false;
+      debugPrint('Full KFGQPC corpus could not be loaded: $error');
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadNativeSurahDetails(int surahNumber) async {
+    if (_surahDetailsLoading.contains(surahNumber) || !_surahs.any((s) => s.number == surahNumber)) return;
+    _surahDetailsLoading.add(surahNumber);
+    try {
+      final payload = await AndroidNativeBridge.loadSurahDetails(surahNumber);
+      final rawAyahs = payload?['ayahs'];
+      if (rawAyahs is! List) return;
+      final byNumber = <int, Map<String, dynamic>>{};
+      for (final item in rawAyahs) {
+        if (item is Map) {
+          final row = Map<String, dynamic>.from(item);
+          final number = (row['ayahNumber'] as num?)?.toInt();
+          if (number != null && number > 0) byNumber[number] = row;
+        }
+      }
+      if (byNumber.isEmpty) return;
+      _surahs = _surahs.map((surah) {
+        if (surah.number != surahNumber) return surah;
+        final ayahs = surah.ayahs.map((ayah) {
+          final detail = byNumber[ayah.ayahNumber];
+          if (detail == null) return ayah;
+          String value(String key, String old) {
+            final candidate = detail[key] as String?;
+            return candidate != null && candidate.trim().isNotEmpty ? candidate : old;
+          }
+          return OfflineAyah(
+            surahNumber: ayah.surahNumber,
+            ayahNumber: ayah.ayahNumber,
+            globalNumber: ayah.globalNumber,
+            uthmaniText: ayah.uthmaniText,
+            tafsirAr: value('tafsirAr', ayah.tafsirAr),
+            translationEn: value('translationEn', ayah.translationEn),
+            translationTr: value('translationTr', ayah.translationTr),
+            page: (detail['page'] as num?)?.toInt() ?? ayah.page,
+            juz: (detail['juz'] as num?)?.toInt() ?? ayah.juz,
+            hizbQuarter: (detail['hizbQuarter'] as num?)?.toInt() ?? ayah.hizbQuarter,
+          );
+        }).toList(growable: false);
+        return OfflineSurah(number: surah.number, nameAr: surah.nameAr, nameEn: surah.nameEn,
+          revelationType: surah.revelationType, ayahCount: surah.ayahCount,
+          pageStart: surah.pageStart, ayahs: ayahs);
+      }).toList(growable: false);
+      notifyListeners();
+    } catch (error) {
+      debugPrint('Cached Quran details could not be merged for $surahNumber: $error');
+    } finally {
+      _surahDetailsLoading.remove(surahNumber);
+    }
+  }
+
   Future<void> _syncNativePreferences() async {
     await AndroidNativeBridge.syncNativePreferences(
       languageCode: lang,
@@ -371,9 +446,9 @@ class SakinahV2Controller extends ChangeNotifier {
       latitude: _latitude,
       longitude: _longitude,
       calculationMethod: _prayerMethodId,
-      dailyGoalPages: recommendedDailyPages.clamp(1, 40),
+      dailyGoalPages: recommendedDailyPages.clamp(1, 40).toInt(),
       lastReadSurah: _selectedSurahNumber,
-      lastReadAyah: 1,
+      lastReadAyah: _lastReadAyah,
       tasbihCount: _tasbihCount,
       notificationsEnabled: _notificationsEnabled,
     );
@@ -445,10 +520,12 @@ class SakinahV2Controller extends ChangeNotifier {
   }
 
   Future<void> selectSurah(int surahNumber) async {
+    if (surahNumber < 1 || surahNumber > 114) return;
     _selectedSurahNumber = surahNumber;
-    final surah = SakeenahOfflineCorpus.coreSurahs.firstWhere(
+    _lastReadAyah = 1;
+    final surah = _surahs.firstWhere(
       (s) => s.number == surahNumber,
-      orElse: () => SakeenahOfflineCorpus.coreSurahs.first,
+      orElse: () => _surahs.first,
     );
     _khatmaPage = surah.pageStart.clamp(1, totalMushafPages);
     _recordActivity(1);
@@ -456,7 +533,20 @@ class SakinahV2Controller extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_kLastSurah, surahNumber);
+      await prefs.setInt(_kLastReadAyah, _lastReadAyah);
       await prefs.setInt(_kKhatmaPage, _khatmaPage);
+    } catch (_) {}
+    await _syncNativePreferences();
+    unawaited(_loadNativeSurahDetails(surahNumber));
+  }
+
+  Future<void> recordReadingPosition(int surahNumber, int ayahNumber) async {
+    if (surahNumber != _selectedSurahNumber || ayahNumber < 1) return;
+    _lastReadAyah = ayahNumber;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_kLastReadAyah, ayahNumber);
     } catch (_) {}
     await _syncNativePreferences();
   }

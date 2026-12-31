@@ -17,6 +17,9 @@ import com.example.MainActivity
 import com.example.audio.QuranAudioPlayer
 import com.example.audio.QuranAudioPlayerRegistry
 import com.example.data.local.LocalPreferencesDataStore
+import com.example.data.local.SakeenahDatabase
+import com.example.data.local.SakeenahSeedSurahs
+import com.example.data.repository.QuranRepository
 import com.example.audio.ReciterOption
 import com.example.core.astro.CalculationMethod
 import com.example.core.astro.PrayerCalculator
@@ -133,6 +136,41 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "loadSurahDetails" -> {
+                val surahNumber = call.argument<Int>("surahNumber")
+                if (surahNumber == null || surahNumber !in 1..114) {
+                    result.error("INVALID_SURAH", "A valid surah number from 1 to 114 is required.", null)
+                } else {
+                    pluginScope.launch {
+                        try {
+                            val metadata = SakeenahSeedSurahs.all114Surahs.firstOrNull { it.number == surahNumber }
+                                ?: throw IllegalArgumentException("Surah metadata is unavailable.")
+                            val database = SakeenahDatabase.getInstance(appContext)
+                            database.ensureSeeded()
+                            QuranRepository(database).ensureSurahCached(surahNumber, metadata.ayahCount)
+                            val cached = database.sakeenahDao().observeAyahsForSurah(surahNumber).first()
+                            result.success(mapOf(
+                                "surahNumber" to surahNumber,
+                                "expectedAyahCount" to metadata.ayahCount,
+                                "cachedAyahCount" to cached.size,
+                                "isComplete" to (cached.size == metadata.ayahCount),
+                                "ayahs" to cached.map { ayah -> mapOf(
+                                    "ayahNumber" to ayah.ayahNumber,
+                                    "tafsirAr" to ayah.tafsirAr,
+                                    "translationEn" to ayah.translationEn,
+                                    "translationTr" to ayah.translationTr,
+                                    "page" to ayah.page,
+                                    "juz" to ayah.juz,
+                                    "hizbQuarter" to ayah.hizbQuarter
+                                ) }
+                            ))
+                        } catch (error: Exception) {
+                            result.error("SURAH_DETAILS_FAILED", error.message, null)
+                        }
+                    }
+                }
+            }
+
             "getNativePreferences" -> {
                 pluginScope.launch {
                     try {

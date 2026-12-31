@@ -37,6 +37,22 @@ class AndroidNativeBridge {
     }
   }
 
+  /// Read cached tafsir and translations from the original Room-backed Quran repository.
+  static Future<Map<String, dynamic>?> loadSurahDetails(int surahNumber) async {
+    if (!_isAndroid) return null;
+    try {
+      return await _method.invokeMapMethod<String, dynamic>(
+        'loadSurahDetails',
+        {'surahNumber': surahNumber},
+      );
+    } on PlatformException catch (error) {
+      debugPrint('Sakinah surah details unavailable: ${error.code}');
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// Read the existing native DataStore preferences without replacing already-saved Flutter values.
   static Future<Map<String, dynamic>?> getNativePreferences() async {
     if (!_isAndroid) return null;
