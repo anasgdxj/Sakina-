@@ -200,6 +200,29 @@ class SakeenahNativePlugin :
                     }
                 }
             }
+            "getFloatingDhikrSettings" -> {
+                val prefs = appContext.getSharedPreferences(SakinahFloatingOverlayService.PREFERENCES, Context.MODE_PRIVATE)
+                result.success(mapOf(
+                    "enabled" to prefs.getBoolean("enabled", false),
+                    "styleId" to prefs.getInt("styleId", 10),
+                    "durationSeconds" to prefs.getInt("durationSeconds", 12),
+                    "intervalMinutes" to prefs.getInt("intervalMinutes", 15),
+                    "snoozeMinutes" to prefs.getInt("snoozeMinutes", 30)
+                ))
+            }
+            "configureFloatingDhikr" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                val styleId = (call.argument<Int>("styleId") ?: 10).coerceIn(1, 30)
+                val duration = (call.argument<Int>("durationSeconds") ?: 12).coerceIn(5, 60)
+                val interval = (call.argument<Int>("intervalMinutes") ?: 15).coerceIn(1, 180)
+                val snooze = (call.argument<Int>("snoozeMinutes") ?: 30).coerceIn(1, 240)
+                val saved = appContext.getSharedPreferences(SakinahFloatingOverlayService.PREFERENCES, Context.MODE_PRIVATE)
+                    .edit().putBoolean("enabled", enabled).putInt("styleId", styleId)
+                    .putInt("durationSeconds", duration).putInt("intervalMinutes", interval)
+                    .putInt("snoozeMinutes", snooze).commit()
+                if (!enabled) appContext.stopService(Intent(appContext, SakinahFloatingOverlayService::class.java))
+                result.success(saved)
+            }
             "startFloatingIsland" -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(appContext)) {
                     result.error("FLOATING_PERMISSION_REQUIRED", "Display over other apps permission is required.", null)

@@ -86,6 +86,40 @@ class AndroidNativeBridge {
     }
   }
 
+  static Future<Map<String, dynamic>> getFloatingDhikrSettings() async {
+    if (!_isAndroid) return const {};
+    try {
+      return await _method.invokeMapMethod<String, dynamic>('getFloatingDhikrSettings') ?? const {};
+    } on PlatformException {
+      return const {};
+    } on MissingPluginException {
+      return const {};
+    }
+  }
+
+  static Future<bool> configureFloatingDhikr({
+    required bool enabled,
+    required int styleId,
+    required int durationSeconds,
+    required int intervalMinutes,
+    required int snoozeMinutes,
+  }) async {
+    if (!_isAndroid) return false;
+    try {
+      return await _method.invokeMethod<bool>('configureFloatingDhikr', {
+        'enabled': enabled,
+        'styleId': styleId,
+        'durationSeconds': durationSeconds,
+        'intervalMinutes': intervalMinutes,
+        'snoozeMinutes': snoozeMinutes,
+      }) ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   static Future<bool> startFloatingIsland() async {
     if (!_isAndroid) return false;
     try {
