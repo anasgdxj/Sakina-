@@ -502,7 +502,7 @@ class _OnboardingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final artSize = (constraints.maxHeight * 0.43).clamp(190.0, 310.0);
+        final artSize = (constraints.maxHeight * 0.43).clamp(190.0, 310.0).toDouble();
         return SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsetsDirectional.fromSTEB(26, 8, 26, 18),
