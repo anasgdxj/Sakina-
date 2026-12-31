@@ -227,7 +227,7 @@ class AndroidNativeBridge {
 
   static Future<void> playQuranSurah({
     required int surahNumber,
-    required List<Map<String, int>> ayahs,
+    required List<Map<String, dynamic>> ayahs,
     required String reciterArabicName,
   }) async {
     if (!_isAndroid || ayahs.isEmpty) return;
