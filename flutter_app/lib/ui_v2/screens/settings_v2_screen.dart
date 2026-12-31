@@ -361,7 +361,9 @@ class SettingsV2Screen extends StatelessWidget {
                         child: Text(
                           controller.notificationsEnabled && controller.notifPermGranted
                               ? (isAr ? 'التنبيهات مفعّلة للصلوات الخمس.' : 'Reminders are enabled for all five prayers.')
-                              : (isAr ? 'فعّل المفتاح لمنح إذن الإشعارات وجدولة مواقيت الصلاة.' : 'Turn on the switch to grant notification access and schedule prayer times.'),
+                              : (controller.locationLabel.contains('مرجع احتياطي')
+                                  ? (isAr ? 'حدّد موقعك أولاً حتى تصلك تنبيهات الصلاة في أوقاتها الصحيحة.' : 'Set your location first to receive accurate prayer reminders.')
+                                  : (isAr ? 'فعّل المفتاح لمنح إذن الإشعارات وجدولة مواقيت الصلاة.' : 'Turn on the switch to grant notification access and schedule prayer times.')),
                           style: SakinahType.ui(
                             size: 11.5,
                             color: palette.textSecondary,
