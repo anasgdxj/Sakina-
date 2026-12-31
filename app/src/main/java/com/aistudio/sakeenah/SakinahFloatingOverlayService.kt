@@ -13,11 +13,9 @@ import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
-import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
-import com.example.MainActivity
 import kotlin.math.abs
 
 /**
@@ -27,7 +25,6 @@ import kotlin.math.abs
 class SakinahFloatingOverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private var pill: TextView? = null
-    private var layoutParams: WindowManager.LayoutParams? = null
     private var dhikrIndex = 0
     private var downX = 0f
     private var downY = 0f
@@ -118,7 +115,6 @@ class SakinahFloatingOverlayService : Service() {
         }
         windowManager.addView(view, params)
         pill = view
-        layoutParams = params
     }
 
     private fun buildNotification(): Notification {
