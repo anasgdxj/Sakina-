@@ -225,6 +225,19 @@ class AndroidNativeBridge {
     });
   }
 
+  static Future<void> playQuranSurah({
+    required int surahNumber,
+    required List<Map<String, int>> ayahs,
+    required String reciterArabicName,
+  }) async {
+    if (!_isAndroid || ayahs.isEmpty) return;
+    await _method.invokeMethod<void>('playQuranSurah', {
+      'surahNumber': surahNumber,
+      'ayahs': ayahs,
+      'reciterArabicName': reciterArabicName,
+    });
+  }
+
   static Future<void> toggleQuranAudio() async {
     if (!_isAndroid) return;
     await _method.invokeMethod<void>('toggleQuranAudio');
