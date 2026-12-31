@@ -23,14 +23,19 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sakinah-island-controls')));
     await tester.pumpAndSettle();
 
-    expect(find.text('30 نمطاً • جميعها مجانية'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('sakinah-island-style-picker')));
     await tester.pumpAndSettle();
 
+    expect(find.text('30 نمطاً • جميعها مجانية'), findsOneWidget);
     expect(find.text('الكلاسيكية • 15 نمطاً'), findsOneWidget);
     expect(find.text('الذكية • 10 أنماط'), findsOneWidget);
     expect(find.text('الابتكارية • 5 أنماط'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('sakinah-style-30')),
+      360,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.byKey(const ValueKey('sakinah-style-30')));
     await tester.pumpAndSettle();
 
