@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
             val currentUser = authUser
 
-            if (currentUser != null) {
+            if (currentUser != null && !currentUser.isAnonymous) {
                 LaunchedEffect(currentUser.uid) {
                     startActivity(Intent(this@MainActivity, SakeenahFlutterActivity::class.java))
                     finish()
