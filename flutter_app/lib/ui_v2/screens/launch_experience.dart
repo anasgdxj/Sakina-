@@ -139,7 +139,7 @@ class _SakinahAnimatedSplashState extends State<SakinahAnimatedSplash>
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: palette.accent.withOpacity(0.22),
+                                  color: palette.accent.withValues(alpha: 0.22),
                                 ),
                               ),
                             ),
@@ -152,11 +152,11 @@ class _SakinahAnimatedSplashState extends State<SakinahAnimatedSplash>
                                 width: 7,
                                 height: 7,
                                 decoration: BoxDecoration(
-                                  color: palette.accent.withOpacity(0.8),
+                                  color: palette.accent.withValues(alpha: 0.8),
                                   shape: BoxShape.circle,
                                   boxShadow: [
                                     BoxShadow(
-                                      color: palette.accent.withOpacity(0.4),
+                                      color: palette.accent.withValues(alpha: 0.4),
                                       blurRadius: 15,
                                     ),
                                   ],
@@ -173,17 +173,17 @@ class _SakinahAnimatedSplashState extends State<SakinahAnimatedSplash>
                                 shape: BoxShape.circle,
                                 gradient: RadialGradient(
                                   colors: [
-                                    palette.accent.withOpacity(0.23),
-                                    palette.accent.withOpacity(0.04),
+                                    palette.accent.withValues(alpha: 0.23),
+                                    palette.accent.withValues(alpha: 0.04),
                                   ],
                                 ),
                                 border: Border.all(
-                                  color: palette.accent.withOpacity(0.35),
+                                  color: palette.accent.withValues(alpha: 0.35),
                                   width: 1.2,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: palette.accent.withOpacity(0.12),
+                                    color: palette.accent.withValues(alpha: 0.12),
                                     blurRadius: 35,
                                     spreadRadius: 4,
                                   ),
@@ -225,7 +225,7 @@ class _SakinahAnimatedSplashState extends State<SakinahAnimatedSplash>
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(9),
                         child: LinearProgressIndicator(
-                          backgroundColor: palette.accent.withOpacity(0.12),
+                          backgroundColor: palette.accent.withValues(alpha: 0.12),
                           valueColor:
                               AlwaysStoppedAnimation<Color>(palette.accent),
                         ),
@@ -408,7 +408,7 @@ class _SakinahOnboardingScreenState extends State<SakinahOnboardingScreen> {
                           decoration: BoxDecoration(
                             color: selected
                                 ? palette.accent
-                                : palette.accent.withOpacity(0.22),
+                                : palette.accent.withValues(alpha: 0.22),
                             borderRadius: BorderRadius.circular(20),
                           ),
                         );
@@ -524,8 +524,8 @@ class _OnboardingPage extends StatelessWidget {
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: [
-                              palette.accent.withOpacity(0.17),
-                              palette.accent.withOpacity(0.025),
+                              palette.accent.withValues(alpha: 0.17),
+                              palette.accent.withValues(alpha: 0.025),
                               Colors.transparent,
                             ],
                           ),
@@ -537,7 +537,7 @@ class _OnboardingPage extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: palette.accent.withOpacity(0.16),
+                            color: palette.accent.withValues(alpha: 0.16),
                           ),
                         ),
                       ),
@@ -550,7 +550,7 @@ class _OnboardingPage extends StatelessWidget {
                           border: Border.all(color: palette.border),
                           boxShadow: [
                             BoxShadow(
-                              color: palette.accent.withOpacity(0.12),
+                              color: palette.accent.withValues(alpha: 0.12),
                               blurRadius: 34,
                               spreadRadius: 2,
                             ),
@@ -568,7 +568,7 @@ class _OnboardingPage extends StatelessWidget {
                         child: Icon(
                           Icons.auto_awesome,
                           size: 19,
-                          color: palette.accent.withOpacity(0.8),
+                          color: palette.accent.withValues(alpha: 0.8),
                         ),
                       ),
                       Positioned(
@@ -577,7 +577,7 @@ class _OnboardingPage extends StatelessWidget {
                         child: Icon(
                           Icons.circle,
                           size: 8,
-                          color: palette.accent.withOpacity(0.65),
+                          color: palette.accent.withValues(alpha: 0.65),
                         ),
                       ),
                     ],
