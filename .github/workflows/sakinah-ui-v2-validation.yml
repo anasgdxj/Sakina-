@@ -65,6 +65,21 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Add CI-only Google Sign-In compile resource when Firebase config is absent
+        run: |
+          set -euo pipefail
+          if [ ! -s app/google-services.json ] && ! grep -R -q 'name="default_web_client_id"' app/src --include='*.xml'; then
+            mkdir -p app/src/debug/res/values
+            cat > app/src/debug/res/values/google_signin_ci.xml <<'EOF'
+          <resources>
+            <string name="default_web_client_id" translatable="false">ci-only-placeholder.apps.googleusercontent.com</string>
+          </resources>
+          EOF
+            echo "::notice::Created a compile-only Google Sign-In resource. It is not a real Firebase client ID and cannot authenticate."
+          else
+            echo "::notice::Using the repository's configured Google Sign-In resource."
+          fi
+
       - name: Create CI-only debug keystore
         run: |
           set -euo pipefail
