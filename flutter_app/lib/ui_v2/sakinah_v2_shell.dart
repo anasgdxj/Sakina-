@@ -10,6 +10,7 @@ import 'screens/zad_screen.dart';
 import 'services/sakinah_v2_controller.dart';
 import 'theme/sakinah_tokens.dart';
 import 'widgets/sakinah_nav_bar.dart';
+import 'widgets/sakinah_floating_island.dart';
 
 class SakinahV2Shell extends StatefulWidget {
   final SakinahV2Controller controller;
@@ -58,28 +59,41 @@ class SakinahV2ShellState extends State<SakinahV2Shell> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: SakinahBackdrop(
-        child: IndexedStack(
-          index: _tabIndex,
-          children: [
-            TodayCanvasScreen(
-              controller: widget.controller,
-              onOpenMoment: () => _openMoment(context),
-              onOpenMushaf: () => setState(() => _tabIndex = 1),
-              onOpenWirdi: () => setState(() => _tabIndex = 2),
-              onOpenSettings: () => _openSettings(context),
-              onOpenPrayerQibla: () =>
-                  PrayerQiblaSheet.show(context, controller: widget.controller),
+      body: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          SakinahBackdrop(
+            child: IndexedStack(
+              index: _tabIndex,
+              children: [
+                TodayCanvasScreen(
+                  controller: widget.controller,
+                  onOpenMoment: () => _openMoment(context),
+                  onOpenMushaf: () => setState(() => _tabIndex = 1),
+                  onOpenWirdi: () => setState(() => _tabIndex = 2),
+                  onOpenSettings: () => _openSettings(context),
+                  onOpenPrayerQibla: () =>
+                      PrayerQiblaSheet.show(context, controller: widget.controller),
+                ),
+                MushafReaderScreen(controller: widget.controller),
+                WirdiScreen(controller: widget.controller),
+                ZadScreen(
+                  controller: widget.controller,
+                  onOpenPrayerQibla: () =>
+                      PrayerQiblaSheet.show(context, controller: widget.controller),
+                ),
+              ],
             ),
-            MushafReaderScreen(controller: widget.controller),
-            WirdiScreen(controller: widget.controller),
-            ZadScreen(
-              controller: widget.controller,
-              onOpenPrayerQibla: () =>
-                  PrayerQiblaSheet.show(context, controller: widget.controller),
+          ),
+          Positioned(
+            top: 5,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: SakinahFloatingIsland(controller: widget.controller),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
       bottomNavigationBar: SakinahNavBar(
         currentIndex: _tabIndex,
