@@ -1,35 +1,51 @@
-name: Build Noor-compatible Android release
+name: Build Sakinah Noor-compatible Android release
 
 on:
+  push:
+    branches:
+      - integration/sakinah-ui-v2-noor-identity
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: noor-compatible-release
+  group: sakinah-noor-compatible-release
   cancel-in-progress: false
 
 jobs:
   build-release:
-    name: Build and verify signed APK
+    name: Build and verify signed Sakinah APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
 
     steps:
-      - name: Check out source
+      - name: Check out exact source revision
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
+
+      - name: Set up Flutter for Android add-to-app
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Resolve Flutter module dependencies
+        working-directory: flutter_app
+        run: flutter pub get
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Validate required secrets
+      - name: Validate required signing secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.NOOR_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.NOOR_STORE_PASSWORD }}
@@ -50,6 +66,7 @@ jobs:
           set -euo pipefail
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/noor-upload.jks"
           test -s "$RUNNER_TEMP/noor-upload.jks"
+          keytool -list -keystore "$RUNNER_TEMP/noor-upload.jks" -storepass "${{ secrets.NOOR_STORE_PASSWORD }}" -alias upload >/dev/null
 
       - name: Validate committed Firebase Android configuration
         run: |
@@ -60,19 +77,16 @@ jobs:
           from pathlib import Path
           config = json.loads(Path("app/google-services.json").read_text())
           expected = "com.aistudio.nooralabad.qmrkzt"
-          clients = config.get("client", [])
           packages = {
               item.get("client_info", {}).get("android_client_info", {}).get("package_name")
-              for item in clients
+              for item in config.get("client", [])
           }
           if expected not in packages:
-              raise SystemExit(
-                  f"google-services.json has no Android client for {expected}; found: {sorted(str(x) for x in packages)}"
-              )
+              raise SystemExit(f"google-services.json has no Android client for {expected}; found: {sorted(str(x) for x in packages)}")
           print("Firebase configuration contains the expected Android package.")
           PY
 
-      - name: Build release APK
+      - name: Build signed release APK
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/noor-upload.jks
           STORE_PASSWORD: ${{ secrets.NOOR_STORE_PASSWORD }}
@@ -80,13 +94,14 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleRelease
+          ./gradlew --no-daemon --no-configuration-cache --console=plain :app:assembleRelease
 
-      - name: Verify package, version and signing certificate
+      - name: Verify package, version, Flutter assets and signing certificate
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
+          unzip -l "$APK" | grep -q 'assets/flutter_assets/'
           SDK_APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           if [ -z "$SDK_APKSIGNER" ]; then
             echo "::error::Android apksigner was not found."
@@ -98,9 +113,10 @@ jobs:
             echo "::error::APK signing certificate does not match the published Noor certificate."
             exit 1
           }
-          "$ANDROID_HOME/build-tools/$(basename "$(dirname "$SDK_APKSIGNER")")/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='78'" "$RUNNER_TEMP/apk-badging.txt"
-          echo "APK package, versionCode and signing certificate verified."
+          SDK_AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          "$SDK_AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='78' versionName='2.1.30'" "$RUNNER_TEMP/apk-badging.txt"
+          echo "Signed APK package, version, Flutter assets and original signing certificate verified."
 
       - name: Upload verified APK
         uses: actions/upload-artifact@v4
