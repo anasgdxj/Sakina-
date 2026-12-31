@@ -27,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +44,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
-import com.example.core.firebase.attemptAutoSignIn
 import com.example.core.firebase.onGoogleSignInClicked
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalStrings
@@ -70,23 +68,7 @@ fun AuthScreen(
     val glass = LocalSakeenahGlass.current
 
     var isLoading by remember { mutableStateOf(false) }
-    var isAutoChecking by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = {
-                isAutoChecking = false
-                onAuthSuccess()
-            },
-            onUnauthenticated = {
-                isAutoChecking = false
-            },
-            scope = scope
-        )
-    }
 
     LiquidGlassBackground {
         Box(
@@ -197,7 +179,7 @@ fun AuthScreen(
                                     }
                                 )
                             },
-                            enabled = !isLoading && !isAutoChecking,
+                            enabled = !isLoading,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = GoldLuminous,
                                 contentColor = EmeraldVoid
@@ -209,7 +191,7 @@ fun AuthScreen(
                                 .minimumInteractiveComponentSize()
                                 .testTag("google_sign_in_button")
                         ) {
-                            if (isLoading || isAutoChecking) {
+                            if (isLoading) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(22.dp),
                                     color = EmeraldVoid,
