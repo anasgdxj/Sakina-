@@ -10,6 +10,9 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import android.net.Uri
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -135,6 +138,40 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "requestAdhkarBatteryProtection" -> {
+                try {
+                    val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+                        powerManager.isIgnoringBatteryOptimizations(appContext.packageName)
+                    ) {
+                        result.success(true)
+                    } else {
+                        val intent = Intent(
+                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            Uri.parse("package:${appContext.packageName}")
+                        )
+                        val currentActivity = activity
+                        if (currentActivity != null && intent.resolveActivity(appContext.packageManager) != null) {
+                            currentActivity.startActivity(intent)
+                            result.success(false)
+                        } else {
+                            val settingsIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            appContext.startActivity(settingsIntent)
+                            result.success(false)
+                        }
+                    }
+                } catch (error: Exception) {
+                    result.error("BATTERY_PROTECTION_SETTINGS_FAILED", error.message, null)
+                }
+            }
+            "isAdhkarBatteryProtected" -> {
+                val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+                result.success(
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+                        powerManager.isIgnoringBatteryOptimizations(appContext.packageName)
+                )
+            }
             "loadSurahDetails" -> {
                 val surahNumber = call.argument<Int>("surahNumber")
                 if (surahNumber == null || surahNumber !in 1..114) {
