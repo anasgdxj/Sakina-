@@ -37,6 +37,30 @@ class AndroidNativeBridge {
     }
   }
 
+  /// Opens Android's explicit battery-optimization exemption prompt for background reminders.
+  static Future<bool> requestAdhkarBatteryProtection() async {
+    if (!_isAndroid) return true;
+    try {
+      return await _method.invokeMethod<bool>('requestAdhkarBatteryProtection') ?? false;
+    } on PlatformException catch (error) {
+      debugPrint('Sakinah battery protection request failed: ${error.code}');
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  static Future<bool> isAdhkarBatteryProtected() async {
+    if (!_isAndroid) return true;
+    try {
+      return await _method.invokeMethod<bool>('isAdhkarBatteryProtected') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// Read cached tafsir and translations from the original Room-backed Quran repository.
   static Future<Map<String, dynamic>?> loadSurahDetails(int surahNumber) async {
     if (!_isAndroid) return null;
