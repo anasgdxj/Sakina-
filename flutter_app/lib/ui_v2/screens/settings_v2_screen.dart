@@ -119,6 +119,45 @@ class SettingsV2Screen extends StatelessWidget {
                     header: isAr ? 'المظهر واللغة' : 'Appearance & Language',
                     children: [
                       Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 14),
+                        child: Container(
+                          padding: const EdgeInsets.all(13),
+                          decoration: BoxDecoration(
+                            color: palette.accent.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(CupertinoIcons.battery_100, color: palette.accent, size: 19),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  isAr
+                                      ? 'لمنع أندرويد من تقييد تنبيهات الأذكار في الخلفية، اسمح لسكينة بالعمل دون تحسين البطارية.'
+                                      : 'Allow Sakinah to run without battery optimization so Android is less likely to restrict background reminders.',
+                                  style: SakinahType.ui(size: 11.5, color: palette.textSecondary),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              TextButton(
+                                onPressed: () async {
+                                  final granted = await AndroidNativeBridge.requestAdhkarBatteryProtection();
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(granted
+                                          ? (isAr ? 'حماية البطارية مفعّلة لسكينة.' : 'Battery protection is active for Sakinah.')
+                                          : (isAr ? 'راجع نافذة النظام واسمح بتجاوز تحسين البطارية.' : 'Review the system prompt and allow the battery-optimization exemption.')),
+                                    ),
+                                  );
+                                },
+                                child: Text(isAr ? 'السماح' : 'Allow'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Padding(
                         padding: const EdgeInsets.all(14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
