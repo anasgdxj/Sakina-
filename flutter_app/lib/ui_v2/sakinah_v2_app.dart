@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'screens/launch_experience.dart';
 import 'screens/mushaf_reader_screen.dart';
 import 'screens/prayer_qibla_sheet.dart';
 import 'screens/sakinah_moment_screen.dart';
@@ -86,23 +87,27 @@ class _SakinahV2AppState extends State<SakinahV2App> {
               child: child ?? const SizedBox.shrink(),
             );
           },
-          home: _SakinahV2Shell(controller: _controller),
+          home: SakinahLaunchGate(controller: _controller),
         );
       },
     );
   }
 }
 
-class _SakinahV2Shell extends StatefulWidget {
+class SakinahV2Shell extends StatefulWidget {
   final SakinahV2Controller controller;
+  final VoidCallback onReplayIntroduction;
 
-  const _SakinahV2Shell({required this.controller});
+  const SakinahV2Shell({
+    required this.controller,
+    required this.onReplayIntroduction,
+  });
 
   @override
-  State<_SakinahV2Shell> createState() => _SakinahV2ShellState();
+  State<SakinahV2Shell> createState() => SakinahV2ShellState();
 }
 
-class _SakinahV2ShellState extends State<_SakinahV2Shell> {
+class SakinahV2ShellState extends State<SakinahV2Shell> {
   int _tabIndex = 0;
 
   void _openSettings(BuildContext context) {
@@ -113,6 +118,7 @@ class _SakinahV2ShellState extends State<_SakinahV2Shell> {
           builder: (_, __) => SettingsV2Screen(
             controller: widget.controller,
             onOpenZad: () => setState(() => _tabIndex = 3),
+            onReplayIntroduction: widget.onReplayIntroduction,
           ),
         ),
       ),
