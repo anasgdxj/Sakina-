@@ -333,7 +333,7 @@ class SettingsV2Screen extends StatelessWidget {
                     header: isAr ? 'المواقيت والتنبيهات' : 'Prayer & Notifications',
                     children: [
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
                         child: Row(
                           children: [
                             Icon(CupertinoIcons.bell, size: 18, color: palette.accent),
@@ -357,10 +357,51 @@ class SettingsV2Screen extends StatelessWidget {
                         ),
                       ),
                       Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(46, 0, 16, 12),
+                        child: Text(
+                          controller.notificationsEnabled && controller.notifPermGranted
+                              ? (isAr ? 'التنبيهات مفعّلة للصلوات الخمس.' : 'Reminders are enabled for all five prayers.')
+                              : (isAr ? 'فعّل المفتاح لمنح إذن الإشعارات وجدولة مواقيت الصلاة.' : 'Turn on the switch to grant notification access and schedule prayer times.'),
+                          style: SakinahType.ui(
+                            size: 11.5,
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                      ),
+                      Padding(
                         padding: const EdgeInsets.all(14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${isAr ? 'الموقع الحالي' : 'Prayer location'}: ${controller.locationLabel}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: SakinahType.ui(
+                                      size: 12,
+                                      color: palette.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: controller.isLocating
+                                      ? null
+                                      : () => controller.refreshLocation(requestPermission: true),
+                                  icon: controller.isLocating
+                                      ? const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        )
+                                      : const Icon(CupertinoIcons.location_fill, size: 15),
+                                  label: Text(isAr ? 'استخدم موقعي' : 'Use my location'),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
                             Text(
                               isAr ? 'طريقة حساب المواقيت' : 'Calculation Method',
                               style: SakinahType.ui(
