@@ -62,6 +62,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Flutter for add-to-app metadata
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Generate Flutter add-to-app Gradle metadata
+        working-directory: flutter_app
+        run: flutter pub get
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
