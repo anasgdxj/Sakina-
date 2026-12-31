@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -306,7 +305,39 @@ class _SakinahFloatingIslandState extends State<SakinahFloatingIsland> {
       case 7:
         return Positioned(right: 0, top: MediaQuery.sizeOf(context).height * 0.38, child: tap(AnimatedContainer(duration: const Duration(milliseconds: 250), width: _edgeExpanded ? 240 : 42, padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 14), decoration: BoxDecoration(color: darkGlass, borderRadius: const BorderRadius.horizontal(left: Radius.circular(18)), border: Border.all(color: accent.withValues(alpha: 0.25)), boxShadow: [shadow]), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(_edgeExpanded ? Icons.chevron_right_rounded : Icons.chevron_left_rounded, color: accent), if (_edgeExpanded) Flexible(child: text)])), onTap: () => setState(() => _edgeExpanded = !_edgeExpanded)));
       case 8:
-        return Positioned(bottom: bottom + 6, left: 0, right: 0, child: Center(child: tap(Column(mainAxisSize: MainAxisSize.min, children: [chip(text, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7)), const SizedBox(height: 8), Container(width: 86, height: 86, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [accent, accent.withValues(alpha: 0.62)]), boxShadow: [shadow]), child: Material(color: Colors.transparent, child: InkWell(customBorder: const CircleBorder(), onTap: widget.controller.incrementTasbih, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${widget.controller.tasbihCount}', style: TextStyle(color: colors.onPrimary, fontWeight: FontWeight.w900, fontSize: 24)), Text('سبّح', style: TextStyle(color: colors.onPrimary, fontSize: 10))])))]))));
+        return Positioned(
+          bottom: bottom + 6,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                chip(text, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7)),
+                const SizedBox(height: 8),
+                GestureDetector(
+                  onTap: widget.controller.incrementTasbih,
+                  child: Container(
+                    width: 86,
+                    height: 86,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(colors: [accent, accent.withValues(alpha: 0.62)]),
+                      boxShadow: [shadow],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text('${widget.controller.tasbihCount}', style: TextStyle(color: colors.onPrimary, fontWeight: FontWeight.w900, fontSize: 24)),
+                        Text('سبّح', style: TextStyle(color: colors.onPrimary, fontSize: 10)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
       case 9:
         return Positioned(top: top + 8, left: 18, right: 18, child: tap(chip(Row(children: [Icon(Icons.graphic_eq_rounded, color: accent, size: 25), const SizedBox(width: 10), Expanded(child: text)]))));
       case 10:
@@ -316,13 +347,88 @@ class _SakinahFloatingIslandState extends State<SakinahFloatingIsland> {
       case 12:
         return Positioned(bottom: bottom + 15, left: 24, right: 24, child: Center(child: tap(chip(Column(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.cloud_rounded, color: accent), const SizedBox(height: 5), text]), radius: 26))));
       case 13:
-        return Positioned(bottom: bottom + 8, left: 18, right: 18, child: chip(Column(mainAxisSize: MainAxisSize.min, children: [text, const SizedBox(height: 10), Row(children: [Expanded(child: FilledButton.tonalIcon(onPressed: widget.controller.incrementTasbih, icon: const Icon(Icons.check_rounded, size: 15), label: const Text('سبّحت'))), const SizedBox(width: 8), Expanded(child: OutlinedButton.icon(onPressed: _copyDhikr, icon: const Icon(Icons.copy_rounded, size: 15), label: const Text('نسخ'))])]), radius: 20));
+        return Positioned(
+          bottom: bottom + 8,
+          left: 18,
+          right: 18,
+          child: chip(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                text,
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: widget.controller.incrementTasbih,
+                        icon: const Icon(Icons.check_rounded, size: 15),
+                        label: const Text('سبّحت'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _copyDhikr,
+                        icon: const Icon(Icons.copy_rounded, size: 15),
+                        label: const Text('نسخ'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            radius: 20,
+          ),
+        );
       case 14:
         return Positioned(top: MediaQuery.sizeOf(context).height * 0.34, left: 24, right: 24, child: Center(child: tap(AnimatedContainer(duration: const Duration(milliseconds: 800), padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: accent.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.2), blurRadius: 34)]), child: text))));
       case 15:
-        return Positioned(top: MediaQuery.sizeOf(context).height * 0.38, left: 22, right: 22, child: Center(child: tap(Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.42), borderRadius: BorderRadius.circular(24)), child: Text(_dhikr, textAlign: TextAlign.center, style: TextStyle(color: const Color(0xFF9BE7D9), fontSize: 17, fontWeight: FontWeight.w700, shadows: [Shadow(color: accent.withValues(alpha: 0.4), blurRadius: 16)])))));
+        return Positioned(
+          top: MediaQuery.sizeOf(context).height * 0.38,
+          left: 22,
+          right: 22,
+          child: Center(
+            child: tap(
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.42),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Text(
+                  _dhikr,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: const Color(0xFF9BE7D9),
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    shadows: [Shadow(color: accent.withValues(alpha: 0.4), blurRadius: 16)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
       case 16:
-        return Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(border: Border.all(color: accent.withValues(alpha: 0.7), width: 3), borderRadius: BorderRadius.circular(28), boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.14), blurRadius: 18)]), child: Align(alignment: Alignment.topCenter, child: Padding(padding: EdgeInsets.only(top: top + 8), child: chip(text, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6))))));
+        return Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: accent.withValues(alpha: 0.7), width: 3),
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.14), blurRadius: 18)],
+              ),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Padding(
+                  padding: EdgeInsets.only(top: top + 8),
+                  child: chip(text, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
+                ),
+              ),
+            ),
+          ),
+        );
       case 17:
         return Positioned(top: top + 2, right: 84, child: tap(SizedBox(width: 190, child: Text('• $_dhikr', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: accent, fontSize: 9, fontWeight: FontWeight.w700)))));
       case 18:
@@ -342,7 +448,41 @@ class _SakinahFloatingIslandState extends State<SakinahFloatingIsland> {
       case 25:
         return Positioned(top: top, left: 0, right: 0, child: IgnorePointer(child: Column(mainAxisSize: MainAxisSize.min, children: [Container(height: 2, decoration: BoxDecoration(gradient: LinearGradient(colors: [accent.withValues(alpha: 0.15), accent, accent.withValues(alpha: 0.15)]), boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.5), blurRadius: 10)])), const SizedBox(height: 7), chip(text, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), radius: 12)])));
       case 26:
-        return Positioned(bottom: bottom + 12, left: 12, right: 12, child: tap(chip(Column(mainAxisSize: MainAxisSize.min, children: [text, const SizedBox(height: 8), SizedBox(height: 24, child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, crossAxisAlignment: CrossAxisAlignment.center, children: List.generate(17, (i) => Container(width: 3, height: 5 + (math.sin(i * 0.7).abs() * 18), decoration: BoxDecoration(color: accent.withValues(alpha: 0.45 + (i % 3) * 0.15), borderRadius: BorderRadius.circular(5)))))]), radius: 18))));
+        return Positioned(
+          bottom: bottom + 12,
+          left: 12,
+          right: 12,
+          child: tap(
+            chip(
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  text,
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 24,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: List.generate(
+                        17,
+                        (i) => Container(
+                          width: 3,
+                          height: 5 + (math.sin(i * 0.7).abs() * 18),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.45 + (i % 3) * 0.15),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              radius: 18,
+            ),
+          ),
+        );
       case 27:
         return Positioned(top: MediaQuery.sizeOf(context).height * 0.38, left: 28, right: 28, child: Center(child: tap(Transform.rotate(angle: -0.025, child: chip(Column(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.auto_awesome_rounded, color: accent, size: 24), const SizedBox(height: 8), text, const SizedBox(height: 8), Container(width: 54, height: 2, decoration: BoxDecoration(gradient: LinearGradient(colors: [accent.withValues(alpha: 0.1), accent, accent.withValues(alpha: 0.1)])))]), padding: const EdgeInsets.all(22), radius: 25)))));
       case 28:
