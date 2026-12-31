@@ -107,12 +107,18 @@ class _ZadScreenState extends State<ZadScreen> {
       'حيرة' => [(42, 10), (65, 2), (2, 216)],
       _ => [(13, 28), (94, 5), (2, 286)],
     };
+    final availableSurahs = widget.controller.surahs;
+    if (availableSurahs.isEmpty) return const [];
     return references.map((reference) {
-      final surah = widget.controller.surahs.firstWhere(
+      // The first frame may render before the complete asset finishes loading.
+      // Keep Zad usable during that brief interval, then use the curated references.
+      final surah = availableSurahs.firstWhere(
         (item) => item.number == reference.$1,
+        orElse: () => availableSurahs.first,
       );
       final ayah = surah.ayahs.firstWhere(
         (item) => item.ayahNumber == reference.$2,
+        orElse: () => surah.ayahs.first,
       );
       return (surah: surah, ayah: ayah);
     }).toList(growable: false);
