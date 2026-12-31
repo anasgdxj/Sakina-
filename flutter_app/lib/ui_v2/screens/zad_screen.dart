@@ -85,7 +85,7 @@ class _ZadScreenState extends State<ZadScreen> {
     for (final s in widget.controller.surahs) {
       for (final a in s.ayahs) {
         final haystack = _stripDiacritics(
-          '${s.nameAr} ${a.uthmaniText} ${a.tafsirAr} ${a.translationEn}',
+          '${s.nameAr} ${a.uthmaniText} ${a.tafsirAr} ${a.translationEn} ${a.translationTr}',
         );
         if (haystack.contains(q)) {
           hits.add((surah: s, ayah: a));
@@ -426,7 +426,15 @@ class _ZadScreenState extends State<ZadScreen> {
                         children: [
                           for (final m in _moods) ...[
                             SakinahPressScale(
-                              onTap: () => setState(() => _selectedMood = m.id),
+                              onTap: () {
+                                setState(() => _selectedMood = m.id);
+                                final references = _moodVerses(m.id)
+                                    .map((item) => item.surah.number)
+                                    .toSet();
+                                for (final number in references) {
+                                  unawaited(widget.controller.ensureSurahDetails(number));
+                                }
+                              },
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 14, vertical: 8),

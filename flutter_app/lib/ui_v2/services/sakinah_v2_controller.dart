@@ -438,6 +438,8 @@ class SakinahV2Controller extends ChangeNotifier {
     }
   }
 
+  Future<void> ensureSurahDetails(int surahNumber) => _loadNativeSurahDetails(surahNumber);
+
   Future<void> _syncNativePreferences() async {
     await AndroidNativeBridge.syncNativePreferences(
       languageCode: lang,
