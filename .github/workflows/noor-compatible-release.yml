@@ -99,13 +99,13 @@ jobs:
             exit 1
           }
           "$ANDROID_HOME/build-tools/$(basename "$(dirname "$SDK_APKSIGNER")")/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='24'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "package: name='com.aistudio.nooralabad.qmrkzt' versionCode='78'" "$RUNNER_TEMP/apk-badging.txt"
           echo "APK package, versionCode and signing certificate verified."
 
       - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
-          name: noor-alabad-release-v2.0.0-24
+          name: sakinah-release-v2.1.30-78
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
