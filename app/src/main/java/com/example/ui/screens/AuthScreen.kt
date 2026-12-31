@@ -1,6 +1,6 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,18 +14,20 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,26 +38,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
-import com.example.R
 import com.example.core.firebase.attemptAutoSignIn
 import com.example.core.firebase.onGoogleSignInClicked
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalStrings
-import com.example.ui.components.LiquidGlassBackground
-import com.example.ui.components.LiquidGlassCard
-import com.example.ui.components.LiquidGlassPill
-import com.example.ui.theme.EmeraldVoid
-import com.example.ui.theme.GoldLuminous
-import com.example.ui.theme.LocalSakeenahGlass
-import com.example.ui.theme.SemanticError
+import kotlinx.coroutines.launch
 
 @Composable
 fun AuthScreen(
@@ -67,7 +62,6 @@ fun AuthScreen(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val strings = LocalStrings.current
-    val glass = LocalSakeenahGlass.current
 
     var isLoading by remember { mutableStateOf(false) }
     var isAutoChecking by remember { mutableStateOf(true) }
@@ -88,170 +82,182 @@ fun AuthScreen(
         )
     }
 
-    LiquidGlassBackground {
-        Box(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF102A25),
+                        Color(0xFF173A32),
+                        Color(0xFF0D211E)
+                    )
+                )
+            )
+            .safeDrawingPadding()
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .padding(24.dp),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .widthIn(max = 440.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 520.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AppLanguage.entries.forEach { lang ->
-                        LiquidGlassPill(
-                            text = lang.nativeName,
-                            selected = selectedLanguage == lang,
-                            onClick = { onLanguageSelected(lang) }
-                        )
-                    }
-                }
-
-                LiquidGlassCard(
-                    isGoldAccented = true,
-                    contentPadding = 22.dp
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                AppLanguage.entries.forEach { lang ->
+                    TextButton(
+                        onClick = { onLanguageSelected(lang) },
+                        enabled = !isLoading && !isAutoChecking
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_hero_sanctuary),
-                            contentDescription = strings.appName,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(168.dp)
-                                .clip(RoundedCornerShape(18.dp)),
-                            contentScale = ContentScale.Crop
-                        )
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Mosque,
-                                contentDescription = null,
-                                tint = GoldLuminous,
-                                modifier = Modifier.size(28.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = strings.appName,
-                                style = MaterialTheme.typography.displayMedium,
-                                color = glass.accentGold,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
                         Text(
-                            text = strings.authTitle,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = glass.textPrimary,
-                            textAlign = TextAlign.Center
+                            text = lang.nativeName,
+                            color = if (selectedLanguage == lang) Color(0xFFF1D69B)
+                            else Color(0xFFB8C9C1),
+                            fontWeight = if (selectedLanguage == lang) FontWeight.Bold
+                            else FontWeight.Normal
                         )
-
-                        Text(
-                            text = strings.authSubtitle,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = glass.textSecondary,
-                            textAlign = TextAlign.Center
-                        )
-
-                        if (errorMessage != null) {
-                            Text(
-                                text = errorMessage!!,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = SemanticError,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-
-                        Button(
-                            onClick = {
-                                errorMessage = null
-                                isLoading = true
-                                onGoogleSignInClicked(
-                                    context = context,
-                                    credentialManager = credentialManager,
-                                    onAuthSuccess = {
-                                        isLoading = false
-                                        onAuthSuccess()
-                                    },
-                                    onAuthError = { msg ->
-                                        isLoading = false
-                                        errorMessage = msg
-                                    },
-                                    scope = scope,
-                                    onAuthCancelled = {
-                                        isLoading = false
-                                        errorMessage = "تم إلغاء تسجيل الدخول أو لم تُعِد Google بيانات الحساب. حاول مرة أخرى، وإذا تكرر الأمر أرسل هذه الرسالة."
-                                    }
-                                )
-                            },
-                            enabled = !isLoading && !isAutoChecking,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = GoldLuminous,
-                                contentColor = EmeraldVoid
-                            ),
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp)
-                                .minimumInteractiveComponentSize()
-                                .testTag("google_sign_in_button")
-                        ) {
-                            if (isLoading || isAutoChecking) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(22.dp),
-                                    color = EmeraldVoid,
-                                    strokeWidth = 2.5.dp
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Text(
-                                    text = strings.signInWithGoogle,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Lock,
-                                contentDescription = null,
-                                tint = glass.textMuted,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = strings.authPrivacyNote,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = glass.textMuted,
-                                textAlign = TextAlign.Center
-                            )
-                        }
                     }
                 }
             }
+
+            Surface(
+                modifier = Modifier.size(76.dp),
+                shape = CircleShape,
+                color = Color(0x24F1D69B)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = Color(0xFFF1D69B),
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = strings.appName,
+                    style = MaterialTheme.typography.displaySmall,
+                    color = Color(0xFFF7F2E7),
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = strings.authTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color(0xFFF1D69B),
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = strings.authSubtitle,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color(0xFFD1DED7),
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = Color(0xFFF7F4EC)
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    if (errorMessage != null) {
+                        Text(
+                            text = errorMessage.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFFB3261E),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            errorMessage = null
+                            isLoading = true
+                            onGoogleSignInClicked(
+                                context = context,
+                                credentialManager = credentialManager,
+                                onAuthSuccess = {
+                                    isLoading = false
+                                    onAuthSuccess()
+                                },
+                                onAuthError = { message ->
+                                    isLoading = false
+                                    errorMessage = message
+                                },
+                                scope = scope,
+                                onAuthCancelled = {
+                                    isLoading = false
+                                    errorMessage = "تم إلغاء تسجيل الدخول أو لم تُعِد Google بيانات الحساب. حاول مرة أخرى."
+                                }
+                            )
+                        },
+                        enabled = !isLoading && !isAutoChecking,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .testTag("google_sign_in_button"),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF173A32),
+                            contentColor = Color(0xFFF7F4EC)
+                        )
+                    ) {
+                        if (isLoading || isAutoChecking) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                color = Color(0xFFF1D69B),
+                                strokeWidth = 2.5.dp
+                            )
+                        } else {
+                            Text(
+                                text = strings.signInWithGoogle,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = null,
+                            tint = Color(0xFF62766C),
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = strings.authPrivacyNote,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFF62766C),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = "مساحة هادئة لعبادتك ويومك",
+                style = MaterialTheme.typography.labelLarge,
+                color = Color(0xFFB8C9C1),
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

@@ -27,7 +27,16 @@ data class LocalUiPrefs(
     val showHomeHabitsCard: Boolean = true,
     val fridayReminderEnabled: Boolean = true,
     val localLanguageFallback: String = "ar",
-    val localThemeFallback: String = "dark"
+    val localThemeFallback: String = "dark",
+    val guestCityName: String? = null,
+    val guestLatitude: Double? = null,
+    val guestLongitude: Double? = null,
+    val guestCalculationMethod: String = "UMM_AL_QURA",
+    val guestDailyQuranGoalPages: Long = 4L,
+    val guestLastReadSurah: Long = 1L,
+    val guestLastReadAyah: Long = 1L,
+    val guestTasbihTotalCount: Long = 0L,
+    val guestNotificationsEnabled: Boolean = true
 )
 
 class LocalPreferencesDataStore(private val context: Context) {
@@ -43,6 +52,15 @@ class LocalPreferencesDataStore(private val context: Context) {
         val FRIDAY_REMINDER = booleanPreferencesKey("friday_reminder")
         val LOCAL_LANGUAGE = stringPreferencesKey("local_language")
         val LOCAL_THEME = stringPreferencesKey("local_theme")
+        val GUEST_CITY_NAME = stringPreferencesKey("guest_city_name")
+        val GUEST_LATITUDE = stringPreferencesKey("guest_latitude")
+        val GUEST_LONGITUDE = stringPreferencesKey("guest_longitude")
+        val GUEST_CALCULATION_METHOD = stringPreferencesKey("guest_calculation_method")
+        val GUEST_DAILY_QURAN_GOAL_PAGES = stringPreferencesKey("guest_daily_quran_goal_pages")
+        val GUEST_LAST_READ_SURAH = stringPreferencesKey("guest_last_read_surah")
+        val GUEST_LAST_READ_AYAH = stringPreferencesKey("guest_last_read_ayah")
+        val GUEST_TASBIH_TOTAL_COUNT = stringPreferencesKey("guest_tasbih_total_count")
+        val GUEST_NOTIFICATIONS_ENABLED = booleanPreferencesKey("guest_notifications_enabled")
         val LEGACY_NOOR_IMPORTED = booleanPreferencesKey("legacy_noor_imported_v1")
     }
 
@@ -62,7 +80,16 @@ class LocalPreferencesDataStore(private val context: Context) {
             showHomeHabitsCard = prefs[Keys.HOME_HABITS] ?: true,
             fridayReminderEnabled = prefs[Keys.FRIDAY_REMINDER] ?: true,
             localLanguageFallback = prefs[Keys.LOCAL_LANGUAGE] ?: "ar",
-            localThemeFallback = prefs[Keys.LOCAL_THEME] ?: "dark"
+            localThemeFallback = prefs[Keys.LOCAL_THEME] ?: "dark",
+            guestCityName = prefs[Keys.GUEST_CITY_NAME],
+            guestLatitude = prefs[Keys.GUEST_LATITUDE]?.toDoubleOrNull(),
+            guestLongitude = prefs[Keys.GUEST_LONGITUDE]?.toDoubleOrNull(),
+            guestCalculationMethod = prefs[Keys.GUEST_CALCULATION_METHOD] ?: "UMM_AL_QURA",
+            guestDailyQuranGoalPages = prefs[Keys.GUEST_DAILY_QURAN_GOAL_PAGES]?.toLongOrNull() ?: 4L,
+            guestLastReadSurah = prefs[Keys.GUEST_LAST_READ_SURAH]?.toLongOrNull() ?: 1L,
+            guestLastReadAyah = prefs[Keys.GUEST_LAST_READ_AYAH]?.toLongOrNull() ?: 1L,
+            guestTasbihTotalCount = prefs[Keys.GUEST_TASBIH_TOTAL_COUNT]?.toLongOrNull() ?: 0L,
+            guestNotificationsEnabled = prefs[Keys.GUEST_NOTIFICATIONS_ENABLED] ?: true
         )
     }
 
@@ -101,6 +128,44 @@ class LocalPreferencesDataStore(private val context: Context) {
         context.sakeenahDataStore.edit {
             it[Keys.LOCAL_LANGUAGE] = language
             it[Keys.LOCAL_THEME] = themeMode
+        }
+    }
+
+    suspend fun updateGuestProfileFields(
+        cityName: String? = null,
+        latitude: Double? = null,
+        longitude: Double? = null,
+        calculationMethod: String? = null,
+        dailyQuranGoalPages: Long? = null,
+        lastReadSurah: Long? = null,
+        lastReadAyah: Long? = null,
+        tasbihTotalCount: Long? = null,
+        notificationsEnabled: Boolean? = null
+    ) {
+        context.sakeenahDataStore.edit { prefs ->
+            cityName?.let { prefs[Keys.GUEST_CITY_NAME] = it }
+            latitude?.takeIf { it.isFinite() && it in -90.0..90.0 }?.let {
+                prefs[Keys.GUEST_LATITUDE] = it.toString()
+            }
+            longitude?.takeIf { it.isFinite() && it in -180.0..180.0 }?.let {
+                prefs[Keys.GUEST_LONGITUDE] = it.toString()
+            }
+            calculationMethod?.takeIf { it.isNotBlank() }?.let {
+                prefs[Keys.GUEST_CALCULATION_METHOD] = it
+            }
+            dailyQuranGoalPages?.coerceIn(1L, 40L)?.let {
+                prefs[Keys.GUEST_DAILY_QURAN_GOAL_PAGES] = it.toString()
+            }
+            lastReadSurah?.coerceIn(1L, 114L)?.let {
+                prefs[Keys.GUEST_LAST_READ_SURAH] = it.toString()
+            }
+            lastReadAyah?.coerceAtLeast(1L)?.let {
+                prefs[Keys.GUEST_LAST_READ_AYAH] = it.toString()
+            }
+            tasbihTotalCount?.coerceAtLeast(0L)?.let {
+                prefs[Keys.GUEST_TASBIH_TOTAL_COUNT] = it.toString()
+            }
+            notificationsEnabled?.let { prefs[Keys.GUEST_NOTIFICATIONS_ENABLED] = it }
         }
     }
 
