@@ -1,4 +1,5 @@
 name: Sakinah UI v2 validation
+run-name: Sakinah UI v2 validation (${{ github.ref_name }})
 
 on:
   push:
