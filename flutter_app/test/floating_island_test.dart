@@ -38,6 +38,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('sakinah-style-30')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sakinah-island-controls')));
+    await tester.pumpAndSettle();
 
     expect(find.text('30/30'), findsOneWidget);
     controller.dispose();
