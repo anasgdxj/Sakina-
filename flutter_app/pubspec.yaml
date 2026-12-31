@@ -22,6 +22,15 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/quran/kfgqpc_hafs_v30.json
+  fonts:
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/fonts/ibm_plex_sans_arabic.ttf
+    - family: KFGQPC Hafs V30
+      fonts:
+        - asset: assets/fonts/KFGQPC-Hafs-V30.ttf
   module:
     androidX: true
     androidPackage: com.aistudio.sakeenah.flutter
