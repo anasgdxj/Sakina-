@@ -10,7 +10,6 @@ import 'screens/zad_screen.dart';
 import 'services/sakinah_v2_controller.dart';
 import 'theme/sakinah_tokens.dart';
 import 'widgets/sakinah_nav_bar.dart';
-import 'widgets/sakinah_floating_island.dart';
 
 class SakinahV2Shell extends StatefulWidget {
   final SakinahV2Controller controller;
@@ -84,9 +83,6 @@ class SakinahV2ShellState extends State<SakinahV2Shell> {
                 ),
               ],
             ),
-          ),
-          Positioned.fill(
-            child: SakinahFloatingIsland(controller: widget.controller),
           ),
         ],
       ),

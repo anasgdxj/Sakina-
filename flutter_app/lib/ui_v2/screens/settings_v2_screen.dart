@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/bridge/android_native_bridge.dart';
+import 'floating_dhikr_settings_screen.dart';
 
 import '../services/sakinah_v2_controller.dart';
 import '../theme/sakinah_tokens.dart';
@@ -117,65 +118,21 @@ class SettingsV2Screen extends StatelessWidget {
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   SakinahInsetGroup(
-                    header: isAr ? 'الجزيرة العائمة' : 'Floating Dhikr Island',
+                    header: isAr ? 'الأذكار العائمة' : 'Floating Dhikr',
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              isAr
-                                  ? 'تظهر الجزيرة فوق التطبيقات الأخرى بعد موافقتك من إعدادات أندرويد. يمكنك سحبها لتغيير مكانها والضغط عليها لتبديل الذكر.'
-                                  : 'Show the dhikr pill above other apps after granting Android special access. Drag it to reposition and tap to change the dhikr.',
-                              style: SakinahType.ui(size: 12, color: palette.textSecondary, height: 1.55),
-                            ),
-                            const SizedBox(height: 12),
-                            FilledButton.icon(
-                              onPressed: () async {
-                                final granted = await AndroidNativeBridge.isFloatingIslandPermissionGranted();
-                                if (!granted) {
-                                  await AndroidNativeBridge.requestFloatingIslandPermission();
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(isAr
-                                          ? 'فعّل «الظهور فوق التطبيقات الأخرى» لسكينة، ثم ارجع واضغط تفعيل مرة أخرى.'
-                                          : 'Allow display over other apps for Sakinah, return here, then tap Enable again.'),
-                                    ),
-                                  );
-                                  return;
-                                }
-                                final started = await AndroidNativeBridge.startFloatingIsland();
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(started
-                                        ? (isAr ? 'الجزيرة العائمة تعمل الآن فوق التطبيقات.' : 'The floating island is now active above apps.')
-                                        : (isAr ? 'تعذر تشغيل الجزيرة العائمة.' : 'Could not start the floating island.')),
-                                  ),
-                                );
-                              },
-                              icon: const Icon(CupertinoIcons.rectangle_on_rectangle),
-                              label: Text(isAr ? 'تفعيل فوق التطبيقات' : 'Enable over apps'),
-                            ),
-                            const SizedBox(height: 8),
-                            OutlinedButton.icon(
-                              onPressed: () async {
-                                final stopped = await AndroidNativeBridge.stopFloatingIsland();
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(stopped
-                                        ? (isAr ? 'تم إيقاف الجزيرة العائمة.' : 'Floating island stopped.')
-                                        : (isAr ? 'الجزيرة العائمة متوقفة بالفعل.' : 'Floating island is already stopped.')),
-                                  ),
-                                );
-                              },
-                              icon: const Icon(CupertinoIcons.stop_circle),
-                              label: Text(isAr ? 'إيقاف الجزيرة العائمة' : 'Stop floating island'),
-                            ),
-                          ],
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(CupertinoIcons.sparkles, color: palette.accent),
+                          title: Text(isAr ? 'مركز الأذكار العائمة' : 'Floating Dhikr Center',
+                            style: SakinahType.ui(size: 14, weight: FontWeight.w700, color: palette.textPrimary)),
+                          subtitle: Text(isAr ? 'النمط والمدة والفاصل والغفوة وصلاحية النظام' : 'Style, duration, interval, snooze and system permission',
+                            style: SakinahType.ui(size: 11, color: palette.textSecondary)),
+                          trailing: Icon(CupertinoIcons.chevron_left, color: palette.textSecondary, size: 17),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => const FloatingDhikrSettingsScreen(),
+                          )),
                         ),
                       ),
                     ],
