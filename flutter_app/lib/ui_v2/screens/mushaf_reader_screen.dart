@@ -393,6 +393,15 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                           height: 2.25,
                         ),
                         children: [
+                          if (surah.number != 1 && surah.number != 9)
+                            TextSpan(
+                              text: 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ\\n\\n',
+                              style: SakinahType.quran(
+                                size: widget.controller.readerFontSize,
+                                color: palette.accent,
+                                height: 2.25,
+                              ),
+                            ),
                           for (final ayah in surah.ayahs) ...[
                             TextSpan(
                               text: '${ayah.uthmaniText} ',
