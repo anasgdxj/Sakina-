@@ -121,11 +121,12 @@ void main() {
     await tester.tap(find.text('المصحف'));
     await tester.pumpAndSettle();
     expect(find.text('سورة الفاتحة'), findsWidgets);
+    final expectedFirstAyah = (await FullQuranCorpus.load()).first.ayahs.first.uthmaniText;
     final mushafParagraph = tester
         .widgetList<RichText>(find.byType(RichText))
         .map((widget) => widget.text.toPlainText())
-        .firstWhere((text) => text.contains('بِسۡمِ'));
-    expect(mushafParagraph, contains('بِسۡمِ'));
+        .firstWhere((text) => text.contains(expectedFirstAyah));
+    expect(mushafParagraph, contains(expectedFirstAyah));
     expect(mushafParagraph, contains('ٱلۡحَمۡدُ'));
     expect(mushafParagraph, isNot(contains('\\n')));
 
