@@ -28,7 +28,17 @@ void main() {
 
     expect(find.text('30 نمطاً • جميعها مجانية'), findsOneWidget);
     expect(find.text('الكلاسيكية • 15 نمطاً'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('الذكية • 10 أنماط'),
+      360,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('الذكية • 10 أنماط'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('الابتكارية • 5 أنماط'),
+      360,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('الابتكارية • 5 أنماط'), findsOneWidget);
 
     await tester.scrollUntilVisible(
