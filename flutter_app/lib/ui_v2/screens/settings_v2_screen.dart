@@ -1,16 +1,17 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/bridge/android_native_bridge.dart';
 import '../services/sakinah_v2_controller.dart';
 import '../theme/sakinah_tokens.dart';
 
 class SettingsV2Screen extends StatelessWidget {
   final SakinahV2Controller controller;
+  final VoidCallback onOpenZad;
 
   const SettingsV2Screen({
     super.key,
     required this.controller,
+    required this.onOpenZad,
   });
 
   static const Map<String, String> _methodLabelsAr = {
@@ -408,12 +409,14 @@ class SettingsV2Screen extends StatelessWidget {
                   ),
                   const SizedBox(height: 22),
                   SakinahInsetGroup(
-                    header: isAr ? 'المزيد من المزايا' : 'More features',
+                    header: isAr ? 'مركز الأدوات' : 'Tools Center',
                     children: [
                       SakinahPressScale(
                         onTap: () async {
                           await controller.syncNativeState();
-                          await AndroidNativeBridge.openNativeExperience();
+                          if (!context.mounted) return;
+                          Navigator.of(context).pop();
+                          onOpenZad();
                         },
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -426,12 +429,12 @@ class SettingsV2Screen extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      isAr ? 'الميزات الإضافية' : 'Additional features',
+                                      isAr ? 'الأذكار والحفظ والمواقيت' : 'Adhkar, Review & Prayer',
                                       style: SakinahType.ui(size: 14.5, weight: FontWeight.w700, color: palette.textPrimary),
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
-                                      isAr ? 'افتح أدوات التطبيق الأصلية دون فقدان هذه الشاشة' : 'Open the retained native tools without losing this screen',
+                                      isAr ? 'انتقل إلى أدوات سكينة داخل التطبيق' : 'Open Sakinah tools without leaving the app',
                                       style: SakinahType.ui(size: 12, color: palette.textSecondary),
                                     ),
                                   ],
