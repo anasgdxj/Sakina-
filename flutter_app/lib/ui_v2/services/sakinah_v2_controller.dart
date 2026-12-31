@@ -96,7 +96,7 @@ class SakinahV2Controller extends ChangeNotifier {
   String _prayerMethodId = 'UMM_AL_QURA';
   bool _isDeviceLocation = false;
   bool _isLocating = false;
-  bool _notificationsEnabled = true;
+  bool _notificationsEnabled = false;
   bool _notifPermGranted = false;
   bool _locPermGranted = false;
   double _qiblaAzimuth = 0;
@@ -377,6 +377,22 @@ class SakinahV2Controller extends ChangeNotifier {
     } catch (_) {}
 
     await refreshPermissions(requestNotifications: false);
+    if (_notificationsEnabled) {
+      if (_notifPermGranted) {
+        await AndroidNativeBridge.schedulePrayerReminders(
+          latitude: _latitude,
+          longitude: _longitude,
+          methodId: _prayerMethodId,
+          languageCode: lang,
+          enabled: true,
+        );
+      } else {
+        _notificationsEnabled = false;
+        final savedPrefs = await SharedPreferences.getInstance();
+        await savedPrefs.setBool(_kNotificationsEnabled, false);
+        await _syncNativePreferences();
+      }
+    }
     if (_locPermGranted) {
       await refreshLocation(requestPermission: false);
     }
@@ -754,6 +770,15 @@ class SakinahV2Controller extends ChangeNotifier {
       _isLocating = false;
       notifyListeners();
     }
+    if (_notificationsEnabled) {
+      await AndroidNativeBridge.schedulePrayerReminders(
+        latitude: _latitude,
+        longitude: _longitude,
+        methodId: _prayerMethodId,
+        languageCode: lang,
+        enabled: true,
+      );
+    }
   }
 
   Future<void> selectManualLocation({
@@ -819,13 +844,19 @@ class SakinahV2Controller extends ChangeNotifier {
       await prefs.setBool(_kNotificationsEnabled, _notificationsEnabled);
     } catch (_) {}
     await _syncNativePreferences();
-    await AndroidNativeBridge.schedulePrayerReminders(
+    final scheduled = await AndroidNativeBridge.schedulePrayerReminders(
       latitude: _latitude,
       longitude: _longitude,
       methodId: _prayerMethodId,
       languageCode: lang,
       enabled: _notificationsEnabled,
     );
+    if (_notificationsEnabled && !scheduled) {
+      _notificationsEnabled = false;
+      await prefs.setBool(_kNotificationsEnabled, false);
+      await _syncNativePreferences();
+      notifyListeners();
+    }
   }
 
   Future<void> playAyahAudio({
