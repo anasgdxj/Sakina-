@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -126,6 +127,10 @@ private data class NavDestinationItem(
 )
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_SHOW_NATIVE_UI = "com.aistudio.sakeenah.EXTRA_SHOW_NATIVE_UI"
+    }
+
     override fun onResume() {
         super.onResume()
         PrayerReminderScheduler.restoreFromSaved(this)
@@ -154,6 +159,12 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
 
             val currentUser = authUser
+            if (currentUser != null && !currentUser.isAnonymous && !intent.getBooleanExtra(EXTRA_SHOW_NATIVE_UI, false)) {
+                LaunchedEffect(currentUser.uid) {
+                    startActivity(Intent(this@MainActivity, SakeenahFlutterActivity::class.java))
+                    finish()
+                }
+            }
             if (currentUser == null || currentUser.isAnonymous) {
                 val preAuthLang = AppLanguage.fromCode(localPrefs.localLanguageFallback)
                 SakeenahTheme(themeMode = localPrefs.localThemeFallback) {
