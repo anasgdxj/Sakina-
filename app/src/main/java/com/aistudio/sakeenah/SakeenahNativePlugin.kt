@@ -418,6 +418,30 @@ class SakeenahNativePlugin :
                 result.success(null)
             }
 
+            "playQuranSurah" -> {
+                val surahNumber = call.argument<Int>("surahNumber") ?: 1
+                val requestedReciter = call.argument<String>("reciterArabicName")
+                val reciter = ReciterOption.entries.firstOrNull {
+                    it.arabicName == requestedReciter || it.id == requestedReciter
+                } ?: ReciterOption.ALAFASY
+                val rawAyahs = call.argument<List<Map<*, *>>>("ayahs").orEmpty()
+                val queue = rawAyahs.mapNotNull { item ->
+                    val ayahNumber = (item["ayahNumber"] as? Number)?.toInt()
+                    val audioUrl = item["audioUrl"] as? String
+                    if (ayahNumber != null && ayahNumber > 0 && !audioUrl.isNullOrBlank()) {
+                        ayahNumber to audioUrl
+                    } else null
+                }
+                if (surahNumber !in 1..114 || queue.isEmpty()) {
+                    result.error("INVALID_QURAN_QUEUE", "A valid surah and audio queue are required.", null)
+                } else {
+                    audioPlayer.setReciter(reciter)
+                    audioPlayer.setRepeatTarget(1)
+                    audioPlayer.playQueueFrom(surahNumber, queue, 0)
+                    result.success(null)
+                }
+            }
+
             "toggleQuranAudio" -> {
                 audioPlayer.togglePlayPause()
                 result.success(null)
