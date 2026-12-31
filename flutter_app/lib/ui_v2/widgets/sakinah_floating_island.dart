@@ -44,11 +44,14 @@ class _SakinahFloatingIslandState extends State<SakinahFloatingIsland> {
   static const _stylePreferenceKey = 'sakinah_floating_island_style_v1';
 
   static const List<String> _adhkar = [
-    'سبحان الله وبحمده',
-    'أستغفر الله العظيم',
+    'سبحان الله',
+    'الحمد لله',
+    'الله أكبر',
     'لا إله إلا الله',
-    'اللهم صل وسلم على نبينا محمد',
-    'الحمد لله رب العالمين',
+    'أستغفر الله',
+    'سبحان الله وبحمده',
+    'لا حول ولا قوة إلا بالله',
+    'اللهم صلِّ على محمد',
   ];
 
   static const List<_IslandStyle> _styles = [
