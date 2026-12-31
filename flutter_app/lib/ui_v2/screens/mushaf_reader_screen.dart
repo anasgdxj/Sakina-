@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/offline_corpus.dart';
 import '../services/sakinah_v2_controller.dart';
 import '../theme/sakinah_tokens.dart';
+import '../widgets/sakinah_modal_sheet.dart';
 
 class MushafReaderScreen extends StatefulWidget {
   final SakinahV2Controller controller;
@@ -40,9 +41,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     final palette = SakinahPalette.of(context);
     final isAr = widget.controller.isArabic;
 
-    showModalBottomSheet<void>(
+    SakinahModalSheet.show<void>(
       context: context,
-      backgroundColor: Colors.transparent,
       builder: (_) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: SakinahSurface(
@@ -145,10 +145,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     final isAr = widget.controller.isArabic;
     final noteController = TextEditingController();
 
-    showModalBottomSheet<void>(
+    SakinahModalSheet.show<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(
           left: 16,

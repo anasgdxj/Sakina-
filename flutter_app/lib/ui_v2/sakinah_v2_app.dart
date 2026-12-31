@@ -41,6 +41,17 @@ class _SakinahV2AppState extends State<SakinahV2App> {
       colorScheme: scheme,
       scaffoldBackgroundColor: palette.background,
       dividerColor: palette.divider,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: palette.surface,
+        modalBackgroundColor: palette.surface,
+        modalBarrierColor: Colors.black.withValues(alpha: 0.78),
+        surfaceTintColor: Colors.transparent,
+        elevation: 24,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        clipBehavior: Clip.antiAlias,
+      ),
       extensions: [palette],
     );
   }

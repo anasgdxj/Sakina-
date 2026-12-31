@@ -63,27 +63,35 @@ class TodayCanvasScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
               child: Row(
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isAr ? 'اليوم' : 'Today',
-                        style: SakinahType.ui(
-                          size: 30,
-                          weight: FontWeight.w800,
-                          color: palette.textPrimary,
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isAr ? 'اليوم' : 'Today',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: SakinahType.ui(
+                            size: 30,
+                            weight: FontWeight.w800,
+                            color: palette.textPrimary,
+                          ),
                         ),
-                      ),
-                      Text(
-                        isAr ? 'سَكِينَة · حضور يومي هادئ' : 'Sakinah · Daily Sanctuary',
-                        style: SakinahType.ui(
-                          size: 13,
-                          color: palette.textSecondary,
+                        Text(
+                          isAr ? 'سَكِينَة · حضور يومي هادئ' : 'Sakinah · Daily Sanctuary',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: SakinahType.ui(
+                            size: 13,
+                            color: palette.textSecondary,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 12),
                   SakinahPressScale(
                     onTap: onOpenSettings,
                     child: Container(

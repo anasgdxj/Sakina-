@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../core/bridge/android_native_bridge.dart';
 import '../../data/offline_corpus.dart';
 import '../theme/sakinah_tokens.dart';
+import 'sakinah_modal_sheet.dart';
 
 class ShareAyahSheet extends StatelessWidget {
   final OfflineSurah surah;
@@ -24,10 +25,8 @@ class ShareAyahSheet extends StatelessWidget {
     required OfflineAyah ayah,
     required String languageCode,
   }) {
-    return showModalBottomSheet<void>(
+    return SakinahModalSheet.show<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
       builder: (_) => ShareAyahSheet(
         surah: surah,
         ayah: ayah,

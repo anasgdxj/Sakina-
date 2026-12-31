@@ -139,4 +139,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('آية على مقاس يومك'), findsOneWidget);
   });
+  testWidgets('context reminder stays clear of the RTL day header on compact screens', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 740));
+    addTearDown(() async => tester.binding.setSurfaceSize(null));
+    SharedPreferences.setMockInitialValues({
+      'sakinah_floating_island_style_v1': 22,
+    });
+
+    final controller = SakinahV2Controller();
+    addTearDown(controller.dispose);
+    final palette = SakinahPalette.resolve(
+      mode: SakinahSurfaceMode.light,
+      isMishkat: false,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: [palette]),
+        home: SakinahV2Shell(
+          controller: controller,
+          onReplayIntroduction: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final header = tester.getRect(find.text('اليوم').first);
+    final reminder = tester.getRect(find.text('تذكير سياقي'));
+    expect(reminder.top, greaterThan(header.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('floating style picker blocks the background with an opaque modal', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 740));
+    addTearDown(() async => tester.binding.setSurfaceSize(null));
+    SharedPreferences.setMockInitialValues({
+      'sakinah_floating_island_style_v1': 22,
+    });
+
+    final controller = SakinahV2Controller();
+    addTearDown(controller.dispose);
+    final palette = SakinahPalette.resolve(
+      mode: SakinahSurfaceMode.light,
+      isMishkat: false,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: [palette]),
+        home: SakinahV2Shell(
+          controller: controller,
+          onReplayIntroduction: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('sakinah-island-controls')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sakinah-island-style-picker')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('أنماط الأذكار العائمة'), findsOneWidget);
+    final barriers = tester.widgetList<ModalBarrier>(find.byType(ModalBarrier)).toList();
+    expect(barriers, isNotEmpty);
+    expect(barriers.last.dismissible, isFalse);
+    expect(barriers.last.color!.opacity, greaterThanOrEqualTo(0.78));
+
+    final sheets = tester.widgetList<BottomSheet>(find.byType(BottomSheet)).toList();
+    expect(sheets, isNotEmpty);
+    expect(sheets.last.backgroundColor, palette.surface);
+    expect(tester.takeException(), isNull);
+  });
+
 }

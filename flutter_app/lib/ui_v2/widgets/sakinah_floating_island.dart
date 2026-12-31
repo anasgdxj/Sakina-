@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/sakinah_v2_controller.dart';
+import 'sakinah_modal_sheet.dart';
 
 class _IslandStyle {
   final int id;
@@ -132,19 +133,14 @@ class _SakinahFloatingIslandState extends State<SakinahFloatingIsland> {
   }
 
   void _openStylePicker() {
-    showModalBottomSheet<void>(
+    SakinahModalSheet.show<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
+      isDismissible: false,
+      enableDrag: false,
       builder: (sheetContext) {
         final colors = Theme.of(sheetContext).colorScheme;
-        return Container(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.82,
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
+        return SizedBox(
+          height: math.min(MediaQuery.sizeOf(sheetContext).height * 0.88, 760.0),
           child: Column(
             children: [
               const SizedBox(height: 10),
@@ -208,8 +204,18 @@ class _SakinahFloatingIslandState extends State<SakinahFloatingIsland> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text('${item.id}. ${item.name}', style: TextStyle(color: colors.onSurface, fontWeight: FontWeight.w700, fontSize: 12.5)),
-                                          Text('${item.englishName} • ${item.location}', style: TextStyle(color: colors.onSurface.withValues(alpha: 0.58), fontSize: 10.5)),
+                                          Text(
+                            '${item.id}. ${item.name}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: colors.onSurface, fontWeight: FontWeight.w700, fontSize: 12.5),
+                          ),
+                                          Text(
+                            '${item.englishName} • ${item.location}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: colors.onSurface.withValues(alpha: 0.58), fontSize: 10.5),
+                          ),
                                         ],
                                       ),
                                     ),
@@ -247,7 +253,7 @@ class _SakinahFloatingIslandState extends State<SakinahFloatingIsland> {
           children: [
             _buildSelectedStyle(context, colors),
             Positioned(
-              top: MediaQuery.paddingOf(context).top + 6,
+              bottom: MediaQuery.paddingOf(context).bottom + 8,
               right: 12,
               child: Material(
                 color: colors.surface.withValues(alpha: 0.86),
@@ -443,7 +449,31 @@ class _SakinahFloatingIslandState extends State<SakinahFloatingIsland> {
       case 21:
         return Positioned(bottom: MediaQuery.paddingOf(context).bottom + 6, left: 0, right: 0, child: Center(child: tap(Column(mainAxisSize: MainAxisSize.min, children: [Container(width: 128, height: 3, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(9), boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.7), blurRadius: 12)])), const SizedBox(height: 5), SizedBox(width: 260, child: Text(_dhikr, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: accent, fontSize: 9, fontWeight: FontWeight.w700)))]))));
       case 22:
-        return Positioned(top: top + 8, left: 28, right: 28, child: Center(child: tap(chip(Column(mainAxisSize: MainAxisSize.min, children: [Text('تذكير سياقي', style: TextStyle(color: accent, fontSize: 9, fontWeight: FontWeight.w800)), const SizedBox(height: 4), text]), radius: 18))));
+        return Positioned(
+          bottom: bottom + 96,
+          left: 28,
+          right: 28,
+          child: Center(
+            child: tap(
+              chip(
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'تذكير سياقي',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: accent, fontSize: 9, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    text,
+                  ],
+                ),
+                radius: 18,
+              ),
+            ),
+          ),
+        ),
       case 23:
         return Positioned(left: 0, top: MediaQuery.sizeOf(context).height * 0.5, child: tap(AnimatedContainer(duration: const Duration(milliseconds: 250), width: _orbExpanded ? 240 : 42, padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: darkGlass, borderRadius: const BorderRadius.horizontal(right: Radius.circular(24)), border: Border.all(color: accent.withValues(alpha: 0.25)), boxShadow: [shadow]), child: Row(mainAxisSize: MainAxisSize.min, children: [Container(width: 18, height: 18, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [accent, accent.withValues(alpha: 0.4)]))), if (_orbExpanded) ...[const SizedBox(width: 9), Flexible(child: text)]])), onTap: () => setState(() => _orbExpanded = !_orbExpanded)));
       case 24:

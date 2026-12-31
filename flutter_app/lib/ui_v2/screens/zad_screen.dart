@@ -8,6 +8,7 @@ import '../../core/bridge/android_native_bridge.dart';
 import '../../data/offline_corpus.dart';
 import '../services/sakinah_v2_controller.dart';
 import '../theme/sakinah_tokens.dart';
+import '../widgets/sakinah_modal_sheet.dart';
 
 class ZadScreen extends StatefulWidget {
   final SakinahV2Controller controller;
@@ -127,10 +128,8 @@ class _ZadScreenState extends State<ZadScreen> {
   void _openAdhkarSheet(BuildContext context) {
     final palette = SakinahPalette.of(context);
     final isAr = widget.controller.isArabic;
-    showModalBottomSheet<void>(
+    SakinahModalSheet.show<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
       builder: (_) => AnimatedBuilder(
         animation: widget.controller,
         builder: (ctx, _) => Padding(
@@ -228,9 +227,8 @@ class _ZadScreenState extends State<ZadScreen> {
     );
     var hideText = false;
 
-    showModalBottomSheet<void>(
+    SakinahModalSheet.show<void>(
       context: context,
-      backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

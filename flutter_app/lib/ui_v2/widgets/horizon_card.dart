@@ -77,15 +77,19 @@ class HorizonCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(
-                          prayerName,
-                          style: SakinahType.ui(
-                            size: 26,
-                            weight: FontWeight.w700,
-                            color: palette.textPrimary,
+                        Flexible(
+                          child: Text(
+                            prayerName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SakinahType.ui(
+                              size: 26,
+                              weight: FontWeight.w700,
+                              color: palette.textPrimary,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Text(
                           nextPrayer.formattedTime,
                           style: SakinahType.numeric(
@@ -179,23 +183,30 @@ class HorizonCard extends StatelessWidget {
               if (onTapLocation != null)
                 SakinahPressScale(
                   onTap: onTapLocation,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        CupertinoIcons.location,
-                        size: 13,
-                        color: palette.textSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        locationLabel.split('·').first.trim(),
-                        style: SakinahType.ui(
-                          size: 12,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 112),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          CupertinoIcons.location,
+                          size: 13,
                           color: palette.textSecondary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            locationLabel.split('·').first.trim(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SakinahType.ui(
+                              size: 12,
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],

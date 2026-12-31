@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../data/offline_corpus.dart';
 import '../services/sakinah_v2_controller.dart';
 import '../theme/sakinah_tokens.dart';
+import '../widgets/sakinah_modal_sheet.dart';
 
 class PrayerQiblaSheet extends StatelessWidget {
   final SakinahV2Controller controller;
@@ -16,10 +17,8 @@ class PrayerQiblaSheet extends StatelessWidget {
     BuildContext context, {
     required SakinahV2Controller controller,
   }) {
-    return showModalBottomSheet<void>(
+    return SakinahModalSheet.show<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
       builder: (_) => AnimatedBuilder(
         animation: controller,
         builder: (_, __) => PrayerQiblaSheet(controller: controller),
