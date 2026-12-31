@@ -1,4 +1,5 @@
 pluginManagement {
+  plugins { id("com.android.library") version "9.1.1" }
   repositories {
     google {
       content {
@@ -12,15 +13,23 @@ pluginManagement {
   }
 }
 
+plugins { id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0" }
 
 dependencyResolutionManagement {
-  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+  repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
   repositories {
     google()
     mavenCentral()
+    val flutterStorageUrl = System.getenv("FLUTTER_STORAGE_BASE_URL") ?: "https://storage.googleapis.com"
+    maven("$flutterStorageUrl/download.flutter.io")
   }
 }
 
 rootProject.name = "Sakeenah"
-
 include(":app")
+
+val flutterModuleInclude = File(settingsDir, "flutter_app/.android/include_flutter.groovy")
+check(flutterModuleInclude.isFile) {
+  "Flutter module metadata is missing. Run 'flutter pub get' in flutter_app before building Android."
+}
+apply(from = flutterModuleInclude)

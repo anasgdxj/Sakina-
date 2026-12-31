@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -75,7 +76,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.audio.QuranAudioPlayer
+import com.example.audio.QuranAudioPlayerRegistry
 import com.example.core.firebase.authStateFlow
 import com.example.core.firebase.configureAppCheck
 import com.example.core.i18n.AppLanguage
@@ -126,6 +127,10 @@ private data class NavDestinationItem(
 )
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_SHOW_NATIVE_UI = "com.aistudio.sakeenah.EXTRA_SHOW_NATIVE_UI"
+    }
+
     override fun onResume() {
         super.onResume()
         PrayerReminderScheduler.restoreFromSaved(this)
@@ -154,6 +159,12 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
 
             val currentUser = authUser
+            if (currentUser != null && !currentUser.isAnonymous && !intent.getBooleanExtra(EXTRA_SHOW_NATIVE_UI, false)) {
+                LaunchedEffect(currentUser.uid) {
+                    startActivity(Intent(this@MainActivity, SakeenahFlutterActivity::class.java))
+                    finish()
+                }
+            }
             if (currentUser == null || currentUser.isAnonymous) {
                 val preAuthLang = AppLanguage.fromCode(localPrefs.localLanguageFallback)
                 SakeenahTheme(themeMode = localPrefs.localThemeFallback) {
@@ -191,7 +202,7 @@ class MainActivity : ComponentActivity() {
                                     userSyncRepository = UserSyncRepository(appContext),
                                     assistantRepository = IslamicAssistantRepository(),
                                     localPrefs = localPrefsStore,
-                                    audioPlayer = QuranAudioPlayer(appContext)
+                                    audioPlayer = QuranAudioPlayerRegistry.get(appContext)
                                 )
                             }
                         }
