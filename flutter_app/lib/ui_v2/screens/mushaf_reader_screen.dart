@@ -374,6 +374,12 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                             color: palette.textSecondary,
                           ),
                         ),
+                        const SizedBox(height: 10),
+                        FilledButton.tonalIcon(
+                          onPressed: () => widget.controller.playSurahAudio(surah.number),
+                          icon: const Icon(CupertinoIcons.play_fill, size: 15),
+                          label: Text(isAr ? 'تشغيل السورة كاملة' : 'Play full surah'),
+                        ),
                       ],
                     ),
                   ),
