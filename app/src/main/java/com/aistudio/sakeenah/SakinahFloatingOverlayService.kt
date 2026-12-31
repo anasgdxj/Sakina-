@@ -43,10 +43,21 @@ class SakinahFloatingOverlayService : Service() {
     private var startY = 0
 
     private val adhkar = listOf(
-        "سُبْحَانَ اللَّهِ", "الْحَمْدُ لِلَّهِ", "اللَّهُ أَكْبَرُ",
-        "لَا إِلَهَ إِلَّا اللَّهُ", "أَسْتَغْفِرُ اللَّهَ",
-        "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
-        "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ"
+        "سُبْحَانَ اللَّهِ",
+        "الْحَمْدُ لِلَّهِ",
+        "اللَّهُ أَكْبَرُ",
+        "لَا إِلَهَ إِلَّا اللَّهُ",
+        "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
+        "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+        "سُبْحَانَ اللَّهِ الْعَظِيمِ",
+        "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
+        "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+        "رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا",
+        "حَسْبِيَ اللَّهُ وَنِعْمَ الْوَكِيلُ",
+        "اللَّهُمَّ اغْفِرْ لِي وَارْحَمْنِي",
+        "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
+        "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ",
+        "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ"
     )
 
     override fun onCreate() {
@@ -108,40 +119,40 @@ class SakinahFloatingOverlayService : Service() {
 
     private fun showOverlay() {
         if (overlay != null || hostVisible) return
-        val bg = when (styleId % 5) {
-            0 -> Color.rgb(24, 36, 40)
-            1 -> Color.rgb(28, 38, 55)
-            2 -> Color.rgb(39, 31, 48)
-            3 -> Color.rgb(31, 44, 36)
-            else -> Color.rgb(48, 37, 29)
-        }
-        val accent = when (styleId % 5) {
-            0 -> Color.rgb(196, 164, 111)
-            1 -> Color.rgb(140, 193, 225)
-            2 -> Color.rgb(200, 165, 226)
-            3 -> Color.rgb(157, 199, 147)
-            else -> Color.rgb(226, 183, 124)
-        }
+        val variant = styleId - 1
+        val backgrounds = intArrayOf(
+            Color.rgb(24, 36, 40), Color.rgb(28, 38, 55), Color.rgb(39, 31, 48),
+            Color.rgb(31, 44, 36), Color.rgb(48, 37, 29), Color.rgb(30, 47, 53)
+        )
+        val accents = intArrayOf(
+            Color.rgb(196, 164, 111), Color.rgb(140, 193, 225), Color.rgb(200, 165, 226),
+            Color.rgb(157, 199, 147), Color.rgb(226, 183, 124), Color.rgb(139, 194, 185)
+        )
+        val bg = backgrounds[variant % backgrounds.size]
+        val accent = accents[(variant * 5 + variant / 3) % accents.size]
+        val vertical = variant % 3 == 0 || variant % 7 == 4
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = if (vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(13), dp(9), dp(13), dp(9))
+            setPadding(dp(10 + variant % 7), dp(8 + variant % 5), dp(10 + variant % 7), dp(8 + variant % 5))
             background = GradientDrawable().apply {
-                cornerRadius = if (styleId % 3 == 0) dp(13).toFloat() else dp(26).toFloat()
+                cornerRadius = floatArrayOf(7f, 13f, 19f, 26f, 34f, 48f)[variant % 6] * resources.displayMetrics.density
                 setColor(bg)
-                setStroke(dp(1), accent)
+                setStroke(if (variant % 5 == 0) dp(2) else dp(1), accent)
             }
-            elevation = dp(12).toFloat()
+            elevation = dp(8 + variant % 12).toFloat()
         }
         val appIcon = ImageView(this).apply {
             setImageDrawable(packageManager.getApplicationIcon(packageName))
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
-        root.addView(appIcon, LinearLayout.LayoutParams(dp(24), dp(24)))
+        root.addView(appIcon, LinearLayout.LayoutParams(dp(20 + variant % 10), dp(20 + (variant * 3) % 10)).apply {
+            if (vertical) bottomMargin = dp(5) else marginEnd = dp(7)
+        })
         val text = TextView(this).apply {
             this.text = adhkar[dhikrIndex]
-            textSize = if (styleId % 4 == 0) 16f else 14f
+            textSize = 12.5f + (variant % 5)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             textDirection = View.TEXT_DIRECTION_RTL
@@ -149,15 +160,20 @@ class SakinahFloatingOverlayService : Service() {
             setPadding(dp(9), 0, 0, 0)
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
         }
-        root.addView(text, LinearLayout.LayoutParams(-2, -2))
+        root.addView(text, LinearLayout.LayoutParams(-2, -2).apply {
+            if (vertical) gravity = Gravity.CENTER
+        })
+        dhikrIndex = (dhikrIndex + 1) % adhkar.size
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else {
             @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
         }
-        val gravity = when (styleId % 4) {
-            0 -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            1 -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            2 -> Gravity.CENTER_VERTICAL or Gravity.END
-            else -> Gravity.CENTER_VERTICAL or Gravity.START
+        val gravity = when (variant % 6) {
+            0 -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            1 -> Gravity.CENTER_VERTICAL or Gravity.END
+            2 -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            3 -> Gravity.CENTER_VERTICAL or Gravity.START
+            4 -> Gravity.TOP or Gravity.END
+            else -> Gravity.BOTTOM or Gravity.START
         }
         val params = WindowManager.LayoutParams(
             -2, -2, type,
