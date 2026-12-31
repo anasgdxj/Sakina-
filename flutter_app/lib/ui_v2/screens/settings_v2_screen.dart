@@ -7,11 +7,13 @@ import '../theme/sakinah_tokens.dart';
 class SettingsV2Screen extends StatelessWidget {
   final SakinahV2Controller controller;
   final VoidCallback onOpenZad;
+  final VoidCallback onReplayIntroduction;
 
   const SettingsV2Screen({
     super.key,
     required this.controller,
     required this.onOpenZad,
+    required this.onReplayIntroduction,
   });
 
   static const Map<String, String> _methodLabelsAr = {
@@ -436,6 +438,51 @@ class SettingsV2Screen extends StatelessWidget {
                                     Text(
                                       isAr ? 'انتقل إلى أدوات سكينة داخل التطبيق' : 'Open Sakinah tools without leaving the app',
                                       style: SakinahType.ui(size: 12, color: palette.textSecondary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(CupertinoIcons.chevron_forward, size: 16, color: palette.textTertiary),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  SakinahInsetGroup(
+                    header: isAr ? 'عن سكينة' : 'About Sakinah',
+                    children: [
+                      SakinahPressScale(
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          onReplayIntroduction();
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                          child: Row(
+                            children: [
+                              Icon(CupertinoIcons.play_circle, size: 19, color: palette.accent),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      isAr ? 'إعادة التعريف بالتطبيق' : 'Replay app introduction',
+                                      style: SakinahType.ui(
+                                        size: 14.5,
+                                        weight: FontWeight.w700,
+                                        color: palette.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      isAr ? 'شاهد شاشتي التعريف من البداية' : 'View both introduction screens again',
+                                      style: SakinahType.ui(
+                                        size: 12,
+                                        color: palette.textSecondary,
+                                      ),
                                     ),
                                   ],
                                 ),
