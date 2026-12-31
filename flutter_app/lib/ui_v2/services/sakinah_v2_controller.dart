@@ -394,6 +394,13 @@ class SakinahV2Controller extends ChangeNotifier {
         final savedPrefs = await SharedPreferences.getInstance();
         await savedPrefs.setBool(_kNotificationsEnabled, false);
         await _syncNativePreferences();
+        await AndroidNativeBridge.schedulePrayerReminders(
+          latitude: _latitude,
+          longitude: _longitude,
+          methodId: _prayerMethodId,
+          languageCode: lang,
+          enabled: false,
+        );
       }
     }
   }
@@ -770,7 +777,7 @@ class SakinahV2Controller extends ChangeNotifier {
       _isLocating = false;
       notifyListeners();
     }
-    if (_notificationsEnabled) {
+    if (_notificationsEnabled && !_locationLabel.contains('مرجع احتياطي')) {
       await AndroidNativeBridge.schedulePrayerReminders(
         latitude: _latitude,
         longitude: _longitude,
