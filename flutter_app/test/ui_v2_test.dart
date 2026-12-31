@@ -119,7 +119,7 @@ void main() {
         .map((widget) => widget.text.toPlainText())
         .firstWhere((text) => text.contains('بِسۡمِ'));
     expect(mushafParagraph, contains('بِسۡمِ'));
-    expect(mushafParagraph, contains('الۡحَمۡدُ'));
+    expect(mushafParagraph, contains('ٱلۡحَمۡدُ'));
     expect(mushafParagraph, isNot(contains('\\n')));
 
     await tester.tap(find.text('وِردي'));
