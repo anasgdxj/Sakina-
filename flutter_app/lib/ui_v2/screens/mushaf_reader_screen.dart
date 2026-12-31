@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/offline_corpus.dart';
@@ -19,6 +20,16 @@ class MushafReaderScreen extends StatefulWidget {
 
 class _MushafReaderScreenState extends State<MushafReaderScreen> {
   bool _chromeVisible = true;
+  final Map<String, TapGestureRecognizer> _ayahRecognizers = {};
+
+  @override
+  void dispose() {
+    for (final recognizer in _ayahRecognizers.values) {
+      recognizer.dispose();
+    }
+    _ayahRecognizers.clear();
+    super.dispose();
+  }
 
   OfflineSurah get _currentSurah => widget.controller.surahs.firstWhere(
         (s) => s.number == widget.controller.selectedSurahNumber,
@@ -408,9 +419,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                 height: 2.25,
                               ),
                             ),
-                          for (final ayah in surah.ayahs) ...[
+                          for (final ayah in surah.ayahs)
                             TextSpan(
-                              text: '${ayah.uthmaniText} ',
+                              text: '${ayah.uthmaniText} ۝${_arabicIndic(ayah.ayahNumber)}  ',
                               style: SakinahType.quran(
                                 size: widget.controller.readerFontSize,
                                 color: widget.controller.isAudioPlaying &&
@@ -420,40 +431,16 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                                     : palette.textPrimary,
                                 height: 2.25,
                               ),
+                              recognizer: (_ayahRecognizers['${surah.number}:${ayah.ayahNumber}'] ??=
+                                  TapGestureRecognizer()
+                                    ..onTap = () {
+                                      widget.controller.recordReadingPosition(
+                                        surah.number,
+                                        ayah.ayahNumber,
+                                      );
+                                      _openAyahTafsirSheet(context, surah, ayah);
+                                    }),
                             ),
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.baseline,
-                              baseline: TextBaseline.alphabetic,
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => widget.controller.recordReadingPosition(
-                                  surah.number,
-                                  ayah.ayahNumber,
-                                ),
-                                onLongPress: () => _openAyahTafsirSheet(
-                                  context,
-                                  surah,
-                                  ayah,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                                  child: Text(
-                                    '۝${_arabicIndic(ayah.ayahNumber)}',
-                                    style: SakinahType.quran(
-                                      size: widget.controller.readerFontSize * 0.78,
-                                      color: widget.controller.isAudioPlaying &&
-                                              widget.controller.playingSurah == surah.number &&
-                                              widget.controller.playingAyah == ayah.ayahNumber
-                                          ? palette.accent
-                                          : palette.accent,
-                                      height: 2.25,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const TextSpan(text: '  '),
-                          ],
                         ],
                       ),
                     ),
