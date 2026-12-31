@@ -395,7 +395,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                         children: [
                           if (surah.number != 1 && surah.number != 9)
                             TextSpan(
-                              text: 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ\\n\\n',
+                              text: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\n\n',
                               style: SakinahType.quran(
                                 size: widget.controller.readerFontSize,
                                 color: palette.accent,
