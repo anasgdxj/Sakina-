@@ -114,6 +114,13 @@ void main() {
     await tester.tap(find.text('المصحف'));
     await tester.pumpAndSettle();
     expect(find.text('سورة الفاتحة'), findsWidgets);
+    final mushafParagraph = tester
+        .widgetList<RichText>(find.byType(RichText))
+        .map((widget) => widget.text.toPlainText())
+        .firstWhere((text) => text.contains('بِسۡمِ'));
+    expect(mushafParagraph, contains('بِسۡمِ'));
+    expect(mushafParagraph, contains('الۡحَمۡدُ'));
+    expect(mushafParagraph, isNot(contains('\\n')));
 
     await tester.tap(find.text('وِردي'));
     await tester.pumpAndSettle();
