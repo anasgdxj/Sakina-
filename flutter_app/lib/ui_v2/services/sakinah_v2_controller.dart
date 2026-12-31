@@ -119,6 +119,8 @@ class SakinahV2Controller extends ChangeNotifier {
   double _readerFontSize = 25.0;
   Set<String> _bookmarks = {};
   bool _isAudioPlaying = false;
+  bool _isAudioBuffering = false;
+  String? _audioErrorMessage;
   int _playingSurah = 0;
   int _playingAyah = 0;
 
@@ -165,6 +167,8 @@ class SakinahV2Controller extends ChangeNotifier {
   double get readerFontSize => _readerFontSize;
   Set<String> get bookmarks => _bookmarks;
   bool get isAudioPlaying => _isAudioPlaying;
+  bool get isAudioBuffering => _isAudioBuffering;
+  String? get audioErrorMessage => _audioErrorMessage;
   int get playingSurah => _playingSurah;
   int get playingAyah => _playingAyah;
 
@@ -496,10 +500,22 @@ class SakinahV2Controller extends ChangeNotifier {
 
     _audioSub = AndroidNativeBridge.observeAudioState().listen((state) {
       _isAudioPlaying = state['isPlaying'] as bool? ?? false;
+      _isAudioBuffering = state['isBuffering'] as bool? ?? false;
+      _audioErrorMessage = state['errorMessage'] as String?;
       _playingSurah = (state['activeSurahNumber'] as num?)?.toInt() ?? _playingSurah;
       _playingAyah = (state['activeAyahNumber'] as num?)?.toInt() ?? _playingAyah;
+      if (_playingSurah == 0) {
+        _isAudioPlaying = false;
+        _isAudioBuffering = false;
+        _audioErrorMessage = null;
+      }
       notifyListeners();
-    }, onError: (_) {});
+    }, onError: (_) {
+      _isAudioPlaying = false;
+      _isAudioBuffering = false;
+      _audioErrorMessage = 'تعذر الاتصال بمشغل التلاوة';
+      notifyListeners();
+    });
   }
 
   Future<void> setLocale(Locale next) async {
@@ -880,6 +896,12 @@ class SakinahV2Controller extends ChangeNotifier {
     required int globalNumber,
   }) async {
     final url = 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalNumber.mp3';
+    _isAudioPlaying = false;
+    _isAudioBuffering = true;
+    _audioErrorMessage = null;
+    _playingSurah = surahNumber;
+    _playingAyah = ayahNumber;
+    notifyListeners();
     try {
       await AndroidNativeBridge.playQuranAudio(
         surahNumber: surahNumber,
@@ -887,11 +909,12 @@ class SakinahV2Controller extends ChangeNotifier {
         audioUrl: url,
         reciterArabicName: 'مشاري راشد العفاسي',
       );
-      _isAudioPlaying = true;
-      _playingSurah = surahNumber;
-      _playingAyah = ayahNumber;
+    } catch (error) {
+      _isAudioPlaying = false;
+      _isAudioBuffering = false;
+      _audioErrorMessage = error.toString();
       notifyListeners();
-    } catch (_) {}
+    }
   }
 
   Future<void> toggleAudio() async {
@@ -904,6 +927,10 @@ class SakinahV2Controller extends ChangeNotifier {
     try {
       await AndroidNativeBridge.stopQuranAudio();
       _isAudioPlaying = false;
+      _isAudioBuffering = false;
+      _audioErrorMessage = null;
+      _playingSurah = 0;
+      _playingAyah = 0;
       notifyListeners();
     } catch (_) {}
   }
