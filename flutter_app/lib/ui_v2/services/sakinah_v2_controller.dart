@@ -237,6 +237,45 @@ class SakinahV2Controller extends ChangeNotifier {
   Future<void> _restoreState() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final native = await AndroidNativeBridge.getNativePreferences();
+      if (native != null) {
+        if (!prefs.containsKey(_kLocale)) {
+          final value = native['languageCode'];
+          if (value is String && ['ar', 'en', 'tr'].contains(value)) {
+            await prefs.setString(_kLocale, value);
+          }
+        }
+        if (!prefs.containsKey(_kLegacyTheme)) {
+          final value = native['themeMode'];
+          if (value is String) {
+            await prefs.setString(
+              _kLegacyTheme,
+              value == 'dark' ? 'obsidian_night' : 'clay_light',
+            );
+          }
+        }
+        if (!prefs.containsKey(_kLatitude) && native['latitude'] is num) {
+          await prefs.setDouble(_kLatitude, (native['latitude'] as num).toDouble());
+        }
+        if (!prefs.containsKey(_kLongitude) && native['longitude'] is num) {
+          await prefs.setDouble(_kLongitude, (native['longitude'] as num).toDouble());
+        }
+        if (!prefs.containsKey(_kLocationLabel) && native['cityName'] is String) {
+          await prefs.setString(_kLocationLabel, native['cityName'] as String);
+        }
+        if (!prefs.containsKey(_kMethodId) && native['calculationMethod'] is String) {
+          await prefs.setString(_kMethodId, native['calculationMethod'] as String);
+        }
+        if (!prefs.containsKey(_kTasbihCount) && native['tasbihCount'] is num) {
+          await prefs.setInt(_kTasbihCount, (native['tasbihCount'] as num).toInt());
+        }
+        if (!prefs.containsKey(_kLastSurah) && native['lastReadSurah'] is num) {
+          await prefs.setInt(_kLastSurah, (native['lastReadSurah'] as num).toInt());
+        }
+        if (!prefs.containsKey(_kNotificationsEnabled) && native['notificationsEnabled'] is bool) {
+          await prefs.setBool(_kNotificationsEnabled, native['notificationsEnabled'] as bool);
+        }
+      }
 
       final savedLang = prefs.getString(_kLocale);
       if (savedLang != null && ['ar', 'en', 'tr'].contains(savedLang)) {
@@ -324,6 +363,22 @@ class SakinahV2Controller extends ChangeNotifier {
     }
   }
 
+  Future<void> _syncNativePreferences() async {
+    await AndroidNativeBridge.syncNativePreferences(
+      languageCode: lang,
+      themeMode: _surfaceMode == SakinahSurfaceMode.dark ? 'dark' : 'light',
+      cityName: _locationLabel,
+      latitude: _latitude,
+      longitude: _longitude,
+      calculationMethod: _prayerMethodId,
+      dailyGoalPages: recommendedDailyPages.clamp(1, 40),
+      lastReadSurah: _selectedSurahNumber,
+      lastReadAyah: 1,
+      tasbihCount: _tasbihCount,
+      notificationsEnabled: _notificationsEnabled,
+    );
+  }
+
   void _initNativeStreams() {
     _qiblaSub = AndroidNativeBridge.observeQiblaAzimuth().listen((azimuth) {
       _qiblaAzimuth = azimuth;
@@ -332,8 +387,8 @@ class SakinahV2Controller extends ChangeNotifier {
 
     _audioSub = AndroidNativeBridge.observeAudioState().listen((state) {
       _isAudioPlaying = state['isPlaying'] as bool? ?? false;
-      _playingSurah = (state['surahNumber'] as num?)?.toInt() ?? _playingSurah;
-      _playingAyah = (state['ayahNumber'] as num?)?.toInt() ?? _playingAyah;
+      _playingSurah = (state['activeSurahNumber'] as num?)?.toInt() ?? _playingSurah;
+      _playingAyah = (state['activeAyahNumber'] as num?)?.toInt() ?? _playingAyah;
       notifyListeners();
     }, onError: (_) {});
   }
@@ -346,6 +401,7 @@ class SakinahV2Controller extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kLocale, next.languageCode);
     } catch (_) {}
+    await _syncNativePreferences();
   }
 
   Future<void> setSurfaceMode(SakinahSurfaceMode mode) async {
@@ -364,6 +420,7 @@ class SakinahV2Controller extends ChangeNotifier {
         },
       );
     } catch (_) {}
+    await _syncNativePreferences();
   }
 
   Future<void> setMishkatEnabled(bool enabled) async {
@@ -401,6 +458,7 @@ class SakinahV2Controller extends ChangeNotifier {
       await prefs.setInt(_kLastSurah, surahNumber);
       await prefs.setInt(_kKhatmaPage, _khatmaPage);
     } catch (_) {}
+    await _syncNativePreferences();
   }
 
   Future<void> updateKhatmaPage(int page) async {
@@ -462,6 +520,7 @@ class SakinahV2Controller extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_kTasbihCount, _tasbihCount);
     } catch (_) {}
+    await _syncNativePreferences();
   }
 
   Future<void> resetTasbih() async {
@@ -472,6 +531,7 @@ class SakinahV2Controller extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_kTasbihCount, 0);
     } catch (_) {}
+    await _syncNativePreferences();
   }
 
   Future<void> toggleDhikrDone(String id) async {
@@ -603,6 +663,7 @@ class SakinahV2Controller extends ChangeNotifier {
       await prefs.setString(_kMethodId, methodId);
       await prefs.setBool(_kDeviceLocation, false);
     } catch (_) {}
+    await _syncNativePreferences();
     if (_notificationsEnabled) {
       await AndroidNativeBridge.schedulePrayerReminders(
         latitude: latitude,
@@ -621,6 +682,7 @@ class SakinahV2Controller extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kMethodId, methodId);
     } catch (_) {}
+    await _syncNativePreferences();
     if (_notificationsEnabled) {
       await AndroidNativeBridge.schedulePrayerReminders(
         latitude: _latitude,
@@ -643,6 +705,7 @@ class SakinahV2Controller extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kNotificationsEnabled, _notificationsEnabled);
     } catch (_) {}
+    await _syncNativePreferences();
     await AndroidNativeBridge.schedulePrayerReminders(
       latitude: _latitude,
       longitude: _longitude,

@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/bridge/android_native_bridge.dart';
 import '../services/sakinah_v2_controller.dart';
 import '../theme/sakinah_tokens.dart';
 
@@ -401,6 +402,43 @@ class SettingsV2Screen extends StatelessWidget {
                               }).toList(),
                             ),
                           ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  SakinahInsetGroup(
+                    header: isAr ? 'المزيد من المزايا' : 'More features',
+                    children: [
+                      SakinahPressScale(
+                        onTap: () async {
+                          await AndroidNativeBridge.openNativeExperience();
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          child: Row(
+                            children: [
+                              Icon(CupertinoIcons.square_stack_3d_up, size: 19, color: palette.accent),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      isAr ? 'الميزات الإضافية' : 'Additional features',
+                                      style: SakinahType.ui(size: 14.5, weight: FontWeight.w700, color: palette.textPrimary),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      isAr ? 'افتح أدوات التطبيق الأصلية دون فقدان هذه الشاشة' : 'Open the retained native tools without losing this screen',
+                                      style: SakinahType.ui(size: 12, color: palette.textSecondary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(CupertinoIcons.chevron_forward, size: 16, color: palette.textTertiary),
+                            ],
+                          ),
                         ),
                       ),
                     ],

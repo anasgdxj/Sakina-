@@ -37,6 +37,69 @@ class AndroidNativeBridge {
     }
   }
 
+  /// Read the existing native DataStore preferences without replacing already-saved Flutter values.
+  static Future<Map<String, dynamic>?> getNativePreferences() async {
+    if (!_isAndroid) return null;
+    try {
+      return await _method.invokeMapMethod<String, dynamic>('getNativePreferences');
+    } on PlatformException catch (error) {
+      debugPrint('Sakinah native preferences read failed: ${error.code}');
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// Keep the original Android DataStore in sync with changes made in the v2 UI.
+  static Future<bool> syncNativePreferences({
+    required String languageCode,
+    required String themeMode,
+    required String cityName,
+    required double latitude,
+    required double longitude,
+    required String calculationMethod,
+    required int dailyGoalPages,
+    required int lastReadSurah,
+    required int lastReadAyah,
+    required int tasbihCount,
+    required bool notificationsEnabled,
+  }) async {
+    if (!_isAndroid) return true;
+    try {
+      return await _method.invokeMethod<bool>('syncNativePreferences', {
+        'languageCode': languageCode,
+        'themeMode': themeMode,
+        'cityName': cityName,
+        'latitude': latitude,
+        'longitude': longitude,
+        'calculationMethod': calculationMethod,
+        'dailyGoalPages': dailyGoalPages,
+        'lastReadSurah': lastReadSurah,
+        'lastReadAyah': lastReadAyah,
+        'tasbihCount': tasbihCount,
+        'notificationsEnabled': notificationsEnabled,
+      }) ?? false;
+    } on PlatformException catch (error) {
+      debugPrint('Sakinah native preferences sync failed: ${error.code}');
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Open the retained native feature area without replacing the Flutter screen in the back stack.
+  static Future<bool> openNativeExperience() async {
+    if (!_isAndroid) return false;
+    try {
+      return await _method.invokeMethod<bool>('openNativeExperience') ?? false;
+    } on PlatformException catch (error) {
+      debugPrint('Sakinah native experience could not open: ${error.code}');
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// التحقق من إذن الإشعارات (Android 13+ POST_NOTIFICATIONS) والموقع التقريبي (ACCESS_COARSE_LOCATION)
   static Future<Map<String, bool>> checkAndRequestPermissions({
     bool requestNotifications = false,

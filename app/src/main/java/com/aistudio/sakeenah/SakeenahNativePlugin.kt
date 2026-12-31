@@ -13,6 +13,7 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.example.MainActivity
 import com.example.audio.QuranAudioPlayer
 import com.example.audio.QuranAudioPlayerRegistry
 import com.example.data.local.LocalPreferencesDataStore
@@ -112,6 +113,8 @@ class SakeenahNativePlugin :
                             mapOf(
                                 "activeSurahNumber" to s.activeSurahNumber,
                                 "activeAyahNumber" to s.activeAyahNumber,
+                                "surahNumber" to s.activeSurahNumber,
+                                "ayahNumber" to s.activeAyahNumber,
                                 "isPlaying" to s.isPlaying,
                                 "isBuffering" to s.isBuffering,
                                 "errorMessage" to s.errorMessage
@@ -130,6 +133,71 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "getNativePreferences" -> {
+                pluginScope.launch {
+                    try {
+                        val saved = LocalPreferencesDataStore(appContext).prefsFlow.first()
+                        result.success(
+                            mapOf(
+                                "languageCode" to saved.localLanguageFallback,
+                                "themeMode" to saved.localThemeFallback,
+                                "cityName" to saved.guestCityName,
+                                "latitude" to saved.guestLatitude,
+                                "longitude" to saved.guestLongitude,
+                                "calculationMethod" to saved.guestCalculationMethod,
+                                "dailyGoalPages" to saved.guestDailyQuranGoalPages,
+                                "lastReadSurah" to saved.guestLastReadSurah,
+                                "lastReadAyah" to saved.guestLastReadAyah,
+                                "tasbihCount" to saved.guestTasbihTotalCount,
+                                "notificationsEnabled" to saved.guestNotificationsEnabled
+                            )
+                        )
+                    } catch (error: Exception) {
+                        result.error("NATIVE_PREFS_READ_FAILED", error.message, null)
+                    }
+                }
+            }
+
+            "syncNativePreferences" -> {
+                pluginScope.launch {
+                    try {
+                        val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                        val preferences = LocalPreferencesDataStore(appContext)
+                        val saved = preferences.prefsFlow.first()
+                        val language = args["languageCode"] as? String ?: saved.localLanguageFallback
+                        val theme = args["themeMode"] as? String ?: saved.localThemeFallback
+                        preferences.setLocalLanguageAndTheme(language, theme)
+                        preferences.updateGuestProfileFields(
+                            cityName = args["cityName"] as? String,
+                            latitude = (args["latitude"] as? Number)?.toDouble(),
+                            longitude = (args["longitude"] as? Number)?.toDouble(),
+                            calculationMethod = args["calculationMethod"] as? String,
+                            dailyQuranGoalPages = (args["dailyGoalPages"] as? Number)?.toLong(),
+                            lastReadSurah = (args["lastReadSurah"] as? Number)?.toLong(),
+                            lastReadAyah = (args["lastReadAyah"] as? Number)?.toLong(),
+                            tasbihTotalCount = (args["tasbihCount"] as? Number)?.toLong(),
+                            notificationsEnabled = args["notificationsEnabled"] as? Boolean
+                        )
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error("NATIVE_PREFS_SYNC_FAILED", error.message, null)
+                    }
+                }
+            }
+
+            "openNativeExperience" -> {
+                val currentActivity = activity
+                if (currentActivity == null) {
+                    result.error("ACTIVITY_UNAVAILABLE", "The Android activity is not attached.", null)
+                } else {
+                    currentActivity.startActivity(
+                        Intent(currentActivity, MainActivity::class.java)
+                            .putExtra(MainActivity.EXTRA_SHOW_NATIVE_UI, true)
+                    )
+                    result.success(true)
+                }
+            }
+
             "getCurrentLocation" -> {
                 requestCurrentLocation(result)
             }
@@ -225,7 +293,11 @@ class SakeenahNativePlugin :
                 val ayahNumber = call.argument<Int>("ayahNumber") ?: 1
                 val audioUrl = call.argument<String>("audioUrl").orEmpty()
                 val repeatTarget = call.argument<Int>("repeatTarget") ?: 1
-                audioPlayer.setReciter(ReciterOption.ALAFASY)
+                val requestedReciter = call.argument<String>("reciterArabicName")
+                val reciter = ReciterOption.entries.firstOrNull {
+                    it.arabicName == requestedReciter || it.id == requestedReciter
+                } ?: ReciterOption.ALAFASY
+                audioPlayer.setReciter(reciter)
                 audioPlayer.setRepeatTarget(repeatTarget)
                 audioPlayer.playAyah(surahNumber, ayahNumber, audioUrl)
                 result.success(null)
