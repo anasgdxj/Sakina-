@@ -1,8 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/sakeenah_icon_foreground"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#D6AD68"
+        android:fillType="evenOdd"
+        android:pathData="M54,9 C31.9,9 14,26.9 14,49 V90 H94 V49 C94,26.9 76.1,9 54,9 Z M54,18 C71.1,18 85,31.9 85,49 V81 H23 V49 C23,31.9 36.9,18 54,18 Z" />
+    <path
+        android:fillColor="#F2D18A"
+        android:pathData="M64,29 C58,26 51,27 46,32 C39,39 40,50 47,56 C54,63 65,62 72,55 C61,59 50,52 50,41 C50,35 56,30 64,29 Z" />
+    <path
+        android:fillColor="#FFF0C9"
+        android:pathData="M54,21 L57,27 L63,29 L57,31 L54,37 L51,31 L45,29 L51,27 Z" />
+    <path
+        android:fillColor="#FFF1D4"
+        android:pathData="M24,63 C34,58 44,59 54,66 C64,59 74,58 84,63 V77 C74,73 64,74 54,81 C44,74 34,73 24,77 Z" />
+    <path
+        android:fillColor="#D6AD68"
+        android:pathData="M24,78 C35,75 45,77 54,84 C63,77 73,75 84,78 V83 C73,81 63,83 54,89 C45,83 35,81 24,83 Z" />
+    <path
+        android:strokeColor="#B98743"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M54,66 V87" />
+    <path
+        android:fillColor="#F6E5BE"
+        android:pathData="M19,91 L54,94 L89,91 L54,99 Z" />
+</vector>

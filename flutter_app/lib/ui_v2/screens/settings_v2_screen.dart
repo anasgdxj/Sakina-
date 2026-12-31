@@ -1,8 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/bridge/android_native_bridge.dart';
-import 'floating_dhikr_settings_screen.dart';
 
 import '../services/sakinah_v2_controller.dart';
 import '../theme/sakinah_tokens.dart';
@@ -117,70 +115,10 @@ class SettingsV2Screen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  SakinahInsetGroup(
-                    header: isAr ? 'الأذكار العائمة' : 'Floating Dhikr',
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        child: ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(CupertinoIcons.sparkles, color: palette.accent),
-                          title: Text(isAr ? 'مركز الأذكار العائمة' : 'Floating Dhikr Center',
-                            style: SakinahType.ui(size: 14, weight: FontWeight.w700, color: palette.textPrimary)),
-                          subtitle: Text(isAr ? 'النمط والمدة والفاصل والغفوة وصلاحية النظام' : 'Style, duration, interval, snooze and system permission',
-                            style: SakinahType.ui(size: 11, color: palette.textSecondary)),
-                          trailing: Icon(CupertinoIcons.chevron_left, color: palette.textSecondary, size: 17),
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => const FloatingDhikrSettingsScreen(),
-                          )),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
                   // Appearance & Language (Single unified control, no duplicate surface style)
                   SakinahInsetGroup(
                     header: isAr ? 'المظهر واللغة' : 'Appearance & Language',
                     children: [
-                      Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 14),
-                        child: Container(
-                          padding: const EdgeInsets.all(13),
-                          decoration: BoxDecoration(
-                            color: palette.accent.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(CupertinoIcons.battery_100, color: palette.accent, size: 19),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  isAr
-                                      ? 'لمنع أندرويد من تقييد تنبيهات الأذكار في الخلفية، اسمح لسكينة بالعمل دون تحسين البطارية.'
-                                      : 'Allow Sakinah to run without battery optimization so Android is less likely to restrict background reminders.',
-                                  style: SakinahType.ui(size: 11.5, color: palette.textSecondary),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              TextButton(
-                                onPressed: () async {
-                                  final granted = await AndroidNativeBridge.requestAdhkarBatteryProtection();
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(granted
-                                          ? (isAr ? 'حماية البطارية مفعّلة لسكينة.' : 'Battery protection is active for Sakinah.')
-                                          : (isAr ? 'راجع نافذة النظام واسمح بتجاوز تحسين البطارية.' : 'Review the system prompt and allow the battery-optimization exemption.')),
-                                    ),
-                                  );
-                                },
-                                child: Text(isAr ? 'السماح' : 'Allow'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
                       Padding(
                         padding: const EdgeInsets.all(14),
                         child: Column(

@@ -125,13 +125,12 @@ fun AuthScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.img_hero_sanctuary),
+                            painter = painterResource(id = R.mipmap.ic_launcher),
                             contentDescription = strings.appName,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(168.dp)
-                                .clip(RoundedCornerShape(18.dp)),
-                            contentScale = ContentScale.Crop
+                                .size(92.dp)
+                                .clip(RoundedCornerShape(24.dp)),
+                            contentScale = ContentScale.Fit
                         )
 
                         Row(

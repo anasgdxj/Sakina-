@@ -172,7 +172,7 @@ class QuranAudioForegroundService : Service() {
         }
 
         val base = NotificationCompat.Builder(this, AUDIO_CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_sakinah)
             .setContentTitle(title)
             .setContentText(reciter)
             .setContentIntent(openAppPendingIntent())

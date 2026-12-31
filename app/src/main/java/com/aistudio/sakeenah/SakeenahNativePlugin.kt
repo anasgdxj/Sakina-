@@ -10,9 +10,6 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
-import android.os.PowerManager
-import android.provider.Settings
-import android.net.Uri
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -72,6 +69,10 @@ class SakeenahNativePlugin :
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         appContext = binding.applicationContext
+        appContext.getSharedPreferences("sakinah_floating_dhikr_native", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .apply()
         audioPlayer = QuranAudioPlayerRegistry.get(appContext)
 
         methodChannel = MethodChannel(binding.binaryMessenger, "com.aistudio.sakeenah/native")
@@ -138,111 +139,6 @@ class SakeenahNativePlugin :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "requestAdhkarBatteryProtection" -> {
-                try {
-                    val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
-                        powerManager.isIgnoringBatteryOptimizations(appContext.packageName)
-                    ) {
-                        result.success(true)
-                    } else {
-                        val intent = Intent(
-                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                            Uri.parse("package:${appContext.packageName}")
-                        )
-                        val currentActivity = activity
-                        if (currentActivity != null && intent.resolveActivity(appContext.packageManager) != null) {
-                            currentActivity.startActivity(intent)
-                            result.success(false)
-                        } else {
-                            val settingsIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            appContext.startActivity(settingsIntent)
-                            result.success(false)
-                        }
-                    }
-                } catch (error: Exception) {
-                    result.error("BATTERY_PROTECTION_SETTINGS_FAILED", error.message, null)
-                }
-            }
-            "isAdhkarBatteryProtected" -> {
-                val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
-                result.success(
-                    Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
-                        powerManager.isIgnoringBatteryOptimizations(appContext.packageName)
-                )
-            }
-            "isFloatingIslandPermissionGranted" -> {
-                result.success(
-                    Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
-                        Settings.canDrawOverlays(appContext)
-                )
-            }
-            "requestFloatingIslandPermission" -> {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(appContext)) {
-                    result.success(true)
-                } else {
-                    try {
-                        val intent = Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:${appContext.packageName}")
-                        )
-                        val currentActivity = activity
-                        if (currentActivity != null) {
-                            currentActivity.startActivity(intent)
-                        } else {
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            appContext.startActivity(intent)
-                        }
-                        result.success(false)
-                    } catch (error: Exception) {
-                        result.error("FLOATING_PERMISSION_SETTINGS_FAILED", error.message, null)
-                    }
-                }
-            }
-            "getFloatingDhikrSettings" -> {
-                val prefs = appContext.getSharedPreferences(SakinahFloatingOverlayService.PREFERENCES, Context.MODE_PRIVATE)
-                result.success(mapOf(
-                    "enabled" to prefs.getBoolean("enabled", false),
-                    "styleId" to prefs.getInt("styleId", 10),
-                    "durationSeconds" to prefs.getInt("durationSeconds", 12),
-                    "intervalMinutes" to prefs.getInt("intervalMinutes", 15),
-                    "snoozeMinutes" to prefs.getInt("snoozeMinutes", 30)
-                ))
-            }
-            "configureFloatingDhikr" -> {
-                val enabled = call.argument<Boolean>("enabled") ?: false
-                val styleId = (call.argument<Int>("styleId") ?: 10).coerceIn(1, 30)
-                val duration = (call.argument<Int>("durationSeconds") ?: 12).coerceIn(5, 60)
-                val interval = (call.argument<Int>("intervalMinutes") ?: 15).coerceIn(1, 180)
-                val snooze = (call.argument<Int>("snoozeMinutes") ?: 30).coerceIn(1, 240)
-                val saved = appContext.getSharedPreferences(SakinahFloatingOverlayService.PREFERENCES, Context.MODE_PRIVATE)
-                    .edit().putBoolean("enabled", enabled).putInt("styleId", styleId)
-                    .putInt("durationSeconds", duration).putInt("intervalMinutes", interval)
-                    .putInt("snoozeMinutes", snooze).commit()
-                if (!enabled) appContext.stopService(Intent(appContext, SakinahFloatingOverlayService::class.java))
-                result.success(saved)
-            }
-            "startFloatingIsland" -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(appContext)) {
-                    result.error("FLOATING_PERMISSION_REQUIRED", "Display over other apps permission is required.", null)
-                } else {
-                    try {
-                        val intent = Intent(appContext, SakinahFloatingOverlayService::class.java)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            appContext.startForegroundService(intent)
-                        } else {
-                            appContext.startService(intent)
-                        }
-                        result.success(true)
-                    } catch (error: Exception) {
-                        result.error("FLOATING_ISLAND_START_FAILED", error.message, null)
-                    }
-                }
-            }
-            "stopFloatingIsland" -> {
-                result.success(appContext.stopService(Intent(appContext, SakinahFloatingOverlayService::class.java)))
-            }
             "loadSurahDetails" -> {
                 val surahNumber = call.argument<Int>("surahNumber")
                 if (surahNumber == null || surahNumber !in 1..114) {

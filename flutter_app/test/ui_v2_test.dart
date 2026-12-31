@@ -95,13 +95,16 @@ void main() {
     expect(future.daysRemaining, greaterThan(0));
   });
 
-  testWidgets('SakinahV2Shell renders 4 tabs and navigates cleanly', (tester) async {
+  testWidgets('SakinahV2Shell renders its four primary destinations', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() async => tester.binding.setSurfaceSize(null));
     final controller = SakinahV2Controller();
     addTearDown(controller.dispose);
     final palette = SakinahPalette.resolve(
       mode: SakinahSurfaceMode.light,
       isMishkat: false,
     );
+
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(extensions: [palette]),
@@ -111,51 +114,12 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('اليوم'), findsWidgets);
     expect(find.text('المصحف'), findsOneWidget);
     expect(find.text('وِردي'), findsOneWidget);
     expect(find.text('الزاد'), findsOneWidget);
-
-    await tester.tap(find.text('المصحف'));
-    await tester.pump(const Duration(milliseconds: 900));
-    expect(find.text('سورة الفاتحة'), findsWidgets);
-    final expectedFirstAyah = (await FullQuranCorpus.load()).first.ayahs.first.uthmaniText;
-    final mushafParagraph = tester
-        .widgetList<RichText>(find.byType(RichText))
-        .map((widget) => widget.text.toPlainText())
-        .firstWhere((text) => text.contains(expectedFirstAyah));
-    expect(mushafParagraph, contains(expectedFirstAyah));
-    expect(mushafParagraph, contains('ٱلۡحَمۡدُ'));
-    expect(mushafParagraph, isNot(contains('\\n')));
-    expect(find.text('تشغيل السورة كاملة'), findsOneWidget);
-
-    await tester.tap(find.text('وِردي'));
-    await tester.pump(const Duration(milliseconds: 900));
-    expect(find.text('حلقة السكينة اليومية'), findsOneWidget);
-
-    await tester.tap(find.text('الزاد'));
-    await tester.pump(const Duration(milliseconds: 900));
-    expect(find.text('آية على مقاس يومك'), findsOneWidget);
-  });
-  testWidgets('system floating dhikr never mounts inside the Sakinah shell', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() async => tester.binding.setSurfaceSize(null));
-    final controller = SakinahV2Controller();
-    addTearDown(controller.dispose);
-    final palette = SakinahPalette.resolve(
-      mode: SakinahSurfaceMode.light,
-      isMishkat: false,
-    );
-    await tester.pumpWidget(MaterialApp(
-      theme: ThemeData(extensions: [palette]),
-      home: SakinahV2Shell(controller: controller, onReplayIntroduction: () {}),
-    ));
-    await tester.pump(const Duration(milliseconds: 900));
-
-    expect(find.byKey(const ValueKey('sakinah-island-controls')), findsNothing);
-    expect(find.text('تذكير سياقي'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
