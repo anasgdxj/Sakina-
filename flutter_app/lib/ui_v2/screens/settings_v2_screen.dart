@@ -116,6 +116,71 @@ class SettingsV2Screen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
+                  SakinahInsetGroup(
+                    header: isAr ? 'الجزيرة العائمة' : 'Floating Dhikr Island',
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              isAr
+                                  ? 'تظهر الجزيرة فوق التطبيقات الأخرى بعد موافقتك من إعدادات أندرويد. يمكنك سحبها لتغيير مكانها والضغط عليها لتبديل الذكر.'
+                                  : 'Show the dhikr pill above other apps after granting Android special access. Drag it to reposition and tap to change the dhikr.',
+                              style: SakinahType.ui(size: 12, color: palette.textSecondary, height: 1.55),
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton.icon(
+                              onPressed: () async {
+                                final granted = await AndroidNativeBridge.isFloatingIslandPermissionGranted();
+                                if (!granted) {
+                                  await AndroidNativeBridge.requestFloatingIslandPermission();
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(isAr
+                                          ? 'فعّل «الظهور فوق التطبيقات الأخرى» لسكينة، ثم ارجع واضغط تفعيل مرة أخرى.'
+                                          : 'Allow display over other apps for Sakinah, return here, then tap Enable again.'),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                final started = await AndroidNativeBridge.startFloatingIsland();
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(started
+                                        ? (isAr ? 'الجزيرة العائمة تعمل الآن فوق التطبيقات.' : 'The floating island is now active above apps.')
+                                        : (isAr ? 'تعذر تشغيل الجزيرة العائمة.' : 'Could not start the floating island.')),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(CupertinoIcons.rectangle_on_rectangle),
+                              label: Text(isAr ? 'تفعيل فوق التطبيقات' : 'Enable over apps'),
+                            ),
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                final stopped = await AndroidNativeBridge.stopFloatingIsland();
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(stopped
+                                        ? (isAr ? 'تم إيقاف الجزيرة العائمة.' : 'Floating island stopped.')
+                                        : (isAr ? 'الجزيرة العائمة متوقفة بالفعل.' : 'Floating island is already stopped.')),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(CupertinoIcons.stop_circle),
+                              label: Text(isAr ? 'إيقاف الجزيرة العائمة' : 'Stop floating island'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
                   // Appearance & Language (Single unified control, no duplicate surface style)
                   SakinahInsetGroup(
                     header: isAr ? 'المظهر واللغة' : 'Appearance & Language',
