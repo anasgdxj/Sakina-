@@ -22,8 +22,8 @@ void main() {
       ),
     );
 
-    expect(find.bySemanticsLabel('فتح جزيرة الأذكار'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('فتح جزيرة الأذكار'));
+    expect(find.byKey(const ValueKey('sakinah-island-collapsed')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sakinah-island-collapsed')));
     await tester.pumpAndSettle();
 
     expect(find.text('جزيرة سكينة'), findsOneWidget);
