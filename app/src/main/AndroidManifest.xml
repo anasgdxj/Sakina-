@@ -74,7 +74,7 @@
             android:foregroundServiceType="mediaPlayback"
             android:stopWithTask="false" />
         <service
-            android:name=".SakinahFloatingOverlayService"
+            android:name="com.aistudio.sakeenah.SakinahFloatingOverlayService"
             android:exported="false"
             android:foregroundServiceType="specialUse"
             android:stopWithTask="false">
