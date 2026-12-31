@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/sakinah_v2_controller.dart';
+import '../sakinah_v2_app.dart';
 import '../theme/sakinah_tokens.dart';
 
 const String _onboardingCompletedKey = 'sakinah_onboarding_completed_v1';
@@ -68,7 +69,7 @@ class _SakinahLaunchGateState extends State<SakinahLaunchGate> {
         onComplete: _completeIntroduction,
       );
     }
-    return _SakinahV2Shell(
+    return SakinahV2Shell(
       controller: widget.controller,
       onReplayIntroduction: _replayIntroduction,
     );
