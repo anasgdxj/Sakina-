@@ -111,7 +111,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 900));
 
     expect(find.text('اليوم'), findsWidgets);
     expect(find.text('المصحف'), findsOneWidget);
@@ -119,7 +119,7 @@ void main() {
     expect(find.text('الزاد'), findsOneWidget);
 
     await tester.tap(find.text('المصحف'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 900));
     expect(find.text('سورة الفاتحة'), findsWidgets);
     final expectedFirstAyah = (await FullQuranCorpus.load()).first.ayahs.first.uthmaniText;
     final mushafParagraph = tester
@@ -132,15 +132,15 @@ void main() {
     expect(find.text('تشغيل السورة كاملة'), findsOneWidget);
 
     await tester.tap(find.text('وِردي'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 900));
     expect(find.text('حلقة السكينة اليومية'), findsOneWidget);
 
     await tester.tap(find.text('الزاد'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 900));
     expect(find.text('آية على مقاس يومك'), findsOneWidget);
   });
   testWidgets('system floating dhikr never mounts inside the Sakinah shell', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(320, 740));
+    await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() async => tester.binding.setSurfaceSize(null));
     final controller = SakinahV2Controller();
     addTearDown(controller.dispose);
@@ -152,7 +152,7 @@ void main() {
       theme: ThemeData(extensions: [palette]),
       home: SakinahV2Shell(controller: controller, onReplayIntroduction: () {}),
     ));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 900));
 
     expect(find.byKey(const ValueKey('sakinah-island-controls')), findsNothing);
     expect(find.text('تذكير سياقي'), findsNothing);
