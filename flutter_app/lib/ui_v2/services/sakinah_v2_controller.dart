@@ -853,7 +853,8 @@ class SakinahV2Controller extends ChangeNotifier {
     );
     if (_notificationsEnabled && !scheduled) {
       _notificationsEnabled = false;
-      await prefs.setBool(_kNotificationsEnabled, false);
+      final savedPrefs = await SharedPreferences.getInstance();
+      await savedPrefs.setBool(_kNotificationsEnabled, false);
       await _syncNativePreferences();
       notifyListeners();
     }
