@@ -88,7 +88,11 @@ void main() {
   });
 
   testWidgets('SakinahV2App renders 4 tabs and navigates cleanly', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'sakinah_onboarding_completed_v1': true,
+    });
     await tester.pumpWidget(const SakinahV2App());
+    await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
 
     expect(find.text('اليوم'), findsWidgets);
