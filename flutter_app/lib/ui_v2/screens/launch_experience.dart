@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/sakinah_v2_controller.dart';
-import '../sakinah_v2_app.dart';
+import '../sakinah_v2_shell.dart';
 import '../theme/sakinah_tokens.dart';
 
 const String _onboardingCompletedKey = 'sakinah_onboarding_completed_v1';
