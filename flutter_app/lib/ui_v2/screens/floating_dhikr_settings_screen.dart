@@ -135,6 +135,160 @@ class _FloatingDhikrSettingsScreenState extends State<FloatingDhikrSettingsScree
                         setState(() => _styleId = value);
                       },
                     ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () async {
+                        final selected = await showDialog<int>(
+                          context: context,
+                          builder: (dialogContext) {
+                            var previewStyle = _styleId;
+                            const samples = [
+                              'سُبْحَانَ اللَّهِ',
+                              'الْحَمْدُ لِلَّهِ',
+                              'اللَّهُ أَكْبَرُ',
+                              'لَا إِلَهَ إِلَّا اللَّهُ',
+                              'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ',
+                              'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
+                              'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+                              'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
+                            ];
+                            var sampleIndex = 0;
+                            return StatefulBuilder(
+                              builder: (context, setPreview) {
+                                final backgrounds = [
+                                  const Color(0xFF183238), const Color(0xFF27364B),
+                                  const Color(0xFF3A2D43), const Color(0xFF293B31),
+                                  const Color(0xFF493727), const Color(0xFF263B43),
+                                ];
+                                final accents = [
+                                  const Color(0xFFD8B878), const Color(0xFF8CC6D7),
+                                  const Color(0xFFC6A1DC), const Color(0xFFA9C99A),
+                                  const Color(0xFFE0A878), const Color(0xFF9DB9E8),
+                                ];
+                                final i = previewStyle - 1;
+                                final accent = accents[i % accents.length];
+                                final vertical = i % 3 == 0;
+                                final alignments = [
+                                  Alignment.topCenter, Alignment.centerRight, Alignment.bottomCenter,
+                                  Alignment.centerLeft, Alignment.topRight, Alignment.bottomLeft,
+                                ];
+                                return AlertDialog(
+                                  title: const Text('معاينة النمط قبل التفعيل'),
+                                  content: SizedBox(
+                                    width: 340,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text('النمط $previewStyle من 30 · ${_styles[i]}',
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                                        const SizedBox(height: 12),
+                                        Container(
+                                          height: 300,
+                                          width: double.infinity,
+                                          clipBehavior: Clip.antiAlias,
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(24),
+                                            gradient: const LinearGradient(
+                                              begin: Alignment.topLeft, end: Alignment.bottomRight,
+                                              colors: [Color(0xFF26383A), Color(0xFF101719)],
+                                            ),
+                                            border: Border.all(color: Theme.of(context).dividerColor),
+                                          ),
+                                          child: Stack(
+                                            children: [
+                                              const Positioned(top: 24, left: 0, right: 0,
+                                                child: Center(child: Text('معاينة شاشة الهاتف',
+                                                  style: TextStyle(color: Colors.white54, fontSize: 11)))),
+                                              Align(
+                                                alignment: alignments[i % alignments.length],
+                                                child: Padding(
+                                                  padding: const EdgeInsets.all(12),
+                                                  child: Container(
+                                                    padding: EdgeInsets.symmetric(
+                                                      horizontal: 12 + (i % 3) * 3.0,
+                                                      vertical: 9 + (i % 4) * 2.0,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: backgrounds[i % backgrounds.length],
+                                                      borderRadius: BorderRadius.circular(
+                                                        [8.0, 15.0, 24.0, 32.0, 48.0, 5.0][i % 6]),
+                                                      border: Border.all(color: accent, width: i % 5 == 0 ? 2 : 1),
+                                                      boxShadow: [BoxShadow(color: accent.withValues(alpha: .25), blurRadius: 18)],
+                                                    ),
+                                                    child: Flex(
+                                                      direction: vertical ? Axis.vertical : Axis.horizontal,
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        Icon(CupertinoIcons.sparkles, color: accent, size: 18 + i % 4),
+                                                        SizedBox(width: vertical ? 0 : 8, height: vertical ? 7 : 0),
+                                                        ConstrainedBox(
+                                                          constraints: const BoxConstraints(maxWidth: 235),
+                                                          child: Text(samples[sampleIndex],
+                                                            textAlign: TextAlign.center,
+                                                            style: TextStyle(color: Colors.white,
+                                                              fontSize: 12 + i % 4, height: 1.5,
+                                                              fontWeight: FontWeight.w700)),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              const Positioned(bottom: 12, left: 0, right: 0,
+                                                child: Center(child: Text('المعاينة داخل التطبيق فقط',
+                                                  style: TextStyle(color: Colors.white38, fontSize: 10)))),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Row(
+                                          children: [
+                                            IconButton(
+                                              onPressed: () => setPreview(() => sampleIndex = (sampleIndex - 1 + samples.length) % samples.length),
+                                              icon: const Icon(CupertinoIcons.chevron_right),
+                                            ),
+                                            Expanded(child: Text('تبديل الذكر', textAlign: TextAlign.center,
+                                              style: Theme.of(context).textTheme.bodySmall)),
+                                            IconButton(
+                                              onPressed: () => setPreview(() => sampleIndex = (sampleIndex + 1) % samples.length),
+                                              icon: const Icon(CupertinoIcons.chevron_left),
+                                            ),
+                                          ],
+                                        ),
+                                        Row(
+                                          children: [
+                                            IconButton(
+                                              onPressed: () => setPreview(() => previewStyle = (previewStyle - 2 + 30) % 30 + 1),
+                                              icon: const Icon(CupertinoIcons.chevron_right),
+                                            ),
+                                            Expanded(child: Text('تغيير النمط', textAlign: TextAlign.center,
+                                              style: Theme.of(context).textTheme.bodySmall)),
+                                            IconButton(
+                                              onPressed: () => setPreview(() => previewStyle = previewStyle % 30 + 1),
+                                              icon: const Icon(CupertinoIcons.chevron_left),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(onPressed: () => Navigator.pop(dialogContext),
+                                      child: const Text('إغلاق')),
+                                    FilledButton(onPressed: () => Navigator.pop(dialogContext, previewStyle),
+                                      child: const Text('اعتماد النمط')),
+                                  ],
+                                );
+                              },
+                            );
+                          },
+                        );
+                        if (selected != null && mounted) setState(() => _styleId = selected);
+                      },
+                      icon: const Icon(CupertinoIcons.eye),
+                      label: const Text('معاينة الأنماط وتبديل الذكر'),
+                    ),
                     const SizedBox(height: 18),
                     _section(palette, 'الجدولة'),
                     _choice('مدة ظهور الذكر', _durationSeconds, const [5, 8, 12, 15, 20, 30, 45, 60], 'ثانية',
