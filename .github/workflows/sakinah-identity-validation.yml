@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/sakinah-ui-v2-noor-identity
+      - refactor/sakinah-native-only
   pull_request:
     branches:
       - integration/noor-update-identity
