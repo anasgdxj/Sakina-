@@ -3,7 +3,6 @@ package com.aistudio.sakeenah
 import android.Manifest
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -13,7 +12,6 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import com.example.MainActivity
 import com.example.audio.QuranAudioPlayer
 import com.example.audio.QuranAudioPlayerRegistry
 import com.example.data.local.LocalPreferencesDataStore
@@ -220,19 +218,6 @@ class SakeenahNativePlugin :
                     } catch (error: Exception) {
                         result.error("NATIVE_PREFS_SYNC_FAILED", error.message, null)
                     }
-                }
-            }
-
-            "openNativeExperience" -> {
-                val currentActivity = activity
-                if (currentActivity == null) {
-                    result.error("ACTIVITY_UNAVAILABLE", "The Android activity is not attached.", null)
-                } else {
-                    currentActivity.startActivity(
-                        Intent(currentActivity, MainActivity::class.java)
-                            .putExtra(MainActivity.EXTRA_SHOW_NATIVE_UI, true)
-                    )
-                    result.success(true)
                 }
             }
 
