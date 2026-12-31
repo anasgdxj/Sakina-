@@ -103,19 +103,6 @@ class AndroidNativeBridge {
     }
   }
 
-  /// Open the retained native feature area without replacing the Flutter screen in the back stack.
-  static Future<bool> openNativeExperience() async {
-    if (!_isAndroid) return false;
-    try {
-      return await _method.invokeMethod<bool>('openNativeExperience') ?? false;
-    } on PlatformException catch (error) {
-      debugPrint('Sakinah native experience could not open: ${error.code}');
-      return false;
-    } on MissingPluginException {
-      return false;
-    }
-  }
-
   /// التحقق من إذن الإشعارات (Android 13+ POST_NOTIFICATIONS) والموقع التقريبي (ACCESS_COARSE_LOCATION)
   static Future<Map<String, bool>> checkAndRequestPermissions({
     bool requestNotifications = false,
