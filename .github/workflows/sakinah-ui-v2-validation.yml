@@ -113,6 +113,15 @@ jobs:
           set -euo pipefail
           ./gradlew --no-daemon --no-configuration-cache --console=plain --stacktrace :app:testDebugUnitTest
 
+      - name: Assemble Android debug APK (validation only)
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --no-configuration-cache --console=plain :app:assembleDebug
+          apk="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$apk"
+          unzip -l "$apk" | grep -q 'assets/flutter_assets/'
+          echo "::notice::Android debug APK assembled with Flutter assets. CI artifact is validation-only and must not be distributed as an update."
+
       - name: Upload Kotlin test reports
         if: always()
         uses: actions/upload-artifact@v4
