@@ -322,6 +322,11 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     );
   }
 
+  String _arabicIndic(int value) {
+    const digits = '٠١٢٣٤٥٦٧٨٩';
+    return value.toString().split('').map((digit) => digits[int.parse(digit)]).join();
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = SakinahPalette.of(context);
@@ -375,101 +380,69 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
-                sliver: SliverList.separated(
-                  itemCount: surah.ayahs.length,
-                  separatorBuilder: (_, __) => Divider(
-                    height: 22,
-                    thickness: 0.6,
-                    color: palette.divider,
-                  ),
-                  itemBuilder: (context, index) {
-                    final ayah = surah.ayahs[index];
-                    final bookmarked = widget.controller.isBookmarked(
-                      surah.number,
-                      ayah.ayahNumber,
-                    );
-                    final isPlayingThis = widget.controller.isAudioPlaying &&
-                        widget.controller.playingSurah == surah.number &&
-                        widget.controller.playingAyah == ayah.ayahNumber;
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: isPlayingThis
-                                    ? palette.accentSoft
-                                    : palette.surfaceSecondary,
-                                borderRadius: BorderRadius.circular(999),
+                padding: const EdgeInsets.fromLTRB(24, 14, 24, 110),
+                sliver: SliverToBoxAdapter(
+                  child: Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: RichText(
+                      textAlign: TextAlign.justify,
+                      text: TextSpan(
+                        style: SakinahType.quran(
+                          size: widget.controller.readerFontSize,
+                          color: palette.textPrimary,
+                          height: 2.25,
+                        ),
+                        children: [
+                          for (final ayah in surah.ayahs) ...[
+                            TextSpan(
+                              text: '${ayah.uthmaniText} ',
+                              style: SakinahType.quran(
+                                size: widget.controller.readerFontSize,
+                                color: widget.controller.isAudioPlaying &&
+                                        widget.controller.playingSurah == surah.number &&
+                                        widget.controller.playingAyah == ayah.ayahNumber
+                                    ? palette.accent
+                                    : palette.textPrimary,
+                                height: 2.25,
                               ),
-                              child: Text(
-                                '${ayah.ayahNumber}',
-                                style: SakinahType.numeric(
-                                  size: 12,
-                                  weight: FontWeight.w700,
-                                  color: isPlayingThis
-                                      ? palette.accent
-                                      : palette.textSecondary,
+                            ),
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.baseline,
+                              baseline: TextBaseline.alphabetic,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => widget.controller.recordReadingPosition(
+                                  surah.number,
+                                  ayah.ayahNumber,
+                                ),
+                                onLongPress: () => _openAyahTafsirSheet(
+                                  context,
+                                  surah,
+                                  ayah,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                                  child: Text(
+                                    '۝${_arabicIndic(ayah.ayahNumber)}',
+                                    style: SakinahType.quran(
+                                      size: widget.controller.readerFontSize * 0.78,
+                                      color: widget.controller.isAudioPlaying &&
+                                              widget.controller.playingSurah == surah.number &&
+                                              widget.controller.playingAyah == ayah.ayahNumber
+                                          ? palette.accent
+                                          : palette.accent,
+                                      height: 2.25,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                            const Spacer(),
-                            SakinahPressScale(
-                              onTap: () => widget.controller.toggleBookmark(
-                                surah.number,
-                                ayah.ayahNumber,
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(6),
-                                child: Icon(
-                                  bookmarked
-                                      ? CupertinoIcons.bookmark_fill
-                                      : CupertinoIcons.bookmark,
-                                  size: 17,
-                                  color: bookmarked
-                                      ? palette.accent
-                                      : palette.textTertiary,
-                                ),
-                              ),
-                            ),
-                            SakinahPressScale(
-                              onTap: () => _openAyahTafsirSheet(context, surah, ayah),
-                              child: Padding(
-                                padding: const EdgeInsets.all(6),
-                                child: Icon(
-                                  CupertinoIcons.text_quote,
-                                  size: 17,
-                                  color: palette.textSecondary,
-                                ),
-                              ),
-                            ),
+                            const TextSpan(text: '  '),
                           ],
-                        ),
-                        const SizedBox(height: 8),
-                        GestureDetector(
-                          onTap: () => widget.controller.recordReadingPosition(
-                            surah.number,
-                            ayah.ayahNumber,
-                          ),
-                          onLongPress: () => _openAyahTafsirSheet(context, surah, ayah),
-                          child: Text(
-                            ayah.uthmaniText,
-                            textDirection: TextDirection.rtl,
-                            textAlign: TextAlign.right,
-                            style: SakinahType.quran(
-                              size: widget.controller.readerFontSize,
-                              color: palette.textPrimary,
-                              height: 2.1,
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
