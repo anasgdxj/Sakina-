@@ -412,6 +412,7 @@ class SettingsV2Screen extends StatelessWidget {
                     children: [
                       SakinahPressScale(
                         onTap: () async {
+                          await widget.controller.syncNativeState();
                           await AndroidNativeBridge.openNativeExperience();
                         },
                         child: Padding(

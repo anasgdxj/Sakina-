@@ -447,6 +447,8 @@ class SakinahV2Controller extends ChangeNotifier {
 
   Future<void> ensureSurahDetails(int surahNumber) => _loadNativeSurahDetails(surahNumber);
 
+  Future<void> syncNativeState() => _syncNativePreferences();
+
   Future<void> _syncNativePreferences() async {
     await AndroidNativeBridge.syncNativePreferences(
       languageCode: lang,
@@ -629,7 +631,9 @@ class SakinahV2Controller extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_kTasbihCount, _tasbihCount);
     } catch (_) {}
-    await _syncNativePreferences();
+    if (_tasbihCount % 33 == 0) {
+      await _syncNativePreferences();
+    }
   }
 
   Future<void> resetTasbih() async {
