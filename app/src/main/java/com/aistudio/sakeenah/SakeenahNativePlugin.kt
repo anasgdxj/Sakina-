@@ -172,6 +172,54 @@ class SakeenahNativePlugin :
                         powerManager.isIgnoringBatteryOptimizations(appContext.packageName)
                 )
             }
+            "isFloatingIslandPermissionGranted" -> {
+                result.success(
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+                        Settings.canDrawOverlays(appContext)
+                )
+            }
+            "requestFloatingIslandPermission" -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(appContext)) {
+                    result.success(true)
+                } else {
+                    try {
+                        val intent = Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:${appContext.packageName}")
+                        )
+                        val currentActivity = activity
+                        if (currentActivity != null) {
+                            currentActivity.startActivity(intent)
+                        } else {
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            appContext.startActivity(intent)
+                        }
+                        result.success(false)
+                    } catch (error: Exception) {
+                        result.error("FLOATING_PERMISSION_SETTINGS_FAILED", error.message, null)
+                    }
+                }
+            }
+            "startFloatingIsland" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(appContext)) {
+                    result.error("FLOATING_PERMISSION_REQUIRED", "Display over other apps permission is required.", null)
+                } else {
+                    try {
+                        val intent = Intent(appContext, SakinahFloatingOverlayService::class.java)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            appContext.startForegroundService(intent)
+                        } else {
+                            appContext.startService(intent)
+                        }
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error("FLOATING_ISLAND_START_FAILED", error.message, null)
+                    }
+                }
+            }
+            "stopFloatingIsland" -> {
+                result.success(appContext.stopService(Intent(appContext, SakinahFloatingOverlayService::class.java)))
+            }
             "loadSurahDetails" -> {
                 val surahNumber = call.argument<Int>("surahNumber")
                 if (surahNumber == null || surahNumber !in 1..114) {
