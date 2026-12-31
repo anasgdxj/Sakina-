@@ -129,6 +129,7 @@ void main() {
     expect(mushafParagraph, contains(expectedFirstAyah));
     expect(mushafParagraph, contains('ٱلۡحَمۡدُ'));
     expect(mushafParagraph, isNot(contains('\\n')));
+    expect(find.text('تشغيل السورة كاملة'), findsOneWidget);
 
     await tester.tap(find.text('وِردي'));
     await tester.pumpAndSettle();
