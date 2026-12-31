@@ -23,6 +23,13 @@ void main() {
     );
     expect(surahs.first.ayahs, hasLength(7));
     expect(surahs.last.ayahs, hasLength(6));
+    expect(surahs[1].ayahs.first.globalNumber, 8);
+    expect(surahs.last.ayahs.last.globalNumber, 6236);
+    final globalNumbers = surahs
+        .expand((surah) => surah.ayahs)
+        .map((ayah) => ayah.globalNumber)
+        .toList(growable: false);
+    expect(globalNumbers, List<int>.generate(6236, (index) => index + 1));
   });
 
   test('Strict mode separation: light, dark, glass, and mishkat palettes', () {
