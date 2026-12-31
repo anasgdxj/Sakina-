@@ -1,55 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakeenah/core/theme/sakeenah_theme.dart';
-import 'package:sakeenah/ui_v2/sakinah_v2_app.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sakeenah/ui_v2/screens/launch_experience.dart';
+import 'package:sakeenah/ui_v2/theme/sakinah_tokens.dart';
 
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-  });
+  final palette = SakinahPalette.resolve(
+    mode: SakinahSurfaceMode.light,
+    isMishkat: false,
+  );
 
-  testWidgets('SakinahV2App boots with 4 tabs and interactive Tasbih', (tester) async {
-    await tester.pumpWidget(const SakinahV2App());
+  testWidgets('Sakinah onboarding advances through both introduction screens', (tester) async {
+    var completed = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: [palette]),
+        home: SakinahOnboardingScreen(
+          languageCode: 'ar',
+          onComplete: () => completed = true,
+        ),
+      ),
+    );
+
+    expect(find.text('عبادتك… بهدوءٍ أقرب إلى قلبك'), findsOneWidget);
+    expect(find.text('متابعة'), findsOneWidget);
+
+    await tester.tap(find.text('متابعة'));
     await tester.pumpAndSettle();
 
-    expect(find.text('اليوم'), findsWidgets);
-    expect(find.text('المصحف'), findsOneWidget);
-    expect(find.text('وِردي'), findsOneWidget);
-    expect(find.text('الزاد'), findsOneWidget);
+    expect(find.text('اقرأ، واظب، واكتشف'), findsOneWidget);
+    expect(find.text('ابدأ رحلتك'), findsOneWidget);
 
-    await tester.tap(find.text('وِردي'));
-    await tester.pumpAndSettle();
-    expect(find.text('المسبحة التفاعلية'), findsOneWidget);
+    await tester.tap(find.text('ابدأ رحلتك'));
+    await tester.pump();
+
+    expect(completed, isTrue);
   });
 
-  test('Chrono colors shift by time while explicit themes remain available', () {
-    final dawn = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.system,
-      platformBrightness: Brightness.light,
-      now: DateTime(2026, 6, 16, 7),
-    );
-    final daylight = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.system,
-      platformBrightness: Brightness.light,
-      now: DateTime(2026, 6, 16, 13),
-    );
-    final night = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.system,
-      platformBrightness: Brightness.light,
-      now: DateTime(2026, 6, 16, 22),
-    );
-    final forcedNight = SakeenahSanctuaryPalette.resolve(
-      mode: SakeenahThemeMode.obsidianNight,
-      platformBrightness: Brightness.light,
-      now: DateTime(2026, 6, 16, 13),
+  testWidgets('Sakinah animated splash renders its brand identity', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: [palette]),
+        home: const SakinahAnimatedSplash(),
+      ),
     );
 
-    expect(dawn.isDark, isFalse);
-    expect(daylight.period, SakeenahChronoPhase.daylight);
-    expect(night.isDark, isTrue);
-    expect(forcedNight.isDark, isTrue);
-    expect(dawn.carmine, isNot(daylight.carmine));
-    expect(night.canvas, isNot(dawn.canvas));
+    await tester.pump();
+    expect(find.text('سَكِينَة'), findsWidgets);
+    expect(find.byIcon(Icons.auto_awesome_rounded), findsOneWidget);
   });
 }
