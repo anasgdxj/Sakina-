@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sakeenah/data/full_quran_corpus.dart';
 import 'package:sakeenah/ui_v2/sakinah_v2_app.dart';
 import 'package:sakeenah/ui_v2/services/ramadan_countdown_service.dart';
 import 'package:sakeenah/ui_v2/theme/sakinah_tokens.dart';
@@ -8,6 +9,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  test('KFGQPC offline corpus contains all 114 surahs and 6236 ayahs', () async {
+    final surahs = await FullQuranCorpus.load();
+    expect(surahs, hasLength(114));
+    expect(surahs.first.number, 1);
+    expect(surahs.last.number, 114);
+    expect(
+      surahs.fold<int>(0, (total, surah) => total + surah.ayahs.length),
+      6236,
+    );
+    expect(surahs.first.ayahs, hasLength(7));
+    expect(surahs.last.ayahs, hasLength(6));
   });
 
   test('Strict mode separation: light, dark, glass, and mishkat palettes', () {

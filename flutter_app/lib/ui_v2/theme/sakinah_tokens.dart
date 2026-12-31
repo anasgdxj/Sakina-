@@ -300,6 +300,12 @@ class SakinahType {
       color: color,
       height: height < 2.0 ? 2.0 : height,
       fontWeight: FontWeight.w400,
+      fontFeatures: const [
+        FontFeature.enable('mark'),
+        FontFeature.enable('mkmk'),
+        FontFeature.enable('liga'),
+        FontFeature.enable('calt'),
+      ],
     );
   }
 }
