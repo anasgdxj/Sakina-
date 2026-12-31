@@ -231,7 +231,7 @@ class SakeenahNativePlugin :
                 val requestedLongitude = call.argument<Double>("longitude")
                 val enabled = call.argument<Boolean>("enabled") ?: false
 
-                if (enabled && (!hasNotificationPermission() || !hasLocationPermission())) {
+                if (enabled && !hasNotificationPermission()) {
                     result.success(false)
                     return
                 }
