@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/data/full_quran_corpus.dart';
-import 'package:sakeenah/ui_v2/sakinah_v2_app.dart';
+import 'package:sakeenah/ui_v2/sakinah_v2_shell.dart';
+import 'package:sakeenah/ui_v2/services/sakinah_v2_controller.dart';
 import 'package:sakeenah/ui_v2/services/ramadan_countdown_service.dart';
 import 'package:sakeenah/ui_v2/theme/sakinah_tokens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -87,12 +88,22 @@ void main() {
     expect(future.daysRemaining, greaterThan(0));
   });
 
-  testWidgets('SakinahV2App renders 4 tabs and navigates cleanly', (tester) async {
-    SharedPreferences.setMockInitialValues({
-      'sakinah_onboarding_completed_v1': true,
-    });
-    await tester.pumpWidget(const SakinahV2App());
-    await tester.pump(const Duration(seconds: 4));
+  testWidgets('SakinahV2Shell renders 4 tabs and navigates cleanly', (tester) async {
+    final controller = SakinahV2Controller();
+    addTearDown(controller.dispose);
+    final palette = SakinahPalette.resolve(
+      mode: SakinahSurfaceMode.light,
+      isMishkat: false,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: [palette]),
+        home: SakinahV2Shell(
+          controller: controller,
+          onReplayIntroduction: () {},
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('اليوم'), findsWidgets);
