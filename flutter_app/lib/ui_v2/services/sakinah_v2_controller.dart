@@ -339,7 +339,7 @@ class SakinahV2Controller extends ChangeNotifier {
       _tasbihCount = prefs.getInt(_kTasbihCount) ?? 0;
       _selectedSurahNumber = prefs.getInt(_kLastSurah) ?? 1;
       _lastReadAyah = prefs.getInt(_kLastReadAyah) ?? ((native?['lastReadAyah'] as num?)?.toInt() ?? 1);
-      _dailyGoalPages = (prefs.getInt(_kDailyGoalPages) ?? 4).clamp(1, 40);
+      _dailyGoalPages = (prefs.getInt(_kDailyGoalPages) ?? 4).clamp(1, 40).toInt();
 
       _khatmaPage = (prefs.getInt(_kKhatmaPage) ?? 1).clamp(1, totalMushafPages);
       _khatmaTargetDays = (prefs.getInt(_kKhatmaTargetDays) ?? 30).clamp(7, 365);
@@ -561,7 +561,7 @@ class SakinahV2Controller extends ChangeNotifier {
   }
 
   Future<void> setDailyGoalPages(int pages) async {
-    _dailyGoalPages = pages.clamp(1, 40);
+    _dailyGoalPages = pages.clamp(1, 40).toInt();
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
