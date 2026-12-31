@@ -110,7 +110,10 @@ class _SakinahV2ShellState extends State<_SakinahV2Shell> {
       MaterialPageRoute<void>(
         builder: (_) => AnimatedBuilder(
           animation: widget.controller,
-          builder: (_, __) => SettingsV2Screen(controller: widget.controller),
+          builder: (_, __) => SettingsV2Screen(
+            controller: widget.controller,
+            onOpenZad: () => setState(() => _tabIndex = 3),
+          ),
         ),
       ),
     );
