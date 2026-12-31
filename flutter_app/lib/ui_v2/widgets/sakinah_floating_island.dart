@@ -97,6 +97,7 @@ class _SakinahFloatingIslandState extends State<SakinahFloatingIsland> {
 
   Widget _buildCollapsed(ColorScheme colors) {
     return Semantics(
+      container: true,
       button: true,
       label: 'فتح جزيرة الأذكار',
       child: InkWell(
