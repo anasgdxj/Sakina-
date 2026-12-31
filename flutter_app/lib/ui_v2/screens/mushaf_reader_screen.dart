@@ -543,7 +543,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
             ),
           ),
         ),
-        if (widget.controller.isAudioPlaying)
+        if (widget.controller.isAudioPlaying ||
+            widget.controller.isAudioBuffering ||
+            widget.controller.audioErrorMessage != null)
           Positioned(
             bottom: 12,
             left: 16,
@@ -553,27 +555,44 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(
                 children: [
-                  Icon(CupertinoIcons.waveform, size: 18, color: palette.accent),
+                  Icon(
+                    widget.controller.audioErrorMessage != null
+                        ? CupertinoIcons.exclamationmark_circle
+                        : widget.controller.isAudioBuffering
+                            ? CupertinoIcons.hourglass
+                            : CupertinoIcons.waveform,
+                    size: 18,
+                    color: widget.controller.audioErrorMessage != null
+                        ? palette.danger
+                        : palette.accent,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      isAr
-                          ? 'تلاوة · سورة ${widget.controller.playingSurah} : ${widget.controller.playingAyah}'
-                          : 'Playing · Surah ${widget.controller.playingSurah}:${widget.controller.playingAyah}',
+                      widget.controller.audioErrorMessage != null
+                          ? (isAr ? 'تعذر تشغيل التلاوة' : 'Playback failed')
+                          : widget.controller.isAudioBuffering
+                              ? (isAr ? 'جارٍ تحميل التلاوة…' : 'Loading recitation…')
+                              : isAr
+                                  ? 'تلاوة · سورة ${widget.controller.playingSurah} : ${widget.controller.playingAyah}'
+                                  : 'Playing · Surah ${widget.controller.playingSurah}:${widget.controller.playingAyah}',
                       style: SakinahType.numeric(
                         size: 13,
                         weight: FontWeight.w600,
-                        color: palette.textPrimary,
+                        color: widget.controller.audioErrorMessage != null
+                            ? palette.danger
+                            : palette.textPrimary,
                       ),
                     ),
                   ),
-                  SakinahPressScale(
-                    onTap: widget.controller.toggleAudio,
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Icon(CupertinoIcons.pause_fill, size: 18, color: palette.textPrimary),
+                  if (widget.controller.isAudioPlaying)
+                    SakinahPressScale(
+                      onTap: widget.controller.toggleAudio,
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Icon(CupertinoIcons.pause_fill, size: 18, color: palette.textPrimary),
+                      ),
                     ),
-                  ),
                   SakinahPressScale(
                     onTap: widget.controller.stopAudio,
                     child: Padding(
