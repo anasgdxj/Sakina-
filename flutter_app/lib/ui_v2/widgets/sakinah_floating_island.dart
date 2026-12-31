@@ -473,7 +473,7 @@ class _SakinahFloatingIslandState extends State<SakinahFloatingIsland> {
               ),
             ),
           ),
-        ),
+        );
       case 23:
         return Positioned(left: 0, top: MediaQuery.sizeOf(context).height * 0.5, child: tap(AnimatedContainer(duration: const Duration(milliseconds: 250), width: _orbExpanded ? 240 : 42, padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: darkGlass, borderRadius: const BorderRadius.horizontal(right: Radius.circular(24)), border: Border.all(color: accent.withValues(alpha: 0.25)), boxShadow: [shadow]), child: Row(mainAxisSize: MainAxisSize.min, children: [Container(width: 18, height: 18, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [accent, accent.withValues(alpha: 0.4)]))), if (_orbExpanded) ...[const SizedBox(width: 9), Flexible(child: text)]])), onTap: () => setState(() => _orbExpanded = !_orbExpanded)));
       case 24:
