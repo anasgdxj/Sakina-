@@ -42,7 +42,7 @@ class _SakinahFloatingIslandState extends State<SakinahFloatingIsland> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final width = MediaQuery.sizeOf(context).width;
-    final islandWidth = (width - 32).clamp(0.0, 360.0);
+    final islandWidth = (width - 32).clamp(0.0, 360.0).toDouble();
 
     return AnimatedBuilder(
       animation: widget.controller,
