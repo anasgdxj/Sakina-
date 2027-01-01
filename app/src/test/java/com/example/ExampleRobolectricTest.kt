@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -15,6 +16,7 @@ import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalStrings
 import com.example.core.i18n.stringsFor
 import com.example.data.local.SakeenahDatabase
+import com.example.ui.screens.AuthScreen
 import com.example.ui.components.LiquidGlassBackground
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.theme.SakeenahTheme
@@ -96,4 +98,24 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithText(arStrings.appName).assertIsDisplayed()
         composeRule.onNodeWithText(arStrings.tagline).assertIsDisplayed()
     }
+    @Test
+    fun `authentication screen renders with a vector brand mark`() {
+        val strings = stringsFor(AppLanguage.ARABIC)
+        composeRule.setContent {
+            SakeenahTheme(themeMode = "dark") {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                    LocalStrings provides strings
+                ) {
+                    AuthScreen(
+                        selectedLanguage = AppLanguage.ARABIC,
+                        onLanguageSelected = {},
+                        onAuthSuccess = {}
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("google_sign_in_button").assertIsDisplayed()
+    }
+
 }

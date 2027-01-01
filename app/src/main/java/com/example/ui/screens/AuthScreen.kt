@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -107,11 +108,12 @@ fun AuthScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Image(
-                            painter = painterResource(id = R.mipmap.ic_launcher),
+                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
                             contentDescription = strings.appName,
                             modifier = Modifier
                                 .size(92.dp)
-                                .clip(RoundedCornerShape(24.dp)),
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(EmeraldVoid),
                             contentScale = ContentScale.Fit
                         )
 
