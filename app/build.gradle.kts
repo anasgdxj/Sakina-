@@ -17,8 +17,8 @@ android {
     applicationId = "com.aistudio.nooralabad.qmrkzt"
     minSdk = 24
     targetSdk = 36
-    versionCode = 92
-    versionName = "2.1.44"
+    versionCode = 93
+    versionName = "2.1.45"
 
     ndk {
       abiFilters += setOf("arm64-v8a")
@@ -56,8 +56,8 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
-      // AI Studio.
+      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps
+      // in AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
     }
   }

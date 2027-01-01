@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -98,6 +99,7 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithText(arStrings.appName).assertIsDisplayed()
         composeRule.onNodeWithText(arStrings.tagline).assertIsDisplayed()
     }
+
     @Test
     fun `authentication screen renders with a vector brand mark`() {
         val strings = stringsFor(AppLanguage.ARABIC)
@@ -118,4 +120,19 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("google_sign_in_button").assertIsDisplayed()
     }
 
+    @Test
+    fun `startup recovery screen exposes report copy and continue actions`() {
+        var continued = false
+        composeRule.setContent {
+            SakeenahTheme(themeMode = "dark") {
+                StartupRecoveryScreen(
+                    report = "stage=Firebase auth state flow",
+                    onContinue = { continued = true }
+                )
+            }
+        }
+        composeRule.onNodeWithText("نسخ تقرير التشخيص").assertIsDisplayed()
+        composeRule.onNodeWithText("متابعة فتح التطبيق").performClick()
+        assertTrue(continued)
+    }
 }
