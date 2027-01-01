@@ -70,7 +70,6 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback"
             android:stopWithTask="false" />
-service>
     </application>
 
 </manifest>
