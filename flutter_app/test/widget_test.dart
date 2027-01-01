@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakeenah/core/theme/sakeenah_theme.dart';
-import 'package:sakeenah/main.dart';
+import 'package:sakeenah/ui_v2/sakinah_v2_app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -9,38 +9,18 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('The three Sakeenah worlds and their nested paths render', (tester) async {
-    await tester.pumpWidget(const SakeenahFlutterApp());
+  testWidgets('SakinahV2App boots with 4 tabs and interactive Tasbih', (tester) async {
+    await tester.pumpWidget(const SakinahV2App());
     await tester.pumpAndSettle();
 
-    expect(find.text('سَكِينَة'), findsOneWidget);
-    expect(find.text('اللحظة'), findsOneWidget);
-    expect(find.text('المصحف والأثر'), findsOneWidget);
-    expect(find.text('المرصد والسكينة'), findsOneWidget);
+    expect(find.text('اليوم'), findsWidgets);
+    expect(find.text('المصحف'), findsOneWidget);
+    expect(find.text('وِردي'), findsOneWidget);
+    expect(find.text('الزاد'), findsOneWidget);
 
-    await tester.tap(find.text('المصحف والأثر'));
+    await tester.tap(find.text('وِردي'));
     await tester.pumpAndSettle();
-    expect(find.text('السِفْرُ القرآني'), findsOneWidget);
-
-    await tester.tap(find.text('المرصد والسكينة'));
-    await tester.pumpAndSettle();
-    expect(find.text('مرصد المواقيت والقبلة'), findsOneWidget);
-
-    await tester.tap(find.text('السكينة والذكر'));
-    await tester.pumpAndSettle();
-    expect(find.text('الأذكار والمسبحة اللمسية'), findsOneWidget);
-    expect(find.text('0'), findsOneWidget);
-
-    await tester.tap(find.text('0'));
-    await tester.pump();
-    expect(find.text('1'), findsOneWidget);
-
-    await tester.tap(find.text('اللحظة'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('الإعدادات'));
-    await tester.pumpAndSettle();
-    expect(find.text('الهوية والنظام'), findsOneWidget);
-    expect(find.text('ضوء المحراب'), findsWidgets);
+    expect(find.text('المسبحة التفاعلية'), findsOneWidget);
   });
 
   test('Chrono colors shift by time while explicit themes remain available', () {

@@ -94,8 +94,8 @@ class _SakeenahShellState extends State<SakeenahShell> {
         _selectedSurahNumber = prefs.getInt('last_surah') ?? 1;
         _notificationsEnabled = prefs.getBool('notifications_enabled') ?? true;
         if (hasValidSavedLocation) {
-          _latitude = savedLatitude!;
-          _longitude = savedLongitude!;
+          _latitude = savedLatitude;
+          _longitude = savedLongitude;
         }
         _isDeviceLocation = savedDeviceLocation && hasValidSavedLocation;
         _locationLabel = _isDeviceLocation
