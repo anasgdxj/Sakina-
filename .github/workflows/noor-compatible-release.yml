@@ -5,6 +5,7 @@ on:
     branches:
       - integration/sakinah-ui-v2-noor-identity
       - refactor/sakinah-native-only
+      - feature/sakinah-launcher-icon
   workflow_dispatch:
 
 permissions:
